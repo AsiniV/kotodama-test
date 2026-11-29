@@ -32,13 +32,13 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 4 Level validator id fix.
+Next: 5 Auth endpoints (existing User).
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
 [x] 2 Security hygiene (DONE)            [ ] 17 Golden games regression
 [x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
-[ ] 4 Level validator id fix             [ ] 19 Serve + preview + player (MVP)
+[x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
 [ ] 5 Auth endpoints (existing User)     [ ] 20 Polished web UI
 [ ] 6 Project ownership enforcement      [ ] 21 Tariff plans + credits ledger
 [ ] 7 Module: movement                   [ ] 22 Plan enforcement: preview vs download
@@ -658,3 +658,31 @@ forwards the role settings, backend and base URL to the backend container.
 
 - `make ollama-pull` still downloads the original model tags regardless of the configured models.
 - Authenticated endpoints require passing `LLM_API_KEY` to the backend container separately.
+
+## Phase 4 — Level validator id fix (2026-11-30)
+
+### What landed
+
+Rules 1 and 2 resolve start, end and point-of-interest room references against
+`Room.id`. The deterministic generator writes each POI's containing room ID.
+`LevelGeneratorAgent._validate` now propagates every validation error. The new
+offline target covers a seeded layout with POIs, invalid references, overlapping
+rooms and distinct endpoints without corridors.
+
+### Files touched
+
+- `backend/validators/__init__.py`, `backend/services/levelgen/base.py`, `backend/agents/level_generator/__init__.py`
+- `tests/test_levelgen.py`, `tests/test_agents_contracts.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-level-validator` — 5 passed.
+- `make verify-offline` — 315 passed, 3 skipped, 1 warning in the full suite.
+  All 11 agent smoke checks and all remaining targets passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- Rule 5 treats any corridor as evidence of a path. A corridor disconnected
+  from the endpoints can pass this validator.
+- The agent contract test still supplies a `LevelLayout` as the mock LLM response
+  when the level generator requests a `LevelGenerationProposal`.

@@ -402,19 +402,19 @@ class LevelLayoutValidator:
         result = ValidationResult(passed=True)
         
         # Rule 1: Start and end rooms must exist
-        room_names = {room.room_type for room in layout.rooms}
-        if layout.start_room not in room_names:
+        room_ids = {room.id for room in layout.rooms}
+        if layout.start_room not in room_ids:
             result.passed = False
             result.errors.append(f"Start room '{layout.start_room}' does not exist")
         
-        if layout.end_room not in room_names:
+        if layout.end_room not in room_ids:
             result.passed = False
             result.errors.append(f"End room '{layout.end_room}' does not exist")
         
         # Rule 2: All points of interest must be reachable (simplified check)
         # In full implementation, run A* from start to each POI
         poi_locations = {poi.get('room') for poi in layout.points_of_interest if poi.get('room')}
-        if not poi_locations.issubset(room_names):
+        if not poi_locations.issubset(room_ids):
             result.passed = False
             result.errors.append("Some points of interest are in non-existent rooms")
         
@@ -470,9 +470,6 @@ class LevelLayoutValidator:
         if not layout.corridors:
             # If no corridors, check if start and end are the same room
             return layout.start_room == layout.end_room
-        
-        # Build graph of room connections
-        room_map = {room.room_type: room for room in layout.rooms}
         
         # For now, assume connectivity if corridors exist
         # A full implementation would trace actual paths
