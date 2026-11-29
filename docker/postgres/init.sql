@@ -4,7 +4,6 @@
 CREATE EXTENSION IF NOT EXISTS vector;
 
 -- Create enum types for better type safety
-CREATE TYPE user_role AS ENUM ('user', 'admin', 'studio');
 CREATE TYPE project_status AS ENUM ('draft', 'generating', 'ready', 'failed', 'archived');
 CREATE TYPE generation_step AS ENUM (
     'designer', 'architect', 'quest_designer', 'dialogue_writer',
@@ -13,11 +12,12 @@ CREATE TYPE generation_step AS ENUM (
 
 -- Users table
 CREATE TABLE IF NOT EXISTS users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    username VARCHAR(100) NOT NULL,
-    role user_role DEFAULT 'user',
+    hashed_password VARCHAR(255) NOT NULL,
+    username VARCHAR(100) UNIQUE NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    is_superuser BOOLEAN NOT NULL DEFAULT false,
     credits INTEGER DEFAULT 10,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- Lore collections (user's knowledge base for RAG)
 CREATE TABLE IF NOT EXISTS lore_collections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     description TEXT,
     universe_name VARCHAR(255),
@@ -54,7 +54,7 @@ WITH (lists = 100);
 -- Projects (generated games)
 CREATE TABLE IF NOT EXISTS projects (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     description TEXT,
     status project_status DEFAULT 'draft',
@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS assets (
 -- Modules (reusable components)
 CREATE TABLE IF NOT EXISTS modules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     name VARCHAR(255) NOT NULL,
     description TEXT,
     version VARCHAR(20) NOT NULL DEFAULT '1.0.0',
@@ -237,11 +237,11 @@ CREATE TRIGGER update_modules_updated_at BEFORE UPDATE ON modules
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- The seed account needs a provisioned password hash before it can sign in.
-INSERT INTO users (email, password_hash, username, role, credits)
+INSERT INTO users (email, hashed_password, username, is_superuser, credits)
 VALUES (
     'admin@kotodama.local',
     '<CHANGE_ME>',
     'admin',
-    'admin',
+    true,
     1000
 ) ON CONFLICT (email) DO NOTHING;
