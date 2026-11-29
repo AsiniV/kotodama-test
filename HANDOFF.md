@@ -1,3 +1,62 @@
+# HANDOFF — single source of truth for Kotodama
+
+RULES: one phase = one task = one chat. Append-only history. Update the queue below.
+Trust THIS file + AGENTS.md. README and other docs may be stale.
+
+## Current truth (2026-11-29)
+
+WORKS: 11 agent contracts, dual-backend LLM client + repair loop, LangGraph orchestrator
+(retry/rollback), deterministic levelgen, GameIR v2 + validator + assembler, workspace/git
+baseline, status/health API, `save_system.gd`, `bot_player.gd`, BillingService (credits/plans/
+Two-Attempt) + export_service queue, DB models User/Subscription/Project.user_id.
+`make smoke-agents` validates all 11 agent outputs. With PostgreSQL and Redis unreachable,
+`make verify-offline` reports 275 passed, 8 failed and 3 skipped on both the baseline and
+this docs change. The failing tests are in `tests/test_ir_assembler.py`.
+
+BROKEN/MISSING: the integrator ignores the v2 components and asset, camera, audio and
+localization mappings when building scenes. The orchestrator already emits GameIR v2 via
+`assemble_game_ir`, but has no producer for explicit entity requests and leaves
+`genre_template_id` unset. The only gameplay module in `godot_core/scripts/modules/` is
+`save_system.gd`. A real Godot playtest is unverified. There is no checked-in
+`export_presets.cfg` or working web export. Final translations never replace the placeholders
+in the assembled IR. Git tracks `.env`.
+
+AUTH/BILLING NOT WIRED: User/Subscription models exist but NO register/login endpoints, NO
+get_current_user enforcement. With `billing_enabled=False`, credit checks are a no-op.
+Export/download routes trust request identifiers without ownership or plan checks. NO paywall
+(a free user can queue a web export). NO admin panel.
+
+FREEMIUM TARGET: free = browser preview only (watermarked), NO download until paid. Paid unlocks
+download per tier. Separate `can_preview` from `can_download`.
+
+HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 t/s → MoE via config.
+
+## Phase queue (mark DONE / IN PROGRESS each phase)
+
+Next: 2 Security hygiene.
+
+```text
+[ ] 1 Docs reset + HANDOFF (IN PROGRESS) [ ] 16 Headless playtest runner
+[ ] 2 Security hygiene                   [ ] 17 Golden games regression
+[ ] 3 Config-driven models               [ ] 18 Web export artifact
+[ ] 4 Level validator id fix             [ ] 19 Serve + preview + player (MVP)
+[ ] 5 Auth endpoints (existing User)     [ ] 20 Polished web UI
+[ ] 6 Project ownership enforcement      [ ] 21 Tariff plans + credits ledger
+[ ] 7 Module: movement                   [ ] 22 Plan enforcement: preview vs download
+[ ] 8 Module: dialogue                   [ ] 23 Billing policy consolidation
+[ ] 9 Module: quest                      [ ] 24 Admin API + role guard
+[ ] 10 Module: interactable/quest_giver  [ ] 25 Admin frontend panel
+[ ] 11 Module: combat                    [ ] 26 Audio backends swap
+[ ] 12 Integrator v2: geometry           [ ] 27 Art → ComfyUI
+[ ] 13 Integrator v2: components+data    [ ] 28 VLM visual QA
+[ ] 14 Orchestrator full v2 IR           [ ] 29 Worker sandbox hardening
+[ ] 15 Localization merge fix
+```
+
+## Phase history
+
+<!-- keep former PHASE_NOTES content verbatim below; append new phases after it -->
+
 # PHASE_NOTES — Phase 1: LLM layer & agent contracts
 
 This file is the hand-off note for **Phase 2 (orchestrator rewiring)**. Everything here
@@ -497,3 +556,26 @@ Makefile target added to `.PHONY`, `help` and `verify-offline`.
 Verification commands (offline):
 - `make test-ir-assembler` / `python -m pytest tests/test_ir_assembler.py -v -p no:libtmux`
 - `make verify-offline` (now includes test-ir-assembler)
+
+## 2026-11-29 — Phase 1: Docs reset + HANDOFF
+
+Moved the previous phase notes into this history. Removed the obsolete developer and user
+guides, five root completion reports and three superseded phase reports in `docs/`.
+The README now starts with a seeded level and the offline verification command.
+
+Verified that the README example reproduces the same 24×16 map and that all 11 smoke
+checks pass. The full verification target stops in its first pytest run. The original
+commit (`1296205`) and this docs change fail the same tests under the same conditions.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The root scripts `test_phase8_components.py`, `test_phase8_final.py`,
+  `test_phase9_components.py` and `test_phase9_standalone.py` predate the current
+  contracts. The offline target collects `tests/` only.
+- Historical references to `PHASE_NOTES.md` in code comments and test descriptions
+  now refer to the Phase history above.
+- With PostgreSQL and Redis unreachable, eight IR assembler tests fail on asset-to-entity
+  mapping, attribute-style state, quest validation, error attribution and repair routing.
+- With the local database reachable, the default run reports 18 failed, 265 passed and
+  3 skipped. The health test expects an unavailable database, and the PostgreSQL
+  checkpointer raises a JSON serialization error for `WizardInput` in graph tests.
