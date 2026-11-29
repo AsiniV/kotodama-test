@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -46,6 +46,7 @@ help:
 	@echo "  test-agent-models    Check per-role model selection with a mocked transport"
 	@echo "  test-level-validator Check room references, overlap and connectivity offline"
 	@echo "  test-auth            Check registration, JWT login and bearer authentication on SQLite"
+	@echo "  test-ownership       Check project, export and lore ownership on SQLite"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -152,7 +153,10 @@ test-level-validator:
 test-auth:
 	python -m pytest tests/test_auth.py -q -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth
+test-ownership:
+	python -m pytest tests/test_ownership.py tests/test_orchestration_dryrun.py::test_concurrent_projects_keep_separate_progress -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

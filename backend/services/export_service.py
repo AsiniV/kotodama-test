@@ -11,7 +11,9 @@ Uses Godot headless CLI for automated builds.
 """
 
 import asyncio
+import os
 import subprocess
+from functools import cache
 from pathlib import Path
 from typing import Literal
 from datetime import datetime
@@ -278,7 +280,7 @@ class GodotExportService:
             return self.active_jobs[job_id]
         if job_id in self.completed_jobs:
             return self.completed_jobs[job_id]
-        return None
+        return next((job for job in self.export_queue if job.job_id == job_id), None)
     
     @staticmethod
     def optimize_for_web(output_path: Path) -> tuple[bool, str]:
@@ -377,21 +379,21 @@ class FastlaneExportService:
             return False, "Android keystore not configured"
         
         # Create Fastfile
-        fastfile_content = f"""
+        fastfile_content = """
 default_platform 'android'
 
 platform :android do
   desc "Build and sign APK"
   lane :build do
     gradle(
-      project_dir: '{project_path}',
+      project_dir: ENV.fetch('KOTODAMA_PROJECT_PATH'),
       task: 'assembleRelease',
-      properties: {{
-        'android.injected.signing.store.file' => '{self.keystore_path}',
-        'android.injected.signing.store.password' => '{self.keystore_password}',
-        'android.injected.signing.key.alias' => '{self.key_alias}',
-        'android.injected.signing.key.password' => '{self.key_password}',
-      }}
+      properties: {
+        'android.injected.signing.store.file' => ENV.fetch('KOTODAMA_KEYSTORE_PATH'),
+        'android.injected.signing.store.password' => ENV.fetch('KOTODAMA_KEYSTORE_PASSWORD'),
+        'android.injected.signing.key.alias' => ENV.fetch('KOTODAMA_KEY_ALIAS'),
+        'android.injected.signing.key.password' => ENV.fetch('KOTODAMA_KEY_PASSWORD'),
+      }
     )
   end
 end
@@ -407,6 +409,14 @@ end
                 self.fastlane_path,
                 "android",
                 "build",
+                env={
+                    **os.environ,
+                    "KOTODAMA_PROJECT_PATH": str(project_path),
+                    "KOTODAMA_KEYSTORE_PATH": str(self.keystore_path),
+                    "KOTODAMA_KEYSTORE_PASSWORD": self.keystore_password,
+                    "KOTODAMA_KEY_ALIAS": self.key_alias,
+                    "KOTODAMA_KEY_PASSWORD": self.key_password,
+                },
                 cwd=str(project_path),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
@@ -440,29 +450,29 @@ end
             return False, "Apple ID not configured"
         
         # Create Fastfile
-        fastfile_content = f"""
+        fastfile_content = """
 default_platform 'ios'
 
 platform :ios do
   desc "Build and sign IPA"
   lane :build do
     build_app(
-      scheme: '{scheme}',
-      workspace: '{workspace}',
+      scheme: ENV.fetch('KOTODAMA_IOS_SCHEME'),
+      workspace: ENV.fetch('KOTODAMA_IOS_WORKSPACE'),
       export_method: 'app-store',
-      export_options: {{
+      export_options: {
         uploadBitcode: false,
         uploadSymbols: true
-      }}
+      }
     )
   end
   
   desc "Upload to App Store"
   lane :upload do
     upload_to_app_store(
-      apple_id: '{self.apple_id}',
-      username: '{self.apple_id}',
-      ipa: '{output_path}'
+      apple_id: ENV.fetch('KOTODAMA_APPLE_ID'),
+      username: ENV.fetch('KOTODAMA_APPLE_ID'),
+      ipa: ENV.fetch('KOTODAMA_IPA_PATH')
     )
   end
 end
@@ -478,6 +488,13 @@ end
                 self.fastlane_path,
                 "ios",
                 "build",
+                env={
+                    **os.environ,
+                    "KOTODAMA_IOS_SCHEME": scheme,
+                    "KOTODAMA_IOS_WORKSPACE": str(workspace),
+                    "KOTODAMA_APPLE_ID": self.apple_id,
+                    "KOTODAMA_IPA_PATH": str(output_path),
+                },
                 cwd=str(project_path),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
@@ -543,7 +560,6 @@ end
 
 # Singleton instances
 _export_service: GodotExportService | None = None
-_fastlane_service: FastlaneExportService | None = None
 
 
 def get_export_service(godot_path: str | None = None) -> GodotExportService:
@@ -555,9 +571,7 @@ def get_export_service(godot_path: str | None = None) -> GodotExportService:
     return _export_service
 
 
-def get_fastlane_service() -> FastlaneExportService:
-    """Get or create fastlane service singleton."""
-    global _fastlane_service
-    if _fastlane_service is None:
-        _fastlane_service = FastlaneExportService()
-    return _fastlane_service
+@cache
+def get_fastlane_service(user_id: int | None = None) -> FastlaneExportService:
+    """Keep signing settings local to the authenticated caller."""
+    return FastlaneExportService()

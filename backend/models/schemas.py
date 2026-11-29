@@ -2,7 +2,10 @@
 SQLAlchemy models for Kotodama database.
 """
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
+from uuid import uuid4
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import Uuid, Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from backend.db.session import Base
@@ -33,7 +36,7 @@ class Project(Base):
 
     __tablename__ = "projects"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid4()))
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String(255), nullable=False)
     description = Column(Text)
@@ -43,12 +46,12 @@ class Project(Base):
     setting = Column(String(255))
     scale = Column(String(50))
     controls = Column(JSON)
-    has_saving = Column(Boolean, default=False)
-    monetization = Column(String(50))
+    has_saving = Column("save_enabled", Boolean, default=False)
+    monetization = Column("monetization_template", String(50))
     quest_complexity = Column(String(50), default="none")
     dialogue_depth = Column(String(50), default="none")
-    lore_collection_id = Column(Integer, ForeignKey("lore_collections.id"))
-    status = Column(String(50), default="draft")  # draft, generating, ready, ready_for_export, failed
+    lore_collection_id = Column(Integer, ForeignKey("lore_collections.id", ondelete="SET NULL"))
+    status = Column(String(50), server_default="draft")  # draft, generating, ready, ready_for_export, failed
     workspace_path = Column(String(500))
     game_ir_data = Column(JSON)  # GameIR (backend.schemas.agent_schemas.GameIR) — для Godot-интегратора
     godot_project_path = Column(String(500))  # путь к собранному проекту Godot
@@ -90,10 +93,10 @@ class LoreEntry(Base):
     id = Column(Integer, primary_key=True, index=True)
     lore_collection_id = Column(Integer, ForeignKey("lore_collections.id"), nullable=False)
     entry_type = Column(String(50), nullable=False)  # character, location, rule, item, faction, event
-    name = Column(String(255), nullable=False)
+    name = Column("title", String(255), nullable=False)
     content = Column(Text, nullable=False)
-    entry_metadata = Column(JSON)  # Renamed from metadata to avoid conflict
-    embedding = Column(JSON)  # PGVector embedding stored as JSON for compatibility
+    entry_metadata = Column("metadata", JSON)  # Renamed from metadata to avoid conflict
+    embedding = Column(JSON().with_variant(Vector(768), "postgresql"))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
@@ -101,7 +104,7 @@ class LoreEntry(Base):
 
     __table_args__ = (
         Index("idx_lore_entry_type", "entry_type"),
-        Index("idx_lore_entry_name", "name"),
+        Index("idx_lore_entry_name", "title"),
     )
 
 
@@ -132,7 +135,7 @@ class GenerationHistory(Base):
     __tablename__ = "generation_history"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     attempt_number = Column(Integer, nullable=False)
     status = Column(String(50), nullable=False)  # pending, running, success, failed, rolled_back
     request_type = Column(String(50), nullable=False)  # create, update, incremental
@@ -154,7 +157,7 @@ class Module(Base):
     __tablename__ = "modules"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     module_type = Column(String(100), nullable=False)  # PlayerController, InventorySystem, etc.
     module_name = Column(String(255), nullable=False)
     file_paths = Column(JSON)  # List of generated file paths
@@ -174,7 +177,7 @@ class Asset(Base):
     __tablename__ = "assets"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     path = Column(String(500), nullable=False)
     slot = Column(String(50), nullable=False)  # player, enemy, background, etc.
     asset_type = Column(String(50), nullable=False)  # sprite, texture, sound, music, ui
@@ -193,7 +196,7 @@ class QuestGraph(Base):
     __tablename__ = "quest_graphs"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     quest_id = Column(String(100), nullable=False)
     title = Column(String(255), nullable=False)
     description = Column(Text)
@@ -212,7 +215,7 @@ class DialogueTree(Base):
     __tablename__ = "dialogue_trees"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     dialogue_id = Column(String(100), nullable=False)
     npc_id = Column(String(100), nullable=False)
     trigger = Column(String(255))
@@ -228,7 +231,7 @@ class LevelLayout(Base):
     __tablename__ = "level_layouts"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     algorithm = Column(String(50), nullable=False)  # bsp, cellular_automata, wfc, random_walk
     width = Column(Integer, nullable=False)
     height = Column(Integer, nullable=False)

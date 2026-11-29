@@ -2,7 +2,7 @@
 Pydantic schemas for API request/response validation.
 """
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import AliasChoices, BaseModel, Field, ConfigDict
 from typing import Optional
 from datetime import datetime
 from enum import Enum
@@ -91,6 +91,7 @@ class LoreEntryCreate(BaseModel):
 class LoreEntry(LoreEntryCreate):
     """Lore entry with ID."""
 
+    metadata: Optional[dict] = Field(default=None, validation_alias=AliasChoices("entry_metadata", "metadata"))
     id: int
     lore_collection_id: int
     created_at: datetime
@@ -110,7 +111,7 @@ class LoreCollection(LoreCollectionCreate):
     """Lore collection with metadata."""
 
     id: int
-    user_id: int
+    user_id: int | None
     created_at: datetime
     updated_at: Optional[datetime] = None
     entries: list[LoreEntry] = []

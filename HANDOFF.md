@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 6 Project ownership enforcement.
+Next: 7 Module: movement.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -40,7 +40,7 @@ Next: 6 Project ownership enforcement.
 [x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
 [x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
 [x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
-[ ] 6 Project ownership enforcement      [ ] 21 Tariff plans + credits ledger
+[x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
 [ ] 7 Module: movement                   [ ] 22 Plan enforcement: preview vs download
 [ ] 8 Module: dialogue                   [ ] 23 Billing policy consolidation
 [ ] 9 Module: quest                      [ ] 24 Admin API + role guard
@@ -714,3 +714,43 @@ uses the ORM's integer user ID, password column and account flags.
 - Refresh tokens and OAuth providers are deferred. Project ownership is next in phase 6.
 - Existing PostgreSQL volumes initialized with the old UUID-based SQL schema require a data migration. The bootstrap runs only on new volumes.
 - `backend/db/session.py::init_db` reads `factory.bind` on an `async_sessionmaker`. On an empty database without the SQL bootstrap this prevents automatic table creation.
+
+## Phase 6 — Project ownership enforcement (2026-11-30)
+
+### What landed
+
+- Generation commits the public project UUID and authenticated owner before the worker starts.
+  Status, audio, preview, download, deletion and export jobs check that owner. Foreign and
+  unknown IDs return 404, anonymous requests return 401, and superusers can access every
+  project. Only superusers can recover a pre-auth UUID workspace that lacks a project row.
+  Concurrent runs keep separate progress events.
+- Export jobs record the caller and write under the project owner's directory. Builds and
+  uploads check the project, signing settings belong to the caller, and source downloads
+  omit signing credentials from generated Fastfiles. Marketplace downloads use the caller's ID.
+- Lore collections and entries persist under their owner. Nested reads, writes, search,
+  vectorization requests and the generation wizard's collection reference use the same scope.
+- Compose applies `docker/postgres/phase6-ownership.sql` after bootstrap on fresh volumes.
+  Apply it once to an existing phase 5 PostgreSQL volume before upgrading the API. It preserves
+  project UUIDs, existing lore UUIDs and links while adding the integer IDs used by the lore API.
+
+### Files touched
+
+- `backend/api/{ownership,generation,export,lore,marketplace}.py`, `backend/core/paths.py`
+- `backend/models/schemas.py`, `backend/schemas/api_schemas.py`, `backend/services/{orchestration,export_service,lore_rag_service}.py`
+- `docker/postgres/phase6-ownership.sql`, `docker-compose.yml`, `pyproject.toml`, `Makefile`, `HANDOFF.md`
+- `tests/{conftest,test_ownership,test_generation_status_health,test_orchestration_dryrun}.py`
+
+### Verification commands
+
+- `make test-ownership` — 11 passed. `strace -f -e trace=connect` recorded zero IPv4 or IPv6 connection attempts.
+- `make verify-offline` — 334 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+- `psql -v ON_ERROR_STOP=1 -f docker/postgres/phase6-ownership.sql` on isolated PostgreSQL 16
+  preserved a seeded project's collection and entry. An HTTP smoke check over a local database
+  socket verified generation ownership, nested lore reads and administrator deletion.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The Next.js wizard and status client still send requests without a bearer token.
+- The Godot export worker creates a directory at the output filename. Real web artifact
+  generation remains phase 18. Lore vectorization still has no background job.
+- Deletion clears in-memory and Redis progress. Old PostgreSQL progress snapshots can remain on disk.

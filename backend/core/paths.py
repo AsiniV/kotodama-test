@@ -70,6 +70,12 @@ def exports_dir() -> Path:
     return workspace_root() / "exports"
 
 
+def project_exports(project_id: str, owner_id: int | None) -> Path:
+    """Artifacts of one authorized project, including exports requested by an admin."""
+    owner = str(owner_id) if owner_id is not None else "default_user"
+    return exports_dir() / owner / project_id
+
+
 def template_path() -> Path:
     """Immutable Godot core template — always the repo-level ``godot_core/``.
 
