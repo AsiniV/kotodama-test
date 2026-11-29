@@ -9,9 +9,8 @@ WORKS: 11 agent contracts, dual-backend LLM client + repair loop, LangGraph orch
 (retry/rollback), deterministic levelgen, GameIR v2 + validator + assembler, workspace/git
 baseline, status/health API, `save_system.gd`, `bot_player.gd`, BillingService (credits/plans/
 Two-Attempt) + export_service queue, DB models User/Subscription/Project.user_id.
-`make smoke-agents` validates all 11 agent outputs. With PostgreSQL and Redis unreachable,
-`make verify-offline` reports 275 passed, 8 failed and 3 skipped on both the baseline and
-this docs change. The failing tests are in `tests/test_ir_assembler.py`.
+`make verify-offline` passes with in-memory checkpoints and progress in the offline graph tests.
+The full pytest run reports 286 passed and 3 skipped. All 11 agent smoke checks pass.
 
 BROKEN/MISSING: the integrator ignores the v2 components and asset, camera, audio and
 localization mappings when building scenes. The orchestrator already emits GameIR v2 via
@@ -19,7 +18,7 @@ localization mappings when building scenes. The orchestrator already emits GameI
 `genre_template_id` unset. The only gameplay module in `godot_core/scripts/modules/` is
 `save_system.gd`. A real Godot playtest is unverified. There is no checked-in
 `export_presets.cfg` or working web export. Final translations never replace the placeholders
-in the assembled IR. Git tracks `.env`.
+in the assembled IR. Git ignores the local `.env`.
 
 AUTH/BILLING NOT WIRED: User/Subscription models exist but NO register/login endpoints, NO
 get_current_user enforcement. With `billing_enabled=False`, credit checks are a no-op.
@@ -36,8 +35,8 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 Next: 3 Config-driven models.
 
 ```text
-[ ] 1 Docs reset + HANDOFF (IN PROGRESS) [ ] 16 Headless playtest runner
-[ ] 2 Security hygiene (IN PROGRESS)     [ ] 17 Golden games regression
+[x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
+[x] 2 Security hygiene (DONE)            [ ] 17 Golden games regression
 [ ] 3 Config-driven models               [ ] 18 Web export artifact
 [ ] 4 Level validator id fix             [ ] 19 Serve + preview + player (MVP)
 [ ] 5 Auth endpoints (existing User)     [ ] 20 Polished web UI
@@ -611,3 +610,22 @@ password hash. The new offline hygiene target runs from `verify-offline`.
 The eight existing failures in `tests/test_ir_assembler.py` keep the full offline
 target red. They cover entity mapping, attribute-style state, quest validation,
 error attribution and repair routing.
+
+### Offline verification follow-up (2026-11-29)
+
+Graph tests use LangGraph's `MemorySaver` and a fresh in-memory progress store.
+The health test simulates a failed database session. The live PostgreSQL
+round-trip remains available through a direct, opt-in pytest run.
+
+The assembler now links sprites by manifest ID, reads sections from attribute-style
+states, skips malformed optional quest records and attributes quest-giver errors
+to the quest designer. Graph tests use a missing quest dependency and a missing
+localization key to exercise the real validator. They cover successful repair on
+either allowed retry, rollback on exhaustion and immediate rollback when the
+responsible agent has no repair route.
+
+`make verify-offline` passed with the local service configuration and again with
+PostgreSQL and Redis pointed at loopback port 1. Both runs reported 286 passed,
+3 skipped and 1 warning, followed by 11 successful agent smoke checks. All 25
+IR assembler cases passed. A separate `strace -f -e trace=connect make test-ir-assembler`
+recorded zero IPv4 or IPv6 connection attempts.

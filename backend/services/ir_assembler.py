@@ -98,7 +98,7 @@ def attribute_ir_errors(report: ValidationReport) -> dict[str, list[IRError]]:
 
     1. ``l10n.*`` codes → ``localization`` (the Localization Manager owns the
        tr() table, wherever the missing key is referenced);
-    2. entity paths containing ``components.interactable`` → ``quest_designer``
+    2. interactable and quest-giver component paths → ``quest_designer``
        (the coder mirrors quest/objective definitions into interactable
        components, so dangling interaction targets are its contract violation);
     3. any other path → :data:`AGENT_NODE_FOR_SECTION` lookup on the path's
@@ -114,7 +114,9 @@ def attribute_ir_errors(report: ValidationReport) -> dict[str, list[IRError]]:
 def _responsible_node(err: IRError) -> str:
     if err.code in _LOCALIZATION_CODES or _section_of(err.path) == "localization_table":
         return "localization"
-    if _section_of(err.path) == "entities" and "components.interactable" in err.path:
+    if _section_of(err.path) == "entities" and any(
+        component in err.path for component in (".components.interactable", ".components.quest_giver")
+    ):
         return "quest_designer"
     return AGENT_NODE_FOR_SECTION.get(_section_of(err.path), "coder")
 
@@ -232,16 +234,18 @@ def _default_audio_requests(wizard: Any) -> list[AudioRequest]:
     ]
 
 
-def _collect_npc_ids(state: Mapping[str, Any]) -> list[str]:
+def _collect_npc_ids(
+    quests: Iterable[QuestGraph], dialogues: list[DialogueTree], explicit_entities: list[Any]
+) -> list[str]:
     """Stable de-duplicated NPC ids from quests, dialogues and entities."""
     ids: list[str] = []
-    for quest in _as_list(state.get("quest_graphs")):
+    for quest in quests:
         ids.extend(str(n) for n in (getattr(quest, "npcs_involved", None) or []))
-    for dlg in _as_list(state.get("dialogue_trees")):
+    for dlg in dialogues:
         npc = getattr(dlg, "npc_id", None)
         if npc:
             ids.append(str(npc))
-    for ent in _as_list(state.get("entities")):
+    for ent in explicit_entities:
         eid = getattr(ent, "id", None) or (ent.get("id") if isinstance(ent, Mapping) else None)
         etype = getattr(ent, "type", None) or (ent.get("type") if isinstance(ent, Mapping) else None)
         if eid and (etype in (None, "npc")):
@@ -256,15 +260,17 @@ def _collect_npc_ids(state: Mapping[str, Any]) -> list[str]:
 
 
 def _build_entities(
-    state: Mapping[str, Any],
+    assets: list[Any],
+    explicit_entities: list[Any],
     layout: Any,
-    dialogue_ids: set[str],
+    dialogues: list[DialogueTree],
     quest_by_id: Mapping[str, Any],
     asset_ids: set[str],
     audio_request_ids: set[str],
 ) -> list[EntityRequest]:
     """Merge slot-derived entities, quest NPCs and explicit entity requests."""
     entities: dict[str, EntityRequest] = {}
+    dialogue_ids = {d.dialogue_id for d in dialogues}
 
     def get_or_create(eid: str, etype: str = "npc") -> EntityRequest:
         ent = entities.get(eid)
@@ -274,18 +280,17 @@ def _build_entities(
         return ent
 
     # 1. Art slots → one visual entity per generated sprite slot.
-    for asset in _as_list(state.get("generated_assets")):
+    for asset in assets:
         if getattr(asset, "asset_type", None) != "sprite":
             continue
         slot = str(asset.slot)
         ent = get_or_create(slot, _slot_entity_type(slot))
-        if slot in asset_ids:
-            ent.components.sprite = SpriteComponent(asset_id=slot)
+        ent.components.sprite = SpriteComponent(asset_id=_asset_id(asset))
 
     # 2. Quest NPCs → npc entities wired to their dialogue + given quests.
-    for npc_id in _collect_npc_ids(state):
+    for npc_id in _collect_npc_ids(quest_by_id.values(), dialogues, explicit_entities):
         ent = get_or_create(npc_id, "npc")
-        for dlg in _as_list(state.get("dialogue_trees")):
+        for dlg in dialogues:
             if str(getattr(dlg, "npc_id", "")) == npc_id:
                 did = str(dlg.dialogue_id)
                 if did in dialogue_ids:
@@ -301,7 +306,7 @@ def _build_entities(
             ent.components.quest_giver = QuestGiverComponent(quest_ids=given)
 
     # 3. Explicit entity requests (upstream agents / future designer output).
-    for raw in _as_list(state.get("entities")):
+    for raw in explicit_entities:
         try:
             ent = raw if isinstance(raw, EntityRequest) else EntityRequest.model_validate(raw)
         except ValidationError:
@@ -374,7 +379,7 @@ def _build_entities(
 
 
 def _build_localization_table(
-    state: Mapping[str, Any],
+    loc_output: Any,
     quests: list[Any],
     dialogues: list[Any],
     entities: list[EntityRequest],
@@ -389,7 +394,6 @@ def _build_localization_table(
     meaningful.  The Localization Manager refines the values later.
     """
     table: dict[str, dict[str, str]] = {}
-    loc_output = state.get("localization_output")
     for loc_file in getattr(loc_output, "localization_files", None) or []:
         locale = str(loc_file.locale)
         bucket = table.setdefault(locale, {})
@@ -458,11 +462,11 @@ def _asset_id(asset: Any) -> str:
     return f"{asset.asset_type}_{stem}".replace("-", "_")
 
 
-def _build_asset_manifest(state: Mapping[str, Any], entities: list[EntityRequest]) -> list[dict[str, Any]]:
+def _build_asset_manifest(assets: list[Any], entities: list[EntityRequest]) -> list[dict[str, Any]]:
     ent_ids = {e.id for e in entities}
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for asset in _as_list(state.get("generated_assets")):
+    for asset in assets:
         aid = _asset_id(asset)
         if aid in seen:
             continue
@@ -483,7 +487,7 @@ def _build_asset_manifest(state: Mapping[str, Any], entities: list[EntityRequest
     return entries
 
 
-def _build_audio_map(state: Mapping[str, Any], layout: Any, audio_requests: list[AudioRequest]) -> AudioMap:
+def _build_audio_map(layout: Any, audio_requests: list[AudioRequest]) -> AudioMap:
     bgm_ids = [a.id for a in audio_requests if a.type == "bgm"]
     sfx_ids = [a.id for a in audio_requests if a.type == "sfx"]
     zones: list[AudioMapZone] = []
@@ -567,7 +571,7 @@ def assemble_game_ir(
                 if replacement is not None:
                     setattr(layout, endpoint, replacement)
 
-    quests = [q for q in (_model(q, QuestGraph) for q in _as_list(get("quest_graphs"))) if q is not None]
+    quests = [q for q in (_model(q, QuestGraph, strict=False) for q in _as_list(get("quest_graphs"))) if q is not None]
     dialogues = [d for d in (_model(d, DialogueTree) for d in _as_list(get("dialogue_trees"))) if d is not None]
 
     audio_raw = get("audio_requests")
@@ -585,18 +589,19 @@ def assemble_game_ir(
     if not isinstance(get("camera"), (CameraConfig, Mapping)) and "platform" in perspective:
         camera.mode = "platformer"
 
-    dialogue_ids = {d.dialogue_id for d in dialogues}
     quest_by_id = {q.quest_id: q for q in quests}
 
-    pre_manifest = _build_asset_manifest(state, [])
-    asset_ids = {str(e["id"]) for e in pre_manifest}
+    assets = _as_list(get("generated_assets"))
+    asset_ids = {_asset_id(asset) for asset in assets}
     audio_request_ids = {a.id for a in audio_requests}
 
-    entities = _build_entities(state, layout, dialogue_ids, quest_by_id, asset_ids, audio_request_ids)
+    entities = _build_entities(
+        assets, _as_list(get("entities")), layout, dialogues, quest_by_id, asset_ids, audio_request_ids
+    )
 
-    manifest = _build_asset_manifest(state, entities)
-    localization_entries = _build_localization_table(state, quests, dialogues, entities, default_locale)
-    audio_map = _build_audio_map(state, layout, audio_requests)
+    manifest = _build_asset_manifest(assets, entities)
+    localization_entries = _build_localization_table(get("localization_output"), quests, dialogues, entities, default_locale)
+    audio_map = _build_audio_map(layout, audio_requests)
 
     payload: dict[str, Any] = {
         "schema_version": 2,

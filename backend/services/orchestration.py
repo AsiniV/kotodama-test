@@ -228,7 +228,6 @@ IR_REPAIR_ROUTES: tuple[str, ...] = (
     "level_generator",
     "art_director",
     "coder",
-    "localization",
 )
 
 #: Phase 11: agents whose single pydantic input model carries an ``extra_context``
@@ -627,7 +626,10 @@ class OrchestratorService:
         # Nodes must not mutate state in place (see module docstring);
         # attempt counting uses local copies inside _run_coder.
         # Phase 6: compiled WITH a checkpointer so state survives restarts.
-        return builder.compile(checkpointer=checkpointer)
+        # Allow one full graph walk per permitted generation or IR repair attempt.
+        # LangGraph's default 25 steps can stop a successful final repair before commit.
+        graph = builder.compile(checkpointer=checkpointer)
+        return graph.with_config(recursion_limit=len(builder.nodes) * (MAX_ATTEMPTS + MAX_IR_RETRIES))
 
     def _with_progress(self, node_name: str):
         """Wrap a node callable so its completion emits a real progress event.
@@ -713,8 +715,7 @@ class OrchestratorService:
             return "continue"
 
         target = state.get("ir_repair_target")
-        attempts = int(state.get("ir_repair_attempts") or 0)
-        if target in IR_REPAIR_ROUTES and attempts < MAX_IR_RETRIES:
+        if target in IR_REPAIR_ROUTES:
             return f"repair:{target}"
         return "rollback" if state.get("generated_files") else "fail"
 
@@ -1155,29 +1156,29 @@ class OrchestratorService:
             }
 
         target = next(iter(payload["validation"]["attributed_to"]), None)
-        attempts += 1
-        exhausted = attempts >= MAX_IR_RETRIES or target is None
-        message = (
-            f"✗ IR validation FAILED ({len(payload['validation']['errors'])} errors) "
-            f"— repairs exhausted"
-            if exhausted
-            else f"⚠ IR validation failed ({len(payload['validation']['errors'])} errors) "
-            f"— routing repair to {target} (attempt {attempts}/{MAX_IR_RETRIES})"
-        )
-        update: dict[str, Any] = {
+        if target in IR_REPAIR_ROUTES and attempts < MAX_IR_RETRIES:
+            return {
+                "game_ir": payload,
+                "game_ir_validation": payload["validation"],
+                "ir_repair_attempts": attempts + 1,
+                "ir_repair_target": target,
+                "messages": [
+                    f"⚠ IR validation failed ({len(result.report.errors)} errors) — routing repair to {target} "
+                    f"(attempt {attempts + 1}/{MAX_IR_RETRIES})"
+                ],
+            }
+
+        reason = "repairs exhausted" if target in IR_REPAIR_ROUTES else f"no repair route for {target}"
+        return {
             "game_ir": payload,
             "game_ir_validation": payload["validation"],
-            "ir_repair_attempts": attempts,
-            "ir_repair_target": None if exhausted else target,
-            "messages": [message],
-        }
-        if exhausted:
-            update["error_message"] = (
-                "GameIR validation failed after "
-                f"{max(attempts - 1, 0)} repair attempt(s):\n"
+            "ir_repair_target": None,
+            "error_message": (
+                f"GameIR validation failed after {attempts} repair attempt(s):\n"
                 + "\n".join(f"  - {line}" for line in result.error_summary.splitlines()[1:6])
-            )
-        return update
+            ),
+            "messages": [f"✗ IR validation FAILED ({len(result.report.errors)} errors) — {reason}"],
+        }
 
     @staticmethod
     def _ir_payload(result: AssemblyResult, state: GenerationState) -> dict:

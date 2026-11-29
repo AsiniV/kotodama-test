@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import anyio
 import pytest
@@ -81,6 +82,13 @@ class _BrokenRedis:
 
     def ping(self) -> bool:
         raise ConnectionError("redis down")
+
+
+@pytest.fixture(autouse=True)
+def unavailable_database(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(
+        "backend.db.session.AsyncSessionLocal", Mock(side_effect=ConnectionRefusedError)
+    )
 
 
 @pytest.fixture()
@@ -265,7 +273,7 @@ def test_health_survives_broken_redis_and_no_db(monkeypatch: pytest.MonkeyPatch)
     # The real DB probe swallows its own failure and reports degraded — the
     # endpoint never crashes nor returns 5xx when infra is offline.
     assert body["status"] == "degraded"
-    assert body["services"]["database"]["status"] == "degraded"
+    assert body["services"]["database"] == {"status": "degraded", "detail": "ConnectionRefusedError"}
     assert body["services"]["redis"]["status"] == "degraded"
 
 

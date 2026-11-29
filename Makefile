@@ -98,6 +98,7 @@ test-integration:
 	pytest tests/integration/ -v
 
 # Offline verification (Phase 1): no GPU, no LLM server, no network required.
+test-offline: export KOTODAMA_TEST_POSTGRES_DSN :=
 test-offline:
 	@echo "Running offline unit tests (mocked LLM)..."
 	python -m pytest tests/ -q -p no:libtmux
