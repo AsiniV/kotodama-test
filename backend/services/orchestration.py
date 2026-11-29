@@ -41,6 +41,7 @@ import re
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict, cast
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -643,11 +644,11 @@ class OrchestratorService:
         """
         inner = getattr(self, f"_run_{node_name}")
 
-        async def wrapped(state: GenerationState) -> dict:
+        async def wrapped(state: GenerationState, config: RunnableConfig) -> dict:
             update = await inner(state)
-            ctx = getattr(self, "_progress_ctx", None)
-            project_id = (ctx or {}).get("project_id") or _wizard_field(state, "project_name")
-            user_id = (ctx or {}).get("user_id") or "default_user"
+            ctx = config["configurable"]
+            project_id = ctx.get("project_id") or _wizard_field(state, "project_name")
+            user_id = ctx.get("user_id") or "default_user"
             if node_name == "commit":
                 status = STATUS_COMPLETED if update.get("success") else STATUS_FAILED
             elif node_name in ("rollback", "fail"):
@@ -786,12 +787,11 @@ class OrchestratorService:
             "skip_agents": [],
         }
 
-        config = {"configurable": {"thread_id": self.thread_id(user_id, project_id)}}
+        config = self._run_config(user_id, project_id)
 
         # Phase 7: publish the run context so the progress-wrapped nodes can
         # tag their events with the real project/user ids, and open a fresh
         # progress record (status "running", 0%) before the first node runs.
-        self._progress_ctx = {"project_id": project_id, "user_id": user_id}
         try:
             await self._progress.start_run(project_id, user_id=user_id)
         except Exception as e:  # pragma: no cover - defensive
@@ -910,6 +910,13 @@ class OrchestratorService:
         """Checkpoint thread id for one generation (stable across restarts)."""
         return f"{user_id}_{project_id}"
 
+    def _run_config(self, user_id: str, project_id: str) -> RunnableConfig:
+        return {"configurable": {
+            "thread_id": self.thread_id(user_id, project_id),
+            "project_id": project_id,
+            "user_id": user_id,
+        }}
+
     async def get_checkpoint_state(self, user_id: str, project_id: str) -> GenerationState | None:
         """Read the latest checkpointed state for a thread ('' thread → None).
 
@@ -917,7 +924,7 @@ class OrchestratorService:
         continue an interrupted run after a backend restart.
         """
         await self.ensure_checkpointer()
-        config = {"configurable": {"thread_id": self.thread_id(user_id, project_id)}}
+        config = self._run_config(user_id, project_id)
         snapshot = await self.graph.aget_state(config)
         if not snapshot.values:
             return None
@@ -931,13 +938,10 @@ class OrchestratorService:
         reached END simply returns its final state without re-running nodes.
         """
         await self.ensure_checkpointer()
-        config = {"configurable": {"thread_id": self.thread_id(user_id, project_id)}}
+        config = self._run_config(user_id, project_id)
         snapshot = await self.graph.aget_state(config)
         if not snapshot.values:
             return None
-        # Phase 7: re-publish the run context so resumed nodes keep emitting
-        # progress events under the original project id.
-        self._progress_ctx = {"project_id": project_id, "user_id": user_id}
         return cast(GenerationState, await self.graph.ainvoke(None, config))
 
     # ------------------------------------------------------------------

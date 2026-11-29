@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from pathlib import Path
 from typing import Optional
 
+from backend.api.ownership import CurrentUser
 from backend.core import paths
 from backend.services.marketplace_service import (
     get_marketplace_service,
@@ -169,11 +170,11 @@ async def publish_module(
 @router.post("/{module_id}/download")
 async def download_module(
     module_id: str,
-    user_id: str = Query(..., description="User ID"),
+    user: CurrentUser,
     service: MarketplaceService = Depends(get_marketplace_service),
 ):
     """Download a module."""
-    success, message = await service.download_module(module_id, user_id)
+    success, message = await service.download_module(module_id, str(user.id))
     
     if not success:
         raise HTTPException(status_code=400, detail=message)

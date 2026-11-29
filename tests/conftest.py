@@ -74,3 +74,57 @@ def install_fake_llm(monkeypatch: pytest.MonkeyPatch):
         return fake
 
     return _install
+
+
+@pytest.fixture
+def ownership_db(tmp_path, monkeypatch):
+    """Temporary SQLite with real foreign keys and two users plus an administrator."""
+    import anyio
+    from sqlalchemy import event
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    from backend.db import session
+    from backend.models.schemas import User
+
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'ownership.db'}", poolclass=NullPool)
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def foreign_keys(connection, _):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def setup():
+        async with engine.begin() as conn:
+            await conn.run_sync(session.Base.metadata.create_all)
+        async with factory.begin() as db:
+            for i, name in enumerate(("alice", "bob", "admin"), 1):
+                db.add(User(id=i, email=f"{name}@example.org", username=name,
+                            hashed_password="unused", is_superuser=name == "admin"))
+
+    anyio.run(setup)
+    monkeypatch.setattr(session, "AsyncSessionLocal", factory)
+    yield factory
+    anyio.run(engine.dispose)
+
+
+@pytest.fixture
+def bearer_for(monkeypatch):
+    import secrets
+    from datetime import UTC, datetime, timedelta
+    from jose import jwt
+    from backend.core.config import get_settings
+
+    key = secrets.token_hex(32)
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.setenv("SECRET_KEY", key)
+    monkeypatch.setenv("JWT_ALGORITHM", "HS256")
+    get_settings.cache_clear()
+
+    def headers(user_id):
+        token = jwt.encode({"sub": str(user_id), "exp": datetime.now(UTC) + timedelta(minutes=5)}, key)
+        return {"Authorization": f"Bearer {token}"}
+
+    yield headers
+    get_settings.cache_clear()

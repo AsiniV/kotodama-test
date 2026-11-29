@@ -8,13 +8,15 @@ Endpoints for game export operations:
 - Export job status
 """
 
-from fastapi import APIRouter, HTTPException, Depends, Query, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
 from pydantic import BaseModel
 from pathlib import Path
 from typing import Optional, Literal
 import uuid
 from datetime import datetime
 
+from backend.api.auth import Database
+from backend.api.ownership import CurrentUser, ProjectOwner, project_owner_id
 from backend.core import paths
 from backend.services.export_service import (
     get_export_service,
@@ -23,7 +25,6 @@ from backend.services.export_service import (
     FastlaneExportService,
     ExportConfig,
     ExportJob,
-    ExportResult,
 )
 
 # Phase 8 fix: no prefix here -- main.py mounts this router under
@@ -32,10 +33,17 @@ from backend.services.export_service import (
 router = APIRouter(tags=["export"])
 
 
+def export_queue() -> GodotExportService:
+    return get_export_service()
+
+
+def signing_service(user: CurrentUser) -> FastlaneExportService:
+    return get_fastlane_service(user.id)
+
+
 class ExportRequest(BaseModel):
     """Request to export a project."""
     project_id: str
-    user_id: str
     platform: Literal["web", "android", "ios", "windows", "macos", "linux"]
     preset_name: str = "Web"
     debug: bool = False
@@ -64,14 +72,17 @@ class ExportStatusResponse(BaseModel):
 async def request_export(
     request: ExportRequest,
     background_tasks: BackgroundTasks,
-    service: GodotExportService = Depends(get_export_service),
+    user: CurrentUser,
+    db: Database,
+    service: GodotExportService = Depends(export_queue),
 ):
     """Request a game export."""
+    owner_id = await project_owner_id(request.project_id, user, db)
     # Generate unique job ID
     job_id = str(uuid.uuid4())
     
     # Create output path (canonical layout: {workspace_root}/exports/...)
-    output_dir = paths.exports_dir() / request.user_id / request.project_id
+    output_dir = paths.project_exports(request.project_id, owner_id)
     output_file = output_dir / f"{request.project_id}_{request.platform}"
     
     if request.platform == "web":
@@ -100,7 +111,7 @@ async def request_export(
     # Create export job
     job = ExportJob(
         job_id=job_id,
-        user_id=request.user_id,
+        user_id=str(user.id),
         project_id=request.project_id,
         config=config,
     )
@@ -121,7 +132,9 @@ async def request_export(
 @router.get("/status/{job_id}", response_model=ExportStatusResponse)
 async def get_export_status(
     job_id: str,
-    service: GodotExportService = Depends(get_export_service),
+    user: CurrentUser,
+    db: Database,
+    service: GodotExportService = Depends(export_queue),
 ):
     """Get status of an export job."""
     job = service.get_job_status(job_id)
@@ -129,6 +142,13 @@ async def get_export_status(
     if not job:
         raise HTTPException(status_code=404, detail="Export job not found")
     
+    try:
+        await project_owner_id(job.project_id, user, db)
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            raise HTTPException(404, "Export job not found") from None
+        raise
+
     result_dict = None
     if job.result:
         result_dict = {
@@ -165,14 +185,14 @@ async def get_export_status(
 @router.post("/android/build")
 async def build_android_apk(
     project_id: str,
-    user_id: str = Query(...),
+    owner_id: ProjectOwner,
     version_code: int = 1,
     version_name: str = "1.0.0",
-    service: FastlaneExportService = Depends(get_fastlane_service),
+    service: FastlaneExportService = Depends(signing_service),
 ):
     """Build signed Android APK using Fastlane."""
     project_path = paths.godot_project_path(project_id)
-    output_path = paths.exports_dir() / user_id / f"{project_id}.apk"
+    output_path = paths.project_exports(project_id, owner_id) / f"{project_id}.apk"
     
     success, message = await service.build_android_apk(
         project_path=project_path,
@@ -190,15 +210,17 @@ async def build_android_apk(
 @router.post("/ios/build")
 async def build_ios_ipa(
     project_id: str,
-    user_id: str = Query(...),
+    owner_id: ProjectOwner,
     scheme: str = "Game",
     workspace: Optional[str] = None,
-    service: FastlaneExportService = Depends(get_fastlane_service),
+    service: FastlaneExportService = Depends(signing_service),
 ):
     """Build signed iOS IPA using Fastlane."""
     project_path = paths.godot_project_path(project_id)
-    output_path = paths.exports_dir() / user_id / f"{project_id}.ipa"
+    output_path = paths.project_exports(project_id, owner_id) / f"{project_id}.ipa"
     
+    if workspace is not None and not (project_path / workspace).resolve().is_relative_to(project_path):
+        raise HTTPException(404, "Workspace not found")
     success, message = await service.build_ios_ipa(
         project_path=project_path,
         output_path=output_path,
@@ -212,16 +234,31 @@ async def build_ios_ipa(
     return {"success": True, "message": message, "ipa_path": str(output_path)}
 
 
+async def upload_artifact(raw_path: str, platform: str, suffix: str, user: CurrentUser, db: Database) -> Path:
+    path = Path(raw_path)
+    project_id = path.stem.removesuffix(f"_{platform}")
+    owner_id = await project_owner_id(project_id, user, db)
+    directory = paths.project_exports(project_id, owner_id)
+    # Accept build and queue output names, plus the earlier Fastlane layout.
+    allowed = (directory / f"{project_id}{suffix}", directory / f"{project_id}_{platform}{suffix}",
+               directory.parent / f"{project_id}{suffix}")
+    if path not in allowed or path.resolve() != path:
+        raise HTTPException(404, "Export artifact not found")
+    return path
+
+
 @router.post("/android/upload")
 async def upload_to_play_store(
     apk_path: str,
     package_name: str,
+    user: CurrentUser,
+    db: Database,
     track: Literal["internal", "alpha", "beta", "production"] = "internal",
-    service: FastlaneExportService = Depends(get_fastlane_service),
+    service: FastlaneExportService = Depends(signing_service),
 ):
     """Upload APK to Google Play Store."""
     success, message = await service.upload_to_play_store(
-        apk_path=Path(apk_path),
+        apk_path=await upload_artifact(apk_path, "android", ".apk", user, db),
         package_name=package_name,
         track=track,
     )
@@ -236,11 +273,13 @@ async def upload_to_play_store(
 async def upload_to_app_store(
     ipa_path: str,
     bundle_id: str,
-    service: FastlaneExportService = Depends(get_fastlane_service),
+    user: CurrentUser,
+    db: Database,
+    service: FastlaneExportService = Depends(signing_service),
 ):
     """Upload IPA to Apple App Store."""
     success, message = await service.upload_to_app_store(
-        ipa_path=Path(ipa_path),
+        ipa_path=await upload_artifact(ipa_path, "ios", ".ipa", user, db),
         bundle_id=bundle_id,
     )
     
@@ -256,7 +295,7 @@ async def configure_android_export(
     keystore_password: str,
     key_alias: str,
     key_password: str,
-    service: FastlaneExportService = Depends(get_fastlane_service),
+    service: FastlaneExportService = Depends(signing_service),
 ):
     """Configure Android signing credentials."""
     service.configure_android(
@@ -274,7 +313,7 @@ async def configure_ios_export(
     apple_id: str,
     apple_password: str,
     app_store_connect_api_key: Optional[str] = None,
-    service: FastlaneExportService = Depends(get_fastlane_service),
+    service: FastlaneExportService = Depends(signing_service),
 ):
     """Configure iOS signing credentials."""
     service.configure_ios(

@@ -326,6 +326,28 @@ def test_generation_state_has_phase5_fields():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
+async def test_concurrent_projects_keep_separate_progress(orchestrator, monkeypatch):
+    import asyncio
+
+    both_started = asyncio.Barrier(2)
+    design = orchestrator.designer.execute
+
+    async def concurrent_design(request):
+        await asyncio.wait_for(both_started.wait(), timeout=5)
+        return await design(request)
+
+    monkeypatch.setattr(orchestrator.designer, "execute", concurrent_design)
+    await asyncio.gather(*(
+        orchestrator.run_generation(make_wizard(project_name=pid), user, pid)
+        for user, pid in (("1", "project-a"), ("2", "project-b"))
+    ))
+    for user, pid in (("1", "project-a"), ("2", "project-b")):
+        progress = await orchestrator.progress_service.get_progress(pid)
+        assert progress.user_id == user
+        assert sum(event.stage == "designer" for event in progress.events) == 1
+
+
+@pytest.mark.asyncio
 async def test_happy_path_traverses_and_commits(orchestrator, stub_agents, fake_wm, tmp_path):
     result = await run(orchestrator)
 

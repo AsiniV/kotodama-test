@@ -16,9 +16,13 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import delete, insert
 from typing import List
 from urllib.parse import quote
 
+from backend.api.auth import Database
+from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
+from backend.models.schemas import Project
 from backend.services.orchestration import get_orchestrator
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
@@ -47,7 +51,9 @@ class DownloadMeta(BaseModel):
 @router.post("/start", response_model=GenerationResponse)
 async def start_generation(
     request: WizardInput,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    user: CurrentUser,
+    db: Database,
 ):
     """
     Start game generation from wizard input.
@@ -59,7 +65,9 @@ async def start_generation(
     """
     try:
         project_id = str(uuid.uuid4())
-        user_id = "default_user"  # TODO: Get from auth (auth phase)
+        user_id = str(user.id)
+        if request.lore_collection_id is not None:
+            await get_collection(request.lore_collection_id, user, db)
 
         # Stamp the generated project id onto the canonical model
         wizard_input = request.model_copy(update={"project_name": project_id})
@@ -85,10 +93,17 @@ async def start_generation(
 
         orchestrator = get_orchestrator()
 
+        # Commit ownership before a worker or a second request can use the ID.
+        await db.execute(insert(Project).values(
+            id=project_id, user_id=user.id, name=request.project_name[:255],
+            lore_collection_id=request.lore_collection_id,
+        ))
         # Open the durable progress record synchronously so an immediate
         # GET /status/{project_id} after this response already finds a real
         # ("running", 0%) entry instead of racing the background task.
         await get_progress_service().start_run(project_id, user_id=user_id)
+
+        await db.commit()
 
         # Start generation in background
         async def run_generation():
@@ -153,12 +168,17 @@ async def trigger_audio_generation(
     game_id: str,
     audio_requests: List[AudioRequest],
     background_tasks: BackgroundTasks,
+    user: CurrentUser,
+    db: Database,
 ):
     """ЭТАП 2.4: запуск локальной генерации звука (MusicGen / AudioLDM 2).
 
     Генерация занимает 10-40 секунд на трек, поэтому HTTP-ответ не блокируется:
     задачи ставятся в BackgroundTasks и выполняются после возврата ответа.
     """
+    await project_owner_id(game_id, user, db)
+    if any(not req.id or Path(req.id).name != req.id or "\\" in req.id for req in audio_requests):
+        raise HTTPException(422, "Audio IDs must be filenames")
     # Canonical layout (backend/core/paths.py): staging dir
     # {workspace_root}/{game_id}/assets/audio — the same directory
     # GodotIntegrator copies from during integration.
@@ -199,7 +219,7 @@ async def _process_audio_task(req: AudioRequest, engine, workspace_path: str, ga
 
 
 @router.get("/status/{project_id}", response_model=ProjectStatusResponse)
-async def get_generation_status(project_id: str):
+async def get_generation_status(project_id: str, owner_id: ProjectOwner):
     """
     Real generation status for a project (Phase 7 — no mocks).
 
@@ -256,6 +276,7 @@ async def get_generation_status(project_id: str):
 @router.get("/{project_id}/download")
 async def download_project(
     project_id: str,
+    owner_id: ProjectOwner,
     format: str = Query(default="source", pattern="^(web|apk|source)$"),
     meta: bool = Query(default=False),
 ) -> Response:
@@ -264,7 +285,7 @@ async def download_project(
 
     Formats:
     - source: zipped Godot project (``godot_project/`` of the workspace)
-    - web / apk: exported build from ``exports/{project_id}/`` (produced by
+    - web / apk: exported build from ``exports/{owner_id}/{project_id}/`` (produced by
       the export pipeline, Phase 9)
 
     With ``?meta=true`` the endpoint only reports whether the artifact exists
@@ -281,10 +302,7 @@ async def download_project(
             _raise_artifact_or_unknown(project_id, workspace, "source")
         zip_path = await asyncio.to_thread(_zip_godot_project, safe_id, source_dir)
     else:
-        export_dir = paths.exports_dir() / safe_id
-        if not export_dir.is_dir():
-            _raise_artifact_or_unknown(project_id, workspace, format)
-        artifact = _pick_export_artifact(export_dir, format)
+        artifact = _project_artifact(safe_id, owner_id, format)
         if artifact is None:
             _raise_artifact_or_unknown(project_id, workspace, format)
         zip_path = None
@@ -322,7 +340,7 @@ def _validate_project_id(project_id: str, ws_root: Path) -> str:
     ):
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
     resolved = (ws_root / candidate).resolve()
-    if resolved != ws_root and ws_root not in resolved.parents:
+    if resolved != ws_root / candidate or resolved == ws_root:
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
     return project_id
 
@@ -351,6 +369,12 @@ def _zip_godot_project(project_id: str, source_dir: Path) -> Path:
     return zip_path
 
 
+def _project_artifact(project_id: str, owner_id: int | None, format: str) -> Path | None:
+    scoped = paths.project_exports(project_id, owner_id)
+    # Earlier builds used a flat, project-specific directory.
+    return _pick_export_artifact(scoped, format) or _pick_export_artifact(paths.exports_dir() / project_id, format)
+
+
 def _pick_export_artifact(export_dir: Path, format: str) -> Path | None:
     """Find the newest exported build matching the requested format."""
     patterns = {"web": ("*.zip", "*.html"), "apk": ("*.apk",)}[format]
@@ -363,7 +387,7 @@ def _pick_export_artifact(export_dir: Path, format: str) -> Path | None:
 
 
 @router.post("/{project_id}/preview")
-async def generate_preview(project_id: str):
+async def generate_preview(project_id: str, owner_id: ProjectOwner):
     """
     Generate a web preview for a project.
 
@@ -378,8 +402,7 @@ async def generate_preview(project_id: str):
     if not workspace.is_dir():
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
 
-    export_dir = paths.exports_dir() / safe_id
-    artifact = _pick_export_artifact(export_dir, "web") if export_dir.is_dir() else None
+    artifact = _project_artifact(safe_id, owner_id, "web")
     if artifact is None:
         raise HTTPException(
             status_code=501,
@@ -402,19 +425,28 @@ async def generate_preview(project_id: str):
 
 
 @router.delete("/{project_id}")
-async def delete_project(project_id: str):
+async def delete_project(project_id: str, owner_id: ProjectOwner, db: Database):
     """Delete a project workspace and all its progress records."""
     ws_root = paths.workspace_root().resolve()
     safe_id = _validate_project_id(project_id, ws_root)
     workspace = ws_root / safe_id
-    if not workspace.is_dir():
-        raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
-
-    # Defense-in-depth: never delete outside the canonical workspace root.
     resolved = workspace.resolve()
     if resolved == ws_root or ws_root not in resolved.parents:
         raise HTTPException(status_code=400, detail="Refusing to delete protected path")
+    if workspace.is_dir():
+        await _remove_workspace(resolved, project_id)
+    await db.execute(delete(Project).where(Project.id == project_id, Project.user_id == owner_id))
 
+    # Drop durable progress so /status/{id} returns 404 afterwards.
+    try:
+        await get_progress_service().clear(project_id)
+    except Exception as e:  # pragma: no cover - defensive cleanup
+        logger.warning("Progress clear failed for %s: %s", project_id, e)
+
+    return {"success": True, "message": f"Project {project_id} deleted"}
+
+
+async def _remove_workspace(resolved: Path, project_id: str) -> None:
     # Real deletion through the workspace manager (git metadata included);
     # fall back to plain rmtree if the manager fails on a broken repo.
     removed = False
@@ -426,14 +458,5 @@ async def delete_project(project_id: str):
     if not removed:
         try:
             await asyncio.to_thread(shutil.rmtree, str(resolved))
-            removed = True
         except OSError as e:
             raise HTTPException(status_code=500, detail=f"Failed to delete project: {e}")
-
-    # Drop durable progress so /status/{id} returns 404 afterwards.
-    try:
-        await get_progress_service().clear(project_id)
-    except Exception as e:  # pragma: no cover - defensive cleanup
-        logger.warning("Progress clear failed for %s: %s", project_id, e)
-
-    return {"success": True, "message": f"Project {project_id} deleted"}

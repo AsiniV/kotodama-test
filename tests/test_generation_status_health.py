@@ -104,7 +104,7 @@ def progress(fake_redis: _FakeRedis) -> ProgressService:
 
 @pytest.fixture()
 def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-           progress: ProgressService, fake_redis: _FakeRedis):
+           progress: ProgressService, fake_redis: _FakeRedis, ownership_db, bearer_for):
     """TestClient on a minimal app with generation+health routers only.
 
     All external systems are neutralized: WORKSPACE_ROOT points at tmp_path,
@@ -208,7 +208,7 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
     app = FastAPI()
     app.include_router(health_api.router, prefix="/api/v1")
     app.include_router(gen_api.router, prefix="/api/v1/generation")
-    with TestClient(app) as tc:
+    with TestClient(app, headers=bearer_for(1)) as tc:
         yield tc
 
 
@@ -291,6 +291,13 @@ def test_main_app_mounts_api_v1_health():
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture
+def project_id(client):
+    response = client.post("/api/v1/generation/start", json=WIZARD_PAYLOAD)
+    assert response.status_code == 200, response.text
+    return response.json()["project_id"]
+
+
 def test_status_unknown_project_returns_404(client: TestClient):
     resp = client.get("/api/v1/generation/status/no-such-project")
     assert resp.status_code == 404
@@ -316,8 +323,8 @@ def test_status_reflects_real_progress_updates(client: TestClient, fake_redis: _
     assert f"{REDIS_KEY_PREFIX}{project_id}" in fake_redis.set_keys
 
 
-def test_status_running_mid_pipeline_reports_partial(client: TestClient):
-    pid = "mid-run-project"
+def test_status_running_mid_pipeline_reports_partial(client: TestClient, project_id):
+    pid = project_id
     progress = ps_module._progress_service  # injected fixture service
     import anyio
 
@@ -338,10 +345,10 @@ def test_status_running_mid_pipeline_reports_partial(client: TestClient):
     assert view["logs"] == ["architecture ready"]
 
 
-def test_status_failed_includes_error_message(client: TestClient):
+def test_status_failed_includes_error_message(client: TestClient, project_id):
     import anyio
 
-    pid = "failed-project"
+    pid = project_id
     progress = ps_module._progress_service
 
     async def _seed() -> None:
@@ -406,8 +413,8 @@ def test_status_db_fallback_when_redis_down():
 # ---------------------------------------------------------------------------
 
 
-def test_download_streams_real_zip(client: TestClient, tmp_path: Path):
-    pid = "dl-proj"
+def test_download_streams_real_zip(client: TestClient, tmp_path: Path, project_id):
+    pid = project_id
     src = tmp_path / pid / "godot_project"
     src.mkdir(parents=True)
     (src / "project.godot").write_text(f"[application]\nname={pid}\n", encoding="utf-8")
@@ -424,28 +431,28 @@ def test_download_streams_real_zip(client: TestClient, tmp_path: Path):
     assert meta_body["size_bytes"] == len(resp.content)
 
 
-def test_download_honest_errors(client: TestClient, tmp_path: Path):
+def test_download_honest_errors(client: TestClient, tmp_path: Path, project_id):
     assert client.get("/api/v1/generation/ghost/download").status_code == 404
     # Known project, artifact never built → 501, not a fake zip/URL.
-    pid2 = "no-artifact"
+    pid2 = project_id
     (tmp_path / pid2).mkdir(parents=True, exist_ok=True)
     resp = client.get(f"/api/v1/generation/{pid2}/download?format=web")
     assert resp.status_code == 501
     assert "not been generated" in resp.json()["detail"]
 
 
-def test_preview_no_fake_url(client: TestClient, tmp_path: Path):
+def test_preview_no_fake_url(client: TestClient, tmp_path: Path, project_id):
     assert client.post("/api/v1/generation/ghost/preview").status_code == 404
-    pid2 = "no-export"
+    pid2 = project_id
     (tmp_path / pid2).mkdir(parents=True, exist_ok=True)
     resp = client.post(f"/api/v1/generation/{pid2}/preview")
     assert resp.status_code == 501  # honest: export pipeline produced nothing
 
 
-def test_delete_removes_workspace_and_progress(client: TestClient, tmp_path: Path):
+def test_delete_removes_workspace_and_progress(client: TestClient, tmp_path: Path, project_id):
     import anyio
 
-    pid = "del-proj"
+    pid = project_id
     ws = tmp_path / pid
     ws.mkdir()
     (ws / "marker.txt").write_text("x", encoding="utf-8")
@@ -455,6 +462,7 @@ def test_delete_removes_workspace_and_progress(client: TestClient, tmp_path: Pat
     resp = client.delete(f"/api/v1/generation/{pid}")
     assert resp.status_code == 200
     assert resp.json()["success"] is True
+    assert anyio.run(progress.get_progress_with_fallback, pid) is None
     assert not ws.exists()  # real deletion, not a canned {"success": true}
     assert client.get(f"/api/v1/generation/status/{pid}").status_code == 404
 

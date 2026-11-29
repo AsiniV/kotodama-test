@@ -85,6 +85,12 @@ class LoreRAGService:
         similarity_threshold: float = 0.7,
     ) -> list[LoreEntry]:
         """Retrieve most relevant lore entries for a query using cosine similarity."""
+        matches = await self.search_entries(collection_id, query, top_k, similarity_threshold)
+        return [entry for _, entry in matches]
+
+    async def search_entries(
+        self, collection_id: int, query: str, top_k: int = 5, similarity_threshold: float = 0.7
+    ) -> list[tuple[float, LoreEntry]]:
         # Generate query embedding
         query_embedding = await self.generate_embedding(query)
 
@@ -104,23 +110,18 @@ class LoreRAGService:
             # Calculate cosine similarity manually (PGVector would do this in SQL)
             scored_entries = []
             for entry in entries:
-                if entry.embedding:
+                if entry.embedding is not None:
                     similarity = self._cosine_similarity(query_embedding, entry.embedding)
                     if similarity >= similarity_threshold:
                         scored_entries.append((similarity, entry))
 
             # Sort by similarity and return top_k
             scored_entries.sort(key=lambda x: x[0], reverse=True)
-            top_entries = [entry for _, entry in scored_entries[:top_k]]
-
-            logger.info(
-                f"Retrieved {len(top_entries)} relevant lore entries for collection {collection_id}"
-            )
-            return top_entries
+            return scored_entries[:top_k]
 
     def _cosine_similarity(self, vec1: list[float], vec2: list[float]) -> float:
         """Calculate cosine similarity between two vectors."""
-        if len(vec1) != len(vec2) or not vec1 or not vec2:
+        if len(vec1) != len(vec2) or len(vec1) == 0:
             return 0.0
 
         dot_product = sum(a * b for a, b in zip(vec1, vec2))

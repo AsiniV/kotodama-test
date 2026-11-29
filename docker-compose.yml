@@ -22,6 +22,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/postgres/phase6-ownership.sql:/docker-entrypoint-initdb.d/phase6-ownership.sql:ro
     networks:
       - kotodama-network
     healthcheck:
