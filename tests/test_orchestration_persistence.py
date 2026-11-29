@@ -512,7 +512,7 @@ def test_requirements_declare_psycopg3():
 # ---------------------------------------------------------------------------
 # Task 3e: LIVE Postgres test — skipped unless a DSN is provided explicitly.
 # Run with e.g.:
-#   KOTODAMA_TEST_POSTGRES_DSN=postgresql://kotodama:kotodama_secret@localhost:5432/kotodama \
+#   KOTODAMA_TEST_POSTGRES_DSN='postgresql://kotodama:<CHANGE_ME>@localhost:5432/kotodama' \
 #       pytest tests/test_orchestration_persistence.py -k live_postgres
 # ---------------------------------------------------------------------------
 

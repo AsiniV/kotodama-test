@@ -33,11 +33,11 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 2 Security hygiene.
+Next: 3 Config-driven models.
 
 ```text
 [ ] 1 Docs reset + HANDOFF (IN PROGRESS) [ ] 16 Headless playtest runner
-[ ] 2 Security hygiene                   [ ] 17 Golden games regression
+[ ] 2 Security hygiene (IN PROGRESS)     [ ] 17 Golden games regression
 [ ] 3 Config-driven models               [ ] 18 Web export artifact
 [ ] 4 Level validator id fix             [ ] 19 Serve + preview + player (MVP)
 [ ] 5 Auth endpoints (existing User)     [ ] 20 Polished web UI
@@ -579,3 +579,35 @@ commit (`1296205`) and this docs change fail the same tests under the same condi
 - With the local database reachable, the default run reports 18 failed, 265 passed and
   3 skipped. The health test expects an unavailable database, and the PostgreSQL
   checkpointer raises a JSON serialization error for `WizardInput` in graph tests.
+
+## Phase 2 — Security hygiene (2026-11-29)
+
+### What landed
+
+Git now ignores the local `.env`, generated workspaces, exports and preserved assets.
+Both env templates use `<CHANGE_ME>` for credentials. Compose and the MinIO
+recipes read the configured values. The SQL seed requires a provisioned admin
+password hash. The new offline hygiene target runs from `verify-offline`.
+
+### Files touched
+
+- `.env` (untracked locally), `.gitignore`, `.env.example`, `.env.kotodama.local`, `README.md`
+- `docker-compose.yml`, `Makefile`, `backend/core/config.py`, `docker/postgres/init.sql`
+- `tests/test_orchestration_persistence.py` (example DSN), `tests/test_repo_hygiene.py`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-repo-hygiene` — 2 passed.
+- `git grep --cached -lF -f -` — zero matches for the 11 prior credential values
+  supplied on stdin. A separate `git grep --cached -lE` for key and token signatures also found zero.
+- `docker compose --env-file .env.example config --quiet` and the same command
+  with `.env.kotodama.local` both passed.
+- `make verify-offline` with PostgreSQL and Redis pointed at loopback port 1:
+  base `e9b05bd` had 8 failed, 275 passed, 3 skipped. Phase 2 had 8 failed,
+  277 passed, 3 skipped. The same eight tests failed in both runs.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The eight existing failures in `tests/test_ir_assembler.py` keep the full offline
+target red. They cover entity mapping, attribute-style state, quest validation,
+error attribution and repair routing.

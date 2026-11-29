@@ -28,10 +28,10 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = (
-        "postgresql+asyncpg://kotodama:kotodama_secret_k8s_key_2026@postgres:5432/kotodama"
+        "postgresql+asyncpg://kotodama:<CHANGE_ME>@postgres:5432/kotodama"
     )
     postgres_user: str = "kotodama"
-    postgres_password: str = "kotodama_secret_k8s_key_2026"
+    postgres_password: str = "<CHANGE_ME>"
     postgres_db: str = "kotodama"
     postgres_host: str = "postgres"
     postgres_port: int = 5432
@@ -57,8 +57,8 @@ class Settings(BaseSettings):
 
     # MinIO
     minio_endpoint: str = "minio:9000"
-    minio_access_key: str = "kotodama_admin"
-    minio_secret_key: str = "kotodama_minio_secret_k8s_key_2026"
+    minio_access_key: str = "<CHANGE_ME>"
+    minio_secret_key: str = "<CHANGE_ME>"
     minio_bucket_assets: str = "kotodama-assets"
     minio_bucket_builds: str = "kotodama-builds"
     minio_secure: bool = False
@@ -158,7 +158,7 @@ class Settings(BaseSettings):
 
     # JWT
     jwt_secret_key: str = Field(
-        default="kotodama_jwt_secret_key_change_in_production_2026_local_dev",
+        default="<CHANGE_ME>",
         validation_alias=AliasChoices("jwt_secret_key", "SECRET_KEY"),
     )
     jwt_algorithm: str = "HS256"

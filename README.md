@@ -23,6 +23,11 @@ print("\n".join(layout.grid))
 PY
 ```
 
+For Docker Compose, copy `.env.example` to `.env` and replace each active
+`<CHANGE_ME>` with a local credential. Use a URL-safe PostgreSQL password
+because the template also uses it in the database URLs. Uncomment optional API
+keys only for services you enable.
+
 The smoke check exercises all 11 agent contracts with a mocked LLM.
 
 ```bash
