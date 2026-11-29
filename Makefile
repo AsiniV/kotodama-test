@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -45,6 +45,7 @@ help:
 	@echo "  test-repo-hygiene    Check Git ignores and example credentials offline"
 	@echo "  test-agent-models    Check per-role model selection with a mocked transport"
 	@echo "  test-level-validator Check room references, overlap and connectivity offline"
+	@echo "  test-auth            Check registration, JWT login and bearer authentication on SQLite"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -148,7 +149,10 @@ test-agent-models:
 test-level-validator:
 	python -m pytest tests/test_levelgen.py::TestLevelValidator -q -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator
+test-auth:
+	python -m pytest tests/test_auth.py -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

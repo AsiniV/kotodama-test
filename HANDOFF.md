@@ -32,14 +32,14 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 5 Auth endpoints (existing User).
+Next: 6 Project ownership enforcement.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
 [x] 2 Security hygiene (DONE)            [ ] 17 Golden games regression
 [x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
 [x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
-[ ] 5 Auth endpoints (existing User)     [ ] 20 Polished web UI
+[x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
 [ ] 6 Project ownership enforcement      [ ] 21 Tariff plans + credits ledger
 [ ] 7 Module: movement                   [ ] 22 Plan enforcement: preview vs download
 [ ] 8 Module: dialogue                   [ ] 23 Billing policy consolidation
@@ -686,3 +686,31 @@ rooms and distinct endpoints without corridors.
   from the endpoints can pass this validator.
 - The agent contract test still supplies a `LevelLayout` as the mock LLM response
   when the level generator requests a `LevelGenerationProposal`.
+
+## Phase 5 — Auth endpoints (2026-11-30)
+
+### What landed
+
+Under `/api/v1/auth`, `POST /register` accepts email, username and password and
+creates an ordinary `User` with a bcrypt hash. `POST /login` takes email and
+password as JSON and returns a bearer JWT signed with the configured `SECRET_KEY`.
+`GET /me` uses `get_current_user` to verify the signature and expiry and load
+the active account and its current `is_superuser` flag. The PostgreSQL bootstrap
+uses the ORM's integer user ID, password column and account flags.
+
+### Files touched
+
+- `backend/api/auth.py`, `backend/main.py`, `docker/postgres/init.sql`
+- `tests/test_auth.py`, `Makefile`, `requirements.txt`, `pyproject.toml`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-auth` — 8 passed on temporary SQLite. `strace -f -e trace=connect` recorded zero connections.
+- `make verify-offline` — 323 passed, 3 skipped, 1 warning in the full suite. All 11 agent smoke checks and all targets passed.
+- `docker exec -i "$pg_instance" psql -Xq -v ON_ERROR_STOP=1 -U postgres < docker/postgres/init.sql` succeeded on fresh PostgreSQL 16 with pgvector and networking disabled. The seeded admin and a newly inserted user had the expected flags.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- Refresh tokens and OAuth providers are deferred. Project ownership is next in phase 6.
+- Existing PostgreSQL volumes initialized with the old UUID-based SQL schema require a data migration. The bootstrap runs only on new volumes.
+- `backend/db/session.py::init_db` reads `factory.bind` on an `async_sessionmaker`. On an empty database without the SQL bootstrap this prevents automatic table creation.
