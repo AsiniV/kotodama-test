@@ -15,7 +15,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: kotodama
-      POSTGRES_PASSWORD: kotodama_secret_k8s_key_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: kotodama
     ports:
       - "5432:5432"
@@ -39,8 +39,8 @@ services:
     container_name: kotodama-minio
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: kotodama_admin
-      MINIO_ROOT_PASSWORD: kotodama_minio_secret_k8s_key_2026
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"  # API
@@ -123,11 +123,11 @@ services:
     container_name: kotodama-backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://kotodama:kotodama_secret_k8s_key_2026@postgres:5432/kotodama
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       REDIS_URL: redis://redis:6379
       MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: kotodama_admin
-      MINIO_SECRET_KEY: kotodama_minio_secret_k8s_key_2026
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       MINIO_BUCKET_ASSETS: kotodama-assets
       MINIO_BUCKET_BUILDS: kotodama-builds
       MINIO_SECURE: "false"
@@ -137,7 +137,7 @@ services:
       LLM_EMBEDDING_MODEL: ${LLM_EMBEDDING_MODEL:-nomic-embed-text}
       LOG_LEVEL: INFO
       DEBUG: "true"
-      SECRET_KEY: ${SECRET_KEY:-kotodama_dev_secret_key_change_in_production}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:8000,http://nginx:80"
       # Phase 4: canonical workspace layout (see backend/core/paths.py).
       # WORKSPACE_ROOT is pinned to the ONE shared workspace bind mount

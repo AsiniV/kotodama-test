@@ -27,7 +27,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from langgraph.checkpoint.memory import MemorySaver
 
+import backend.services.ir_assembler as ir_assembler
 import backend.services.orchestration as orchestration
 from backend.schemas.agent_schemas import (
     AssetPrompt,
@@ -63,31 +65,6 @@ from backend.services.ir_assembler import (
 from backend.services.ir_validator import IRError, ValidationReport, validate_game_ir
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "golden_ir.json"
-
-AGENT_ATTRS = (
-    "designer",
-    "architect",
-    "quest_designer",
-    "dialogue_writer",
-    "level_generator",
-    "coder",
-    "qa",
-    "playtester",
-    "localization_manager",
-)
-
-_AGENT_CLASS_NAMES = {
-    "designer": "GameDesignerAgent",
-    "architect": "ArchitectAgent",
-    "quest_designer": "QuestDesignerAgent",
-    "dialogue_writer": "DialogueWriterAgent",
-    "level_generator": "LevelGeneratorAgent",
-    "coder": "CoderAgent",
-    "qa": "QAAgent",
-    "playtester": "AIPlaytesterAgent",
-    "localization_manager": "LocalizationManagerAgent",
-}
-
 
 # ---------------------------------------------------------------------------
 # Stub infrastructure (mirrors tests/test_orchestration_dryrun.py)
@@ -305,20 +282,6 @@ def happy_state(**overrides: Any) -> dict[str, Any]:
     return state
 
 
-def _build_orchestrator(tmp_path: Path, stub_agents: dict[str, RecordingAgent]) -> orchestration.OrchestratorService:
-    orch = orchestration.OrchestratorService.__new__(orchestration.OrchestratorService)
-    for attr in AGENT_ATTRS:
-        setattr(orch, attr, getattr(orchestration, _AGENT_CLASS_NAMES[attr])())
-    for attr, stub in stub_agents.items():
-        setattr(orch, attr, stub)
-    orch.workspace_manager = FakeWorkspaceManager(tmp_path / "workspaces")
-    orch.analyzer = None
-    orch.lore_rag = None
-    orch.art_pipeline = FakeArtPipeline()
-    orch.graph = orch._build_graph()
-    return orch
-
-
 @pytest.fixture
 def stub_agents() -> dict[str, RecordingAgent]:
     layout = make_layout()
@@ -336,8 +299,19 @@ def stub_agents() -> dict[str, RecordingAgent]:
 
 
 @pytest.fixture
-def orchestrator(tmp_path: Path, stub_agents: dict[str, RecordingAgent]) -> orchestration.OrchestratorService:
-    return _build_orchestrator(tmp_path, stub_agents)
+def orchestrator(tmp_path, stub_agents, memory_progress) -> orchestration.OrchestratorService:
+    orch = orchestration.OrchestratorService(
+        workspace_manager=FakeWorkspaceManager(tmp_path / "workspaces"),
+        analyzer=object(),
+        lore_rag=object(),
+        art_pipeline=FakeArtPipeline(),
+        checkpointer=MemorySaver(),
+        progress_service=memory_progress,
+    )
+    for name, agent in stub_agents.items():
+        setattr(orch, name, agent)
+    return orch
+
 
 
 async def run(orch: orchestration.OrchestratorService) -> dict[str, Any]:
@@ -488,7 +462,7 @@ def test_assemble_never_raises_on_garbage_sections() -> None:
 def test_assemble_drops_structurally_invalid_quest_payloads() -> None:
     bad_quest = {"quest_id": "q1"}  # missing required fields
     result = assemble_game_ir(happy_state(quest_graphs=[bad_quest]))
-    # The broken quest is dropped by the strict coercion; assembly stays valid.
+    # Malformed optional quest records are dropped; assembly stays valid.
     assert result.ok
     assert result.ir is not None and result.ir.quests == []
 
@@ -565,20 +539,8 @@ def test_attribute_design_and_camera_sections() -> None:
 
 
 def test_feedback_text_is_actionable_per_agent() -> None:
-    broken = happy_state()
-    broken["dialogue_trees"] = [make_dialogue()]
-    broken["quests"] = [
-        QuestGraph(
-            quest_id="q1",
-            title="Nonexistent Title Key",
-            description="d",
-            stages=[QuestStage(id="s1", description="go", type="objective")],
-            dependencies=["q_ghost"],
-            npcs_involved=["npc_who"],
-            items_required=[],
-        )
-    ]
-    result = assemble_game_ir(broken)
+    quest = make_quest().model_copy(update={"dependencies": ["q_ghost"]})
+    result = assemble_game_ir(happy_state(quest_graphs=[quest]))
     assert not result.ok
     assert "quest_designer" in result.agent_feedback
     feedback = result.agent_feedback["quest_designer"]
@@ -638,17 +600,8 @@ async def test_ir_assembler_node_present_between_persist_and_qa(orchestrator) ->
 @pytest.mark.asyncio
 async def test_invalid_ir_routes_repair_with_feedback_then_exhausts(orchestrator, stub_agents) -> None:
     """Unfixable IR → exactly MAX_IR_RETRIES repairs, feedback injected, then stop."""
-    # Quest references an NPC/dialogue that no repair can conjure: the stub
-    # always returns the same broken quest graph.
-    broken_quest = QuestGraph(
-        quest_id="q1",
-        title="Find the lantern",
-        description="d",
-        stages=[QuestStage(id="s1", description="go", type="objective")],
-        dependencies=[],
-        npcs_involved=["npc_ghost"],
-        items_required=[],
-    )
+    # NPCs are synthesized from quest outputs. A missing quest dependency stays invalid.
+    broken_quest = make_quest().model_copy(update={"dependencies": ["q_ghost"]})
     stub_agents["quest_designer"].output = QuestGraphList(quests=[broken_quest])
 
     result = await run(orchestrator)
@@ -656,8 +609,8 @@ async def test_invalid_ir_routes_repair_with_feedback_then_exhausts(orchestrator
     assert result["success"] is False
     validation = result["game_ir_validation"]
     assert validation["ok"] is False
-    assert "refs.missing_npc" in {e["code"] for e in validation["errors"]}
-    assert "npc_ghost" in validation["attributed_to"]["quest_designer"][0]["message"]
+    assert "refs.missing_quest_dependency" in {e["code"] for e in validation["errors"]}
+    assert "q_ghost" in validation["attributed_to"]["quest_designer"][0]["message"]
 
     # Bounded retries: initial pass + MAX_IR_RETRIES repair attempts.
     assert result["ir_repair_attempts"] == MAX_IR_RETRIES
@@ -672,78 +625,52 @@ async def test_invalid_ir_routes_repair_with_feedback_then_exhausts(orchestrator
     assert "rollback" in events  # coder already produced files → rollback path
 
     msgs = contents(result["messages"])
-    assert sum("routing repair to quest_designer" in m for m in msgs) == MAX_IR_RETRIES - 1
+    assert sum("routing repair to quest_designer" in m for m in msgs) == MAX_IR_RETRIES
     assert any("repairs exhausted" in m for m in msgs)
     assert "GameIR validation failed" in (result["error_message"] or "")
-    assert "refs.missing_npc" in (result["error_message"] or "")
+    assert "refs.missing_quest_dependency" in (result["error_message"] or "")
 
 
 @pytest.mark.asyncio
-async def test_repair_retry_injects_feedback_into_agent_input(orchestrator, stub_agents) -> None:
-    """First failure carries no context; the routed retry gets actionable text."""
-    calls = stub_agents["quest_designer"]
-    original_execute = calls.execute
-
-    async def flaky_execute(input_data: Any) -> Any:
-        if not calls.calls:  # first pass: produce an IR-breaking quest
-            return QuestGraphList(
-                quests=[
-                    QuestGraph(
-                        quest_id="q1",
-                        title="Find the lantern",
-                        description="d",
-                        stages=[QuestStage(id="s1", description="go", type="objective")],
-                        dependencies=[],
-                        npcs_involved=["npc_ghost"],
-                        items_required=[],
-                    )
-                ]
-            )
-        return original_execute(input_data)  # repaired: healthy quest
-
-    calls.execute = flaky_execute
+@pytest.mark.parametrize("failures", [1, MAX_IR_RETRIES])
+async def test_repair_retry_injects_feedback_into_agent_input(orchestrator, stub_agents, failures) -> None:
+    """Every repair receives the validation feedback, including the last allowed one."""
+    agent = stub_agents["quest_designer"]
+    broken = make_quest().model_copy(update={"dependencies": ["q_ghost"]})
+    outputs = iter([QuestGraphList(quests=[broken])] * failures + [agent.output])
+    agent.output = lambda: next(outputs)
 
     result = await run(orchestrator)
 
     assert result["success"] is True, result.get("error_message")
-    assert result["ir_repair_attempts"] == 1
+    assert result["ir_repair_attempts"] == failures
     assert result["ir_repair_target"] is None
-    assert len(calls.calls) == 2
-    # Retry input carried the attributed, actionable feedback...
-    retry_input = calls.calls[1]
-    assert retry_input.extra_context is not None
-    assert "Fix these quest_designer issues" in retry_input.extra_context
-    assert "refs.missing_npc" in retry_input.extra_context
-    assert "npc_ghost" in retry_input.extra_context
-    # ...and only the retry (the first pass had nothing to fix yet).
-    assert calls.calls[0].extra_context in (None, "")
+    assert len(agent.calls) == 1 + failures
+    assert agent.calls[0].extra_context in (None, "")
+    for retry_input in agent.calls[1:]:
+        assert "Fix these quest_designer issues" in retry_input.extra_context
+        assert "refs.missing_quest_dependency" in retry_input.extra_context
+        assert "q_ghost" in retry_input.extra_context
     # Feedback was consumed: later agents did not receive quest-designer text.
     assert stub_agents["coder"].calls[-1].extra_context in (None, "")
 
 
 @pytest.mark.asyncio
-async def test_unroutable_l10n_error_fails_immediately_without_retry(orchestrator, stub_agents) -> None:
-    """l10n.missing_key attributes to `localization`, which is NOT a repair route."""
-    broken_dialogue = DialogueTree(
-        dialogue_id="dlg_elder",
-        npc_id="npc_elder",
-        trigger="interact",
-        nodes=[
-            DialogueNode(
-                id="n0",
-                speaker="npc_elder",
-                text_key="\u0442\u043e\u043b\u044c\u043a\u043e \u0447\u0442\u043e \u043f\u043e-\u0440\u0443\u0441\u0441\u043a\u0438",
-                choices=[DialogueChoice(text_key="dlg_elder_n0_yes", next="END")],
-            )
-        ],
-        conditions={},
-    )
-    stub_agents["dialogue_writer"].output = DialogueTreeList(dialogues=[broken_dialogue])
+async def test_unroutable_l10n_error_fails_immediately_without_retry(orchestrator, stub_agents, monkeypatch) -> None:
+    """Drop one seeded key before real validation to exercise the unroutable error."""
+    build_table = ir_assembler._build_localization_table
+
+    def incomplete_table(*args, **kwargs):
+        table = build_table(*args, **kwargs)
+        del table["en"]["dlg_elder_n0"]
+        return table
+
+    monkeypatch.setattr(ir_assembler, "_build_localization_table", incomplete_table)
 
     result = await run(orchestrator)
 
     assert result["success"] is False
-    assert result["ir_repair_attempts"] == 1
+    assert result["ir_repair_attempts"] == 0
     assert result["ir_repair_target"] is None
     assert "l10n.missing_key" in {e["code"] for e in result["game_ir_validation"]["errors"]}
     assert "localization" in result["game_ir_validation"]["attributed_to"]

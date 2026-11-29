@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -42,6 +42,7 @@ help:
 	@echo "  test-ir-validator    Phase 9 GameIR v2 schema + validator offline tests"
 	@echo "  test-levelgen        Phase 10 deterministic levelgen + agent wrapper offline tests"
 	@echo "  test-ir-assembler    Phase 11 GameIR assembler + error attribution offline tests"
+	@echo "  test-repo-hygiene    Check Git ignores and example credentials offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -97,6 +98,7 @@ test-integration:
 	pytest tests/integration/ -v
 
 # Offline verification (Phase 1): no GPU, no LLM server, no network required.
+test-offline: export KOTODAMA_TEST_POSTGRES_DSN :=
 test-offline:
 	@echo "Running offline unit tests (mocked LLM)..."
 	python -m pytest tests/ -q -p no:libtmux
@@ -135,7 +137,10 @@ test-ir-assembler:
 	@echo "Running offline GameIR assembler tests..."
 	python -m pytest tests/test_ir_assembler.py -v -p no:libtmux
 
-verify-offline: test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler
+test-repo-hygiene:
+	python -m pytest tests/test_repo_hygiene.py -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------
@@ -152,8 +157,8 @@ deploy:
 backup:
 	@echo "Creating backup..."
 	docker exec kotodama-postgres pg_dump -U kotodama kotodama > backup_$(shell date +%Y%m%d_%H%M%S).sql
-	docker run --rm --network kotodama_kotodama-network -v $(PWD):/backup minio/mc \
-		sh -c "mc alias set local http://minio:9000 kotodama_admin kotodama_minio_secret_k8s_key_2026 && mc cp --recursive local/kotodama-assets /backup/minio_backup/ || true"
+	docker compose run --rm --no-deps -T -v "$(PWD):/backup" --entrypoint sh minio \
+		-c 'mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" && mc cp --recursive local/kotodama-assets /backup/minio_backup/ || true'
 
 clean:
 	@echo "Cleaning build artifacts..."
@@ -207,4 +212,4 @@ ollama-pull:
 
 minio-create-buckets:
 	@echo "Creating MinIO buckets..."
-	docker exec kotodama-minio sh -c "mc alias set local http://localhost:9000 kotodama_admin kotodama_minio_secret_k8s_key_2026 && mc mb -p local/kotodama-assets local/kotodama-builds || true"
+	docker exec kotodama-minio sh -c 'mc alias set local http://localhost:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" && mc mb -p local/kotodama-assets local/kotodama-builds || true'

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from langgraph.checkpoint.memory import MemorySaver
 from pydantic import BaseModel
 
 import backend.services.orchestration as orchestration
@@ -262,6 +263,7 @@ def stub_agents() -> dict[str, RecordingAgent]:
 def orchestrator(
     tmp_path: Path,
     fake_wm: FakeWorkspaceManager,
+    memory_progress,
     stub_agents: dict[str, RecordingAgent],
     monkeypatch: pytest.MonkeyPatch,
 ) -> orchestration.OrchestratorService:
@@ -291,7 +293,9 @@ def orchestrator(
     orch.analyzer = None
     orch.lore_rag = None
     orch.art_pipeline = FakeArtPipeline()
-    orch.graph = orch._build_graph()
+    orch.progress_service = memory_progress
+    orch._checkpointer_override = MemorySaver()
+    orch.graph = orch._build_graph(orch._checkpointer_override)
     return orch
 
 

@@ -236,12 +236,11 @@ CREATE TRIGGER update_projects_updated_at BEFORE UPDATE ON projects
 CREATE TRIGGER update_modules_updated_at BEFORE UPDATE ON modules
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- Insert default admin user (password: admin123)
--- In production, use proper password hashing
+-- The seed account needs a provisioned password hash before it can sign in.
 INSERT INTO users (email, password_hash, username, role, credits)
 VALUES (
     'admin@kotodama.local',
-    '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYzS3MebAJu',
+    '<CHANGE_ME>',
     'admin',
     'admin',
     1000
