@@ -9,9 +9,8 @@ Covers (fully offline — no GPU / Godot / LLM server / network):
   seeds -> different layouts (and an explicit seed overrides the derived one);
 * ``LevelGeneratorAgent`` is a thin parameter-choosing wrapper: with a mocked
   LLM it proposes parameters (plan params win), delegates geometry to
-  ``generate_layout``, tolerates the known ``LevelLayoutValidator``
-  id-vs-room_type mismatch (PHASE_NOTES.md), and falls back deterministically
-  when the LLM fails or returns garbage.
+  ``generate_layout``, validates room references by ID, and falls back
+  deterministically when the LLM fails or returns garbage.
 """
 from __future__ import annotations
 
@@ -29,6 +28,7 @@ from backend.schemas.agent_schemas import (
 from backend.schemas.levelgen_schemas import LevelGenerationProposal
 from backend.services.levelgen import generate_layout
 from backend.services.levelgen.base import bfs_reachable, cell_center
+from backend.validators import create_level_validator
 
 ALGORITHMS: Tuple[str, ...] = ("bsp", "cellular_automata", "wfc", "random_walk")
 
@@ -232,20 +232,53 @@ async def test_agent_rejects_wrong_input_type() -> None:
         await LevelGeneratorAgent().execute("not-an-input-model")  # type: ignore[arg-type]
 
 
-async def test_agent_tolerates_validator_id_vs_room_type_mismatch(install_fake_llm) -> None:
-    """Adjacent Phase-10 bug (see PHASE_NOTES.md): LevelLayoutValidator
-    compares start_room/end_room (room_<i> ids) against room_type values.
-    The wrapper must not fail on that stale check but must still enforce
-    genuine errors (e.g. overlapping rooms)."""
-    install_fake_llm([LevelGenerationProposal()])
-    agent = LevelGeneratorAgent()
-    layout = generate_layout(_params("bsp", seed=3))
+class TestLevelValidator:
+    @pytest.fixture
+    def layout(self) -> LevelLayout:
+        return generate_layout(_params("bsp", seed=3))
 
-    result = agent._validate(layout, max_enemy_density=0.5, max_item_density=0.5)
-    assert bool(result)  # tolerated -> passes despite validator's stale errors
+    def test_generated_room_references_pass(self, layout: LevelLayout) -> None:
+        rooms = {room.id: room for room in layout.rooms}
+        assert layout.start_room in rooms and layout.end_room in rooms
+        assert layout.points_of_interest
+        for poi in layout.points_of_interest:
+            room = rooms[poi["room"]]
+            assert room.x <= poi["x"] < room.x + room.width
+            assert room.y <= poi["y"] < room.y + room.height
 
-    broken = layout.model_copy(deep=True)
-    broken.rooms[1].x = broken.rooms[0].x  # force an overlap
-    broken.rooms[1].y = broken.rooms[0].y
-    with pytest.raises(ValueError, match="Overlapping rooms"):
-        agent._validate(broken, max_enemy_density=0.5, max_item_density=0.5)
+        result = create_level_validator().validate_level(layout)
+        assert result.passed
+        assert result.errors == []
+
+    def test_room_types_rejected_as_endpoints(self, layout: LevelLayout) -> None:
+        layout.start_room = layout.rooms[0].room_type
+        layout.end_room = layout.rooms[-1].room_type
+        result = create_level_validator().validate_level(layout)
+        assert not result.passed
+        assert result.errors == [
+            f"Start room '{layout.start_room}' does not exist",
+            f"End room '{layout.end_room}' does not exist",
+        ]
+        with pytest.raises(ValueError) as exc:
+            LevelGeneratorAgent()._validate(layout, max_enemy_density=0.5, max_item_density=0.5)
+        for error in result.errors:
+            assert error in str(exc.value)
+
+    def test_room_type_rejected_as_poi_room(self, layout: LevelLayout) -> None:
+        layout.points_of_interest[0]["room"] = layout.rooms[0].room_type
+        result = create_level_validator().validate_level(layout)
+        assert not result.passed
+        assert result.errors == ["Some points of interest are in non-existent rooms"]
+
+    def test_overlap_fails_agent_validation(self, layout: LevelLayout) -> None:
+        layout.rooms[1].x = layout.rooms[0].x
+        layout.rooms[1].y = layout.rooms[0].y
+        with pytest.raises(ValueError, match="Overlapping rooms detected"):
+            LevelGeneratorAgent()._validate(layout, max_enemy_density=0.5, max_item_density=0.5)
+
+    def test_disconnected_rooms_fail_agent_validation(self, layout: LevelLayout) -> None:
+        assert layout.start_room != layout.end_room
+        layout.grid = None
+        layout.corridors.clear()
+        with pytest.raises(ValueError, match="No path exists from start to end room"):
+            LevelGeneratorAgent()._validate(layout, max_enemy_density=0.5, max_item_density=0.5)

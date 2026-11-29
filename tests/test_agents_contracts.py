@@ -196,19 +196,16 @@ LEVEL_LAYOUT = LevelLayout(
     algorithm="bsp",
     width=100,
     height=100,
-    # NOTE: LevelLayoutValidator matches start_room/end_room against the set of
-    # room_type values (a quirk documented in PHASE_NOTES.md), so these must be
-    # room types, not ids.
     rooms=[
-        Room(x=0, y=0, width=10, height=10, room_type="start"),
-        Room(x=50, y=50, width=10, height=10, room_type="end"),
+        Room(id="room_0", x=0, y=0, width=10, height=10, room_type="start"),
+        Room(id="room_1", x=50, y=50, width=10, height=10, room_type="end"),
     ],
     corridors=[Corridor(start=(5, 5), end=(50, 50), width=2)],
     points_of_interest=[],
     enemy_spawn_points=[(7, 7)],
     item_spawn_points=[],
-    start_room="start",
-    end_room="end",
+    start_room="room_0",
+    end_room="room_1",
 )
 
 LOCALIZATION_OUT = LocalizationOutput(

@@ -171,9 +171,7 @@ KNOWN_ROOM_TYPES = ("start", "end", "boss", "treasure", "shop", "hub", "arena", 
 def assign_room_types(count: int, rng: random.Random) -> List[str]:
     """Deterministic room_type assignment: slot 0 is 'start', last is 'end'.
 
-    Middle rooms cycle through a small thematic vocabulary so layouts stay
-    readable and every room_type is unique per position (the level validator
-    matches start/end against the *set* of room types).
+    Middle rooms cycle through a small thematic vocabulary.
     """
     if count <= 0:
         return []
@@ -263,7 +261,7 @@ def build_layout(
             fl = floors_by_room[idx]
             x, y = rng.choice(fl) if fl else (rooms[idx][0], rooms[idx][1])
             name = str(poi_names[k % len(poi_names)])
-            pois.append({"name": name, "x": x, "y": y, "room": types[idx]})
+            pois.append({"name": name, "x": x, "y": y, "room": room_models[idx].id})
 
     start_id = room_models[0].id or "room_0"
     end_id = room_models[-1].id or f"room_{len(room_models) - 1}"
