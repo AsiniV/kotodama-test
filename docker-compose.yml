@@ -134,6 +134,20 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       LLM_CODE_MODEL: ${LLM_CODE_MODEL:-qwen2.5-coder:32b}
       LLM_DESIGN_MODEL: ${LLM_DESIGN_MODEL:-qwen2.5:32b}
+      # Forward optional backend and per-role settings from the user's environment.
+      LLM_BACKEND:
+      LLM_BASE_URL:
+      LLM_ARCHITECT_MODEL:
+      LLM_CODER_MODEL:
+      LLM_LEVEL_GENERATOR_MODEL:
+      LLM_QA_MODEL:
+      LLM_DESIGNER_MODEL:
+      LLM_QUEST_DESIGNER_MODEL:
+      LLM_DIALOGUE_WRITER_MODEL:
+      LLM_ART_DIRECTOR_MODEL:
+      LLM_PROMPT_REFINER_MODEL:
+      LLM_LOCALIZATION_MODEL:
+      LLM_PLAYTESTER_MODEL:
       LLM_EMBEDDING_MODEL: ${LLM_EMBEDDING_MODEL:-nomic-embed-text}
       LOG_LEVEL: INFO
       DEBUG: "true"

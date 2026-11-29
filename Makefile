@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -43,6 +43,7 @@ help:
 	@echo "  test-levelgen        Phase 10 deterministic levelgen + agent wrapper offline tests"
 	@echo "  test-ir-assembler    Phase 11 GameIR assembler + error attribution offline tests"
 	@echo "  test-repo-hygiene    Check Git ignores and example credentials offline"
+	@echo "  test-agent-models    Check per-role model selection with a mocked transport"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -140,7 +141,10 @@ test-ir-assembler:
 test-repo-hygiene:
 	python -m pytest tests/test_repo_hygiene.py -q -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler
+test-agent-models:
+	python -m pytest tests/test_agent_models.py -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

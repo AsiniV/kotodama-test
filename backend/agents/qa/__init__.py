@@ -31,7 +31,7 @@ class QAAgent(BaseAgent[QAReport]):
     
     role = "qa"
 
-    def __init__(self, model_name: str = "qwen2.5-coder:32b", temperature: float = 0.1):
+    def __init__(self, model_name: str | None = None, temperature: float = 0.1):
         super().__init__(model_name=model_name, temperature=temperature)
     
     def _get_system_prompt(self) -> str:
