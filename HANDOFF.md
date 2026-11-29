@@ -32,12 +32,12 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 3 Config-driven models.
+Next: 4 Level validator id fix.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
 [x] 2 Security hygiene (DONE)            [ ] 17 Golden games regression
-[ ] 3 Config-driven models               [ ] 18 Web export artifact
+[x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
 [ ] 4 Level validator id fix             [ ] 19 Serve + preview + player (MVP)
 [ ] 5 Auth endpoints (existing User)     [ ] 20 Polished web UI
 [ ] 6 Project ownership enforcement      [ ] 21 Tariff plans + credits ledger
@@ -629,3 +629,32 @@ PostgreSQL and Redis pointed at loopback port 1. Both runs reported 286 passed,
 3 skipped and 1 warning, followed by 11 successful agent smoke checks. All 25
 IR assembler cases passed. A separate `strace -f -e trace=connect make test-ir-assembler`
 recorded zero IPv4 or IPv6 connection attempts.
+
+## Phase 3 — Config-driven models (2026-11-29)
+
+### What landed
+
+All 11 agent constructors prefer an explicit `model_name`, followed by
+`LLM_<ROLE>_MODEL` and then the shared model. Architect, coder,
+level generator and QA use `LLM_CODE_MODEL`. The other seven use
+`LLM_DESIGN_MODEL`. Existing Ollama setting names remain available.
+The env template includes commented MoE and llama-server examples. Compose
+forwards the role settings, backend and base URL to the backend container.
+
+### Files touched
+
+- `backend/core/config.py`, `backend/agents/base.py` and the 11 agent implementations
+- `.env.example`, `docker-compose.yml`, `Makefile`, `tests/test_agent_models.py`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-agent-models` — 25 passed with a mocked LLM transport.
+- `make verify-offline` — 311 passed, 3 skipped, 1 warning in the full suite.
+  All 11 smoke checks and all remaining targets passed.
+- `docker compose --env-file <temporary-example> config --format json` resolved
+  both MoE models, the architect override and the llama-server backend and URL.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- `make ollama-pull` still downloads the original model tags regardless of the configured models.
+- Authenticated endpoints require passing `LLM_API_KEY` to the backend container separately.

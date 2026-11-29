@@ -21,7 +21,7 @@ class PromptRefinerAgent(BaseAgent):
     
     role = "prompt_refiner"
 
-    def __init__(self, model_name: str = "qwen2.5:32b", temperature: float = 0.3):
+    def __init__(self, model_name: str | None = None, temperature: float = 0.3):
         super().__init__(model_name=model_name, temperature=temperature)
     
     def _get_system_prompt(self) -> str:

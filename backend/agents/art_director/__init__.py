@@ -25,7 +25,7 @@ class ArtDirectorAgent(BaseAgent):
     # Closed vocabulary of 10 asset slots (per spec Section 3.4)
     VALID_SLOTS = ["player", "enemy", "background", "ui_button", "tileset", "item", "npc", "projectile", "hazard", "icon"]
     
-    def __init__(self, model_name: str = "qwen2.5:32b", temperature: float = 0.6):
+    def __init__(self, model_name: str | None = None, temperature: float = 0.6):
         super().__init__(model_name=model_name, temperature=temperature)
     
     def _get_system_prompt(self) -> str:

@@ -32,8 +32,8 @@ class AIPlaytesterAgent(BaseAgent[PlaytestReport]):
     # Deterministic agent: runs Godot headless, never calls the LLM.
     role = "playtester"
 
-    def __init__(self, godot_headless_path: str = "godot-headless"):
-        super().__init__(model_name="qwen2.5:32b", temperature=0.0)
+    def __init__(self, godot_headless_path: str = "godot-headless", *, model_name: str | None = None):
+        super().__init__(model_name=model_name, temperature=0.0)
         self.godot_headless_path = godot_headless_path
 
     def _get_system_prompt(self) -> str:

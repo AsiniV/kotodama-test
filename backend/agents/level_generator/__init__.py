@@ -59,7 +59,7 @@ class LevelGeneratorAgent(BaseAgent):
 
     role = "level_generator"
 
-    def __init__(self, model_name: str = "qwen2.5-coder:32b", temperature: float = 0.15):
+    def __init__(self, model_name: str | None = None, temperature: float = 0.15):
         super().__init__(model_name=model_name, temperature=temperature)
         self.validator = None
 

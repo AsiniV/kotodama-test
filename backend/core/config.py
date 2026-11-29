@@ -66,18 +66,58 @@ class Settings(BaseSettings):
     # Ollama / LLM (local inference)
     # Ollama работает нативно в WSL2; из контейнеров доступ через host.docker.internal
     ollama_base_url: str = "http://host.docker.internal:11434"
-    ollama_code_model: str = Field(
+    llm_code_model: str = Field(
         default="qwen2.5-coder:32b",
-        validation_alias=AliasChoices("ollama_code_model", "LLM_CODE_MODEL"),
+        validation_alias=AliasChoices("ollama_code_model", "llm_code_model", "LLM_CODE_MODEL"),
     )
-    ollama_design_model: str = Field(
+    llm_design_model: str = Field(
         default="qwen2.5:32b",
-        validation_alias=AliasChoices("ollama_design_model", "LLM_DESIGN_MODEL"),
+        validation_alias=AliasChoices("ollama_design_model", "llm_design_model", "LLM_DESIGN_MODEL"),
     )
     ollama_embedding_model: str = Field(
         default="nomic-embed-text",
         validation_alias=AliasChoices("ollama_embedding_model", "LLM_EMBEDDING_MODEL"),
     )
+
+    # Optional LLM_<ROLE>_MODEL overrides, keyed by the agents' role attributes.
+    llm_architect_model: str | None = None
+    llm_coder_model: str | None = None
+    llm_level_generator_model: str | None = None
+    llm_qa_model: str | None = None
+    llm_designer_model: str | None = None
+    llm_quest_designer_model: str | None = None
+    llm_dialogue_writer_model: str | None = None
+    llm_art_director_model: str | None = None
+    llm_prompt_refiner_model: str | None = None
+    llm_localization_model: str | None = None
+    llm_playtester_model: str | None = None
+
+    def model_for_role(self, role: str) -> str:
+        """Use the role override when set, otherwise the role's code or design model."""
+        override = getattr(self, f"llm_{role}_model", None)
+        if override:
+            return override
+        if role in {"architect", "coder", "level_generator", "qa"}:
+            return self.llm_code_model
+        return self.llm_design_model
+
+    @property
+    def ollama_code_model(self) -> str:
+        """Legacy name for the shared code model."""
+        return self.llm_code_model
+
+    @ollama_code_model.setter
+    def ollama_code_model(self, model: str) -> None:
+        self.llm_code_model = model
+
+    @property
+    def ollama_design_model(self) -> str:
+        """Legacy name for the shared design model."""
+        return self.llm_design_model
+
+    @ollama_design_model.setter
+    def ollama_design_model(self, model: str) -> None:
+        self.llm_design_model = model
 
     # LLM backend selection for services/llm_client.py:
     #   "auto"    -> openai-compatible if OPENAI_API_KEY/LLM_API_KEY is set, else ollama

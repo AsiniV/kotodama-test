@@ -11,6 +11,8 @@ import logging
 
 from pydantic import BaseModel
 
+from backend.core.config import get_settings
+
 logger = logging.getLogger("kotodama.agents")
 
 T = TypeVar('T', bound=BaseModel)
@@ -73,7 +75,7 @@ class BaseAgent(ABC, Generic[T]):
     # Subclasses override with 'designer', 'architect', 'coder', ...
     role: str = "generic"
 
-    def __init__(self, model_name: str = "qwen2.5:32b", temperature: float = 0.6):
+    def __init__(self, model_name: str | None = None, temperature: float = 0.6):
         """
         Initialize the agent.
 
@@ -81,7 +83,7 @@ class BaseAgent(ABC, Generic[T]):
             model_name: Name of the LLM model to use (via Ollama or OpenAI-compatible server)
             temperature: Sampling temperature for generation
         """
-        self.model_name = model_name
+        self.model_name = model_name if model_name is not None else get_settings().model_for_role(self.role)
         self.temperature = temperature
         # Common preamble (AGENTS.md, repo root) + role-specific system prompt.
         preamble = load_common_preamble()
