@@ -1,0 +1,43 @@
+{
+  "quests": [
+    {
+      "quest_id": "repair_lamp",
+      "title": "Repair the lamp",
+      "description": "Help the keeper repair the lamp before nightfall.",
+      "dependencies": [],
+      "items_required": ["lens"],
+      "npcs_involved": [],
+      "stages": [
+        {"id": "meet", "type": "intro", "description": "Bring the toolkit to the keeper.", "requirements": ["toolkit"]},
+        {
+          "id": "repair", "type": "objective", "description": "Fit two fuses in the workshop.",
+          "location": "workshop", "conditions": {"item": "fuse", "count": 2, "power_off": true},
+          "rewards": [{"type": "item", "id": "lens"}]
+        },
+        {"id": "return", "type": "outro", "description": "Return the lamp.", "rewards": [{"xp": 50}]}
+      ]
+    },
+    {
+      "quest_id": "fetch_oil",
+      "title": "Fetch lamp oil",
+      "description": "Bring oil for the beacon.",
+      "dependencies": [],
+      "items_required": [],
+      "npcs_involved": [],
+      "stages": [
+        {"id": "deliver", "type": "outro", "description": "Deliver the oil.", "conditions": {"items": ["flask", "oil"]}, "rewards": [{"xp": 5}]}
+      ]
+    },
+    {
+      "quest_id": "light_beacon",
+      "title": "Light the beacon",
+      "description": "Use the repaired lamp and fresh oil.",
+      "dependencies": ["repair_lamp", "fetch_oil"],
+      "items_required": [],
+      "npcs_involved": [],
+      "stages": [
+        {"id": "light", "type": "outro", "description": "Light the beacon.", "conditions": {"flag": "night"}, "rewards": [{"xp": 10}]}
+      ]
+    }
+  ]
+}
