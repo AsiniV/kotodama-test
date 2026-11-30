@@ -1,0 +1,19 @@
+{
+  "id": "movement",
+  "script": "res://scripts/modules/movement.gd",
+  "parameters": {
+    "mode": {
+      "type": "string",
+      "enum": ["top_down", "platformer", "first_person"],
+      "default": "top_down",
+      "description": "The 2D controller uses side-view gravity and jump for platformer and first_person."
+    },
+    "speed": {"type": "number", "minimum": 0, "default": 200.0, "unit": "px/s"},
+    "jump": {"type": "number", "minimum": 0, "default": 450.0, "unit": "px/s"},
+    "gravity": {"type": "number", "minimum": 0, "default": 1400.0, "unit": "px/s²"}
+  },
+  "signals": {
+    "module_moved": {"player": "CharacterBody2D", "displacement": "Vector2"},
+    "module_landed": {"player": "CharacterBody2D"}
+  }
+}
