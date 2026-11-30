@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 10 Module: interactable/quest_giver.
+Next: 11 Module: combat.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -44,7 +44,7 @@ Next: 10 Module: interactable/quest_giver.
 [x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
 [x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
 [x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
-[ ] 10 Module: interactable/quest_giver  [ ] 25 Admin frontend panel
+[x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
 [ ] 11 Module: combat                    [ ] 26 Audio backends swap
 [ ] 12 Integrator v2: geometry           [ ] 27 Art → ComfyUI
 [ ] 13 Integrator v2: components+data    [ ] 28 VLM visual QA
@@ -859,3 +859,37 @@ Pass the node as the quests argument to `SaveSystem.set_references()`. Its `seri
 - The integrator still writes `res://data/quests.json`. Generated projects need the per-directory layout in phase 13.
 - On Godot 4.7.2, `save_system.gd` fails to parse at its two-argument `Node.get()` calls.
   The smoke exercises the quest hooks directly. End-to-end saving also requires the template fixes recorded in phase 7.
+
+## Phase 10 — Module: interactable + quest_giver (2026-11-30)
+
+### What landed
+
+Attach `interactable.gd` to an empty Area2D under the entity and call
+`apply_ir_config(entity.id, entity.components)`. The zone detects bodies in the
+`player` group within a 32 px radius and displays `tr(prompt_key)` while in range.
+`interact` uses the input action or the bot's `interact()` call. `proximity` fires
+on player entry and `pickup` fires only on the first entry. A quest giver without
+an interactable component uses manual interaction.
+
+The zone publishes `module_interacted(entity_id)`, opens the configured dialogue via
+`module_dialogue_started(dialogue_id, npc_id)` and emits `module_quest_offered(quest_id, giver_id)`
+for each listed quest on SignalBus. The quest runtime passes each offer to `start_quest()`,
+which checks dependencies and prior quest state.
+
+### Files touched
+
+- `godot_core/scripts/modules/{interactable,quest_runtime}.gd`, `Makefile`, `HANDOFF.md`
+- `tests/test_module_interactable.py`, `tests/live/interactable_smoke.{py,gd}`
+
+### Verification commands
+
+- `make test-module-interactable` — 7 passed on the GameIR component and reference contracts.
+- `make verify-offline` — 353 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+- `GODOT_HEADLESS_PATH=/path/to/godot python -m pytest tests/live/interactable_smoke.py -q -p no:libtmux`
+  — 1 passed on Godot 4.7.2 with real physics, input, both runtimes and an isolated bus.
+  The explicit run without the variable reported 1 skipped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The IR assembler drops an interactable without a dialogue or quest giver, including
+  a pickup that only emits an interaction. Generated-scene component wiring is pending in phase 13.
