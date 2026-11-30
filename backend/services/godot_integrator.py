@@ -9,7 +9,7 @@ GodotIntegrator — ЭТАП 3: сборщик проекта Godot 4.3 из Gam
 Интегратор:
 1. Копирует immutable core (godot_core) в workspace/{game_id}/godot_project
 2. Копирует ассеты (спрайты .png, SFX .wav, BGM .ogg) в res://assets/
-3. Генерирует data-файлы (quests.json, dialogues.json, entities.json)
+3. Генерирует пакеты диалогов и квестов, таблицу переводов и данные сущностей
 4. Генерирует сцены уровней (.tscn, текстовый формат Godot 4.x)
 5. Генерирует per-entity скрипты (.gd) и регистрирует их в scene_groups.gd
 6. Регистрирует AudioManager autoload и обновляет project.godot
@@ -20,13 +20,13 @@ GodotIntegrator — ЭТАП 3: сборщик проекта Godot 4.3 из Gam
 import json
 import re
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from itertools import cycle
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from backend.core import paths
-from backend.schemas.agent_schemas import AudioRequest, EntityRequest, GameIR
+from backend.schemas.agent_schemas import EntityRequest, GameIR
 
 # LevelLayout rooms, spawn points and entity positions share the same tile grid.
 TILE_SIZE = 32
@@ -64,6 +64,7 @@ class GodotIntegrator:
         self.sprite_map: Dict[str, str] = {}   # entity sprite stem -> res path
         self._sprite_by_asset: Dict[str, str] = {}
         self._asset_by_entity: Dict[str, str] = {}
+        self._audio_paths: dict[str, str] = {}
         self.bgm_files: List[str] = []         # имена .ogg файлов
         self.sfx_files: List[str] = []         # имена .wav файлов
 
@@ -104,7 +105,8 @@ class GodotIntegrator:
             self.output_path / "scenes" / "entities",
             self.output_path / "scripts" / "entities",
             self.output_path / "scripts" / "systems",
-            self.output_path / "data",  # JSON-файлы (квесты, диалоги, entities)
+            self.output_path / "data" / "dialogues",
+            self.output_path / "data" / "quests",
         ]
         for d in dirs:
             d.mkdir(parents=True, exist_ok=True)
@@ -188,7 +190,7 @@ class GodotIntegrator:
                 continue
             if entry.entity_id:
                 self._asset_by_entity.setdefault(entry.entity_id, entry.id)
-            path = self._copy_manifest_sprite(entry.path, assets_src)
+            path = self._copy_manifest_resource(entry.path, assets_src)
             if path:
                 self._sprite_by_asset[entry.id] = path
 
@@ -201,19 +203,30 @@ class GodotIntegrator:
                     self.sfx_files.append(file.name)
 
         # Музыка (.ogg) — Godot предпочитает OGG для BGM
-        for music_dir in (assets_src / "music", assets_src / "bgm"):
+        for music_dir in (assets_src / "audio", assets_src / "music", assets_src / "bgm"):
             if music_dir.exists():
                 for file in sorted(music_dir.glob("*.ogg")):
                     dest = self.output_path / "assets" / "music" / file.name
                     shutil.copy2(file, dest)
                     self.bgm_files.append(file.name)
 
+        for request in self.ir.audio_requests:
+            folder, extension = ("music", "ogg") if request.type == "bgm" else ("audio", "wav")
+            filename = f"{request.id}.{extension}"
+            if Path(filename).name == filename and (self.output_path / "assets" / folder / filename).is_file():
+                self._audio_paths[request.id] = f"res://assets/{folder}/{filename}"
+        for entry in self.ir.asset_manifest:
+            if entry.kind in ("audio", "music") and Path(entry.path).suffix.lower() in (".wav", ".ogg", ".mp3"):
+                path = self._copy_manifest_resource(entry.path, assets_src)
+                if path:
+                    self._audio_paths[entry.audio_request_id or entry.id] = path
+
         print(
             f"📦 Assets copied: {len(self.sprite_map)} sprites, "
             f"{len(self.sfx_files)} sfx, {len(self.bgm_files)} bgm"
         )
 
-    def _copy_manifest_sprite(self, path: str, staging: Path) -> Optional[str]:
+    def _copy_manifest_resource(self, path: str, staging: Path) -> Optional[str]:
         if not path.startswith(("res://", "assets/")):
             return None
         relative = Path(path.removeprefix("res://"))
@@ -239,15 +252,10 @@ class GodotIntegrator:
         """Генерирует JSON-файлы с данными игры (квесты, диалоги, entities)."""
         data_dir = self.output_path / "data"
 
-        if self.ir.quests:
-            quests_data = {"quests": [q.model_dump(mode="json") for q in self.ir.quests]}
-            self._write_json(data_dir / "quests.json", quests_data)
-
-        if self.ir.dialogues:
-            dialogues_data = {
-                "dialogues": [d.model_dump(mode="json") for d in self.ir.dialogues]
-            }
-            self._write_json(data_dir / "dialogues.json", dialogues_data)
+        for kind, records in (("quests", self.ir.quests), ("dialogues", self.ir.dialogues)):
+            self._write_json(data_dir / kind / "generated.json",
+                             {kind: [record.model_dump(mode="json") for record in records]})
+        self._write_json(data_dir / "localization.json", self.ir.localization_table.model_dump())
 
         if self.ir.entities:
             entities_data = {
@@ -288,9 +296,18 @@ class GodotIntegrator:
         paths = []
         for sfx_id in entity.sfx_ids:
             fname = f"{sfx_id}.wav"
-            if fname in self.sfx_files:
+            if sfx_id in self._audio_paths:
+                paths.append(self._audio_paths[sfx_id])
+            elif fname in self.sfx_files:
                 paths.append(f"res://assets/audio/{fname}")
         return paths
+
+    @staticmethod
+    def _interaction_config(entity: EntityRequest) -> dict:
+        config = entity.components.model_dump(include={"interactable", "quest_giver"}, exclude_none=True)
+        if entity.dialogue_id and "interactable" not in config:
+            config["interactable"] = {"trigger": "interact", "dialogue_id": entity.dialogue_id}
+        return config
 
     # ------------------------------------------------------------------
     # Шаг 4: сцена уровня (.tscn)
@@ -358,6 +375,7 @@ class GodotIntegrator:
     def _create_level_tscn(self) -> str:
         """Build the main scene with its resources declared before the nodes."""
         resources: dict[tuple[str, str], str] = {}
+        shapes: dict[str, str] = {}
 
         def ext(res_type: str, path: str) -> str:
             key = res_type, path
@@ -371,6 +389,13 @@ class GodotIntegrator:
                 '[node name="Background" type="Sprite2D" parent="."]\nz_index = -10\n'
                 f'texture = {ext("Texture2D", bg)}'
             )
+        if self.ir.dialogues:
+            ui = ext("PackedScene", "res://scenes/modules/dialogue_ui.tscn")
+            nodes.append(f'[node name="DialogueUI" parent="." instance={ui}]')
+        if self.ir.quests:
+            nodes.append('[node name="QuestRuntime" type="Node" parent="."]\n'
+                         f'script = {ext("Script", "res://scripts/modules/quest_runtime.gd")}')
+        nodes.extend(self._audio_map_nodes(ext, shapes))
         nodes.append('[node name="World" type="Node2D" parent="."]')
         nodes.extend(self._layout_nodes())
 
@@ -378,14 +403,11 @@ class GodotIntegrator:
         for entity, x, y in self._positioned_entities():
             safe_id = self._entity_names[entity.id]
             name = "Player" if entity is player else safe_id
-            group = ' groups=["player"]' if entity is player else ""
-            props = [f'[node name="{name}" type="Sprite2D" parent="World"{group}]']
-            texture = self._entity_sprite(entity)
-            if texture:
-                props.append(f'texture = {ext("Texture2D", texture)}')
-            sprite = entity.components.sprite
-            if sprite:
-                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {sprite.z_index}'])
+            group = f' groups=["{entity.type}"]' if entity.type in ("enemy", "player") else ""
+            components = entity.components
+            body = components.movement is not None or components.combat is not None
+            node_type = "CharacterBody2D" if body else "Sprite2D"
+            props = [f'[node name="{name}" type="{node_type}" parent="World"{group}]']
             script = ext("Script", f"res://scripts/entities/{safe_id}.gd")
             props.extend([
                 f'script = {script}',
@@ -393,11 +415,26 @@ class GodotIntegrator:
                 f'metadata/entity_id = {json.dumps(entity.id, ensure_ascii=False)}',
                 f'metadata/entity_type = "{entity.type}"',
             ])
+            if body:
+                nodes.append("\n".join(props))
+                shapes["ActorShape"] = '[sub_resource type="CircleShape2D" id="ActorShape"]\nradius = 8.0'
+                nodes.append(f'[node name="Collider" type="CollisionShape2D" parent="World/{name}"]\n'
+                             'shape = SubResource("ActorShape")')
+                props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
+            texture = self._entity_sprite(entity)
+            if texture:
+                props.append(f'texture = {ext("Texture2D", texture)}')
+            sprite = entity.components.sprite
+            if sprite:
+                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {sprite.z_index}'])
             nodes.append("\n".join(props))
+            if self._interaction_config(entity):
+                nodes.append(f'[node name="Interaction" type="Area2D" parent="World/{name}"]\n'
+                             f'script = {ext("Script", "res://scripts/modules/interactable.gd")}')
             for index, path in enumerate(self._entity_sfx_paths(entity)):
                 nodes.append(
                     f'[node name="Sfx{index}" type="AudioStreamPlayer2D" parent="World/{name}"]\n'
-                    f'stream = {ext("AudioStream", path)}'
+                    f'stream = {ext("AudioStream", path)}\nbus = &"SFX"'
                 )
 
         camera = self.ir.camera
@@ -414,8 +451,48 @@ class GodotIntegrator:
             f'[ext_resource type="{kind}" path={json.dumps(path, ensure_ascii=False)} id="{rid}"]'
             for (kind, path), rid in resources.items()
         ]
-        return (f'[gd_scene load_steps={len(resources) + 1} format=3]\n\n'
+        declarations.extend(shapes.values())
+        return (f'[gd_scene load_steps={len(declarations) + 1} format=3]\n\n'
                 + "\n".join(declarations) + "\n\n" + "\n\n".join(nodes) + "\n")
+
+    def _audio_map_nodes(self, ext: Callable[[str, str], str], shapes: dict[str, str]) -> list[str]:
+        audio = self.ir.audio_map
+        if not (audio.zones or audio.ambient):
+            return []
+        nodes = ['[node name="AudioMap" type="Node" parent="."]\n'
+                 f'script = {ext("Script", "res://scripts/modules/audio_map.gd")}\n'
+                 f'metadata/ambient = {json.dumps(audio.ambient, ensure_ascii=False)}',
+                 '[node name="Tracks" type="Node" parent="AudioMap"]',
+                 '[node name="Zones" type="Node2D" parent="AudioMap"]']
+        used_tracks = set(audio.ambient)
+        for index, zone in enumerate(audio.zones):
+            x, y, width, height = zone.rect  # AudioMapZone.rect is in pixels.
+            shape = f"ZoneShape{index}"
+            shapes[shape] = (f'[sub_resource type="RectangleShape2D" id="{shape}"]\n'
+                             f'size = Vector2({width}, {height})')
+            nodes.append(f'[node name="Zone{index}" type="Area2D" parent="AudioMap/Zones"]\n'
+                         f'position = Vector2({x + width / 2}, {y + height / 2})\n'
+                         'collision_layer = 0\n'
+                         f'metadata/zone_id = {json.dumps(zone.id, ensure_ascii=False)}\n'
+                         f'metadata/bgm_id = {json.dumps(zone.bgm_id or "", ensure_ascii=False)}\n'
+                         f'metadata/sfx_ids = {json.dumps(zone.sfx_ids, ensure_ascii=False)}')
+            nodes.append(f'[node name="Collider" type="CollisionShape2D" parent="AudioMap/Zones/Zone{index}"]\n'
+                         f'shape = SubResource("{shape}")')
+            used_tracks.update(zone.sfx_ids)
+            if zone.bgm_id:
+                used_tracks.add(zone.bgm_id)
+        for index, request in enumerate(self.ir.audio_requests):
+            if request.id not in used_tracks:
+                continue
+            bus = "Music" if request.type == "bgm" else "SFX"
+            track = [f'[node name="Track{index}" type="AudioStreamPlayer" parent="AudioMap/Tracks"]',
+                     f'bus = &"{bus}"', f'metadata/audio_id = {json.dumps(request.id, ensure_ascii=False)}',
+                     f'metadata/loop = {str(request.loop).lower()}']
+            path = self._audio_paths.get(request.id)
+            if path:
+                track.append(f'stream = {ext("AudioStream", path)}')
+            nodes.append("\n".join(track))
+        return nodes
 
     # ------------------------------------------------------------------
     # Шаг 5: скрипты
@@ -435,7 +512,7 @@ class GodotIntegrator:
         # Per-entity скрипты (диалоги, SFX)
         for entity in self.ir.entities:
             safe_id = self._entity_names[entity.id]
-            script = self._create_entity_script_gd(entity, safe_id)
+            script = self._create_entity_script_gd(entity)
             with open(self.output_path / "scripts" / "entities" / f"{safe_id}.gd",
                       "w", encoding="utf-8") as f:
                 f.write(script)
@@ -496,8 +573,8 @@ func _ready() -> void:
 \t_start_bgm()
 
 func _load_game_data() -> void:
-\tquest_data = _read_json_array("res://data/quests.json", "quests")
-\tdialogue_data = _read_json_array("res://data/dialogues.json", "dialogues")
+\tquest_data = _read_json_array("res://data/quests/generated.json", "quests")
+\tdialogue_data = _read_json_array("res://data/dialogues/generated.json", "dialogues")
 \tentity_data = _read_json_array("res://data/entities.json", "entities")
 \taudio_data = _read_json_array("res://data/audio.json", "audio_requests")
 \tprint("[LevelManager] quests=%d dialogues=%d entities=%d audio=%d" % [
@@ -525,59 +602,41 @@ func _start_bgm() -> void:
 \t\taudio_system.play_first_bgm()
 '''
 
-    def _create_entity_script_gd(self, entity: EntityRequest, safe_id: str) -> str:
-        """Генерирует per-entity .gd скрипт: диалог по interact + проигрывание SFX.
+    def _create_entity_script_gd(self, entity: EntityRequest) -> str:
+        components = entity.components
+        base = "Sprite2D"
+        config = {"mode": self.ir.camera.mode}
+        if components.movement:
+            base = '"res://scripts/modules/movement.gd"'
+            config.update(components.movement.model_dump())
+        if components.combat:
+            # Combat already extends movement. Both use the same CharacterBody2D.
+            base = '"res://scripts/modules/combat.gd"'
+            config.update(components.combat.model_dump())
 
-        Детерминированный шаблон (не LLM). Интерактивные NPC добавляются в
-        группу "interactable", хранят dialogue_id и через SignalBus поднимают
-        module_dialogue_started; сущности с SFX вызывают play_sfx().
-        """
-        sfx_paths = self._entity_sfx_paths(entity)
-        lines: List[str] = []
-        lines.append("extends Sprite2D")
-        lines.append(f'## Автогенерация GodotIntegrator: сущность "{entity.id}" ({entity.type}).')
-        lines.append(f'const ENTITY_ID := "{entity.id}"')
-        lines.append(f'const ENTITY_TYPE := "{entity.type}"')
-        if entity.dialogue_id:
-            lines.append(f'const DIALOGUE_ID := "{entity.dialogue_id}"')
-        lines.append("")
-        lines.append("func _ready() -> void:")
-        has_ready_stmt = False
-        if entity.type in ("npc", "item", "decoration") and entity.dialogue_id:
-            lines.append('\tadd_to_group("interactable")')
-            has_ready_stmt = True
-        if sfx_paths:
-            lines.append('\tadd_to_group("has_sfx")')
-            has_ready_stmt = True
-        if not has_ready_stmt:
-            lines.append("\tpass")
-        lines.append("")
-        if entity.dialogue_id and entity.type in ("npc", "item", "decoration"):
-            lines.append("func interact(player: Node) -> void:")
-            lines.append('\tif SignalBus and SignalBus.has_method("emit_module_signal"):')
-            lines.append('\t\tSignalBus.emit_module_signal("dialogue_started", [DIALOGUE_ID, ENTITY_ID])')
-            lines.append("")
-        if sfx_paths:
-            lines.append("func play_sfx(index: int = 0) -> void:")
-            lines.append("\tmatch index:")
-            for i, sp in enumerate(sfx_paths):
-                lines.append(f"\t\t{i}:")
-                lines.append(f"\t\t\t_play_stream(\"{sp}\")")
-            lines.append("\t\t_:")
-            lines.append("\t\t\t_play_stream(\"%s\")" % sfx_paths[0])
-            lines.append("")
-            lines.append("func _play_stream(stream_path: String) -> void:")
-            lines.append("\tfor child in get_children():")
-            lines.append("\t\tif child is AudioStreamPlayer2D and child.stream:")
-            lines.append("\t\t\tif child.stream.resource_path == stream_path:")
-            lines.append("\t\t\t\tchild.play()")
-            lines.append("\t\t\t\treturn")
-            lines.append("\t# Fallback: динамический плеер")
-            lines.append("\tvar player := AudioStreamPlayer2D.new()")
-            lines.append("\tplayer.stream = load(stream_path)")
-            lines.append("\tadd_child(player)")
-            lines.append("\tplayer.play()")
-            lines.append("")
+        lines = [f"extends {base}", f"const ENTITY_ID := {json.dumps(entity.id, ensure_ascii=False)}",
+                 f'const ENTITY_TYPE := "{entity.type}"']
+        ready = []
+        if components.movement or components.combat:
+            ready.extend(["super._ready()", f"apply_ir_config({json.dumps(config, ensure_ascii=False)})"])
+            if entity.type != "player" and not (entity.type == "enemy" and components.combat):
+                # The inherited player controller registers itself and enables input in _ready.
+                ready.extend(['remove_from_group("player")', "set_input_enabled(false)"])
+
+        interaction = self._interaction_config(entity)
+        if interaction:
+            ready.append(f"$Interaction.apply_ir_config(ENTITY_ID, {json.dumps(interaction, ensure_ascii=False)})")
+        sfx = self._entity_sfx_paths(entity)
+        if sfx:
+            ready.append('add_to_group("has_sfx")')
+        if ready:
+            lines.extend(["", "func _ready() -> void:", *("\t" + stmt for stmt in ready)])
+        if interaction:
+            lines.extend(["", "func interact(_player: Node = null) -> bool:", "\treturn $Interaction.interact()"])
+        if sfx:
+            lines.extend(["", "func play_sfx(index: int = 0) -> void:",
+                          f"\tif index < 0 or index >= {len(sfx)}:", "\t\tindex = 0",
+                          '\tvar sound := get_node("Sfx%d" % index) as AudioStreamPlayer2D', "\tsound.play()"])
         return "\n".join(lines) + "\n"
 
     def _create_audio_manager_gd(self) -> str:
@@ -586,7 +645,17 @@ func _start_bgm() -> void:
         Управляет BGM (.ogg) и SFX (.wav), подхватывая файлы, скопированные
         интегратором в res://assets/.
         """
-        bgm_requests = [a for a in self.ir.audio_requests if a.type == "bgm"]
+        tracks = {
+            request.id: {"id": request.id, "path": self._audio_paths[request.id], "loop": request.loop}
+            for request in self.ir.audio_requests if request.type == "bgm" and request.id in self._audio_paths
+        }
+        for filename in self.bgm_files:
+            track_id = Path(filename).stem
+            tracks.setdefault(track_id, {"id": track_id, "path": f"res://assets/music/{filename}", "loop": True})
+        sfx = {Path(name).stem: f"res://assets/audio/{name}" for name in self.sfx_files}
+        for request in self.ir.audio_requests:
+            if request.type == "sfx" and request.id in self._audio_paths:
+                sfx[request.id] = self._audio_paths[request.id]
 
         script = '''extends Node
 ## AudioSystem — автогенерированный GodotIntegrator аудио-менеджер.
@@ -596,31 +665,14 @@ var bgm_players: Dictionary = {}
 var current_bgm: String = ""
 var sfx_pool: Array[AudioStreamPlayer] = []
 
-const BGM_TRACKS := [
 '''
-        # Список BGM-треков: сначала из IR, затем найденные файлы без записи в IR
-        seen = set()
-        for req in bgm_requests:
-            fname = f"{req.id}.ogg"
-            if fname in self.bgm_files or req.id in {Path(n).stem for n in self.bgm_files}:
-                loop = "true" if req.loop else "false"
-                script += f'\t{{"id": "{req.id}", "path": "res://assets/music/{fname}", "loop": {loop}}},\n'
-                seen.add(fname)
-        for fname in self.bgm_files:
-            if fname not in seen:
-                script += f'\t{{"id": "{Path(fname).stem}", "path": "res://assets/music/{fname}", "loop": true}},\n'
-        script += ''']
-
-const SFX_PATHS := [
-'''
-        for fname in self.sfx_files:
-            script += f'\t"res://assets/audio/{fname}",\n'
-        script += ''']
-
+        script += f"const BGM_TRACKS := {json.dumps(list(tracks.values()), ensure_ascii=False)}\n"
+        script += f"const SFX_BY_ID := {json.dumps(sfx, ensure_ascii=False)}\n"
+        script += '''
 func _ready() -> void:
 \tfor i in range(8):
 \t\tvar p := AudioStreamPlayer.new()
-\t\tp.bus = "Master"
+\t\tp.bus = "SFX"
 \t\tadd_child(p)
 \t\tsfx_pool.append(p)
 
@@ -633,7 +685,7 @@ func play_bgm(bgm_id: String) -> void:
 \t\t\t\tstream.loop = true
 \t\t\tvar player := AudioStreamPlayer.new()
 \t\t\tplayer.stream = stream
-\t\t\tplayer.bus = "Master"
+\t\t\tplayer.bus = "Music"
 \t\t\tplayer.volume_db = -10.0
 \t\t\tadd_child(player)
 \t\t\tplayer.play()
@@ -644,8 +696,9 @@ func play_bgm(bgm_id: String) -> void:
 \tprint("[AudioSystem] BGM not found: ", bgm_id)
 
 func play_first_bgm() -> void:
-\tif not BGM_TRACKS.is_empty():
-\t\tplay_bgm(BGM_TRACKS[0]["id"])
+\tfor track in BGM_TRACKS:
+\t\tplay_bgm(track["id"])
+\t\treturn
 
 func stop_bgm() -> void:
 \tfor id in bgm_players.keys():
@@ -656,7 +709,7 @@ func stop_bgm() -> void:
 \tcurrent_bgm = ""
 
 func play_sfx(path_or_id: String) -> void:
-\tvar path := path_or_id
+\tvar path: String = SFX_BY_ID.get(path_or_id, path_or_id)
 \tif not path.ends_with(".wav") and not path.begins_with("res://"):
 \t\tpath = "res://assets/audio/" + path_or_id + ".wav"
 \telif not path.begins_with("res://"):
@@ -729,27 +782,41 @@ func play_sfx(path_or_id: String) -> void:
         else:
             content += f"\n[application]\n{main_scene_line}\n"
 
-        # Autoload AudioSystem (только если сгенерирован audio_manager.gd)
-        audio_manager_res = "res://scripts/systems/audio_manager.gd"
-        if (self.output_path / "scripts" / "systems" / "audio_manager.gd").exists():
-            if "AudioSystem=" not in content:
-                if "[autoload]" in content:
-                    content = content.replace(
-                        "[autoload]",
-                        f'[autoload]\nAudioSystem="*{audio_manager_res}"',
-                        1,
-                    )
-                else:
-                    content += (
-                        "\n[autoload]\n\n"
-                        f'AudioSystem="*{audio_manager_res}"\n'
-                    )
-
-        # Секция audio (только если отсутствует — не трогаем настройки ядра)
-        if "[audio]" not in content:
-            content += "\n[audio]\n\n"
+        has_audio = bool(self.ir.audio_requests or self.bgm_files or self.sfx_files)
+        if has_audio and "AudioSystem=" not in content:
+            content = self._set_project_value(
+                content, "autoload", "AudioSystem", '"*res://scripts/systems/audio_manager.gd"'
+            )
+        if self.ir.localization_table.entries:
+            content = self._set_project_value(
+                content, "autoload", "GameTranslations", '"*res://scripts/modules/localization.gd"'
+            )
+            fallback = json.dumps(self.ir.localization_table.default_locale, ensure_ascii=False)
+            content = self._set_project_value(content, "internationalization", "locale/fallback", fallback)
+        if has_audio or self.ir.audio_map.zones or self.ir.audio_map.ambient:
+            content = self._set_project_value(
+                content, "audio", "buses/default_bus_layout", '"res://scripts/modules/audio_buses.tres"'
+            )
 
         project_file.write_text(content, encoding="utf-8")
+
+    @staticmethod
+    def _set_project_value(content: str, section: str, key: str, value: str) -> str:
+        """Update one single-line setting, keeping Godot's multiline sections intact."""
+        header = f"[{section}]"
+        assignment = f"{key}={value}"
+        lines = content.splitlines()
+        if header not in lines:
+            return f"{content.rstrip()}\n\n{header}\n{assignment}\n"
+        start = lines.index(header) + 1
+        for index in range(start, len(lines)):
+            if lines[index].startswith("["):
+                break
+            if lines[index].partition("=")[0].strip() == key:
+                lines[index] = assignment
+                return "\n".join(lines) + "\n"
+        lines.insert(start, assignment)
+        return "\n".join(lines) + "\n"
 
 
 # ============================================================================

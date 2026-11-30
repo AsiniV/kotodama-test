@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 13 Integrator v2: components+data.
+Next: 14 Orchestrator full v2 IR.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -47,7 +47,7 @@ Next: 13 Integrator v2: components+data.
 [x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
 [x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
 [x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
-[ ] 13 Integrator v2: components+data    [ ] 28 VLM visual QA
+[x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
 [ ] 14 Orchestrator full v2 IR           [ ] 29 Worker sandbox hardening
 [ ] 15 Localization merge fix
 ```
@@ -956,3 +956,34 @@ The offline tests read scenes, scripts and local assets produced from the golden
 - The existing scene group registry emits `GROUP_PLAYER` twice for the golden entity
   named `player`. The legacy dialogue emitter still uses the unprefixed signal
   recorded in phase 8. Component and data wiring is queued for phase 13.
+
+## Phase 13 — Integrator v2: components + data (2026-11-30)
+
+### What landed
+
+- Movement and combat entities use a CharacterBody2D with the phase 7 or 11 module,
+  a collider and a sprite child. Interactable and quest-giver components configure
+  the phase 10 Area2D. Legacy dialogue IDs use the same interaction path.
+- The main scene loads the dialogue UI and quest runtime once each when needed.
+  Their JSON bundles live in `data/dialogues/generated.json` and `data/quests/generated.json`.
+- Audio zones play the mapped tracks on the Music and SFX buses. Ambient layers
+  resume when the player leaves a music zone. A startup autoload registers all locales
+  from `data/localization.json` with TranslationServer for `tr()`.
+
+### Files touched
+
+- `backend/services/godot_integrator.py`, `godot_core/scripts/modules/{audio_map.gd,audio_buses.tres,localization.gd}`
+- `tests/test_integrator_data.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-integrator-data` — 7 passed on generated files, including a rebuild with empty IR.
+- `make test-integrator-geometry` — 8 passed.
+- `make verify-offline` — 372 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The assembler copies tile-space room bounds into `AudioMapZone.rect`, whose schema specifies pixels.
+  The golden IR therefore places its audio zones closer to the origin than the rendered rooms.
+- The golden IR contains both a component-free `player` and the movable `player_hero`.
+  The phase 12 camera follows the first player.

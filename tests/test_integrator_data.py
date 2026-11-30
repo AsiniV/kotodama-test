@@ -1,0 +1,182 @@
+"""Phase 13 checks the files the public integrator ships. No Godot import is needed."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from backend.core import paths
+from backend.schemas.agent_schemas import DialogueTreeList, GameIR, QuestGraphList
+from backend.services.godot_integrator import integrate_godot_project
+
+
+@pytest.fixture
+def golden():
+    return json.loads((Path(__file__).parent / "fixtures/golden_ir.json").read_text())
+
+
+@pytest.fixture
+def build(tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
+    monkeypatch.setattr(paths, "template_path", lambda: paths.REPO_ROOT / "godot_core")
+
+    def integrate(payload, staged=()):
+        for name in staged:
+            asset = paths.staging_assets_path("data") / name
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            asset.write_bytes(name.encode())
+        project = integrate_godot_project("data", GameIR.model_validate(payload))
+        return Path(project)
+
+    return integrate
+
+
+def main_scene(project):
+    return (project / "scenes/levels/main_level.tscn").read_text()
+
+
+def node(scene, name, parent):
+    return next(block for block in scene.split("\n\n")
+                if block.startswith(f'[node name="{name}" ') and f'parent="{parent}"' in block.splitlines()[0])
+
+
+def resource(scene, block, prop):
+    rid = re.search(rf'{prop}\s*=\s*ExtResource\("(\d+)"\)', block)[1]
+    return re.search(rf'\[ext_resource type="\w+" path="([^"]+)" id="{rid}"\]', scene)[1]
+
+
+def test_runtime_bundles(build, golden):
+    project = build(golden)
+    scene = main_scene(project)
+    for kind, model in (("dialogues", DialogueTreeList), ("quests", QuestGraphList)):
+        records = []
+        for file in sorted((project / "data" / kind).glob("*.json")):
+            bundle = model.model_validate_json(file.read_bytes())
+            records.extend(bundle.model_dump(mode="json")[kind])
+        assert records == golden[kind]
+    ui = resource(scene, node(scene, "DialogueUI", "."), "instance")
+    assert ui == "res://scenes/modules/dialogue_ui.tscn"
+    assert "res://scripts/modules/dialogue_runtime.gd" in (project / ui.removeprefix("res://")).read_text()
+    assert resource(scene, node(scene, "QuestRuntime", "."), "script") == "res://scripts/modules/quest_runtime.gd"
+
+
+def test_actor_modules_bind_full_ir_to_physics_bodies(build, golden):
+    golden["camera"]["mode"] = "platformer"
+    wisp = next(e for e in golden["entities"] if e["id"] == "enemy_shadow_wisp")
+    wisp["components"]["sprite"] = dict(asset_id="sprite_enemy", flip_h=True, z_index=7)
+    project = build(golden, ["sprites/enemy.png", "audio/sfx_wisp_idle.wav"])
+    scene = main_scene(project)
+    for actor_id, module, group in (("player_hero", "movement", "player"), (wisp["id"], "combat", "enemy")):
+        actor = node(scene, actor_id, "World")
+        assert 'type="CharacterBody2D"' in actor and f'groups=["{group}"]' in actor
+        script = (project / resource(scene, actor, "script").removeprefix("res://")).read_text()
+        assert script.startswith(f'extends "res://scripts/modules/{module}.gd"')
+        components = next(e["components"] for e in golden["entities"] if e["id"] == actor_id)
+        config = json.loads(re.search(r'^\s*apply_ir_config\((\{.*\})\)$', script, re.M)[1])
+        assert config == {"mode": "platformer", **components["movement"], **(components["combat"] or {})}
+        collider = node(scene, "Collider", f"World/{actor_id}")
+        shape = re.search(r'shape = SubResource\("([^"]+)"\)', collider)[1]
+        assert f'[sub_resource type="CircleShape2D" id="{shape}"]' in scene
+    sprite = node(scene, "Sprite", f'World/{wisp["id"]}')
+    assert resource(scene, sprite, "texture") == "res://assets/sprites/enemy.png"
+    assert {"flip_h = true", "z_index = 7"}.issubset(sprite.splitlines())
+    sfx = node(scene, "Sfx0", f'World/{wisp["id"]}')
+    assert resource(scene, sfx, "stream") == "res://assets/audio/sfx_wisp_idle.wav"
+    assert 'bus = &"SFX"' in sfx
+    assert 'type="Sprite2D"' in node(scene, "item_lantern", "World")
+
+
+def test_interactions_bind_giver_prompt_trigger_and_dialogue(build, golden):
+    # The golden givers use both components. Also exercise each one independently.
+    extras = [
+        {"id": "solo", "components": {"quest_giver": {"quest_ids": ["q_light_beacon"]}}},
+        {"id": "pickup", "components": {"interactable": {"trigger": "pickup"}}},
+        {"id": "legacy", "dialogue_id": "dlg_elder_intro"},
+    ]
+    golden["entities"].extend(extras)
+    project = build(golden)
+    scene = main_scene(project)
+    for entity in golden["entities"]:
+        components = entity.get("components", {})
+        expected = {k: components[k] for k in ("interactable", "quest_giver") if components.get(k)}
+        if entity["id"] == "legacy":
+            expected = {"interactable": {"trigger": "interact", "dialogue_id": entity["dialogue_id"]}}
+        if not expected:
+            continue
+        parent = node(scene, entity["id"], "World")
+        script = (project / resource(scene, parent, "script").removeprefix("res://")).read_text()
+        assert f'const ENTITY_ID := "{entity["id"]}"' in script
+        config = json.loads(re.search(r'\$Interaction\.apply_ir_config\(ENTITY_ID, (.*)\)', script)[1])
+        assert config == expected
+        area = node(scene, "Interaction", f'World/{entity["id"]}')
+        assert 'type="Area2D"' in area
+        assert resource(scene, area, "script") == "res://scripts/modules/interactable.gd"
+
+
+def test_audio_zones_sharing_ambient_tracks_and_buses(build, golden):
+    audio = golden["audio_map"]
+    audio["ambient"].append("sfx_pickup")
+    golden["asset_manifest"].append(dict(id="chime", audio_request_id="sfx_pickup", kind="audio",
+                                         path="res://assets/foley/chime.wav"))
+    project = build(golden, ["audio/bgm_main_theme.ogg", "sfx/sfx_footstep.wav", "foley/chime.wav"])
+    scene = main_scene(project)
+    root = node(scene, "AudioMap", ".")
+    assert resource(scene, root, "script") == "res://scripts/modules/audio_map.gd"
+    assert json.loads(re.search(r"metadata/ambient = (.+)", root)[1]) == audio["ambient"]
+    for i, zone in enumerate(audio["zones"]):
+        area = node(scene, f"Zone{i}", "AudioMap/Zones")
+        assert f'metadata/zone_id = "{zone["id"]}"' in area
+        assert f'metadata/bgm_id = "{zone["bgm_id"] or ""}"' in area
+        assert json.loads(re.search(r"metadata/sfx_ids = (.+)", area)[1]) == zone["sfx_ids"]
+        x, y, w, h = zone["rect"]
+        assert f"position = Vector2({x + w / 2}, {y + h / 2})" in area
+        collider = node(scene, "Collider", f"AudioMap/Zones/Zone{i}")
+        shape = re.search(r'shape = SubResource\("([^"]+)"\)', collider)[1]
+        assert f'[sub_resource type="RectangleShape2D" id="{shape}"]\nsize = Vector2({w}, {h})' in scene
+    for audio_id, bus, path in (("bgm_main_theme", "Music", "music/bgm_main_theme.ogg"),
+                                ("sfx_footstep", "SFX", "audio/sfx_footstep.wav"),
+                                ("sfx_pickup", "SFX", "foley/chime.wav")):
+        track, = [block for block in scene.split("\n\n") if f'metadata/audio_id = "{audio_id}"' in block]
+        assert f'bus = &"{bus}"' in track
+        assert resource(scene, track, "stream") == f"res://assets/{path}"
+        assert (project / "assets" / path).is_file()
+    settings = (project / "project.godot").read_text()
+    layout = re.search(r'buses/default_bus_layout="res://([^"]+)"', settings)[1]
+    assert {'bus/1/name = &"Music"', 'bus/2/name = &"SFX"'}.issubset((project / layout).read_text().splitlines())
+
+
+def test_localization_available_to_tr_at_startup(build, golden):
+    table = golden["localization_table"]
+    table["default_locale"] = "ru"
+    table["entries"]["ru"] = {"dlg_elder_intro_prompt": 'Сказать «да»,\nпоговорить'}
+    project = build(golden)
+    settings = (project / "project.godot").read_text()
+    assert 'locale/fallback="ru"' in settings
+    loader = re.search(r'GameTranslations="\*res://([^"]+)"', settings)[1]
+    script = (project / loader).read_text()
+    assert "TranslationServer.add_translation(translation)" in script
+    data = re.search(r'FileAccess.get_file_as_string\("res://([^"]+)"\)', script)[1]
+    assert json.loads((project / data).read_text()) == table
+
+
+def test_unstaged_audio_preserves_zone_ids_without_dangling_streams(build, golden):
+    project = build(golden)
+    scene = main_scene(project)
+    assert 'metadata/bgm_id = "bgm_main_theme"' in node(scene, "Zone0", "AudioMap/Zones")
+    tracks = [block for block in scene.split("\n\n") if 'parent="AudioMap/Tracks"' in block]
+    assert len(tracks) == 2
+    assert all("stream =" not in track for track in tracks)
+    assert '[ext_resource type="AudioStream"' not in scene
+
+
+def test_rebuild_removes_old_records_and_bindings(build, golden):
+    build(golden)
+    project = build({})
+    for kind in ("dialogues", "quests"):
+        assert all(json.loads(file.read_text())[kind] == [] for file in (project / "data" / kind).glob("*.json"))
+    assert json.loads((project / "data/localization.json").read_text())["entries"] == {}
+    scene = main_scene(project)
+    assert all(name not in scene for name in ("DialogueUI", "QuestRuntime", "AudioMap", "Interaction", "enemy_shadow_wisp"))
+    settings = (project / "project.godot").read_text()
+    assert "GameTranslations=" not in settings and "AudioSystem=" not in settings
