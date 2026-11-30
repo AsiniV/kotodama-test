@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 11 Module: combat.
+Next: 12 Integrator v2: geometry.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -45,7 +45,7 @@ Next: 11 Module: combat.
 [x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
 [x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
 [x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
-[ ] 11 Module: combat                    [ ] 26 Audio backends swap
+[x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
 [ ] 12 Integrator v2: geometry           [ ] 27 Art → ComfyUI
 [ ] 13 Integrator v2: components+data    [ ] 28 VLM visual QA
 [ ] 14 Orchestrator full v2 IR           [ ] 29 Worker sandbox hardening
@@ -893,3 +893,35 @@ which checks dependencies and prior quest state.
 
 - The IR assembler drops an interactable without a dialogue or quest giver, including
   a pickup that only emits an interaction. Generated-scene component wiring is pending in phase 13.
+
+## Phase 11 — Module: combat (2026-11-30)
+
+### What landed
+
+Attach `combat.gd` to a CharacterBody2D. Players inherit phase 7 movement and use
+the attack input or `attack(target)`. Add enemies to the `enemy` group before
+they enter the scene tree. They attack nearby players and patrol horizontally
+when `behavior` is `patrol`, reversing at the patrol radius or a collision.
+
+Pass movement and combat fields together to `apply_ir_config()`. GameIR supplies
+damage, attack range, cooldown, behavior, speed and patrol radius. The module
+adds `max_health` (default 100). SignalBus receives `module_damaged(actor, amount, health)`
+with the HP actually lost and remaining HP, followed by `module_died(actor)` once at zero.
+
+### Files touched
+
+- `godot_core/scripts/modules/combat.gd`, `godot_core/scripts/modules/combat.json`
+- `tests/test_module_combat.py`, `tests/live/combat_smoke.{py,gd}`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-module-combat` — 4 passed on the GameIR parameters, module defaults and ordered signal payloads.
+- `make verify-offline` — 357 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+- `GODOT_HEADLESS_PATH=/path/to/godot python -m pytest tests/live/combat_smoke.py -q -p no:libtmux`
+  — 1 passed on Godot 4.7.2 with the movement controller, the golden IR enemy and an isolated bus.
+  The same command with the variable unset reported 1 skipped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Generated scenes still lack the combat component wiring scheduled for phase 13.
+The template SignalBus parse error recorded in phase 7 limits the live smoke to an isolated bus.

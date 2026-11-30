@@ -1,0 +1,17 @@
+{
+  "id": "combat",
+  "script": "res://scripts/modules/combat.gd",
+  "parameters": {
+    "max_health": {"type": "integer", "minimum": 1, "default": 100},
+    "damage": {"type": "integer", "minimum": 0, "default": 1},
+    "attack_range": {"type": "number", "minimum": 0, "default": 32.0, "unit": "px"},
+    "attack_cooldown_s": {"type": "number", "exclusiveMinimum": 0, "default": 1.0, "unit": "s"},
+    "behavior": {"type": "string", "default": "static", "description": "patrol moves an enemy horizontally. All other behaviors leave it stationary."},
+    "speed": {"type": "number", "minimum": 0, "default": 200.0, "unit": "px/s"},
+    "patrol_radius": {"type": "number", "minimum": 0, "default": 0.0, "unit": "px"}
+  },
+  "signals": {
+    "module_damaged": {"actor": "CharacterBody2D", "amount": "int", "health": "int"},
+    "module_died": {"actor": "CharacterBody2D"}
+  }
+}
