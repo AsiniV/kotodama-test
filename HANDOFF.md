@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 12 Integrator v2: geometry.
+Next: 13 Integrator v2: components+data.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -46,7 +46,7 @@ Next: 12 Integrator v2: geometry.
 [x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
 [x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
 [x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
-[ ] 12 Integrator v2: geometry           [ ] 27 Art → ComfyUI
+[x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
 [ ] 13 Integrator v2: components+data    [ ] 28 VLM visual QA
 [ ] 14 Orchestrator full v2 IR           [ ] 29 Worker sandbox hardening
 [ ] 15 Localization merge fix
@@ -925,3 +925,34 @@ with the HP actually lost and remaining HP, followed by `module_died(actor)` onc
 
 Generated scenes still lack the combat component wiring scheduled for phase 13.
 The template SignalBus parse error recorded in phase 7 limits the live smoke to an isolated bus.
+
+## Phase 12 — Integrator v2: geometry (2026-11-30)
+
+### What landed
+
+The main scene renders each room as a rectangle with its IR ID and type. Enemy and
+item spawn markers and all entity positions use the same 32 px grid. Missing coordinates
+use the corresponding spawn list in order or the center of the start room. Layout-free
+projects keep pixel coordinates. The camera follows the first player and applies the IR
+zoom, smoothing and pixel deadzone. Side-view modes track vertical movement immediately.
+
+Sprite2D textures resolve by sprite component asset ID, then by manifest entity ID.
+Entities without either binding keep the legacy sprite stem lookup. The scene applies
+horizontal flip and draw order and references the generated scripts by project path.
+The offline tests read scenes, scripts and local assets produced from the golden IR.
+
+### Files touched
+
+- `backend/services/godot_integrator.py`, `tests/test_integrator_geometry.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-integrator-geometry` — 8 passed.
+- `make verify-offline` — 365 passed, 3 skipped, 4 warnings in the full suite.
+  All 11 agent smoke checks and all remaining targets passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The existing scene group registry emits `GROUP_PLAYER` twice for the golden entity
+  named `player`. The legacy dialogue emitter still uses the unprefixed signal
+  recorded in phase 8. Component and data wiring is queued for phase 13.
