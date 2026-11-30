@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 7 Module: movement.
+Next: 8 Module: dialogue.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -41,7 +41,7 @@ Next: 7 Module: movement.
 [x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
 [x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
 [x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
-[ ] 7 Module: movement                   [ ] 22 Plan enforcement: preview vs download
+[x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
 [ ] 8 Module: dialogue                   [ ] 23 Billing policy consolidation
 [ ] 9 Module: quest                      [ ] 24 Admin API + role guard
 [ ] 10 Module: interactable/quest_giver  [ ] 25 Admin frontend panel
@@ -754,3 +754,35 @@ uses the ORM's integer user ID, password column and account flags.
 - The Godot export worker creates a directory at the output filename. Real web artifact
   generation remains phase 18. Lore vectorization still has no background job.
 - Deletion clears in-memory and Redis progress. Old PostgreSQL progress snapshots can remain on disk.
+
+## Phase 7 — Module: movement (2026-11-30)
+
+### What landed
+
+Attach `movement.gd` to a player CharacterBody2D and pass the manifest parameters to
+`apply_ir_config()`. Top-down movement uses the core controller. Platformer and
+first-person use its 2D side-view convention, with configurable speed, upward jump
+speed and downward acceleration. The module publishes actual displacement through
+`module_moved(player, displacement)` and floor contact transitions through `module_landed(player)`
+on the global SignalBus.
+
+### Files touched
+
+- `godot_core/scripts/modules/movement.gd`, `godot_core/scripts/modules/movement.json`
+- `tests/test_module_movement.py`, `tests/live/movement_smoke.py`, `tests/live/movement_smoke.gd`
+- `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-module-movement` — 5 manifest contract tests passed.
+- `make verify-offline` — 339 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+- `GODOT_HEADLESS_PATH=/path/to/godot python -m pytest tests/live/movement_smoke.py -q -p no:libtmux`
+  — 1 passed on Godot 4.7.2 using the real controller, a floor collider and an isolated bus node.
+  The explicit smoke skips when the variable is unset and runs separately from offline verification.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The core controller's side-view step adds project gravity once per tick and ignores its exported gravity.
+- On Godot 4.7.2 the template SignalBus fails to load because `disconnect_from_signal` returns the
+  void result of `disconnect()`. The scene, input and UI manager autoloads and `base_template.gd`
+  also report parse errors. This prevents an end-to-end check with the template's global bus.
