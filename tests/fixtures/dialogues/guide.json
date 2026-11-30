@@ -1,0 +1,23 @@
+{
+  "dialogues": [
+    {
+      "dialogue_id": "guide_intro",
+      "npc_id": "guide",
+      "trigger": "interact",
+      "conditions": {},
+      "nodes": [
+        {
+          "id": "greeting",
+          "speaker": "guide",
+          "text_key": "dl_guide_greeting",
+          "choices": [
+            {"text_key": "dl_guide_ask_route", "next": "route", "requires": "has_item:map", "action": "set_flag:route_known:true"},
+            {"text_key": "dl_guide_leave", "next": "farewell"}
+          ]
+        },
+        {"id": "route", "speaker": "guide", "text_key": "dl_guide_route", "choices": []},
+        {"id": "farewell", "speaker": "guide", "text_key": "dl_guide_farewell", "choices": []}
+      ]
+    }
+  ]
+}
