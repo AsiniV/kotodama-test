@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -48,6 +48,7 @@ help:
 	@echo "  test-auth            Check registration, JWT login and bearer authentication on SQLite"
 	@echo "  test-ownership       Check project, export and lore ownership on SQLite"
 	@echo "  test-module-movement Check the movement module manifest offline"
+	@echo "  test-module-dialogue Validate a branching dialogue fixture offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -160,7 +161,10 @@ test-ownership:
 test-module-movement:
 	python -m pytest tests/test_module_movement.py -q -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement
+test-module-dialogue:
+	python -m pytest tests/test_module_dialogue.py -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

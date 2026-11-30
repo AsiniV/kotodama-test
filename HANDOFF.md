@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 8 Module: dialogue.
+Next: 9 Module: quest.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -42,7 +42,7 @@ Next: 8 Module: dialogue.
 [x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
 [x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
 [x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
-[ ] 8 Module: dialogue                   [ ] 23 Billing policy consolidation
+[x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
 [ ] 9 Module: quest                      [ ] 24 Admin API + role guard
 [ ] 10 Module: interactable/quest_giver  [ ] 25 Admin frontend panel
 [ ] 11 Module: combat                    [ ] 26 Audio backends swap
@@ -786,3 +786,40 @@ on the global SignalBus.
 - On Godot 4.7.2 the template SignalBus fails to load because `disconnect_from_signal` returns the
   void result of `disconnect()`. The scene, input and UI manager autoloads and `base_template.gd`
   also report parse errors. This prevents an end-to-end check with the template's global bus.
+
+## Phase 8 — Module: dialogue (2026-11-30)
+
+### What landed
+
+Instance `res://scenes/modules/dialogue_ui.tscn` once. It loads `DialogueTreeList`
+bundles from `res://data/dialogues/*.json`. Call `start_dialogue(dialogue_id)` or emit
+`module_dialogue_started(dialogue_id, npc_id)` on SignalBus to open the first node.
+The UI translates speaker, line and choice keys with `tr()`. Set `satisfied_requirements`
+to the game's current condition tokens to reveal gated choices.
+
+Each selection publishes `module_dialogue_choice(dialogue_id, node_id, choice)` on
+SignalBus with the original choice fields, including any action. A leaf stays visible
+until dismissed. An explicit terminal target ends immediately. Both paths publish
+`module_dialogue_ended(dialogue_id)` once.
+
+### Files touched
+
+- `godot_core/scripts/modules/dialogue_runtime.gd`, `godot_core/scenes/modules/dialogue_ui.tscn`
+- `tests/fixtures/dialogues/guide.json`, `tests/test_module_dialogue.py`, `tests/live/dialogue_smoke.{py,gd}`
+- `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-module-dialogue` — 2 passed, including fixture validation by the dialogue writer with a mocked LLM.
+- `make verify-offline` — 341 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+- `GODOT_HEADLESS_PATH=/path/to/godot python -m pytest tests/live/dialogue_smoke.py -q -p no:libtmux`
+  — 1 passed on Godot 4.7.2 using an isolated bus. Covers translated UI, both branches,
+  terminal nodes and signal order. Without the variable the explicit run reported 1 skipped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The integrator writes `res://data/dialogues.json` and emits the unprefixed
+  `dialogue_started` name through a helper that requires the prefix. Generated-scene wiring is pending.
+- The template autoload parse errors recorded in phase 7 still limit live verification to an isolated bus.
+- The dialogue writer's validator rejects an `END` target without a matching node. The IR validator
+  and golden IR allow that terminal marker.
