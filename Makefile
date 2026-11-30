@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -50,6 +50,7 @@ help:
 	@echo "  test-module-movement Check the movement module manifest offline"
 	@echo "  test-module-dialogue Validate a branching dialogue fixture offline"
 	@echo "  test-module-quest    Check quest dependencies, cycles and reachability offline"
+	@echo "  test-module-interactable Check interaction triggers, prompts and quest references offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -168,7 +169,10 @@ test-module-dialogue:
 test-module-quest:
 	python -m pytest tests/test_module_quest.py -q -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest
+test-module-interactable:
+	python -m pytest tests/test_module_interactable.py -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

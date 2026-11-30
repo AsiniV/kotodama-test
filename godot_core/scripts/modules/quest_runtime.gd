@@ -28,6 +28,12 @@ func _ready() -> void:
 		if not bus.has_signal(channel.name):
 			bus.add_user_signal(channel.name, channel.args)
 		Signal(self, channel.name).connect(Signal(bus, channel.name).emit)
+	# The runtime can enter the scene before the first giver registers its channels.
+	if not bus.has_signal(&"module_quest_offered"):
+		bus.add_user_signal(&"module_quest_offered", [
+			{"name": "quest_id", "type": TYPE_STRING}, {"name": "giver_id", "type": TYPE_STRING}
+		])
+	bus.connect(&"module_quest_offered", start_quest.unbind(1))
 
 
 func _load_quests() -> void:
