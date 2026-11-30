@@ -75,6 +75,7 @@ from backend.schemas.agent_schemas import (
     CoderOutput,
     DialogueWriterInput,
     DesignerInput,
+    EntityRequest,
     GameDesignDocument,
     GameIR,
     GeneratedAsset,
@@ -140,6 +141,7 @@ class GenerationState(TypedDict):
     generated_assets: list[GeneratedAsset]
     asset_paths: list[str]
     level_layout: LevelLayout | dict | None
+    entities: list[EntityRequest]
     game_ir: GameIR | dict | None
     #: Phase 11: structured outcome of the last ir_assembler validation run.
     game_ir_validation: dict[str, Any] | None
@@ -326,7 +328,7 @@ def _attribute_grouped(result: AssemblyResult) -> dict[str, list]:
 def _raw_state_snapshot(state: GenerationState) -> dict:
     """Best-effort JSON-safe dump of the agent-output sections of the state."""
     snapshot: dict[str, Any] = {}
-    for key in ("gdd", "quest_graphs", "dialogue_trees", "level_layout", "generated_assets"):
+    for key in ("gdd", "quest_graphs", "dialogue_trees", "level_layout", "generated_assets", "entities"):
         value = state.get(key)
         try:
             if hasattr(value, "model_dump"):
@@ -354,6 +356,13 @@ def _wizard_field(state: GenerationState | dict, name: str, default: Any = None)
     if isinstance(wizard, dict):
         return wizard.get(name, default)
     return getattr(wizard, name, default)
+
+
+def _build_game_ir(state: GenerationState) -> AssemblyResult:
+    """Build and validate the production IR using the wizard's stable genre ID."""
+    genre = _wizard_field(state, "genre") or getattr(state.get("gdd"), "genre", "")
+    template_id = re.sub(r"[^\w]+", "_", genre.casefold()).strip("_") or "custom"
+    return assemble_game_ir(state, genre_template_id=template_id)
 
 
 def compute_progress_pct(node_name: str, state: GenerationState) -> int:
@@ -770,6 +779,7 @@ class OrchestratorService:
             "generated_assets": [],
             "asset_paths": [],
             "level_layout": None,
+            "entities": [],
             "game_ir": None,
             "game_ir_validation": None,
             "ir_repair_attempts": 0,
@@ -1116,6 +1126,7 @@ class OrchestratorService:
 
             return {
                 "generated_files": files,
+                "entities": coder_output.entities,
                 "attempt_number": attempt,
                 "messages": [f"✓ Generated {len(files)} files (Attempt {attempt})"],
                 **self._repair_consumed_update(state),
@@ -1140,7 +1151,7 @@ class OrchestratorService:
         consumers keep finding the generated-file list inside the IR payload.
         """
         try:
-            result = assemble_game_ir(state)
+            result = _build_game_ir(state)
         except Exception as e:
             logger.exception("IR assembler failed")
             return {"error_message": f"IR assembly failed: {e}"}
@@ -1290,6 +1301,7 @@ class OrchestratorService:
             report = await self.qa.execute(QAInput(
                 coder_output=CoderOutput(
                     files=files,
+                    entities=state.get("entities", []),
                     modules_created=_module_names(state["architecture_plan"]),
                     signals_registered=[],
                 ),

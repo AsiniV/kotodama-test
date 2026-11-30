@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 14 Orchestrator full v2 IR.
+Next: 15 Localization merge fix.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -48,7 +48,7 @@ Next: 14 Orchestrator full v2 IR.
 [x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
 [x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
 [x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
-[ ] 14 Orchestrator full v2 IR           [ ] 29 Worker sandbox hardening
+[x] 14 Orchestrator full v2 IR (DONE)    [ ] 29 Worker sandbox hardening
 [ ] 15 Localization merge fix
 ```
 
@@ -987,3 +987,32 @@ The offline tests read scenes, scripts and local assets produced from the golden
   The golden IR therefore places its audio zones closer to the origin than the rendered rooms.
 - The golden IR contains both a component-free `player` and the movable `player_hero`.
   The phase 12 camera follows the first player.
+
+## Phase 14 — Orchestrator full v2 IR (2026-11-30)
+
+### What landed
+
+The coder returns typed entity requests alongside its files. Each attempt replaces
+`GenerationState.entities`. The graph merges those requests with sprite, quest and dialogue
+bindings, places entities and validates the assembled IR before QA.
+The wizard genre supplies the normalized template ID and its perspective selects the camera mode.
+The IR contains project resource paths, audio zones in pixels and localization keys for
+authored interactions. Layout-free scenes retain their pixel positions.
+
+### Files touched
+
+- `backend/schemas/agent_schemas.py`, `backend/agents/coder/__init__.py`
+- `backend/services/{orchestration,ir_assembler}.py`, `tests/test_orchestration_dryrun.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-orchestration-ir` — 3 passed, covering both art path formats and a coder repair.
+  `strace -f -e trace=connect` recorded zero IPv4 or IPv6 connection attempts.
+- `make verify-offline` — 375 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The art pipeline keys its slot map by prompt index, but image generation looks up the image path.
+  A requested sprite can therefore arrive as an icon. The graph also does not download MinIO
+  objects into the project. Assembly checks resource paths and references before asset staging.
+- Post-playtest translations still need to replace the assembled placeholders in phase 15.
