@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 9 Module: quest.
+Next: 10 Module: interactable/quest_giver.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -43,7 +43,7 @@ Next: 9 Module: quest.
 [x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
 [x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
 [x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
-[ ] 9 Module: quest                      [ ] 24 Admin API + role guard
+[x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
 [ ] 10 Module: interactable/quest_giver  [ ] 25 Admin frontend panel
 [ ] 11 Module: combat                    [ ] 26 Audio backends swap
 [ ] 12 Integrator v2: geometry           [ ] 27 Art → ComfyUI
@@ -823,3 +823,39 @@ until dismissed. An explicit terminal target ends immediately. Both paths publis
 - The template autoload parse errors recorded in phase 7 still limit live verification to an isolated bus.
 - The dialogue writer's validator rejects an `END` target without a matching node. The IR validator
   and golden IR allow that terminal marker.
+
+## Phase 9 — Module: quest (2026-11-30)
+
+### What landed
+
+Attach `quest_runtime.gd` to one node. It loads `QuestGraphList` bundles from
+`res://data/quests/*.json`. `start_quest(id)` requires every dependency to be complete.
+`advance_quest(id, stage_id, facts)` follows stage order and rejects stale stage IDs.
+Facts supply item counts, flags and location. Stage requirements and conditions gate each
+advance, and quest-level items are checked at turn-in. `fail_quest(id)` ends an active quest.
+
+SignalBus carries `module_quest_started`, `module_quest_completed` and `module_quest_failed`.
+Reward consumers receive each stage's reward dictionaries once, through
+`module_quest_stage_rewarded` for intermediate stages and `module_quest_completed` for the final stage.
+Pass the node as the quests argument to `SaveSystem.set_references()`. Its `serialize()` and
+`deserialize()` hooks preserve stage IDs, terminal states and quest flags without replaying signals.
+
+### Files touched
+
+- `godot_core/scripts/modules/quest_runtime.gd`, `Makefile`, `HANDOFF.md`
+- `tests/fixtures/quests/beacon.json`, `tests/test_module_quest.py`, `tests/live/quest_smoke.{py,gd}`
+
+### Verification commands
+
+- `make test-module-quest` — 5 passed. The IR validator checks the fixture and rejects cycles,
+  unreachable quests and missing dependencies. The quest designer accepts it with a mocked LLM.
+- `make verify-offline` — 348 passed, 1 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+- `GODOT_HEADLESS_PATH=/path/to/godot python -m pytest tests/live/quest_smoke.py -q -p no:libtmux`
+  — 1 passed on Godot 4.7.2 using an isolated bus. Covers gated transitions, signal payloads,
+  failure and JSON save/restore. The same command without the variable reported 1 skipped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The integrator still writes `res://data/quests.json`. Generated projects need the per-directory layout in phase 13.
+- On Godot 4.7.2, `save_system.gd` fails to parse at its two-argument `Node.get()` calls.
+  The smoke exercises the quest hooks directly. End-to-end saving also requires the template fixes recorded in phase 7.
