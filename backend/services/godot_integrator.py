@@ -20,11 +20,16 @@ GodotIntegrator — ЭТАП 3: сборщик проекта Godot 4.3 из Gam
 import json
 import re
 import shutil
+from collections.abc import Iterator
+from itertools import cycle
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from backend.core import paths
 from backend.schemas.agent_schemas import AudioRequest, EntityRequest, GameIR
+
+# LevelLayout rooms, spawn points and entity positions share the same tile grid.
+TILE_SIZE = 32
 
 # Неэкранированные идентификаторы узлов допустимы только из [A-Za-z0-9_],
 # узел не может называться одним из служебных имён базового шаблона.
@@ -57,8 +62,23 @@ class GodotIntegrator:
 
         # id AudioRequest -> путь к файлу спрайта/audio внутри проекта (res://...)
         self.sprite_map: Dict[str, str] = {}   # entity sprite stem -> res path
+        self._sprite_by_asset: Dict[str, str] = {}
+        self._asset_by_entity: Dict[str, str] = {}
         self.bgm_files: List[str] = []         # имена .ogg файлов
         self.sfx_files: List[str] = []         # имена .wav файлов
+
+        # Sanitized names are shared by scene nodes and their script filenames.
+        self._entity_names: dict[str, str] = {}
+        used = {"Rooms", "Spawns", "Camera2D"}
+        for entity in self.ir.entities:
+            base = _sanitize_node_name(entity.id)
+            name = base
+            suffix = 2
+            while name in used:
+                name = f"{base}_{suffix}"
+                suffix += 1
+            used.add(name)
+            self._entity_names[entity.id] = name
 
         self._create_directory_structure()
 
@@ -162,6 +182,16 @@ class GodotIntegrator:
                 shutil.copy2(file, dest)
                 self.sprite_map[file.stem] = f"res://assets/sprites/{file.name}"
 
+        # Sprites may already be in the project, or staged at their manifest path.
+        for entry in self.ir.asset_manifest:
+            if entry.kind != "sprite":
+                continue
+            if entry.entity_id:
+                self._asset_by_entity.setdefault(entry.entity_id, entry.id)
+            path = self._copy_manifest_sprite(entry.path, assets_src)
+            if path:
+                self._sprite_by_asset[entry.id] = path
+
         # Звуковые эффекты (.wav) — Godot предпочитает WAV для коротких SFX
         for audio_dir in (assets_src / "audio", assets_src / "sfx"):
             if audio_dir.exists():
@@ -182,6 +212,25 @@ class GodotIntegrator:
             f"📦 Assets copied: {len(self.sprite_map)} sprites, "
             f"{len(self.sfx_files)} sfx, {len(self.bgm_files)} bgm"
         )
+
+    def _copy_manifest_sprite(self, path: str, staging: Path) -> Optional[str]:
+        if not path.startswith(("res://", "assets/")):
+            return None
+        relative = Path(path.removeprefix("res://"))
+        if relative.is_absolute() or ".." in relative.parts:
+            return None
+        dest = self.output_path / relative
+        if not dest.resolve().is_relative_to(self.output_path.resolve()):
+            return None
+        resource = f"res://{relative.as_posix()}"
+        if self.sprite_map.get(relative.stem) == resource and dest.is_file():
+            return resource
+        if relative.is_relative_to("assets"):
+            source = staging / relative.relative_to("assets")
+            if source.resolve().is_relative_to(staging.resolve()) and source.is_file():
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, dest)
+        return resource if dest.is_file() else None
 
     # ------------------------------------------------------------------
     # Шаг 3: data-файлы
@@ -228,15 +277,11 @@ class GodotIntegrator:
     # ------------------------------------------------------------------
     def _entity_sprite(self, entity: EntityRequest) -> Optional[str]:
         """Возвращает res:// путь к спрайту сущности, если файл реально скопирован."""
-        stem = entity.sprite or entity.id
-        return self.sprite_map.get(stem)
-
-    def _entity_script_rel(self, safe_id: str) -> str:
-        """Относительный путь к per-entity скрипту (для .tscn)."""
-        return f"scripts/entities/{safe_id}.gd"
-
-    def _entity_script_res(self, safe_id: str) -> str:
-        return f"res://scripts/entities/{safe_id}.gd"
+        sprite = entity.components.sprite
+        asset_id = (sprite and sprite.asset_id) or self._asset_by_entity.get(entity.id)
+        if asset_id:
+            return self._sprite_by_asset.get(asset_id)
+        return self.sprite_map.get(entity.sprite or entity.id)
 
     def _entity_sfx_paths(self, entity: EntityRequest) -> List[str]:
         """Res-пути к wav-эффектам, привязанным к сущности через sfx_ids."""
@@ -257,121 +302,120 @@ class GodotIntegrator:
         with open(out, "w", encoding="utf-8") as f:
             f.write(level_scene)
 
-    def _create_level_tscn(self) -> str:
-        """Генерирует .tscn файл уровня.
+    def _layout_nodes(self) -> list[str]:
+        layout = self.ir.level_layout
+        if layout is None:
+            return []
 
-        Godot 4.x формат: текстовое представление сцены.
-        - [ext_resource] объявляет внешние ресурсы (текстуры, скрипты);
-        - [node] создаёт узлы; ExtResource("id") ссылается на ресурс по ID.
-        IDs уникальны в пределах файла; load_steps = число ext-ресурсов + 1.
-        Файл собирается целиком в конце — сначала собираются все данные.
-        """
-        player_entities = [e for e in self.ir.entities if e.type == "player"]
-        world_entities = [e for e in self.ir.entities if e.type != "player"]
-
-        ext_lines: List[str] = []
-        counter: Dict[str, int] = {"n": 0}
-
-        def add_ext(res_type: str, path: str, id_str: str) -> str:
-            counter["n"] += 1
-            ext_lines.append(
-                f'[ext_resource type="{res_type}" path="{path}" id="{id_str}"]'
+        nodes = ['[node name="Rooms" type="Node2D" parent="World"]']
+        for index, room in enumerate(layout.rooms):
+            room_id = room.id or f"room_{index}"
+            width, height = room.width * TILE_SIZE, room.height * TILE_SIZE
+            nodes.append(
+                f'[node name="Room{index}" type="Polygon2D" parent="World/Rooms"]\n'
+                f'position = Vector2({room.x * TILE_SIZE}, {room.y * TILE_SIZE})\n'
+                f'polygon = PackedVector2Array(0, 0, {width}, 0, {width}, {height}, 0, {height})\n'
+                'z_index = -1\ncolor = Color(0.18, 0.2, 0.22, 1)\n'
+                f'metadata/room_id = {json.dumps(room_id, ensure_ascii=False)}\n'
+                f'metadata/room_type = {json.dumps(room.room_type, ensure_ascii=False)}'
             )
-            return id_str
+        nodes.append('[node name="Spawns" type="Node2D" parent="World"]')
+        for kind, points in (("enemy", layout.enemy_spawn_points), ("item", layout.item_spawn_points)):
+            for index, (x, y) in enumerate(points):
+                nodes.append(
+                    f'[node name="{kind}_{index}" type="Marker2D" parent="World/Spawns" groups=["{kind}_spawn"]]\n'
+                    f'position = Vector2({x * TILE_SIZE}, {y * TILE_SIZE})'
+                )
+        return nodes
 
-        # --- игрок: спрайт + скрипт + SFX-плееры ---
-        player = player_entities[0] if player_entities else None
-        player_tex_id = player_scr_id = None
-        player_sfx_ids: List[tuple] = []  # (ext_id, node_name)
-        if player is not None:
-            pid = _sanitize_node_name(player.id, prefix="p")
-            sprite = self._entity_sprite(player)
-            if sprite:
-                player_tex_id = add_ext("Texture2D", sprite, f"1_player_tex_{pid}")
-            player_scr_id = add_ext("Script", self._entity_script_rel(pid), f"2_player_scr_{pid}")
-            for j, sfx_path in enumerate(self._entity_sfx_paths(player)):
-                sid = add_ext("AudioStream", sfx_path, f"3_psj{j}_{pid}")
-                player_sfx_ids.append((sid, f"Sfx{j}"))
+    def _positioned_entities(self) -> Iterator[tuple[EntityRequest, float, float]]:
+        """Convert layout coordinates once, retaining pixel positions in layout-free IR."""
+        layout = self.ir.level_layout
+        scale = TILE_SIZE if layout else 1
+        default_x = default_y = 100  # Historical pixel fallback for layout-free projects.
+        spawns = {}
+        if layout:
+            if layout.rooms:
+                start = next(
+                    (room for i, room in enumerate(layout.rooms) if (room.id or f"room_{i}") == layout.start_room),
+                    layout.rooms[0],
+                )
+                default_x = (start.x + start.width // 2) * scale
+                default_y = (start.y + start.height // 2) * scale
+            spawns = {"enemy": cycle(layout.enemy_spawn_points), "item": cycle(layout.item_spawn_points)}
 
-        # --- world-сущности: спрайт + скрипт + SFX-плееры ---
-        entity_ext: List[Dict] = []
-        for entity in world_entities:
-            safe_id = _sanitize_node_name(entity.id)
-            info = {
-                "entity": entity,
-                "safe_id": safe_id,
-                "texture": None,
-                "script": None,
-                "sfx": [],
-            }
-            sprite = self._entity_sprite(entity)
-            if sprite:
-                info["texture"] = add_ext("Texture2D", sprite, f"tex_{safe_id}")
-            info["script"] = add_ext("Script", self._entity_script_rel(safe_id), f"scr_{safe_id}")
-            for k, sfx_path in enumerate(self._entity_sfx_paths(entity)):
-                sid = add_ext("AudioStream", sfx_path, f"sfx_{safe_id}_{k}")
-                info["sfx"].append((sid, f"Sfx{k}"))
-            entity_ext.append(info)
+        for entity in self.ir.entities:
+            x, y = entity.position_x, entity.position_y
+            fallback_x, fallback_y = default_x, default_y
+            if (x is None or y is None) and entity.type in spawns:
+                point = next(spawns[entity.type], None)
+                if point is not None:
+                    fallback_x, fallback_y = point[0] * scale, point[1] * scale
+            px = x * scale if x is not None else fallback_x
+            py = y * scale if y is not None else fallback_y
+            yield entity, px, py
 
-        # --- фон (background.png из арт-пайплайна), если существует ---
-        background_id = None
+    def _create_level_tscn(self) -> str:
+        """Build the main scene with its resources declared before the nodes."""
+        resources: dict[tuple[str, str], str] = {}
+
+        def ext(res_type: str, path: str) -> str:
+            key = res_type, path
+            resource_id = resources.setdefault(key, str(len(resources) + 1))
+            return f'ExtResource("{resource_id}")'
+
+        nodes = ['[node name="MainLevel" type="Node2D"]']
         bg = self.sprite_map.get("background")
         if bg:
-            background_id = add_ext("Texture2D", bg, "1_background")
+            nodes.append(
+                '[node name="Background" type="Sprite2D" parent="."]\nz_index = -10\n'
+                f'texture = {ext("Texture2D", bg)}'
+            )
+        nodes.append('[node name="World" type="Node2D" parent="."]')
+        nodes.extend(self._layout_nodes())
 
-        load_steps = len(ext_lines) + 1
-        uid = re.sub(r"[^a-z0-9_]", "_", self.game_id.lower())
+        player = next((e for e in self.ir.entities if e.type == "player"), None)
+        for entity, x, y in self._positioned_entities():
+            safe_id = self._entity_names[entity.id]
+            name = "Player" if entity is player else safe_id
+            group = ' groups=["player"]' if entity is player else ""
+            props = [f'[node name="{name}" type="Sprite2D" parent="World"{group}]']
+            texture = self._entity_sprite(entity)
+            if texture:
+                props.append(f'texture = {ext("Texture2D", texture)}')
+            sprite = entity.components.sprite
+            if sprite:
+                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {sprite.z_index}'])
+            script = ext("Script", f"res://scripts/entities/{safe_id}.gd")
+            props.extend([
+                f'script = {script}',
+                f'position = Vector2({x}, {y})',
+                f'metadata/entity_id = {json.dumps(entity.id, ensure_ascii=False)}',
+                f'metadata/entity_type = "{entity.type}"',
+            ])
+            nodes.append("\n".join(props))
+            for index, path in enumerate(self._entity_sfx_paths(entity)):
+                nodes.append(
+                    f'[node name="Sfx{index}" type="AudioStreamPlayer2D" parent="World/{name}"]\n'
+                    f'stream = {ext("AudioStream", path)}'
+                )
 
-        t = f'[gd_scene load_steps={load_steps} format=3 uid="uid://{uid}_main"]\n\n'
-        t += "\n".join(ext_lines)
-        t += "\n\n"
-
-        # --- корневой узел ---
-        t += '[node name="MainLevel" type="Node2D"]\n\n'
-
-        # --- фон ---
-        if background_id:
-            t += '[node name="Background" type="Sprite2D" parent="."]\nz_index = -10\n'
-            t += f'texture = ExtResource("{background_id}")\n\n'
-
-        # --- мир ---
-        t += '[node name="World" type="Node2D" parent="."]\n\n'
-
-        # --- игрок ---
-        if player is not None:
-            x = player.position_x if player.position_x is not None else 100
-            y = player.position_y if player.position_y is not None else 100
-            t += '[node name="Player" type="Sprite2D" parent="World" groups=["player"]]\n'
-            if player_tex_id:
-                t += f'texture = ExtResource("{player_tex_id}")\n'
-            if player_scr_id:
-                t += f'script = ExtResource("{player_scr_id}")\n'
-            t += f'position = Vector2({x}, {y})\n'
-            t += 'metadata/entity_id = "%s"\n\n' % player.id
-
-            # дочерние AudioStreamPlayer2D для SFX игрока
-            for sid, node_name in player_sfx_ids:
-                t += f'[node name="{node_name}" type="AudioStreamPlayer2D" parent="World/Player"]\n'
-                t += f'stream = ExtResource("{sid}")\n\n'
-
-        # --- world-сущности ---
-        for info in entity_ext:
-            entity = info["entity"]
-            safe_id = info["safe_id"]
-            x = entity.position_x if entity.position_x is not None else 100
-            y = entity.position_y if entity.position_y is not None else 100
-            t += f'[node name="{safe_id}" type="Sprite2D" parent="World"]\n'
-            if info["texture"]:
-                t += f'texture = ExtResource("{info["texture"]}")\n'
-            t += f'script = ExtResource("{info["script"]}")\n'
-            t += f'position = Vector2({x}, {y})\n'
-            t += 'metadata/entity_id = "%s"\n' % entity.id
-            t += 'metadata/entity_type = "%s"\n\n' % entity.type
-            for sid, node_name in info["sfx"]:
-                t += f'[node name="{node_name}" type="AudioStreamPlayer2D" parent="World/{safe_id}"]\n'
-                t += f'stream = ExtResource("{sid}")\n\n'
-
-        return t
+        camera = self.ir.camera
+        parent = "World/Player" if player is not None else "World"
+        nodes.append(
+            f'[node name="Camera2D" type="Camera2D" parent="{parent}"]\n'
+            f'script = {ext("Script", "res://scripts/systems/level_camera.gd")}\n'
+            f'zoom = Vector2({camera.zoom}, {camera.zoom})\n'
+            f'mode = "{camera.mode}"\n'
+            f'follow_smoothing = {camera.follow_smoothing}\n'
+            f'deadzone_px = {camera.deadzone_px}'
+        )
+        declarations = [
+            f'[ext_resource type="{kind}" path={json.dumps(path, ensure_ascii=False)} id="{rid}"]'
+            for (kind, path), rid in resources.items()
+        ]
+        return (f'[gd_scene load_steps={len(resources) + 1} format=3]\n\n'
+                + "\n".join(declarations) + "\n\n" + "\n\n".join(nodes) + "\n")
 
     # ------------------------------------------------------------------
     # Шаг 5: скрипты
@@ -384,9 +428,13 @@ class GodotIntegrator:
                   "w", encoding="utf-8") as f:
             f.write(level_mgr_script)
 
+        (self.output_path / "scripts/systems/level_camera.gd").write_text(
+            self._create_level_camera_gd(), encoding="utf-8"
+        )
+
         # Per-entity скрипты (диалоги, SFX)
         for entity in self.ir.entities:
-            safe_id = _sanitize_node_name(entity.id)
+            safe_id = self._entity_names[entity.id]
             script = self._create_entity_script_gd(entity, safe_id)
             with open(self.output_path / "scripts" / "entities" / f"{safe_id}.gd",
                       "w", encoding="utf-8") as f:
@@ -402,6 +450,33 @@ class GodotIntegrator:
         # Регистрация сущностей в scene_groups.gd (не переписывая движок,
         # а дополняя существующий реестр)
         self._register_entities_in_scene_groups()
+
+    @staticmethod
+    def _create_level_camera_gd() -> str:
+        return '''extends Camera2D
+
+@export var mode: String = "top_down"
+@export var follow_smoothing: float = 0.1
+@export var deadzone_px: int = 48
+
+func _ready() -> void:
+    position_smoothing_enabled = follow_smoothing > 0.0
+    # IR smoothing is the fraction of the remaining distance covered at 60 Hz.
+    position_smoothing_speed = follow_smoothing * 60.0
+    drag_horizontal_enabled = deadzone_px > 0
+    # Side-view modes follow jumps immediately on the vertical axis.
+    drag_vertical_enabled = drag_horizontal_enabled and mode == "top_down"
+    get_viewport().size_changed.connect(_update_margins)
+    _update_margins()
+
+func _update_margins() -> void:
+    var size := get_viewport_rect().size
+    # Godot expresses each drag margin as a fraction of half the viewport.
+    drag_left_margin = clampf(2.0 * deadzone_px / maxf(size.x, 1.0), 0.0, 1.0)
+    drag_right_margin = drag_left_margin
+    drag_top_margin = clampf(2.0 * deadzone_px / maxf(size.y, 1.0), 0.0, 1.0)
+    drag_bottom_margin = drag_top_margin
+'''
 
     def _create_level_manager_gd(self) -> str:
         """Генерирует GDScript для управления уровнем."""
