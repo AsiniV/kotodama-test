@@ -44,6 +44,7 @@ from backend.schemas.agent_schemas import (
     QuestGiverComponent,
     SpriteComponent,
 )
+from backend.services.godot_integrator import TILE_SIZE
 from backend.services.ir_validator import (
     IRError,
     ValidationReport,
@@ -305,23 +306,22 @@ def _build_entities(
         if given:
             ent.components.quest_giver = QuestGiverComponent(quest_ids=given)
 
-    # 3. Explicit entity requests (upstream agents / future designer output).
+    # 3. Overlay coder-authored fields on the slot and NPC bindings.
     for raw in explicit_entities:
         try:
-            ent = raw if isinstance(raw, EntityRequest) else EntityRequest.model_validate(raw)
+            ent = EntityRequest.model_validate(raw).model_copy(deep=True)
         except ValidationError:
             continue  # structural problems surface via the GameIR load below
         existing = entities.get(ent.id)
         if existing is None:
             entities[ent.id] = ent
             continue
-        merged = ent.model_copy(update={"components": existing.components})
-        merged.components = existing.components.model_copy(deep=True)
-        for comp_name in ("movement", "combat", "interactable", "quest_giver", "sprite"):
-            incoming = getattr(ent.components, comp_name)
-            if incoming is not None:
-                setattr(merged.components, comp_name, incoming)
-        entities[ent.id] = merged
+        fields = {name: getattr(ent, name) for name in ent.model_fields_set - {"components"}}
+        for name in ent.components.model_fields_set:
+            component = getattr(ent.components, name)
+            if component is not None:
+                setattr(existing.components, name, component)
+        entities[ent.id] = existing.model_copy(update=fields)
 
     result = list(entities.values())
 
@@ -334,24 +334,28 @@ def _build_entities(
         for ent in result:
             if ent.position_x is not None and ent.position_y is not None:
                 continue
-            room = None
             if ent.type == "enemy":
                 room = enemy_rooms[enemy_i % len(enemy_rooms)]
                 enemy_i += 1
             elif ent.type == "item":
                 room = item_rooms[item_i % len(item_rooms)]
                 item_i += 1
-            elif ent.type in ("npc", "player"):
+            else:
                 room = rooms[generic_i % len(rooms)]
                 generic_i += 1
-            if room is None:
-                continue
-            center_x = room.x + max(room.width // 2, 1)
-            center_y = room.y + max(room.height // 2, 1)
+            center_x = room.x + room.width // 2
+            center_y = room.y + room.height // 2
             spawn = _first_spawn_in_room(layout, layout.enemy_spawn_points, room) if ent.type == "enemy" else None
             if spawn is None:
                 spawn = _first_spawn_in_room(layout, layout.item_spawn_points, room) if ent.type == "item" else None
             ent.position_x, ent.position_y = spawn if spawn is not None else (center_x, center_y)
+    elif layout is None:
+        # Layout-free scenes use pixel coordinates and the historical (100, 100) spawn.
+        for ent in result:
+            if ent.position_x is None:
+                ent.position_x = 100
+            if ent.position_y is None:
+                ent.position_y = 100
 
     # 5. Reference sanitisation: keep only references that resolve inside the IR.
     for ent in result:
@@ -362,10 +366,8 @@ def _build_entities(
         if interactable is not None and interactable.dialogue_id not in (None, "") \
                 and interactable.dialogue_id not in dialogue_ids:
             interactable.dialogue_id = None
-        if interactable is not None and interactable.dialogue_id is None \
-                and ent.components.quest_giver is None:
-            # An interactable without any target would be dead weight.
-            ent.components.interactable = None
+            if ent.components.quest_giver is None:
+                ent.components.interactable = None
         giver = ent.components.quest_giver
         if giver is not None:
             giver.quest_ids = [q for q in giver.quest_ids if q in quest_by_id]
@@ -478,7 +480,13 @@ def _build_asset_manifest(assets: list[Any], entities: list[EntityRequest]) -> l
             "music": "music",
             "ui": "ui",
         }.get(str(getattr(asset, "asset_type", "sprite")), "other")
-        entry: dict[str, Any] = {"id": aid, "path": str(asset.path), "kind": kind}
+        path = str(asset.path)
+        if path.startswith("minio://"):
+            # ArtPipelineService downloads image objects to the slot's project path.
+            path = f"res://assets/{asset.slot}.png"
+        elif path.startswith("assets/"):
+            path = f"res://{path}"
+        entry: dict[str, Any] = {"id": aid, "path": path, "kind": kind}
         if kind == "sprite":
             slot = str(asset.slot)
             if slot in ent_ids:
@@ -495,7 +503,7 @@ def _build_audio_map(layout: Any, audio_requests: list[AudioRequest]) -> AudioMa
         for idx, room in enumerate(layout.rooms):
             zone: dict[str, Any] = {
                 "id": f"zone_{_room_id(room, idx)}",
-                "rect": (float(room.x), float(room.y), float(room.width), float(room.height)),
+                "rect": tuple(n * TILE_SIZE for n in (room.x, room.y, room.width, room.height)),
             }
             if idx == 0 and bgm_ids:
                 zone["bgm_id"] = bgm_ids[0]
@@ -586,8 +594,12 @@ def assemble_game_ir(
 
     camera = _model(get("camera"), CameraConfig, strict=False) or CameraConfig()
     perspective = (getattr(get("wizard_input"), "perspective", "") or "").lower()
-    if not isinstance(get("camera"), (CameraConfig, Mapping)) and "platform" in perspective:
-        camera.mode = "platformer"
+    if not isinstance(get("camera"), (CameraConfig, Mapping)):
+        perspective = perspective.strip().replace("-", "_").replace(" ", "_")
+        if perspective == "first_person":
+            camera.mode = "first_person"
+        elif perspective == "side_scroller" or "platform" in perspective:
+            camera.mode = "platformer"
 
     quest_by_id = {q.quest_id: q for q in quests}
 

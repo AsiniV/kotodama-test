@@ -405,6 +405,7 @@ class CoderOutput(BaseModel):
     files: list[GeneratedFile]
     modules_created: list[str]
     signals_registered: list[str]
+    entities: list[EntityRequest] = Field(default_factory=list)
 
 
 # ============================================================================

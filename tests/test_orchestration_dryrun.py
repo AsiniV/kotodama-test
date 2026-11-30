@@ -33,6 +33,7 @@ from backend.schemas.agent_schemas import (
     DialogueTreeList,
     DialogueWriterInput,
     DesignerInput,
+    EntityRequest,
     GameDesignDocument,
     GeneratedAsset,
     GeneratedFile,
@@ -49,6 +50,7 @@ from backend.schemas.agent_schemas import (
     Room,
     WizardInput,
 )
+from backend.services.ir_validator import validate_game_ir
 
 AGENT_ATTRS = (
     "designer",
@@ -117,8 +119,9 @@ class FakeWorkspaceManager:
 class FakeArtPipeline:
     """Stand-in for ArtPipelineService.generate_project_assets."""
 
-    def __init__(self, fail: bool = False):
+    def __init__(self, fail: bool = False, path: str = "res://assets/sprites/player.png"):
         self.fail = fail
+        self.path = path
         self.calls: list[dict[str, Any]] = []
 
     async def generate_project_assets(self, **kwargs: Any) -> AssetPromptsOutput:
@@ -129,7 +132,7 @@ class FakeArtPipeline:
             slot="player", prompt="hero sprite", style=kwargs.get("art_style", "pixel-art")
         )
         asset = GeneratedAsset(
-            path="res://assets/sprites/player.png",
+            path=self.path,
             slot="player",
             asset_type="sprite",
             tags=["player"],
@@ -185,7 +188,7 @@ def make_plan(level_parameters: dict | None = None) -> Any:
     )
 
 
-def make_coder_output() -> CoderOutput:
+def make_coder_output(*entities: EntityRequest) -> CoderOutput:
     return CoderOutput(
         files=[
             GeneratedFile(
@@ -197,6 +200,7 @@ def make_coder_output() -> CoderOutput:
         ],
         modules_created=["module_player"],
         signals_registered=["module_player_died"],
+        entities=list(entities),
     )
 
 
@@ -362,6 +366,10 @@ async def test_happy_path_traverses_and_commits(orchestrator, stub_agents, fake_
     assert result["level_layout"] is None  # skipped: plan has no level_parameters
     assert isinstance(result["game_ir"], dict)
     assert result["game_ir"]["files"] == ["godot_project/module_player.gd"]
+    assert result["entities"] == []
+    player, = result["game_ir"]["entities"]
+    assert (player["position_x"], player["position_y"]) == (100, 100)
+    assert result["game_ir"]["genre_template_id"] == "adventure"
     assert json_roundtrips(result["game_ir"])
 
     # Localization ran AFTER playtest and before commit.
@@ -409,6 +417,95 @@ async def test_quest_dialogue_and_level_nodes_run_when_enabled(orchestrator, stu
     assert coder_input.level_layout["algorithm"] == "bsp"
     # Game IR picked up the layout too.
     assert result["game_ir"]["level_layout"]["algorithm"] == "bsp"
+
+
+@pytest.mark.asyncio
+class TestOrchestrationIR:
+    @pytest.mark.parametrize(("perspective", "camera_mode", "asset_path"), [
+        ("side_scroller", "platformer", "assets/player.png"),
+        ("first_person", "first_person", "minio://art/assets/player.png"),
+    ])
+    async def test_full_v2_payload(self, orchestrator, stub_agents, perspective, camera_mode, asset_path):
+        orchestrator.art_pipeline = FakeArtPipeline(path=asset_path)
+        stub_agents["architect"].output = make_plan(level_parameters={"algorithm": "bsp"})
+        layout = make_level_layout()
+        layout.enemy_spawn_points = [(3, 6)]
+        stub_agents["level_generator"].output = layout
+        guide_dialogue = Path(__file__).parent / "fixtures/dialogues/guide.json"
+        stub_agents["dialogue_writer"].output = DialogueTreeList.model_validate_json(guide_dialogue.read_text())
+        stub_agents["quest_designer"].output = QuestGraphList(quests=[{
+            "quest_id": "find_guide", "title": "quest_find_guide", "description": "Meet the guide.",
+            "npcs_involved": ["guide"], "dependencies": [], "items_required": [],
+            "stages": [{"id": "meet", "description": "Speak to the guide.", "type": "objective"}],
+        }])
+        stub_agents["coder"].output = make_coder_output(
+            EntityRequest(id="player", type="player", position_x=2.5, position_y=4,
+                          components={"movement": {"behavior": "player", "speed": 160}}),
+            EntityRequest(id="sentinel", type="enemy", components={"combat": {"damage": 7}}),
+            EntityRequest(id="guide", name="Trail guide"),
+        )
+
+        result = await run(orchestrator, make_wizard(genre="Action RPG", perspective=perspective))
+
+        assert result["success"], result["error_message"]
+        assert result["ir_repair_attempts"] == 0
+        assert result["game_ir_validation"]["ok"]
+        assert result["game_ir_validation"]["errors"] == []
+        assert [e.id for e in result["entities"]] == ["player", "sentinel", "guide"]
+        assert result["entities"][1].position_x is None
+        ir = result["game_ir"]
+        report = validate_game_ir(ir)
+        assert report.ok, report.render()
+        assert ir["schema_version"] == 2
+        assert ir["genre_template_id"] == "action_rpg"
+        assert ir["camera"]["mode"] == camera_mode
+        entities = {e["id"]: e for e in ir["entities"]}
+        assert set(entities) == {"player", "sentinel", "guide"}
+        player, enemy, guide = entities["player"], entities["sentinel"], entities["guide"]
+        assert player["components"]["movement"]["speed"] == 160
+        assert (player["position_x"], player["position_y"]) == (2.5, 4)
+        assert enemy["components"]["combat"]["damage"] == 7
+        assert (enemy["position_x"], enemy["position_y"]) == (3, 6)
+        asset, = ir["asset_manifest"]
+        assert asset["id"] == player["components"]["sprite"]["asset_id"]
+        assert (asset["path"], asset["entity_id"]) == ("res://assets/player.png", "player")
+        assert guide["components"]["quest_giver"]["quest_ids"] == ["find_guide"]
+        assert guide["name"] == "Trail guide"
+        assert guide["dialogue_id"] == "guide_intro"
+        interaction = guide["components"]["interactable"]
+        assert interaction["dialogue_id"] == "guide_intro"
+        table = ir["localization_table"]
+        assert table["default_locale"] == "en"
+        assert {"quest_find_guide", "dl_guide_greeting", interaction["prompt_key"]} <= table["entries"]["en"].keys()
+        start, end = ir["audio_map"]["zones"]
+        assert end["rect"] == [1280, 1280, 320, 320]
+        assert ir["audio_map"]["ambient"] == [start["bgm_id"]]
+        audio_types = {req["id"]: req["type"] for req in ir["audio_requests"]}
+        assert audio_types[start["bgm_id"]] == "bgm"
+        assert [audio_types[sfx] for sfx in start["sfx_ids"]] == ["sfx"]
+
+    async def test_entity_repair_replaces_previous_requests(self, orchestrator, stub_agents):
+        stub_agents["architect"].output = make_plan(level_parameters={"algorithm": "bsp"})
+        outputs = iter([
+            make_coder_output(EntityRequest(id="misplaced", position_x=20, position_y=20)),
+            make_coder_output(EntityRequest(id="sign", type="decoration",
+                                            components={"interactable": {"prompt_key": "read_sign"}})),
+        ])
+        coder = stub_agents["coder"]
+        coder.output = lambda: next(outputs)
+
+        result = await run(orchestrator)
+
+        assert result["success"], result["error_message"]
+        assert result["ir_repair_attempts"] == 1
+        assert "spawns.entity_outside_room" in coder.calls[1].extra_context
+        assert [e.id for e in result["entities"]] == ["sign"]
+        entities = {e["id"]: e for e in result["game_ir"]["entities"]}
+        assert set(entities) == {"player", "sign"}
+        assert (entities["sign"]["position_x"], entities["sign"]["position_y"]) == (45, 45)
+        assert entities["sign"]["components"]["interactable"]["prompt_key"] == "read_sign"
+        assert "read_sign" in result["game_ir"]["localization_table"]["entries"]["en"]
+        assert validate_game_ir(result["game_ir"]).ok
 
 
 # ---------------------------------------------------------------------------

@@ -71,7 +71,13 @@ SAVE SYSTEM INTEGRATION:
 - Load: restore all saved state gracefully
 
 OUTPUT FORMAT:
-Return a list of GeneratedFile objects with:
+Return a CoderOutput object with files, modules_created, signals_registered and entities.
+Describe the planned actors as EntityRequests. Use the slot ID for its actor
+(e.g. player) and reuse NPC IDs from quests and dialogues. Include the movement,
+combat or interaction components each actor needs. With a layout, positions are
+tile coordinates inside a room; omit both coordinates to use automatic placement.
+
+Each GeneratedFile in files has:
 - path: relative path from project root (e.g., "modules/player_controller/player_controller.gd")
 - content: complete file content
 - file_type: "gdscript", "tscn", "json", or "import"
