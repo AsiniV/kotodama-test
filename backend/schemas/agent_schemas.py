@@ -577,6 +577,7 @@ class LocalizationInput(BaseModel):
     dialogue_trees: list[DialogueTree] = Field(default_factory=list)
     quest_graphs: list[QuestGraph] = Field(default_factory=list)
     generated_file_paths: list[str] = Field(default_factory=list)
+    required_keys: list[str] = Field(default_factory=list)
 
 
 # ============================================================================

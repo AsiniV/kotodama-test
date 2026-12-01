@@ -31,6 +31,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 import backend.services.ir_assembler as ir_assembler
 import backend.services.orchestration as orchestration
+from backend.core import paths
 from backend.schemas.agent_schemas import (
     AssetPrompt,
     AssetPromptsOutput,
@@ -41,6 +42,7 @@ from backend.schemas.agent_schemas import (
     DialogueTreeList,
     EntityRequest,
     GameDesignDocument,
+    GameIR,
     GeneratedAsset,
     GeneratedFile,
     LevelLayout,
@@ -63,6 +65,7 @@ from backend.services.ir_assembler import (
     format_agent_feedback,
 )
 from backend.services.ir_validator import IRError, ValidationReport, validate_game_ir
+from backend.services.godot_integrator import integrate_godot_project
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "golden_ir.json"
 
@@ -206,8 +209,19 @@ def make_qa_report(passed: bool = True) -> QAReport:
 
 def make_localization_output() -> LocalizationOutput:
     return LocalizationOutput(
-        entries=[LocalizationEntry(key="dlg_elder_intro_n0", value="Hello", category="dialogue")],
-        localization_files=[LocalizationFile(locale="en", strings={"dlg_elder_intro_n0": "Hello"})],
+        entries=[
+            LocalizationEntry(key="dlg_elder_n0", value="Hello!", category="dialogue"),
+            LocalizationEntry(key="q1_s1", value="Search the hollow.", category="quest"),
+        ],
+        localization_files=[
+            LocalizationFile(locale="en", strings={
+                "Find the lantern": "Recover the lost lantern",
+                "dlg_elder_n0": "Welcome back, traveler!",
+                "dlg_elder_n0_yes": "I'll look for it.",
+                "dlg_elder_prompt": "Speak to the village elder",
+            }),
+            LocalizationFile(locale="fr", strings={"dlg_elder_n0": "Te revoilà !"}),
+        ],
         missing_keys=[],
     )
 
@@ -697,3 +711,77 @@ async def test_valid_ir_flows_straight_to_qa(orchestrator, stub_agents) -> None:
     assert len(stub_agents["qa"].calls) == 1
     assert "commit" in orchestrator.workspace_manager.events
     assert any("IR assembled" in m for m in contents(result["messages"]))
+
+
+@pytest.mark.asyncio
+class TestLocalizationMerge:
+    async def test_translations_reach_ir_and_integrator(self, orchestrator, stub_agents, monkeypatch):
+        result = await run(orchestrator)
+        assert result["success"], result["error_message"]
+        ir = result["game_ir"]
+        expected = {
+            "default_locale": "en",
+            "entries": {
+                "en": {"Find the lantern": "Recover the lost lantern", "q1_s1": "Search the hollow.",
+                       "dlg_elder_n0": "Welcome back, traveler!", "dlg_elder_n0_yes": "I'll look for it.",
+                       "dlg_elder_prompt": "Speak to the village elder"},
+                "fr": {"dlg_elder_n0": "Te revoilà !"},
+            },
+        }
+        assert set(stub_agents["localization_manager"].calls[0].required_keys) == expected["entries"]["en"].keys()
+        assert ir["localization_table"] == expected
+        assert ir["validation"] == result["game_ir_validation"]
+        assert ir["validation"]["ok"]
+
+        monkeypatch.setattr(paths, "workspace_root", lambda: orchestrator.workspace_manager.root)
+        monkeypatch.setattr(paths, "template_path", lambda: paths.REPO_ROOT / "godot_core")
+        project = Path(integrate_godot_project("proj-ir", GameIR.model_validate(ir)))
+        assert json.loads((project / "data/localization.json").read_text()) == expected
+
+    async def test_merges_into_saved_ir_and_rechecks_its_references(self, orchestrator, stub_agents):
+        ir = assemble_game_ir(happy_state()).ir.model_dump(mode="json")
+        entries = ir["localization_table"]["entries"]
+        entries["en"]["dlg_elder_prompt"] = "Ring the elder's bell"
+        entries["de"] = {"dlg_elder_prompt": "Beim Ältesten klingeln"}
+        del stub_agents["localization_manager"].output.localization_files[0].strings["dlg_elder_prompt"]
+        # Simulate a stale successful report next to a now-broken dialogue reference.
+        ir["entities"][0]["dialogue_id"] = "unknown_dialogue"
+        state = {**happy_state(), "game_ir": ir, "game_ir_validation": {"ok": True}}
+
+        update = await orchestrator._run_localization(state)
+
+        merged = update["game_ir"]["localization_table"]["entries"]
+        assert merged["en"]["dlg_elder_prompt"] == "Ring the elder's bell"
+        assert merged["de"] == entries["de"]
+        assert merged["en"]["dlg_elder_n0"] == "Welcome back, traveler!"
+        assert entries["en"]["dlg_elder_n0"] == "Dlg Elder N0"
+        assert not update["game_ir_validation"]["ok"]
+        assert "refs.missing_dialogue" in update["error_message"]
+
+    @pytest.mark.parametrize("response", ["partial", "blank_stage", "unavailable", "empty"])
+    async def test_incomplete_default_locale_stops_before_commit(self, orchestrator, stub_agents, response):
+        manager = stub_agents["localization_manager"]
+        key = "dlg_elder_prompt"
+        if response == "partial":
+            del manager.output.localization_files[0].strings[key]
+            manager.output.localization_files[1].strings[key] = "Parler au doyen"
+        elif response == "blank_stage":
+            key = "q1_s1"
+            manager.output.entries[1].value = "  "
+        elif response == "unavailable":
+            manager.raises = RuntimeError("localizer offline")
+        else:
+            manager.output = LocalizationOutput(entries=[], localization_files=[], missing_keys=[])
+
+        result = await run(orchestrator)
+
+        assert not result["success"]
+        ir = result["game_ir"]
+        assert key not in ir["localization_table"]["entries"]["en"]
+        assert ir["validation"] == result["game_ir_validation"]
+        assert not ir["validation"]["ok"]
+        assert any(e["code"] == "l10n.missing_key" and key in e["message"] for e in ir["validation"]["errors"])
+        assert result["ir_repair_attempts"] == 0
+        assert len(manager.calls) == 1
+        assert "commit" not in orchestrator.workspace_manager.events
+        assert "rollback" in orchestrator.workspace_manager.events

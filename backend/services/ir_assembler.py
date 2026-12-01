@@ -40,6 +40,7 @@ from backend.schemas.agent_schemas import (
     GameIR,
     InteractableComponent,
     LevelLayout,
+    LocalizationOutput,
     QuestGraph,
     QuestGiverComponent,
     SpriteComponent,
@@ -55,6 +56,7 @@ from backend.services.ir_validator import (
 __all__ = [
     "AssemblyResult",
     "assemble_game_ir",
+    "finalize_localization",
     "attribute_ir_errors",
     "format_agent_feedback",
     "AGENT_NODE_FOR_SECTION",
@@ -380,6 +382,21 @@ def _build_entities(
     return result
 
 
+def _translated_entries(output: LocalizationOutput | None, default_locale: str) -> dict[str, dict[str, str]]:
+    table: dict[str, dict[str, str]] = {}
+    if isinstance(output, Mapping):
+        output = _model(output, LocalizationOutput, strict=False)
+    if output is None:
+        return table
+    for entry in output.entries:
+        if entry.value.strip():
+            table.setdefault(default_locale, {})[entry.key] = entry.value
+    for loc_file in output.localization_files:
+        translations = {key: text for key, text in loc_file.strings.items() if text.strip()}
+        table.setdefault(loc_file.locale, {}).update(translations)
+    return table
+
+
 def _build_localization_table(
     loc_output: Any,
     quests: list[Any],
@@ -395,16 +412,7 @@ def _build_localization_table(
     prompts with humanised placeholder strings so the validator's l10n pass is
     meaningful.  The Localization Manager refines the values later.
     """
-    table: dict[str, dict[str, str]] = {}
-    for loc_file in getattr(loc_output, "localization_files", None) or []:
-        locale = str(loc_file.locale)
-        bucket = table.setdefault(locale, {})
-        bucket.update({str(k): str(v) for k, v in (loc_file.strings or {}).items()})
-    entries = getattr(loc_output, "entries", None)
-    if entries and default_locale not in table:
-        table[default_locale] = {
-            str(e.key): str(e.value) for e in entries
-        }
+    table = _translated_entries(loc_output, default_locale)
 
     def humanise(key: str) -> str:
         return key.replace("_", " ").strip().title() or key
@@ -534,6 +542,36 @@ class AssemblyResult:
     @property
     def error_summary(self) -> str:
         return self.report.render()
+
+
+def finalize_localization(
+    ir: GameIR, output: LocalizationOutput | None, previous_output: LocalizationOutput | None = None,
+) -> AssemblyResult:
+    """Replace draft strings with agent-supplied text and validate the IR sent to the build."""
+    table = ir.localization_table
+    locale = table.default_locale
+    # Reproduce only the assembler's provisional strings, including for old
+    # checkpoints. Retain authored text and confirm any identical translations
+    # from the agent output that originally supplied them.
+    seeds = _build_localization_table(None, ir.quests, ir.dialogues, ir.entities, locale).get(locale, {})
+    entries = {lang: strings.copy() for lang, strings in table.entries.items()}
+    if seeds:
+        entries[locale] = {
+            key: text for key, text in entries.get(locale, {}).items() if text != seeds.get(key) and text.strip()
+        }
+    for source in (previous_output, output):
+        for lang, strings in _translated_entries(source, locale).items():
+            entries.setdefault(lang, {}).update(strings)
+    localized_table = table.model_copy(update={"entries": entries})
+    localized_ir = ir.model_copy(update={"localization_table": localized_table})
+    report = validate_game_ir(localized_ir, check_files=False)
+    if report.ok:
+        # The assembler also seeds keys such as quest stage IDs beyond the validator's references.
+        for key in sorted(seeds.keys() - localized_table.keys_for(locale)):
+            report.errors.append(IRError(
+                "l10n.missing_key", f"localization_table.entries[{locale!r}]", f"No translation for {key!r}",
+            ))
+    return AssemblyResult(ir=localized_ir, report=report)
 
 
 def assemble_game_ir(
