@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -55,6 +55,7 @@ help:
 	@echo "  test-integrator-geometry Check generated GameIR rooms, spawns, sprites and camera offline"
 	@echo "  test-integrator-data Check generated module bindings, runtime data, audio and translations offline"
 	@echo "  test-orchestration-ir Validate orchestrator-produced GameIR v2 with stub agents"
+	@echo "  test-l10n-merge      Check final translations before integration with stub agents"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -188,7 +189,10 @@ test-integrator-data:
 test-orchestration-ir:
 	python -m pytest tests/test_orchestration_dryrun.py::TestOrchestrationIR -q -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir
+test-l10n-merge:
+	python -m pytest tests/test_ir_assembler.py::TestLocalizationMerge -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

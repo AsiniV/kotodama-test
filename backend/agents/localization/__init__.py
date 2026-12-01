@@ -86,8 +86,10 @@ DIALOGUE TREES: {len(input_data.dialogue_trees)} trees
 QUEST GRAPHS: {len(input_data.quest_graphs)} quests
 GENERATED FILES: {len(input_data.generated_file_paths)} files
 FILE PATHS: {input_data.generated_file_paths[:20]}
+REQUIRED IR KEYS: {input_data.required_keys}
 
-Extract all user-facing strings and generate localization keys.
+Write player-facing text for every required IR key, keeping each key verbatim.
+Extract any additional user-facing strings and generate localization keys for them.
 Follow all rules in the system prompt."""
         
         return prompt

@@ -17,8 +17,8 @@ Wiring rules enforced here:
   a node that recorded ``error_message`` goes to ``fail`` (or ``rollback`` when
   the workspace was already generated), never cascading ``None`` into
   downstream agents.
-- Localization runs AFTER playtest and is NON-BLOCKING: its failures (including
-  missing keys) are logged as warnings and never route to retry/rollback.
+- Localization runs after playtest. The final IR must validate with real
+  translations for its required keys before the workspace can be committed.
 - Nodes must not mutate state in place (LangGraph merges returned dicts only),
   so attempt counting happens on local copies inside the coder node.
 - Persistence (Phase 6): the ``persist_files`` node writes the coder's
@@ -61,6 +61,7 @@ from backend.services.ir_assembler import (
     MAX_IR_RETRIES,
     AssemblyResult,
     assemble_game_ir,
+    finalize_localization,
 )
 from backend.services.progress_service import (
     STATUS_COMPLETED,
@@ -596,6 +597,7 @@ class OrchestratorService:
             ("art_director", "coder"),
             ("coder", "persist_files"),
             ("qa", "playtest"),
+            ("localization", "commit"),
         ):
             builder.add_conditional_edges(
                 node,
@@ -616,8 +618,7 @@ class OrchestratorService:
             ir_route_targets[f"repair:{route}"] = route
         builder.add_conditional_edges("ir_assembler", self._after_ir_router, ir_route_targets)
 
-        # Playtest decides retry vs. proceed. Localization runs AFTER it and
-        # is non-blocking (its result never changes routing).
+        # Playtest decides retry vs. proceed to localization.
         builder.add_conditional_edges(
             "playtest",
             self._after_playtest_router,
@@ -628,7 +629,6 @@ class OrchestratorService:
             },
         )
 
-        builder.add_edge("localization", "commit")
         builder.add_edge("commit", END)
         builder.add_edge("rollback", END)
         builder.add_edge("fail", END)
@@ -1328,18 +1328,45 @@ class OrchestratorService:
             return {"error_message": f"Playtest failed: {e}"}
 
     async def _run_localization(self, state: GenerationState) -> dict:
-        """Run Localization Manager. NON-BLOCKING: never sets error_message."""
+        """Publish the validated translations before the workspace is committed."""
+        try:
+            ir = GameIR.model_validate(state.get("game_ir"))
+        except ValueError as e:
+            return {"error_message": f"Invalid GameIR before localization: {e}"}
+
+        table = ir.localization_table
+        messages = []
         try:
             loc_output = await self.localization_manager.execute(LocalizationInput(
                 dialogue_trees=list(state.get("dialogue_trees") or []),
                 quest_graphs=list(state.get("quest_graphs") or []),
                 generated_file_paths=[f.path for f in state.get("generated_files", [])],
+                required_keys=sorted(table.keys_for(table.default_locale)),
             ))
+        except Exception as e:
+            logger.warning("Localization agent failed: %s", e)
+            messages.append(f"⚠ Localization skipped: {e}")
+            loc_output = None
 
-            # Write localization files to the workspace (best effort).
-            written = 0
-            workspace_path = state.get("workspace_path")
-            if workspace_path and loc_output.localization_files:
+        result = finalize_localization(ir, loc_output, state.get("localization_output"))
+        payload = self._ir_payload(result, state)
+        update = {
+            "localization_output": loc_output,
+            "game_ir": payload,
+            "game_ir_validation": payload["validation"],
+            "messages": messages,
+        }
+        if not result.ok:
+            update["error_message"] = result.error_summary
+            return update
+        if loc_output is None:
+            return update
+
+        # The integrator reads the IR. Sidecar files remain best effort.
+        written = 0
+        workspace_path = state.get("workspace_path")
+        if workspace_path and loc_output.localization_files:
+            try:
                 loc_dir = Path(workspace_path) / "godot_project" / "assets" / "localization"
                 loc_dir.mkdir(parents=True, exist_ok=True)
                 for loc_file in loc_output.localization_files:
@@ -1349,21 +1376,11 @@ class OrchestratorService:
                         encoding="utf-8",
                     )
                     written += 1
-
-            warning = f" ⚠ {len(loc_output.missing_keys)} missing keys" if loc_output.missing_keys else ""
-            return {
-                "localization_output": loc_output,
-                "messages": [
-                    f"✓ Localization: {len(loc_output.entries)} entries, {written} files{warning}"
-                ],
-            }
-        except Exception as e:
-            # Non-blocking: log and continue to commit without localization.
-            logger.warning("Localization failed (non-blocking): %s", e)
-            return {
-                "localization_output": None,
-                "messages": [f"⚠ Localization skipped: {e}"],
-            }
+            except (OSError, ValueError) as e:
+                logger.warning("Could not write localization files: %s", e)
+        warning = f" ⚠ {len(loc_output.missing_keys)} missing keys" if loc_output.missing_keys else ""
+        messages.append(f"✓ Localization: {len(loc_output.entries)} entries, {written} files{warning}")
+        return update
 
     # ------------------------------------------------------------------
     # Terminal nodes

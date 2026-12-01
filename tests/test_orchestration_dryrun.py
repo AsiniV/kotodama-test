@@ -9,8 +9,8 @@ fakes. These tests assert the Phase-5 invariants:
 2. Every agent is called with its Phase-3 single pydantic input model.
 3. Explicit error edges: a failing node routes to ``fail``/``rollback`` and no
    downstream agent receives cascaded ``None`` inputs.
-4. Localization runs AFTER playtest and is non-blocking (its failure never
-   aborts the pipeline); retry loops respect the two-attempt rule.
+4. Localization runs after playtest and validates required translations before
+   commit; retry loops respect the two-attempt rule.
 """
 from __future__ import annotations
 
@@ -438,6 +438,12 @@ class TestOrchestrationIR:
             "npcs_involved": ["guide"], "dependencies": [], "items_required": [],
             "stages": [{"id": "meet", "description": "Speak to the guide.", "type": "objective"}],
         }])
+        stub_agents["localization_manager"].output.localization_files[0].strings.update({
+            "quest_find_guide": "Find your guide", "find_guide_meet": "Meet at the trailhead",
+            "guide_intro_prompt": "Talk to the guide", "dl_guide_greeting": "Ready for the trail?",
+            "dl_guide_ask_route": "Which path do we take?", "dl_guide_leave": "Time to go.",
+            "dl_guide_route": "Follow the river.", "dl_guide_farewell": "Safe travels!",
+        })
         stub_agents["coder"].output = make_coder_output(
             EntityRequest(id="player", type="player", position_x=2.5, position_y=4,
                           components={"movement": {"behavior": "player", "speed": 160}}),
@@ -486,6 +492,7 @@ class TestOrchestrationIR:
 
     async def test_entity_repair_replaces_previous_requests(self, orchestrator, stub_agents):
         stub_agents["architect"].output = make_plan(level_parameters={"algorithm": "bsp"})
+        stub_agents["localization_manager"].output.localization_files[0].strings["read_sign"] = "Read the notice"
         outputs = iter([
             make_coder_output(EntityRequest(id="misplaced", position_x=20, position_y=20)),
             make_coder_output(EntityRequest(id="sign", type="decoration",
@@ -545,11 +552,11 @@ async def test_post_generation_failure_routes_to_rollback(orchestrator, stub_age
 
 
 # ---------------------------------------------------------------------------
-# Task 3: localization moved after playtest and non-blocking
+# Optional localization warnings when the IR has no required keys
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_localization_failure_is_non_blocking(orchestrator, stub_agents):
+async def test_localization_failure_is_non_blocking_without_required_keys(orchestrator, stub_agents):
     stub_agents["localization_manager"].raises = RuntimeError("loc model missing")
 
     result = await run(orchestrator)
@@ -626,10 +633,9 @@ def test_every_production_node_has_error_edges(orchestrator):
         targets = successors.get(node, set())
         assert "fail" in targets, f"{node} lacks an explicit error edge to fail"
 
-    # Localization sits between playtest and commit and flows straight to commit.
+    # Final validation gates the commit without sending localization through repair.
     assert "localization" in successors.get("playtest", set())
-    assert successors.get("localization") == {"__end__"} | {"commit"} - {"__end__"} or \
-        "commit" in successors.get("localization", set())
+    assert successors["localization"] == {"commit", "rollback", "fail"}
 
 
 # ---------------------------------------------------------------------------

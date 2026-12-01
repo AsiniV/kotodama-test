@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 15 Localization merge fix.
+Next: 16 Headless playtest runner.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
@@ -49,7 +49,7 @@ Next: 15 Localization merge fix.
 [x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
 [x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
 [x] 14 Orchestrator full v2 IR (DONE)    [ ] 29 Worker sandbox hardening
-[ ] 15 Localization merge fix
+[x] 15 Localization merge fix (DONE)
 ```
 
 ## Phase history
@@ -1016,3 +1016,32 @@ authored interactions. Layout-free scenes retain their pixel positions.
   A requested sprite can therefore arrive as an icon. The graph also does not download MinIO
   objects into the project. Assembly checks resource paths and references before asset staging.
 - Post-playtest translations still need to replace the assembled placeholders in phase 15.
+
+## Phase 15 — Localization merge fix (2026-12-01)
+
+### What landed
+
+The localization agent receives the assembled IR keys after playtest. Its per-locale files
+override matching entries, and its flat entries fill gaps in the default locale. The graph
+revalidates the complete IR before commit. A missing or blank required translation stops
+the build. Games without required keys can still finish if the agent is unavailable.
+
+### Files touched
+
+- `backend/agents/localization/__init__.py`, `backend/schemas/agent_schemas.py`
+- `backend/services/{ir_assembler,orchestration}.py`
+- `tests/{test_ir_assembler,test_orchestration_dryrun}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-l10n-merge` — 6 passed. Stub-agent runs cover the final IR, the integrator's
+  `data/localization.json`, saved translations, invalid references and incomplete output.
+- `make verify-offline` — 381 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- Phase 11 note 2 remains open. The assembler attributes `l10n.missing_key` to localization,
+  which has no repair route and receives no repair feedback.
+- The graph commits the workspace without invoking the Godot integrator. The offline test
+  invokes its public entry point with the final IR.
+- The sidecar JSON writer uses the agent-supplied locale as a filename without validating it.
