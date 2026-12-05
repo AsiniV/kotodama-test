@@ -32,12 +32,12 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 18 Web export artifact.
+Next: 19 Serve + preview + player (MVP).
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
 [x] 2 Security hygiene (DONE)            [x] 17 Golden games regression (DONE)
-[x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
+[x] 3 Config-driven models (DONE)        [x] 18 Web export artifact (DONE)
 [x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
 [x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
 [x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
@@ -1155,3 +1155,34 @@ A run without Godot skips and reports no rate.
 
 - In the frozen IR, the player sprite belongs to the static entity. The controllable
   `player_hero` has no sprite binding. The captures show the rooms tracked by the camera.
+
+## Phase 18 — Web export artifact (2026-12-05)
+
+### What landed
+
+The Web preset uses GL Compatibility and the single-thread template and includes runtime JSON.
+The worker imports a private project copy under `paths.exports_dir()` and supplies the preset
+to older workspaces. Each Web job publishes its complete bundle under
+`exports/<owner>/<project>/<job>/` after checking the HTML, JavaScript, WASM and PCK.
+The source workspace stays clean across exports. The backend image installs the matching Web templates.
+
+### Files touched
+
+- `godot_core/{export_presets.cfg,project.godot}`, `backend/{api/export,services/export_service}.py`
+- `docker/Dockerfile.backend`, `Makefile`, `HANDOFF.md`
+- `tests/{test_web_export_config,test_ownership}.py`, `tests/golden/web_export.py`
+
+### Verification commands
+
+- `make test-web-export-config` — 7 passed with a mocked Godot process.
+- `make verify-offline` — 407 passed, 3 skipped in the full suite. All 11 agent smoke checks passed.
+- From the repository root, install the Web export templates matching your Godot editor and run
+  `GODOT_HEADLESS_PATH="$(command -v godot)" make test-web-export`.
+  Godot 4.3 and 4.7.2 each exported Forest Lantern (1 passed). The test checks the single-thread
+  HTML and the WASM and PCK file signatures and prints the retained artifact path.
+  An unset or missing executable skips the live test.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The Android and iOS Fastlane builds still write `fastlane/Fastfile` inside the project workspace
+(phase 4 note 2). Their signing workflow is separate from headless Web export.

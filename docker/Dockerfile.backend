@@ -24,6 +24,12 @@ RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_V
     && rm -rf /tmp/godot /tmp/godot.zip \
     && godot --version
 
+# The API runs exports in this image. Install its matching single-thread Web templates.
+RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz \
+    && mkdir -p "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
+    && unzip -j /tmp/templates.tpz 'templates/web_nothreads_*.zip' -d "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
+    && rm /tmp/templates.tpz
+
 # Copy requirements first for better caching
 # Примечание: pyproject.toml в репозитории битый — ставим зависимости из requirements.txt
 COPY requirements.txt .
