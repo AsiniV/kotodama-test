@@ -32,10 +32,10 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 16 Headless playtest runner.
+Next: 17 Golden games regression.
 
 ```text
-[x] 1 Docs reset + HANDOFF (DONE)        [ ] 16 Headless playtest runner
+[x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
 [x] 2 Security hygiene (DONE)            [ ] 17 Golden games regression
 [x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
 [x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
@@ -1045,3 +1045,36 @@ the build. Games without required keys can still finish if the agent is unavaila
 - The graph commits the workspace without invoking the Godot integrator. The offline test
   invokes its public entry point with the final IR.
 - The sidecar JSON writer uses the agent-supplied locale as a filename without validating it.
+
+## Phase 16 — Headless playtest runner (2026-12-05)
+
+### What landed
+
+The playtester imports a private copy of `godot_project/` with `godot --headless --import`.
+It runs `bot_player.gd` against the project's main scene using the ordered actions in
+`PlaytestConfig.scenario`. Both processes share one deadline and isolated user data.
+`PlaytestReport` records the scene, actions, measured frames, movement, counters and
+paths to each run's logs and screenshots under `<workspace>/playtests/`.
+With Xvfb, xvfb-run and xauth on PATH, the bot captures the first and last viewport
+frames using software rendering. With Godot alone it runs headless and logs why PNGs are unavailable.
+
+### Files touched
+
+- `backend/agents/playtester.py`, `backend/schemas/agent_schemas.py`, `godot_core/scripts/bot_player/bot_player.gd`
+- `tests/test_playtest_runner.py`, `tests/live/playtest_runner.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make verify-offline` — 391 passed, 3 skipped, 4 warnings in the full suite. All 11 agent smoke checks passed.
+  The final `test-playtest-offline` target reported 10 passed.
+- From the repository root with Godot 4 on PATH, run `GODOT_HEADLESS_PATH="$(command -v godot)" make test-playtest-live`.
+  Godot 4.7.2 loaded the integrated golden main scene, executed five actions over 60 frames
+  and moved the player 19.2 px. The run with Xvfb produced two 960×540 PNGs (1 passed).
+  The pure headless run also passed. A missing executable produced 1 skipped.
+  The live target prints the report and artifact paths and runs separately from offline verification.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The golden run reported 34 engine errors across import and startup and scored 0/100.
+  The SignalBus, SceneManager, InputManager and UIManager autoload errors recorded in phase 7 persist.
+- The integrated golden scene has room geometry but no StartPoint or EndPoint markers for the reachability check.

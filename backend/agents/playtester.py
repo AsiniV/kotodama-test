@@ -1,299 +1,246 @@
-"""
-AI Playtester Agent - Launches Godot headless and runs heuristic tests.
-
-Phase 6 Capabilities (Enhanced):
-- Active bot-player simulation (move, interact, collect, attack, talk)
-- Reachability check (StartPoint → EndPoint via raycast)
-- FPS monitoring (avg, min)
-- Error counting (engine vs. module errors)
-- Crash detection
-- NEW: Item collection tracking
-- NEW: NPC interaction tracking
-- NEW: Quest start/completion tracking
-- NEW: Dialogue opening tracking
-- NEW: Bot stuck detection
-- Updated stability score calculation (0-100) with new penalties
-"""
+"""Run the project's main scene and the scripted bot in a private Godot workspace."""
 
 import asyncio
+import json
+import os
 import re
-from datetime import datetime
-from typing import Optional
+import shutil
+import signal
+import tempfile
 from pathlib import Path
+
+from pydantic import Field
 
 from backend.agents.base import BaseAgent
 from backend.core import paths
-from backend.schemas.agent_schemas import PlaytestReport, PlaytestConfig
+from backend.core.config import get_settings
+from backend.schemas.agent_schemas import PlaytestAction, PlaytestConfig, PlaytestMetrics, PlaytestReport
+
+BOT_SCRIPT = Path("scripts/bot_player/bot_player.gd")
+REPORT_PREFIX = "BotPlayer:report "
+
+
+def build_scenario(config: PlaytestConfig) -> dict:
+    """Schedule every requested action in order, even for a one-frame run."""
+    return {
+        "max_frames": config.max_frames,
+        "steps": [
+            {"frame": 1 + index * config.max_frames // len(config.scenario), "action": action}
+            for index, action in enumerate(config.scenario)
+        ],
+    }
+
+
+class _BotResult(PlaytestMetrics):
+    scene: str = Field(min_length=1)
+    actions_executed: list[PlaytestAction]
+    frames_rendered: int = Field(gt=0)
+    player_displacement: float = Field(ge=0)
+    has_start_point: bool
+    has_end_point: bool
+    has_line_of_sight: bool
+    has_items: bool
+    has_dialogues: bool
+    has_quests: bool
+
+    def stability_score(self) -> int:
+        score = 100 - min(75, self.engine_errors * 25) - min(20, self.module_errors * 5)
+        if not self.has_end_point:
+            score -= 25
+        if not self.has_start_point:
+            score -= 20
+        if not self.has_line_of_sight:
+            score -= 10
+        if 0 < self.fps_avg < 20:
+            score -= 10
+        if self.frames_rendered < 30:
+            score -= 15
+        if self.has_items and self.items_collected == 0:
+            score -= 10
+        if self.has_dialogues and self.dialogues_opened == 0:
+            score -= 10
+        if self.has_quests and self.quests_started == 0:
+            score -= 15
+        if self.stuck_frames > 120:
+            score -= 10
+        return max(0, score)
+
+
+def _ignore_project_files(directory: str, names: list[str]) -> set[str]:
+    ignored = {".godot", ".git", "__pycache__"}
+    for name in set(names) - ignored:
+        if (Path(directory) / name).is_symlink():
+            raise ValueError(f"Symlink in playtest project: {name}")
+    return ignored
+
+
+def _sandbox_env(sandbox: Path) -> dict[str, str]:
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "SYSTEMROOT") if k in os.environ}
+    for key in ("HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "TMPDIR"):
+        folder = sandbox / key.lower()
+        folder.mkdir(mode=0o700)
+        env[key] = str(folder)
+    return env
+
+
+def _bot_command(godot: list[str], scenario: Path, captures: Path, env: dict[str, str]) -> list[str]:
+    # Godot's headless display has no framebuffer. A private X server enables
+    # actual viewport captures with Mesa software rendering on Linux workers.
+    display = ["--headless"]
+    prefix = []
+    if all(shutil.which(tool) for tool in ("xvfb-run", "Xvfb", "xauth")):
+        prefix = ["xvfb-run", "-a"]
+        display = ["--display-driver", "x11", "--rendering-method", "gl_compatibility",
+                   "--resolution", "960x540", "--audio-driver", "Dummy"]
+        env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    return [*prefix, *godot, *display, "--max-fps", "60", "--script",
+            "res://" + BOT_SCRIPT.as_posix(), "--", str(scenario), str(captures)]
+
+
+async def _run_process(command: list[str], project: Path, env: dict[str, str], log: Path) -> int:
+    with log.open("wb") as stream:
+        process = await asyncio.create_subprocess_exec(
+            *command, cwd=project, env=env, stdout=stream, stderr=asyncio.subprocess.STDOUT,
+            start_new_session=(os.name == "posix"),
+        )
+        try:
+            return await process.wait()
+        except asyncio.CancelledError:
+            # xvfb-run starts both Xvfb and Godot. Reap the whole run on timeout/cancellation.
+            try:
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
+            except ProcessLookupError:
+                pass
+            await process.wait()
+            raise
 
 
 class AIPlaytesterAgent(BaseAgent[PlaytestReport]):
-    """Agent that runs automated playtests in Godot headless with bot-player simulation."""
-
-    # Deterministic agent: runs Godot headless, never calls the LLM.
     role = "playtester"
 
-    def __init__(self, godot_headless_path: str = "godot-headless", *, model_name: str | None = None):
+    def __init__(self, godot_headless_path: str | None = None, *, model_name: str | None = None):
         super().__init__(model_name=model_name, temperature=0.0)
-        self.godot_headless_path = godot_headless_path
+        self.godot_headless_path = godot_headless_path or get_settings().godot_headless_path
 
     def _get_system_prompt(self) -> str:
-        """Return system prompt for playtester (not used, but required by base class)."""
-        return "You are an AI Playtester. This is a placeholder prompt as the playtester does not use LLM."
+        return "Run the configured playtest scenario in Godot."
 
     async def execute(self, config: PlaytestConfig) -> PlaytestReport:
-        """Run playtest with bot-player simulation and return report."""
-        workspace_path = Path(config.workspace_path)
-        # Canonical layout (backend/core/paths.py): godot_project/, not the
-        # old game_project/ name.
-        project_path = workspace_path / paths.GODOT_PROJECT_DIR_NAME
-        
-        if not project_path.exists():
-            return PlaytestReport(
-                success=False,
-                stability_score=0,
-                error_message="Project path does not exist",
-                timestamp=datetime.now(),
-            )
+        workspace = Path(config.workspace_path).resolve()
+        source = workspace / paths.GODOT_PROJECT_DIR_NAME
+        if not (source / "project.godot").is_file():
+            return PlaytestReport(stability_score=0, error_message="Project path does not exist")
 
-        # Run Godot headless with bot-player enabled
+        evidence = workspace / "playtests"
+        logs = []
+        screenshots = []
+        error = None
+        timed_out = crashed = False
+        stage = "setup"
         try:
-            process = await asyncio.create_subprocess_exec(
-                self.godot_headless_path,
-                "--headless",
-                "--path", str(project_path),
-                "--quit-after", str(config.max_frames),
-                "--",  # Separator for custom arguments
-                "bot_player_enabled=true",  # Enable bot-player simulation
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            
-            stdout, stderr = await asyncio.wait_for(
-                process.communicate(), timeout=config.timeout_seconds
-            )
-            
-            stdout_text = stdout.decode("utf-8", errors="ignore")
-            stderr_text = stderr.decode("utf-8", errors="ignore")
-            
-        except asyncio.TimeoutError:
-            process.kill()
-            return PlaytestReport(
-                success=False,
-                stability_score=45,  # 100 - 55 (timeout penalty)
-                error_message="Playtest timed out",
-                timestamp=datetime.now(),
-                fps_avg=0,
-                fps_min=0,
-                engine_errors=0,
-                module_errors=0,
-                crashed=False,
-                timed_out=True,
-            )
-        except Exception as e:
-            return PlaytestReport(
-                success=False,
-                stability_score=0,
-                error_message=f"Failed to launch Godot: {str(e)}",
-                timestamp=datetime.now(),
-                crashed=True,
-            )
+            if source.is_symlink() or evidence.is_symlink():
+                raise ValueError("Symlink at playtest project or artifact root")
+            binary = shutil.which(self.godot_headless_path)
+            if binary is None:
+                raise FileNotFoundError(f"Godot executable not found: {self.godot_headless_path}")
+            evidence.mkdir(exist_ok=True)
+            # WorkspaceManager snapshots the workspace with git add -A.
+            try:
+                with (evidence / ".gitignore").open("x") as ignore:
+                    ignore.write("*\n")
+            except FileExistsError:
+                pass
+            artifacts = Path(tempfile.mkdtemp(prefix="run-", dir=evidence))
+            with tempfile.TemporaryDirectory(prefix="kotodama-playtest-") as tmp:
+                sandbox = Path(tmp)
+                project = sandbox / paths.GODOT_PROJECT_DIR_NAME
+                shutil.copytree(source, project, ignore=_ignore_project_files)
+                # Existing workspaces can contain an older test driver.
+                driver = project / BOT_SCRIPT
+                driver.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(paths.template_path() / BOT_SCRIPT, driver)
+                scenario = sandbox / "scenario.json"
+                scenario.write_text(json.dumps(build_scenario(config)), encoding="utf-8")
+                captures = sandbox / "captures"
+                captures.mkdir()
+                env = _sandbox_env(sandbox)
+                godot = [str(Path(binary).absolute()), "--path", str(project)]
+                bot = _bot_command(godot, scenario, captures, env)
+                commands = (("import", [*godot, "--headless", "--import"]), ("bot", bot))
+                try:
+                    async with asyncio.timeout(config.timeout_seconds):
+                        for stage, command in commands:
+                            log = artifacts / f"{stage}.log"
+                            logs.append(log)
+                            code = await _run_process(command, project, env, log)
+                            if code != 0:
+                                crashed = True
+                                error = f"Godot {stage} exited with code {code}"
+                                break
+                finally:
+                    for frame in sorted({1, config.max_frames}):
+                        png = captures / f"frame-{frame}.png"
+                        if png.is_file() and not png.is_symlink():
+                            dest = artifacts / png.name
+                            shutil.copyfile(png, dest)
+                            screenshots.append(str(dest))
+        except TimeoutError:
+            timed_out = True
+            error = f"Godot {stage} timed out"
+        except (OSError, ValueError) as exc:
+            error = f"Playtest {stage} failed: {exc}"
 
-        # Parse logs for all metrics
-        fps_values = self._parse_fps(stdout_text)
-        engine_errors = self._count_engine_errors(stderr_text)
-        module_errors = self._count_module_errors(stderr_text)
-        has_start_point = self._check_marker(stdout_text, "StartPoint")
-        has_end_point = self._check_marker(stdout_text, "EndPoint")
-        has_line_of_sight = self._check_marker(stdout_text, "LineOfSight:OK")
-        crashed = process.returncode != 0 and process.returncode != -15  # -15 is normal quit
-        
-        # NEW: Parse enhanced metrics from bot-player simulation
-        items_collected = self._parse_metric(stdout_text, r"BotPlayer:items_collected:(\d+)")
-        npcs_interacted = self._parse_metric(stdout_text, r"BotPlayer:npcs_interacted:(\d+)")
-        quests_started = self._parse_metric(stdout_text, r"BotPlayer:quests_started:(\d+)")
-        quests_completed = self._parse_metric(stdout_text, r"BotPlayer:quests_completed:(\d+)")
-        dialogues_opened = self._parse_metric(stdout_text, r"BotPlayer:dialogues_opened:(\d+)")
-        player_deaths = self._parse_metric(stdout_text, r"BotPlayer:player_deaths:(\d+)")
-        stuck_frames = self._parse_metric(stdout_text, r"BotPlayer:stuck_frames:(\d+)")
-        
-        # Detect if game has items/dialogues/quests (from markers)
-        has_items = self._check_marker(stdout_text, "GameHasItems:true")
-        has_dialogues = self._check_marker(stdout_text, "GameHasDialogues:true")
-        has_quests = self._check_marker(stdout_text, "GameHasQuests:true")
-        
-        # Calculate stability score with NEW enhanced scoring
-        stability_score = self._calculate_stability_score(
-            crashed=crashed,
-            timed_out=False,
-            engine_errors=engine_errors,
-            module_errors=module_errors,
-            has_end_point=has_end_point,
-            has_start_point=has_start_point,
-            has_line_of_sight=has_line_of_sight,
-            fps_avg=sum(fps_values) / len(fps_values) if fps_values else 0,
-            total_frames=len(fps_values),
-            # NEW metrics
-            items_collected=items_collected,
-            has_items=has_items,
-            dialogues_opened=dialogues_opened,
-            has_dialogues=has_dialogues,
-            quests_started=quests_started,
-            has_quests=has_quests,
-            stuck_frames=stuck_frames,
+        return self._parse_report(config, logs, screenshots, error, crashed, timed_out)
+
+    @staticmethod
+    def _parse_report(
+        config: PlaytestConfig, logs: list[Path], screenshots: list[str],
+        error: str | None, crashed: bool, timed_out: bool,
+    ) -> PlaytestReport:
+        engine_errors = module_errors = 0
+        summary = None
+        tails = []
+        for log in logs:
+            if not log.is_file():
+                continue
+            tail = ""
+            with log.open(encoding="utf-8", errors="replace") as stream:
+                for line in stream:
+                    tail = (tail + line)[-2000:]
+                    if re.search(r"module_\w+.*ERROR", line, re.I):
+                        module_errors += 1
+                    elif re.search(r"ERROR:|CRITICAL:|Unhandled Exception", line, re.I):
+                        engine_errors += 1
+                    if log.name == "bot.log" and line.startswith(REPORT_PREFIX):
+                        summary = line.removeprefix(REPORT_PREFIX)
+            tails.append(f"[{log.name}]\n{tail.rstrip()}")
+
+        report = PlaytestReport(
+            stability_score=45 if timed_out else 0, engine_errors=engine_errors, module_errors=module_errors,
+            crashed=crashed, timed_out=timed_out, error_message=error,
+            log_output="\n".join(tails), log_paths=[str(log) for log in logs if log.is_file()],
+            screenshots=screenshots,
         )
-
-        return PlaytestReport(
-            success=stability_score >= 60,
-            stability_score=max(0, min(100, stability_score)),
-            fps_avg=sum(fps_values) / len(fps_values) if fps_values else 0,
-            fps_min=min(fps_values) if fps_values else 0,
-            engine_errors=engine_errors,
-            module_errors=module_errors,
-            crashed=crashed,
-            timed_out=False,
-            has_start_point=has_start_point,
-            has_end_point=has_end_point,
-            has_line_of_sight=has_line_of_sight,
-            frames_rendered=len(fps_values),
-            log_output=stderr_text[-2000:],  # Last 2000 chars
-            # NEW: Store enhanced metrics in log_output for now
-            # (PlaytestMetrics schema already has these fields)
-            error_message=self._format_enhanced_metrics(
-                items_collected, npcs_interacted, quests_started, 
-                quests_completed, dialogues_opened, player_deaths, stuck_frames
-            ),
-            timestamp=datetime.now(),
-        )
-    
-    def _parse_metric(self, log_text: str, pattern: str) -> int:
-        """Extract a numeric metric from logs using regex pattern."""
-        match = re.search(pattern, log_text)
-        return int(match.group(1)) if match else 0
-    
-    def _format_enhanced_metrics(
-        self, items_collected: int, npcs_interacted: int, 
-        quests_started: int, quests_completed: int,
-        dialogues_opened: int, player_deaths: int, stuck_frames: int
-    ) -> str:
-        """Format enhanced metrics as a summary string."""
-        return (
-            f"\n=== Bot-Player Metrics ===\n"
-            f"Items collected: {items_collected}\n"
-            f"NPCs interacted: {npcs_interacted}\n"
-            f"Quests started: {quests_started}\n"
-            f"Quests completed: {quests_completed}\n"
-            f"Dialogues opened: {dialogues_opened}\n"
-            f"Player deaths: {player_deaths}\n"
-            f"Stuck frames: {stuck_frames}\n"
-        )
-
-    def _parse_fps(self, log_text: str) -> list[float]:
-        """Extract FPS values from Godot logs."""
-        fps_pattern = r"FPS:\s*([\d.]+)"
-        matches = re.findall(fps_pattern, log_text)
-        return [float(m) for m in matches if m]
-
-    def _count_engine_errors(self, log_text: str) -> int:
-        """Count Godot engine errors."""
-        error_patterns = [
-            r"ERROR:",
-            r"CRITICAL:",
-            r"Unhandled Exception",
-        ]
-        count = 0
-        for pattern in error_patterns:
-            count += len(re.findall(pattern, log_text, re.IGNORECASE))
-        return count
-
-    def _count_module_errors(self, log_text: str) -> int:
-        """Count module-specific errors (non-engine)."""
-        module_pattern = r"module_[\w]+.*ERROR"
-        return len(re.findall(module_pattern, log_text, re.IGNORECASE))
-
-    def _check_marker(self, log_text: str, marker: str) -> bool:
-        """Check if a specific marker exists in logs."""
-        return marker in log_text
-
-    def _calculate_stability_score(
-        self,
-        crashed: bool,
-        timed_out: bool,
-        engine_errors: int,
-        module_errors: int,
-        has_end_point: bool,
-        has_start_point: bool,
-        has_line_of_sight: bool,
-        fps_avg: float,
-        total_frames: int,
-        # NEW parameters for enhanced scoring (Section 7.3)
-        items_collected: int = 0,
-        has_items: bool = False,
-        dialogues_opened: int = 0,
-        has_dialogues: bool = False,
-        quests_started: int = 0,
-        has_quests: bool = False,
-        stuck_frames: int = 0,
-    ) -> int:
-        """
-        Calculate stability score 0-100 based on playtest metrics.
-        
-        Updated scoring rules per Section 7.4:
-        Base: 100
-        - Crashed: → 0
-        - Timed out: -55
-        - No report: -25
-        - Engine errors: -25 each (max -75)
-        - Module errors: -5 each (max -20)
-        - No EndPoint: -25
-        - No StartPoint: -20
-        - No line of sight: -10
-        - Low FPS (<20): -10
-        - Few frames (<30): -15
-        - NEW: No items collected (if items exist): -10
-        - NEW: No dialogues opened (if dialogues exist): -10
-        - NEW: No quests started (if quests exist): -15
-        - NEW: Bot stuck > 120 frames: -10
-        """
-        score = 100
-        
-        if crashed:
-            return 0
-        
-        if timed_out:
-            score -= 55
-        
-        # Engine errors: -25 each, max -75
-        score -= min(75, engine_errors * 25)
-        
-        # Module errors: -5 each, max -20
-        score -= min(20, module_errors * 5)
-        
-        if not has_end_point:
-            score -= 25
-        
-        if not has_start_point:
-            score -= 20
-        
-        if not has_line_of_sight:
-            score -= 10
-        
-        if fps_avg < 20 and fps_avg > 0:
-            score -= 10
-        
-        if total_frames < 30:
-            score -= 15
-        
-        # NEW: Enhanced scoring penalties (Section 7.4)
-        if has_items and items_collected == 0:
-            score -= 10
-        
-        if has_dialogues and dialogues_opened == 0:
-            score -= 10
-        
-        if has_quests and quests_started == 0:
-            score -= 15
-        
-        if stuck_frames > 120:
-            score -= 10
-        
-        return max(0, score)
+        if summary is None:
+            report.error_message = error or "BotPlayer did not produce a final report"
+            return report
+        try:
+            data = _BotResult.model_validate({
+                **json.loads(summary), "engine_errors": engine_errors, "module_errors": module_errors,
+            })
+        except (ValueError, TypeError) as exc:
+            report.error_message = error or f"Invalid BotPlayer report: {exc}"
+            return report
+        observation_fields = PlaytestReport.model_fields.keys() - {"crashed", "timed_out"}
+        report = report.model_copy(update=data.model_dump(include=observation_fields))
+        if error or data.frames_rendered != config.max_frames or data.actions_executed != config.scenario:
+            report.error_message = error or "BotPlayer did not complete the configured scenario"
+            return report
+        report.stability_score = data.stability_score()
+        report.success = report.stability_score >= 60
+        if not report.success:
+            report.error_message = f"Stability score {report.stability_score:g}/100 is below 60"
+        return report

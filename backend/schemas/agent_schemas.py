@@ -458,7 +458,10 @@ class PlaytestMetrics(BaseModel):
     stuck_frames: int = 0
 
 
-class PlaytestReport(BaseModel):
+PlaytestAction = Literal["move", "interact", "collect", "attack", "talk"]
+
+
+class PlaytestReport(PlaytestMetrics):
     """Playtest results."""
     success: bool = False
     stability_score: float  # 0-100
@@ -466,12 +469,15 @@ class PlaytestReport(BaseModel):
     fps_min: float = 0.0
     engine_errors: int = 0
     module_errors: int = 0
-    crashed: bool = False
-    timed_out: bool = False
     has_start_point: bool = False
     has_end_point: bool = False
     has_line_of_sight: bool = False
     frames_rendered: int = 0
+    scene: str = ""
+    actions_executed: list[PlaytestAction] = Field(default_factory=list)
+    player_displacement: float = 0.0
+    log_paths: list[str] = Field(default_factory=list)
+    screenshots: list[str] = Field(default_factory=list)
     log_output: str = ""
     error_message: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.now)
@@ -480,8 +486,11 @@ class PlaytestReport(BaseModel):
 class PlaytestConfig(BaseModel):
     """Configuration for playtest run."""
     workspace_path: str
-    max_frames: int = 900
-    timeout_seconds: int = 60
+    max_frames: int = Field(default=900, gt=0)
+    timeout_seconds: int = Field(default=60, gt=0)
+    scenario: list[PlaytestAction] = Field(
+        default_factory=lambda: ["move", "interact", "collect", "attack", "talk"], min_length=1
+    )
 
 
 # ============================================================================
