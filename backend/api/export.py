@@ -86,7 +86,7 @@ async def request_export(
     output_file = output_dir / f"{request.project_id}_{request.platform}"
     
     if request.platform == "web":
-        output_file = output_file.with_suffix(".html")
+        output_file = output_dir / job_id / f"{request.project_id}_web.html"
     elif request.platform == "android":
         output_file = output_file.with_suffix(".apk")
     elif request.platform == "ios":

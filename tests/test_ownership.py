@@ -85,6 +85,7 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor):
                                  headers=headers)
     assert response.status_code == 200, response.text
     job = response.json()["job_id"]
+    assert (paths.project_exports(pid, 2) / job / f"{pid}_web.html").is_file()
     assert (await client.get(f"{EXPORT}/status/{job}", headers=bearer_for(1))).status_code == 404
     for reader in (2, 3):
         assert (await client.get(f"{EXPORT}/status/{job}", headers=bearer_for(reader))).status_code == 200
