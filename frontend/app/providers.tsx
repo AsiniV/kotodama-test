@@ -1,7 +1,9 @@
 'use client';
 
-// Примечание: в Zustand v5 нет экспорта `Provider` — стор работает напрямую через хуки
-// (useWizardStore и т.п.), поэтому обёртка-провайдер не требуется.
+import { useEffect } from 'react';
+import { useSession } from '@/store/session';
+
 export function Providers({ children }: { children: React.ReactNode }) {
+  useEffect(() => { useSession.getState().restore(); }, []);
   return <>{children}</>;
 }

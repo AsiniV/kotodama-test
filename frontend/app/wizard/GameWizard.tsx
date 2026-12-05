@@ -4,7 +4,7 @@ import { useWizardStore } from '@/store/wizardStore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { GenreStep } from './steps/GenreStep';
 import { PerspectiveStep } from './steps/PerspectiveStep';
 import { ArtStyleStep } from './steps/ArtStyleStep';
@@ -34,11 +34,11 @@ const stepTitles = [
   'Select Lore',
   'Describe Your Game',
   'Review & Confirm',
-  'Live Preview',
+  'Start Generation',
 ];
 
 export function GameWizard() {
-  const { currentStep, nextStep, prevStep } = useWizardStore();
+  const { currentStep, nextStep, prevStep, genre, perspective, artStyle, setting, scale, controls } = useWizardStore();
 
   const renderStep = () => {
     switch (currentStep) {
@@ -60,10 +60,8 @@ export function GameWizard() {
     }
   };
 
-  const canProceed = () => {
-    // Add validation logic per step
-    return true;
-  };
+  const requiredChoices = [genre, perspective, artStyle, setting, scale, controls];
+  const canProceed = currentStep > requiredChoices.length || Boolean(requiredChoices[currentStep - 1]);
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -94,19 +92,14 @@ export function GameWizard() {
               Previous
             </Button>
             
-            {currentStep < 14 ? (
+            {currentStep < 14 && (
               <Button
                 onClick={nextStep}
-                disabled={!canProceed()}
+                disabled={!canProceed}
                 className="gap-2"
               >
                 Next
                 <ChevronRight className="w-4 h-4" />
-              </Button>
-            ) : (
-              <Button className="gap-2 bg-green-600 hover:bg-green-700">
-                <Check className="w-4 h-4" />
-                Start Generation
               </Button>
             )}
           </div>

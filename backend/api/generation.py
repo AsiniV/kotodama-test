@@ -7,6 +7,8 @@ payloads are gone; every endpoint either does real workspace work or fails
 honestly (404 / 501) instead of pretending.
 """
 import asyncio
+import base64
+import io
 import logging
 import os
 import shutil
@@ -15,6 +17,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse
+from PIL import Image
 from pydantic import BaseModel
 from sqlalchemy import delete, insert
 from typing import List
@@ -97,7 +100,7 @@ async def start_generation(
 
         # Commit ownership before a worker or a second request can use the ID.
         await db.execute(insert(Project).values(
-            id=project_id, user_id=user.id, name=request.project_name[:255],
+            id=project_id, user_id=user.id, name=request.project_name[:255], genre=request.genre[:100],
             lore_collection_id=request.lore_collection_id,
         ))
         # Open the durable progress record synchronously so an immediate
@@ -220,8 +223,29 @@ async def _process_audio_task(req: AudioRequest, engine, workspace_path: str, ga
     return await process_audio_task(req, engine, workspace_path, game_id)
 
 
-@router.get("/status/{project_id}", response_model=ProjectStatusResponse)
-async def get_generation_status(project_id: str, owner_id: ProjectOwner):
+def _playtest_thumbnail(project_id: str) -> str | None:
+    """Return a bounded thumbnail from the latest captured playtest inside this workspace."""
+    evidence = paths.project_workspace(project_id) / "playtests"
+    if evidence.resolve() != evidence:
+        return None
+    frames = []
+    for frame in evidence.glob("run-*/frame-*.png"):
+        number = frame.stem.removeprefix("frame-")
+        if number.isdecimal() and frame.resolve() == frame and frame.is_file():
+            frames.append((frame.parent.stat().st_mtime_ns, int(number), frame))
+    if not frames:
+        return None
+    with Image.open(max(frames)[2], formats=["PNG"]) as image:
+        if image.width * image.height > 16_777_216:
+            return None
+        image.thumbnail((560, 315))
+        output = io.BytesIO()
+        image.convert("RGB").save(output, "JPEG", quality=78)
+    return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+
+
+@router.get("/status/{project_id}", response_model=ProjectStatusResponse, response_model_exclude_unset=True)
+async def get_generation_status(project_id: str, owner_id: ProjectOwner, include_thumbnail: bool = False):
     """
     Real generation status for a project (Phase 7 — no mocks).
 
@@ -263,7 +287,7 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner):
     if view is None:
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
 
-    return ProjectStatusResponse(
+    response = ProjectStatusResponse(
         project_id=project_id,
         status=view["status"],
         progress=int(view["progress"]),
@@ -273,6 +297,13 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner):
         error_message=view.get("error_message"),
         result=view.get("result"),
     )
+    if include_thumbnail and response.status in ("completed", "failed"):
+        try:
+            response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id)
+        except (OSError, ValueError, Image.DecompressionBombError):
+            # A missing or unreadable optional capture must never hide generation status.
+            response.thumbnail = None
+    return response
 
 
 @router.get("/{project_id}/download")

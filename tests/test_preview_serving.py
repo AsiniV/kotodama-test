@@ -160,3 +160,53 @@ async def test_nginx_receives_only_authorized_internal_paths(player, bearer_for)
     assert result.content == b""
     document = await http.get(f"{prefix}/index.html", headers=headers)
     assert "x-accel-redirect" not in document.headers and "Free preview" in document.text
+
+
+@pytest.mark.parametrize("paid", [True, False])
+async def test_download_without_bundle(player, ownership_db, bearer_for, paid):
+    http, project = player
+    if paid:
+        async with ownership_db.begin() as db:
+            db.add(Subscription(user_id=1, plan_type="starter", is_active=True))
+    url = f"/api/v1/generation/{project}/preview?download_only=true"
+    assert (await http.post(url, headers=bearer_for(2))).status_code == 404
+    response = await http.post(url, headers=bearer_for(1))
+    action = response.json()["download_action"]
+    assert action == ({"type": "download", "url": f"/api/v1/generation/{project}/download?format=source"}
+                      if paid else {"type": "paywall", "url": "https://checkout.example.org/upgrade"})
+    assert "set-cookie" not in response.headers
+
+
+async def test_thumbnail_uses_final_frame_only_for_authorized_completed_status(player, bearer_for, monkeypatch):
+    import base64
+    import io
+    from unittest.mock import AsyncMock, Mock
+
+    from PIL import Image
+    from backend.api import generation
+
+    http, project = player
+    run = paths.project_workspace(project) / "playtests/run-example"
+    run.mkdir(parents=True)
+    for frame, color in [(1, "red"), (120, "blue")]:
+        Image.new("RGB", (960, 540), color).save(run / f"frame-{frame}.png")
+    view = dict(status="running", progress=75, current_stage="qa", attempt_number=1, logs=[])
+    monkeypatch.setattr(generation, "get_orchestrator", lambda: Mock(get_status=AsyncMock(return_value=view)))
+    url = f"/api/v1/generation/status/{project}"
+    headers = bearer_for(1)
+    params = {"include_thumbnail": "true"}
+    assert (await http.get(url, params=params, headers=bearer_for(2))).status_code == 404
+    assert "thumbnail" not in (await http.get(url, params=params, headers=headers)).json()
+    view.update(status="completed", progress=100)
+    assert "thumbnail" not in (await http.get(url, headers=headers)).json()
+    thumbnail = (await http.get(url, params=params, headers=headers)).json()["thumbnail"]
+    assert thumbnail.startswith("data:image/jpeg;base64,")
+    with Image.open(io.BytesIO(base64.b64decode(thumbnail.split(",")[1]))) as image:
+        assert image.size == (560, 315)
+        assert image.getpixel((0, 0))[2] > 250
+
+    (run / "frame-120.png").write_bytes(b"partial image")
+    assert (await http.get(url, params=params, headers=headers)).json()["thumbnail"] is None
+    for frame in run.glob("*.png"):
+        frame.unlink()
+    assert (await http.get(url, params=params, headers=headers)).json()["thumbnail"] is None

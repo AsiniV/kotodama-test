@@ -32,14 +32,14 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 20 Polished web UI. Phase 19 browser-preview MVP reached.
+Next: 21 Tariff plans + credits ledger.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
 [x] 2 Security hygiene (DONE)            [x] 17 Golden games regression (DONE)
 [x] 3 Config-driven models (DONE)        [x] 18 Web export artifact (DONE)
 [x] 4 Level validator id fix (DONE)      [x] 19 Serve + preview + player (DONE, MVP)
-[x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
+[x] 5 Auth endpoints (DONE)              [x] 20 Polished web UI (DONE)
 [x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
 [x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
 [x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
@@ -1247,3 +1247,36 @@ and follow **Download project → Continue to payment**. Browser playback is a l
 - The production Next.js build stops at five unused declarations in the wizard's
   `ConfirmationStep.tsx`. The frontend Dockerfile also copies a missing `public/` directory.
   The local player command uses Next.js dev and the independent preview nginx service.
+
+## Phase 20 — Polished web UI (2026-12-05)
+
+### What landed
+
+- The studio opens on the owner's game library. Cards show the saved genre, generation status and a thumbnail of the latest playtest's final captured frame when available. Starting generation in the wizard creates a real project. Pending and running cards poll status every 2.5 seconds, show pipeline stages and attempts, and stop at completion or failure.
+- The player opens the authenticated phase 19 bundle, offers Web export when missing, waits for the export job and supports restart, controls, fullscreen and exit. Downloads use the server's current Free/paywall or paid/source action. Deletion requires confirmation. Session expiry returns to sign-in. The layout supports phones, system theme and a saved theme override.
+- Existing routes gained opt-in fields: `auth/me?include_projects=true` lists only the signed-in user's projects, `generation/status/{id}?include_thumbnail=true` adds a bounded JPEG on terminal status, and `POST generation/{id}/preview?download_only=true` returns the download action even before Web export. Ordinary callers retain their response shapes. Server-side download enforcement is queued for phase 22.
+
+### Files touched
+
+- `frontend/app/{layout.tsx,page.tsx,providers.tsx,globals.css}`, `components/{Header,AccountGate,GameActions}.tsx`, `store/session.ts`, `lib/{api,usePolling}.ts`
+- `frontend/app/projects/{page,GameCard}.tsx`, `frontend/app/preview/[projectId]/page.tsx`, `frontend/app/wizard/{page,GameWizard,steps/PreviewWarningStep}.tsx`
+- `backend/api/{auth,generation,preview}.py`, `backend/schemas/api_schemas.py`, `tests/{test_ownership,test_preview_serving}.py`, `frontend/tests/game-client.test.mjs`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- With the Python test dependencies and Node 20+ installed, prepare frontend dependencies once with `(cd frontend && npm ci)`. Run `make test-web-ui` offline for TypeScript, four mocked browser-client contracts and four SQLite/ASGI checks. `make verify-offline` passed with 421 passed, 3 skipped and 11/11 agent smoke checks. `(cd frontend && npm run build)` passed.
+- Chromium with fixture responses covered the dashboard and player at 390 px and 1280 px, and the wizard through export completion with a fixture iframe.
+- **Local game check (owner runs).** From the repository root, use a configured Compose `.env`, an owner account and a generated project with Godot sources or a published Web bundle. Set `PREVIEW_CHECKOUT_URL` to the installation's hosted checkout to exercise payment navigation. Run:
+
+```sh
+PREVIEW_ORIGIN=http://localhost:8084 docker compose up -d --build preview
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U kotodama -d kotodama < docker/postgres/phase19-subscriptions.sql
+(cd frontend && npm ci && npm run dev -- --port 3000)
+```
+
+In a second terminal run `xdg-open http://localhost:3000/projects`. Use the hostname `localhost` on both origins for the playback cookie and same-site resource policy. Sign in, choose **Играть**, then **Собрать веб-версию** if prompted. Focus the game, move the player, enter fullscreen and exit with **Свернуть** or Esc. On Free, **Скачать** opens the paywall.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- Older projects may have a NULL genre because the original start route only persisted the name. The library labels these rows “Жанр не указан”.
+- The wizard's existing **Create Custom Lore Universe** button has no handler. Its named story templates have no numeric collection IDs. A selected template is passed as description context.

@@ -1,67 +1,53 @@
 'use client';
 
-import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertTriangle, Clock } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Play } from 'lucide-react';
+import { AccountGate } from '@/components/AccountGate';
+import { Button } from '@/components/ui/button';
+import { GameClient, messageOf } from '@/lib/api';
+import { useWizardStore } from '@/store/wizardStore';
+
+const bindings: Record<string, Record<string, string>> = {
+  keyboard: { move: 'WASD / arrows', interact: 'E' },
+  controller: { move: 'Left stick', interact: 'A' },
+  touch: { move: 'Swipe', interact: 'Tap' },
+  hybrid: { move: 'WASD / left stick / swipe', interact: 'E / A / tap' },
+};
+
+function StartGame({ client }: { client: GameClient }) {
+  const wizard = useWizardStore();
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const { genre, perspective, artStyle, setting, scale, controls } = wizard;
+    if (!name.trim() || !genre || !perspective || !artStyle || !setting || !scale || !controls) {
+      setError('Укажите название и заполните первые шесть шагов мастера.');
+      return;
+    }
+    setBusy(true); setError('');
+    try {
+      // The wizard offers named story templates, whereas collection IDs are numeric.
+      const description = [wizard.description, wizard.loreId && `Lore template: ${wizard.loreId}`].filter(Boolean).join('\n');
+      await client.start({ project_name: name.trim(), genre, perspective, art_style: artStyle, setting, scale,
+        controls: bindings[controls], has_saving: wizard.savingEnabled, monetization: wizard.monetization || 'none',
+        quest_complexity: wizard.questComplexity, dialogue_depth: wizard.dialogueDepth, text_description: description });
+      router.push('/projects');
+      wizard.reset();
+    } catch (reason) { setError(messageOf(reason)); setBusy(false); }
+  }
+  return <form className="grid gap-5 p-4" onSubmit={submit}>
+    <h2 className="text-xl font-semibold">Запуск генерации</h2>
+    <p className="text-muted-foreground">Ход генерации появится в «Моих играх». Когда игра будет готова, откройте её в плеере.</p>
+    <label className="field">Название игры<input required maxLength={255} value={name} onChange={e => setName(e.target.value)} /></label>
+    {error && <p className="error" role="alert">{error}</p>}
+    <Button className="justify-self-start" disabled={busy}><Play />{busy ? 'Запускаем…' : 'Создать игру'}</Button>
+  </form>;
+}
 
 export function PreviewWarningStep() {
-  return (
-    <div className="space-y-4">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="w-6 h-6 text-amber-500" />
-          Live Preview Warning
-        </CardTitle>
-        <CardDescription>
-          Important information about the preview process
-        </CardDescription>
-      </CardHeader>
-      
-      <CardContent className="space-y-6">
-        <div className="bg-amber-50 border border-amber-200 p-6 rounded-lg space-y-4">
-          <div className="flex items-start gap-3">
-            <Clock className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <h4 className="font-semibold text-amber-800">
-                ⚠️ Building and loading the web version takes about 30 seconds.
-              </h4>
-              <p className="text-sm text-amber-700 mt-1">
-                Enjoy the process of creating magic! The system is compiling your game, 
-                running AI playtests, and preparing the live preview.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <h4 className="font-semibold">What happens during preview:</h4>
-          <ol className="space-y-3">
-            {[
-              'Godot exports your game to WebAssembly',
-              'AI Playtester runs automated tests',
-              'Assets are optimized for web delivery',
-              'Preview server starts and loads your game',
-              'You can interact with your creation in real-time'
-            ].map((step, i) => (
-              <li key={i} className="flex items-center gap-3 text-sm">
-                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xs">
-                  {i + 1}
-                </div>
-                {step}
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
-          <h4 className="font-semibold text-blue-800 mb-2">💡 Pro Tips:</h4>
-          <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
-            <li>You can continue browsing while the preview builds</li>
-            <li>WebSocket logs will stream generation progress in real-time</li>
-            <li>If preview fails, check the error logs for debugging</li>
-            <li>Download options (Web/APK) will be available after successful generation</li>
-          </ul>
-        </div>
-      </CardContent>
-    </div>
-  );
+  return <AccountGate>{client => <StartGame client={client} />}</AccountGate>;
 }

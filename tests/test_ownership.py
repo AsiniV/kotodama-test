@@ -258,3 +258,17 @@ async def test_marketplace_download_uses_bearer_identity(client, bearer_for, mon
     result = await client.post(f"{MARKET}/module/download?user_id=1", headers=bearer_for(2))
     assert result.status_code == 200
     download.assert_awaited_once_with("module", "2")
+
+
+async def test_library_tracks_created_games_across_sessions_and_removes_deleted_games(client, bearer_for):
+    project = await new_project(client, bearer_for, 1)
+    await new_project(client, bearer_for, 2)
+    url = "/api/v1/auth/me?include_projects=true"
+    assert (await client.get(url)).status_code == 401
+    assert (await client.get(url, headers=bearer_for(3))).json()["projects"] == []
+    headers = bearer_for(1)
+    assert (await client.get(url, headers=headers)).json()["projects"] == [
+        {"id": project, "name": WIZARD["project_name"], "genre": WIZARD["genre"]}
+    ]
+    assert (await client.delete(f"{GEN}/{project}", headers=headers)).status_code == 200
+    assert (await client.get(url, headers=headers)).json()["projects"] == []

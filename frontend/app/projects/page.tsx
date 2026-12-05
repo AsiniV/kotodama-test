@@ -1,52 +1,36 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
-import { FolderOpen, Gamepad2, Plus } from 'lucide-react';
+import { Gamepad2, Plus } from 'lucide-react';
+import { AccountGate } from '@/components/AccountGate';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { GameClient, messageOf } from '@/lib/api';
+import { usePolling } from '@/lib/usePolling';
+import { GameCard } from './GameCard';
+
+function Library({ client }: { client: GameClient }) {
+  const { data, error, retry } = usePolling(client.library);
+  const [removed, setRemoved] = useState<string[]>([]);
+  if (error) return <section role="alert" className="panel"><h2>Не удалось открыть библиотеку</h2>
+    <p>{messageOf(error)}</p><Button variant="outline" onClick={retry}>Попробовать снова</Button></section>;
+  if (!data) return <div className="library-grid" role="status" aria-label="Загружаем игры">
+    {[0, 1, 2].map(n => <div key={n} className="skeleton h-72" />)}</div>;
+  const games = data.projects.filter(game => !removed.includes(game.id));
+  if (!games.length) return <div className="panel items-center py-16 text-center">
+    <Gamepad2 size={48} strokeWidth={1.4} className="text-primary" /><h2>Здесь появится ваша первая игра</h2>
+    <p>Выберите жанр и опишите идею в мастере создания.</p>
+    <Button asChild><Link href="/wizard"><Plus />Создать игру</Link></Button>
+  </div>;
+  return <div className="library-grid">{games.map(game => <GameCard key={game.id} game={game} client={client}
+    removed={() => setRemoved(ids => [...ids, game.id])} />)}</div>;
+}
 
 export default function ProjectsPage() {
-  return (
-    <main className="min-h-screen p-6">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Projects</h1>
-            <p className="text-muted-foreground">Generated games and active generations</p>
-          </div>
-          <Button asChild>
-            <Link href="/wizard">
-              <Plus className="mr-2 h-4 w-4" />
-              New Game
-            </Link>
-          </Button>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FolderOpen className="h-5 w-5" />
-              No projects yet
-            </CardTitle>
-            <CardDescription>
-              Start the 14-step wizard to generate your first game with the multi-agent pipeline.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Gamepad2 className="h-4 w-4" />
-              Project statuses:
-              <Badge variant="outline">draft</Badge>
-              <Badge variant="outline">generating</Badge>
-              <Badge variant="outline">ready</Badge>
-              <Badge variant="outline">failed</Badge>
-              <Badge variant="outline">archived</Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              List endpoint: <code>GET /api/v1/generation/projects</code>
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </main>
-  );
+  return <main className="shell pb-16">
+    <div className="page-heading"><div><h1>Мои игры</h1><p>Ваша библиотека игр и текущие генерации.</p></div>
+      <Button asChild><Link href="/wizard"><Plus />Новая игра</Link></Button>
+    </div>
+    <AccountGate>{client => <Library client={client} />}</AccountGate>
+  </main>;
 }

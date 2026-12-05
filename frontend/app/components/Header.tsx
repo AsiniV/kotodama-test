@@ -1,34 +1,35 @@
+'use client';
+
 import Link from 'next/link';
-import { Gamepad2, Library, FolderOpen, User } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { AudioLines, LogOut, Moon, Sun } from 'lucide-react';
+import { Button } from './ui/button';
+import { useSession } from '@/store/session';
+
+const pages = [['/projects', 'Мои игры'], ['/wizard', 'Мастер'], ['/lore', 'Лор'], ['/profile', 'Профиль']];
 
 export function Header() {
-  return (
-    <header className="border-b">
-      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold">
-          <Gamepad2 className="w-6 h-6" />
-          <span>Kotodama</span>
-        </Link>
-        
-        <nav className="flex items-center gap-6">
-          <Link href="/wizard" className="flex items-center gap-2 hover:text-primary transition-colors">
-            <Gamepad2 className="w-4 h-4" />
-            <span>Wizard</span>
-          </Link>
-          <Link href="/lore" className="flex items-center gap-2 hover:text-primary transition-colors">
-            <Library className="w-4 h-4" />
-            <span>Lore</span>
-          </Link>
-          <Link href="/projects" className="flex items-center gap-2 hover:text-primary transition-colors">
-            <FolderOpen className="w-4 h-4" />
-            <span>Projects</span>
-          </Link>
-          <Link href="/profile" className="flex items-center gap-2 hover:text-primary transition-colors">
-            <User className="w-4 h-4" />
-            <span>Profile</span>
-          </Link>
-        </nav>
+  const path = usePathname();
+  const { token, setToken } = useSession();
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('kotodama.theme', dark ? 'dark' : 'light'); } catch { /* Use current theme. */ }
+  }
+  return <header className="border-b bg-card">
+    <div className="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+      <Link href="/projects" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+        <span className="brand-mark"><AudioLines size={21} /></span>Kotodama
+      </Link>
+      <nav aria-label="Студия" className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
+        {pages.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}
+          className="nav-link">{label}</Link>)}
+      </nav>
+      <div className="flex gap-1">
+        <Button size="icon" variant="ghost" aria-label="Переключить тему" title="Переключить тему" onClick={toggleTheme}>
+          <Moon className="dark:hidden" /><Sun className="hidden dark:block" />
+        </Button>
+        {token && <Button size="icon" variant="ghost" title="Выйти из аккаунта" aria-label="Выйти из аккаунта" onClick={() => setToken(null)}><LogOut /></Button>}
       </div>
-    </header>
-  );
+    </div>
+  </header>;
 }
