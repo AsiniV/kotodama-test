@@ -32,11 +32,11 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 17 Golden games regression.
+Next: 18 Web export artifact.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
-[x] 2 Security hygiene (DONE)            [ ] 17 Golden games regression
+[x] 2 Security hygiene (DONE)            [x] 17 Golden games regression (DONE)
 [x] 3 Config-driven models (DONE)        [ ] 18 Web export artifact
 [x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
 [x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
@@ -1078,3 +1078,39 @@ frames using software rendering. With Godot alone it runs headless and logs why 
 - The golden run reported 34 engine errors across import and startup and scored 0/100.
   The SignalBus, SceneManager, InputManager and UIManager autoload errors recorded in phase 7 persist.
 - The integrated golden scene has room geometry but no StartPoint or EndPoint markers for the reachability check.
+
+## Phase 17 — Golden games regression (2026-12-05)
+
+### What landed
+
+The regression validates the frozen Forest Lantern IR, stages local sprites and calls the
+production integrator and playtester. The bot uses movement input to visit the start room,
+forest hollow and beacon tower in order. It records entry from the player's position in
+each generated room polygon. Each IR counts as passed when the bot finishes the route
+alive, the playtester reports success and the final viewport PNG decodes with visible content.
+A run without Godot skips and reports no rate.
+
+### Files touched
+
+- `tests/golden/{conftest.py,test_preparation.py,games.py}`, `tests/golden/artifacts/forest-lantern-final.png`
+- `backend/agents/playtester.py`, `backend/schemas/agent_schemas.py`, `godot_core/scripts/bot_player/bot_player.gd`
+- `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make verify-offline` — 396 passed, 3 skipped, 4 warnings in the full suite. All 11 agent
+  smoke checks passed. The final target, `make test-golden-offline`, reported 5 passed.
+- From the repository root with Godot 4, Xvfb, xvfb-run and xauth on PATH, run
+  `GODOT_HEADLESS_PATH="$(command -v godot)" make golden-games`. On Godot 4.7.2 the bot
+  reached all three rooms in order with zero deaths. The playtest pass rate was **0/1 (0%)**.
+  The stability assertion failed at 0/100 with 34 engine errors. Both 960×540 PNGs were saved.
+- The live target prints the paths to the report and screenshots. Each run keeps its logs,
+  JSON and PNGs under `workspace/golden-games/`. Set `GOLDEN_ARTIFACTS` to choose another
+  directory. The checked-in final frame comes from this live run.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The four template autoloads still fail to compile or load, and the level has no
+  StartPoint or EndPoint markers (phase 16). The standard playtester rejects the game.
+- The camera follows the stationary first player (phase 13). The first and last viewport
+  captures are identical even though the movable hero reached the beacon tower.

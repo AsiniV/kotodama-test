@@ -2,6 +2,8 @@ extends SceneTree
 ## Playtest entry point. User arguments are the scenario file and artifact directory.
 
 var player: Node2D
+var route: Array[Polygon2D] = []
+var rooms_visited: Array[String] = []
 var items_collected := 0
 var npcs_interacted := 0
 var dialogues_opened := 0
@@ -32,6 +34,10 @@ func _run() -> void:
 	player = _find_player()
 	if player == null:
 		push_error("BotPlayer found no player in " + main_scene)
+		quit(1)
+		return
+
+	if not _load_route(scenario.get("room_route", [])):
 		quit(1)
 		return
 
@@ -77,11 +83,14 @@ func _run() -> void:
 		while step < scenario.steps.size() and int(scenario.steps[step].frame) == frame:
 			var action: String = scenario.steps[step].action
 			if moving:
-				Input.action_release("move_right")
+				_stop_move()
 			moving = action == "move" and InputMap.has_action("move_right")
 			_act(action)
 			result.actions_executed.append(action)
 			step += 1
+		if moving and not route.is_empty():
+			_follow_route()
+			moving = rooms_visited.size() < route.size()
 		await process_frame
 		if not is_instance_valid(player):
 			push_error("BotPlayer lost the player at frame %d" % frame)
@@ -103,7 +112,7 @@ func _run() -> void:
 				quit(1)
 				return
 	if moving:
-		Input.action_release("move_right")
+		_stop_move()
 	result.merge({
 		"frames_rendered": frames, "fps_avg": 1000000.0 * frames / elapsed,
 		"fps_min": 1000000.0 / slowest_frame,
@@ -111,10 +120,58 @@ func _run() -> void:
 		"items_collected": items_collected, "npcs_interacted": npcs_interacted,
 		"dialogues_opened": dialogues_opened, "quests_started": quests_started,
 		"quests_completed": quests_completed, "player_deaths": player_deaths,
-		"stuck_frames": stuck_frames,
+		"stuck_frames": stuck_frames, "rooms_visited": rooms_visited,
+		"reached_end_point": not route.is_empty() and rooms_visited.size() == route.size(),
 	})
 	print("BotPlayer:report " + JSON.stringify(result))
 	quit()
+
+
+# Resolve checkpoints against the polygons in the running, integrated level.
+func _load_route(ids: Array) -> bool:
+	if ids.is_empty():
+		return true
+	var rooms := {}
+	for room in current_scene.find_children("*", "Polygon2D", true, false):
+		if room.has_meta("room_id"):
+			rooms[room.get_meta("room_id")] = room
+	for id in ids:
+		if not rooms.has(id):
+			push_error("BotPlayer could not find room " + str(id))
+			return false
+		route.append(rooms[id])
+	if not _inside_room(route[0]):
+		push_error("BotPlayer did not spawn in the route's start room")
+		return false
+	return true
+
+
+func _inside_room(room: Polygon2D) -> bool:
+	return Geometry2D.is_point_in_polygon(room.to_local(player.global_position), room.polygon)
+
+
+func _follow_route() -> void:
+	if rooms_visited.size() == route.size():
+		return
+	var room := route[rooms_visited.size()]
+	if _inside_room(room):
+		rooms_visited.append(str(room.get_meta("room_id")))
+		_stop_move()
+		return
+	# Integrated rooms are rectangles. Steer toward the center using gameplay input.
+	var center := (room.polygon[0] + room.polygon[2]) * 0.5
+	var direction := player.global_position.direction_to(room.to_global(center))
+	Input.action_press("move_right", maxf(0.0, direction.x))
+	Input.action_press("move_left", maxf(0.0, -direction.x))
+	Input.action_press("move_down", maxf(0.0, direction.y))
+	Input.action_press("move_up", maxf(0.0, -direction.y))
+
+
+func _stop_move() -> void:
+	Input.action_release("move_right")
+	if not route.is_empty():
+		for action in ["move_left", "move_down", "move_up"]:
+			Input.action_release(action)
 
 
 func _find_player() -> Node2D:
@@ -155,7 +212,7 @@ func _nearest(kind: String) -> Node2D:
 func _act(action: String) -> void:
 	match action:
 		"move":
-			if InputMap.has_action("move_right"):
+			if route.is_empty() and InputMap.has_action("move_right"):
 				Input.action_press("move_right")
 		"interact", "talk":
 			var target := _nearest("npc" if action == "talk" else "interactable")

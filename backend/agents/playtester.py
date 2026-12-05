@@ -22,13 +22,16 @@ REPORT_PREFIX = "BotPlayer:report "
 
 def build_scenario(config: PlaytestConfig) -> dict:
     """Schedule every requested action in order, even for a one-frame run."""
-    return {
+    scenario = {
         "max_frames": config.max_frames,
         "steps": [
             {"frame": 1 + index * config.max_frames // len(config.scenario), "action": action}
             for index, action in enumerate(config.scenario)
         ],
     }
+    if config.room_route:
+        scenario["room_route"] = config.room_route
+    return scenario
 
 
 class _BotResult(PlaytestMetrics):
@@ -238,6 +241,9 @@ class AIPlaytesterAgent(BaseAgent[PlaytestReport]):
         report = report.model_copy(update=data.model_dump(include=observation_fields))
         if error or data.frames_rendered != config.max_frames or data.actions_executed != config.scenario:
             report.error_message = error or "BotPlayer did not complete the configured scenario"
+            return report
+        if config.room_route and (not data.reached_end_point or data.rooms_visited != config.room_route):
+            report.error_message = f"BotPlayer did not finish room route: visited {data.rooms_visited}"
             return report
         report.stability_score = data.stability_score()
         report.success = report.stability_score >= 60
