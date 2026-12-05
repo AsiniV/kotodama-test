@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -58,6 +58,8 @@ help:
 	@echo "  test-l10n-merge      Check final translations before integration with stub agents"
 	@echo "  test-playtest-offline Check scenario execution and report parsing with a mock process"
 	@echo "  test-playtest-live   Run Godot on the assembled golden project (PNG capture with Xvfb)"
+	@echo "  test-golden-offline  Check integrated golden projects and route evidence offline"
+	@echo "  golden-games         Measure the golden IR playtest pass rate and save viewport PNGs"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -200,7 +202,13 @@ test-playtest-offline:
 test-playtest-live:
 	python -m pytest tests/live/playtest_runner.py -q -s -rs -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline
+test-golden-offline:
+	python -m pytest tests/golden/test_preparation.py -q -p no:libtmux
+
+golden-games:
+	python -m pytest tests/golden/games.py -q -s -rs -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

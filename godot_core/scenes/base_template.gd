@@ -189,9 +189,10 @@ func get_play_time() -> float:
 
 func get_play_time_formatted() -> String:
 	"""Get formatted play time (HH:MM:SS)."""
-	var hours = int(play_time / 3600)
-	var minutes = int((play_time % 3600) / 60)
-	var seconds = int(play_time % 60)
+	var elapsed := int(play_time)
+	var hours := elapsed / 3600
+	var minutes := elapsed / 60 % 60
+	var seconds := elapsed % 60
 	return "%02d:%02d:%02d" % [hours, minutes, seconds]
 
 func register_signal_channel(channel_name: String) -> bool:

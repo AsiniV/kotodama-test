@@ -156,7 +156,8 @@ func disconnect_from_signal(signal_name: String, callable: Callable) -> Error:
 	Returns OK on success, error code on failure.
 	"""
 	if has_signal(signal_name) and is_connected(signal_name, callable):
-		return disconnect(signal_name, callable)
+		disconnect(signal_name, callable)
+		return OK
 	else:
 		return ERR_DOES_NOT_EXIST
 

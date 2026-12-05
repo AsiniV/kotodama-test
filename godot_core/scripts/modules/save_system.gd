@@ -194,7 +194,7 @@ func _serialize_player() -> Dictionary:
 	
 	return {
 		"position": [player_ref.global_position.x, player_ref.global_position.y],
-		"health": player_ref.get("health", 100) if player_ref.has_meta("health") else 100,
+		"health": player_ref.get_meta("health", 100),
 		"flags": _get_player_flags(),
 	}
 
@@ -218,9 +218,9 @@ func _serialize_quests() -> Dictionary:
 	
 	# Fallback: try to get active/completed quests
 	return {
-		"active_quests": quest_manager_ref.get("active_quests", []) if quest_manager_ref.has_meta("active_quests") else [],
-		"completed_quests": quest_manager_ref.get("completed_quests", []) if quest_manager_ref.has_meta("completed_quests") else [],
-		"quest_flags": quest_manager_ref.get("quest_flags", {}) if quest_manager_ref.has_meta("quest_flags") else {},
+		"active_quests": quest_manager_ref.get_meta("active_quests", []),
+		"completed_quests": quest_manager_ref.get_meta("completed_quests", []),
+		"quest_flags": quest_manager_ref.get_meta("quest_flags", {}),
 	}
 
 
@@ -234,7 +234,7 @@ func _serialize_dialogues() -> Dictionary:
 		return dialogue_manager_ref.get_flags()
 	
 	# Fallback
-	return dialogue_manager_ref.get("flags", {}) if dialogue_manager_ref.has_meta("flags") else {}
+	return dialogue_manager_ref.get_meta("flags", {})
 
 
 func _serialize_inventory() -> Dictionary:
@@ -248,8 +248,8 @@ func _serialize_inventory() -> Dictionary:
 	
 	# Fallback
 	return {
-		"items": inventory_manager_ref.get("items", []) if inventory_manager_ref.has_meta("items") else [],
-		"equipment": inventory_manager_ref.get("equipment", {}) if inventory_manager_ref.has_meta("equipment") else {},
+		"items": inventory_manager_ref.get_meta("items", []),
+		"equipment": inventory_manager_ref.get_meta("equipment", {}),
 	}
 
 
@@ -264,9 +264,9 @@ func _serialize_world_state() -> Dictionary:
 	
 	# Fallback
 	return {
-		"opened_doors": world_state_ref.get("opened_doors", []) if world_state_ref.has_meta("opened_doors") else [],
-		"triggered_events": world_state_ref.get("triggered_events", []) if world_state_ref.has_meta("triggered_events") else [],
-		"destroyed_objects": world_state_ref.get("destroyed_objects", []) if world_state_ref.has_meta("destroyed_objects") else [],
+		"opened_doors": world_state_ref.get_meta("opened_doors", []),
+		"triggered_events": world_state_ref.get_meta("triggered_events", []),
+		"destroyed_objects": world_state_ref.get_meta("destroyed_objects", []),
 	}
 
 

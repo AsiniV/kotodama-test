@@ -449,6 +449,8 @@ class PlaytestMetrics(BaseModel):
     crashed: bool = False
     timed_out: bool = False
     reached_end_point: bool = False
+    rooms_visited: list[str] = Field(default_factory=list)
+    camera_displacement: float = Field(default=0.0, ge=0, description="Viewport center displacement in world pixels")
     items_collected: int = 0
     npcs_interacted: int = 0
     quests_started: int = 0
@@ -488,6 +490,9 @@ class PlaytestConfig(BaseModel):
     workspace_path: str
     max_frames: int = Field(default=900, gt=0)
     timeout_seconds: int = Field(default=60, gt=0)
+    room_route: list[str] = Field(
+        default_factory=list, description="For move actions, steer through these room IDs from spawn to exit."
+    )
     scenario: list[PlaytestAction] = Field(
         default_factory=lambda: ["move", "interact", "collect", "attack", "talk"], min_length=1
     )

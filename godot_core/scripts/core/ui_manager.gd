@@ -215,13 +215,13 @@ func show_load_screen() -> void:
 # UI COMPONENT HELPERS
 # ============================================================================
 
-func create_button(text: String, callback: Callable = null) -> Button:
+func create_button(text: String, callback: Callable = Callable()) -> Button:
 	"""Create a styled button."""
 	var button = Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(200, 50)
 	
-	if callback:
+	if callback.is_valid():
 		button.pressed.connect(callback)
 	
 	return button
