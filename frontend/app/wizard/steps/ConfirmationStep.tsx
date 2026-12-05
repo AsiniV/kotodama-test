@@ -2,11 +2,8 @@
 
 import { useWizardStore } from '@/store/wizardStore';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
-import { useState } from 'react';
-import { api, WizardInput } from '@/lib/api';
+import { AlertTriangle } from 'lucide-react';
 
 export function ConfirmationStep() {
   const { 
@@ -14,10 +11,6 @@ export function ConfirmationStep() {
     savingEnabled, monetization, questComplexity, dialogueDepth,
     loreId, description
   } = useWizardStore();
-
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const [generationError, setGenerationError] = useState<string | null>(null);
 
   const summary = [
     { label: 'Genre', value: genre },
@@ -35,45 +28,6 @@ export function ConfirmationStep() {
 
   const estimatedCredits = 10; // Base cost
   const estimatedTime = '3-5 minutes';
-
-  const handleStartGeneration = async () => {
-    if (!genre || !perspective || !artStyle) {
-      setGenerationError('Please complete all required steps');
-      return;
-    }
-
-    setIsGenerating(true);
-    setGenerationError(null);
-
-    try {
-      const wizardInput: WizardInput = {
-        genre,
-        perspective,
-        art_style: artStyle,
-        setting: setting ?? 'fantasy',
-        scale: scale ?? 'small',
-        controls: { scheme: controls ?? 'keyboard' },
-        has_saving: savingEnabled,
-        monetization: monetization ?? 'none',
-        quest_complexity: questComplexity,
-        dialogue_depth: dialogueDepth,
-        lore_collection_id: null, // в мастере выбираются шаблоны лора (строковые id)
-        text_description: description,
-        project_name: `Kotodama Game (${genre})`,
-      };
-
-      const result = await api.startGeneration(wizardInput);
-      setProjectId(result.project_id);
-      
-      // Navigate to preview step or status page
-      // For now, we'll just show success message
-      alert(`Generation started! Project ID: ${result.project_id}\nEstimated time: ${result.estimated_time_seconds}s\nCredits: ${result.estimated_credits}`);
-    } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : 'Failed to start generation');
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -133,18 +87,6 @@ export function ConfirmationStep() {
             </ul>
           </div>
         </div>
-
-        {generationError && (
-          <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
-            <p className="text-sm font-medium text-red-800">Error: {generationError}</p>
-          </div>
-        )}
-
-        {projectId && (
-          <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
-            <p className="text-sm font-medium text-green-800">✓ Generation started! Project ID: {projectId}</p>
-          </div>
-        )}
       </CardContent>
     </div>
   );
