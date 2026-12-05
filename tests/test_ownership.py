@@ -56,6 +56,9 @@ async def client(ownership_db, bearer_for, tmp_path, monkeypatch):
         job = queue.export_queue.pop()
         job.config.output_path.parent.mkdir(parents=True, exist_ok=True)
         job.config.output_path.write_text(f"Export requested by {job.user_id}")
+        if job.config.platform == "web":
+            for suffix in (".js", ".wasm", ".pck"):
+                job.config.output_path.with_suffix(suffix).write_bytes(b"game")
         queue.completed_jobs[job.job_id] = job
 
     monkeypatch.setattr(queue, "process_queue", process_queue)
@@ -91,7 +94,7 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor):
         assert (await client.get(f"{EXPORT}/status/{job}", headers=bearer_for(reader))).status_code == 200
         assert (await client.get(f"{GEN}/{pid}/download?format=web&user_id=1",
                                  headers=bearer_for(reader))).text == f"Export requested by {actor}"
-    assert (await client.post(f"{GEN}/{pid}/preview", headers=headers)).status_code == 200
+    assert (await client.post(f"{GEN}/{pid}/preview", headers=headers)).status_code == (200 if actor == 2 else 404)
     assert (await client.post(f"{GEN}/generate-audio", params={"game_id": pid}, json=[], headers=headers)).status_code == 200
     assert (await client.delete(f"{GEN}/{pid}", headers=headers)).status_code == 200
     assert (await client.get(f"{EXPORT}/status/{job}", headers=headers)).status_code == 404

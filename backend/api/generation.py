@@ -20,6 +20,7 @@ from sqlalchemy import delete, insert
 from typing import List
 from urllib.parse import quote
 
+from backend.api.preview import metadata as preview_routes
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
 from backend.models.schemas import Project
@@ -36,6 +37,7 @@ from backend.schemas.api_schemas import (
 from backend.schemas.agent_schemas import AudioRequest, WizardInput
 
 router = APIRouter()
+router.include_router(preview_routes)
 logger = logging.getLogger("kotodama.api.generation")
 
 
@@ -384,44 +386,6 @@ def _pick_export_artifact(export_dir: Path, format: str) -> Path | None:
     if not candidates:
         return None
     return max(candidates, key=lambda p: p.stat().st_mtime)
-
-
-@router.post("/{project_id}/preview")
-async def generate_preview(project_id: str, owner_id: ProjectOwner):
-    """
-    Generate a web preview for a project.
-
-    Requires the Web export build produced by the export pipeline
-    (``POST /api/v1/export/{id}``, Phase 9) — this endpoint intentionally does
-    NOT fake a preview URL: without a real build it answers 404 (unknown
-    project) or 501 (export missing) so clients can tell the difference.
-    """
-    ws_root = paths.workspace_root().resolve()
-    safe_id = _validate_project_id(project_id, ws_root)
-    workspace = ws_root / safe_id
-    if not workspace.is_dir():
-        raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
-
-    artifact = _project_artifact(safe_id, owner_id, "web")
-    if artifact is None:
-        raise HTTPException(
-            status_code=501,
-            detail=(
-                f"No web export found for {project_id}; run generation to completion "
-                "and trigger the export pipeline (POST /api/v1/export/{project_id}) first"
-            ),
-        )
-
-    return {
-        "success": True,
-        "preview_url": f"/preview/{project_id}",
-        "artifact": artifact.name,
-        "message": (
-            "⚠️ Building and loading the web version takes about 30 seconds. "
-            "Enjoy the process of creating magic!"
-        ),
-        "estimated_time_seconds": 30,
-    }
 
 
 @router.delete("/{project_id}")

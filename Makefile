@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -62,6 +62,7 @@ help:
 	@echo "  golden-games         Measure the golden IR playtest pass rate and save viewport PNGs"
 	@echo "  test-web-export-config Check the Web preset and artifact contract offline"
 	@echo "  test-web-export      Export the golden game with Godot and its Web templates"
+	@echo "  test-preview-serving Check private Web bundles, headers and plan presentation offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -216,7 +217,10 @@ test-web-export-config:
 test-web-export:
 	python -m pytest tests/golden/web_export.py -q -s -rs -p no:libtmux
 
-verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config
+test-preview-serving:
+	python -m pytest tests/test_preview_serving.py -q -p no:libtmux
+
+verify-offline: test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

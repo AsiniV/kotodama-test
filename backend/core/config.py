@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -222,6 +222,8 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("workspace_root", "WORKSPACE_ROOT"),
     )
     max_workspace_size_mb: int = 500
+    preview_origin: HttpUrl = HttpUrl("http://localhost:8084")
+    preview_checkout_url: HttpUrl | None = None
 
     # Immutable Godot template directory (repo-level godot_core/).
     godot_core_path: str = Field(

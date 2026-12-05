@@ -20,6 +20,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
+      - ./docker/postgres/phase19-subscriptions.sql:/docker-entrypoint-initdb.d/phase19-subscriptions.sql:ro
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./docker/postgres/phase6-ownership.sql:/docker-entrypoint-initdb.d/phase6-ownership.sql:ro
@@ -167,6 +168,8 @@ services:
       # Phase 8: billing is disabled by default (open beta) so generation is
       # never blocked by credits. Set BILLING_ENABLED=true to re-enable checks
       # and deduction.
+      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-http://localhost:8084}
+      PREVIEW_CHECKOUT_URL:
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
     ports:
       - "8000:8000"
@@ -260,6 +263,18 @@ services:
   # ---------------------------------------------------------------------------
   # Nginx Reverse Proxy
   # ---------------------------------------------------------------------------
+  preview:
+    image: nginx:1.27-alpine
+    ports:
+      - "8084:8084"
+    volumes:
+      - ./docker/nginx/preview.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${WORKSPACE_BIND:-./workspace}/exports:/srv/exports:ro
+    depends_on:
+      - backend
+    networks:
+      - kotodama-network
+
   nginx:
     image: nginx:1.27-alpine
     container_name: kotodama-nginx
