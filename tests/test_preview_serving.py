@@ -1,0 +1,162 @@
+"""Follow the browser's real URLs and cookie through ASGI, with local files and SQLite."""
+import os
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+import pytest
+
+from backend.core import paths
+from backend.core.config import get_settings
+from backend.main import app
+from backend.models.schemas import Project, Subscription
+
+
+@pytest.fixture
+async def player(ownership_db, bearer_for, monkeypatch, tmp_path):
+    monkeypatch.setenv("WORKSPACE_ROOT", str(tmp_path))
+    monkeypatch.setenv("PREVIEW_ORIGIN", "http://player.test:8084")
+    monkeypatch.setenv("PREVIEW_CHECKOUT_URL", "https://checkout.example.org/upgrade")
+    get_settings.cache_clear()
+    project = str(uuid4())
+    async with ownership_db.begin() as db:
+        db.add(Project(id=project, name="Forest Lantern", user_id=1))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://player.test") as http:
+        yield http, project
+
+
+def publish(directory: Path, threads=False):
+    directory.mkdir(parents=True)
+    (directory / "index.html").write_text(f"<body><script>const GODOT_THREADS_ENABLED = {str(threads).lower()};</script></body>")
+    for name in ("index.js", "index.wasm", "index.pck", "index.audio.worklet.js", "index.icon.png"):
+        (directory / name).write_bytes(name.encode())
+    return directory / "index.html"
+
+
+@pytest.mark.parametrize("threads", [False, True])
+async def test_real_bundle_and_free_player(player, bearer_for, threads):
+    http, project = player
+    job = str(uuid4())
+    html = publish(paths.project_exports(project, 1) / job, threads)
+    meta = await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))
+    assert meta.status_code == 200, meta.text
+    data = meta.json()
+    url = f"http://player.test:8084/games/{project}/{job}/index.html"
+    assert data["preview_url"] == url and data["watermark"]
+    assert data["download_action"] == {"type": "paywall", "url": "https://checkout.example.org/upgrade"}
+    assert "HttpOnly" in meta.headers["set-cookie"] and "Path=/games/" in meta.headers["set-cookie"]
+    document = await http.get(url)  # Normal iframe navigation carries only the cookie.
+    assert document.status_code == 200
+    assert "Kotodama · Free preview" in document.text and "GODOT_THREADS_ENABLED" in document.text
+    assert "Free preview" not in html.read_text()
+    for name, mime in (("index.html", "text/html"), ("index.js", "application/javascript"),
+                       ("index.wasm", "application/wasm"), ("index.pck", "application/octet-stream"),
+                       ("index.audio.worklet.js", "application/javascript"), ("index.icon.png", "image/png")):
+        response = await http.get(httpx.URL(url).join(name))
+        assert response.status_code == 200 and response.headers["content-type"].startswith(mime)
+        assert response.headers["cross-origin-opener-policy"] == "same-origin"
+        assert response.headers["cross-origin-embedder-policy"] == "require-corp"
+        assert "no-store" in response.headers["cache-control"]
+        if name != "index.html":
+            assert response.content == name.encode()
+
+    playback_as_bearer = {"Authorization": f"Bearer {http.cookies['kotodama_preview']}"}
+    assert (await http.get("/api/v1/auth/me", headers=playback_as_bearer)).status_code == 401
+
+
+async def test_owner_checks_on_metadata_html_and_sidecars(player, bearer_for, ownership_db):
+    http, project = player
+    job = str(uuid4())
+    publish(paths.project_exports(project, 1) / job)
+    meta = f"/api/v1/generation/{project}/preview"
+    urls = [("POST", meta), ("GET", f"/games/{project}/{job}/index.html"),
+            ("GET", f"/games/{project}/{job}/index.pck"), ("HEAD", f"/games/{project}/{job}/index.wasm")]
+    for method, url in urls:
+        assert (await http.request(method, url)).status_code == 401
+        for other in (2, 3):  # Even an administrator needs to own the preview.
+            assert (await http.request(method, url, headers=bearer_for(other))).status_code == 404
+    assert (await http.post(meta, headers=bearer_for(1))).status_code == 200
+    async with ownership_db.begin() as db:
+        (await db.get(Project, project)).user_id = 2
+    assert (await http.get(urls[2][1])).status_code == 404
+
+
+@pytest.mark.parametrize(("plan", "active", "free"), [("starter", True, False), ("pro", False, True)])
+async def test_player_uses_active_plan(player, ownership_db, bearer_for, plan, active, free):
+    http, project = player
+    async with ownership_db.begin() as db:
+        db.add(Subscription(user_id=1, plan_type=plan, is_active=active))
+    html = publish(paths.project_exports(project, 1) / str(uuid4()))
+    data = (await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))).json()
+    assert data["watermark"] is free
+    document = await http.get(data["preview_url"])
+    if free:
+        assert "Free preview" in document.text and data["download_action"]["type"] == "paywall"
+    else:
+        assert document.content == html.read_bytes()
+        assert data["download_action"] == {"type": "download", "url": f"/api/v1/generation/{project}/download?format=source"}
+
+
+async def test_picks_newest_complete_build_and_pins_its_url(player, bearer_for):
+    http, project = player
+    root = paths.project_exports(project, 1)
+    old = publish(root / str(uuid4()))
+    os.utime(old, (10, 10))
+    meta = f"/api/v1/generation/{project}/preview"
+    first = (await http.post(meta, headers=bearer_for(1))).json()["preview_url"]
+    complete = publish(root / str(uuid4()))
+    partial = publish(root / str(uuid4()))
+    partial.with_suffix(".pck").write_bytes(b"")
+    (partial.parent / "export.zip").write_bytes(b"zip")
+    current = (await http.post(meta, headers=bearer_for(1))).json()["preview_url"]
+    assert str(complete.parent.name) in current and old.parent.name in first
+    assert (await http.get(first)).status_code == 200
+    assert (await http.get(current.replace(complete.parent.name, partial.parent.name))).status_code == 404
+
+
+@pytest.mark.parametrize("layout", ["flat", "legacy"])
+async def test_existing_flat_web_bundles(player, bearer_for, layout):
+    http, project = player
+    directory = paths.project_exports(project, 1) if layout == "flat" else paths.exports_dir() / project
+    publish(directory)
+    (directory / "mobile.zip").write_bytes(b"other export")
+    data = (await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))).json()
+    url = httpx.URL(data["preview_url"])
+    assert url.path.endswith(f"/{layout}/index.html")
+    assert (await http.get(url.join("index.wasm"))).content == b"index.wasm"
+    assert (await http.get(url.join("mobile.zip"))).status_code == 404
+
+
+async def test_only_owned_regular_files_are_served(player, bearer_for):
+    http, project = player
+    another = publish(paths.project_exports(project, 2) / str(uuid4()))
+    root = paths.project_exports(project, 1)
+    root.mkdir(parents=True)
+    (root / str(uuid4())).symlink_to(another.parent, target_is_directory=True)
+    meta = f"/api/v1/generation/{project}/preview"
+    assert (await http.post(meta, headers=bearer_for(1))).status_code == 501
+    path = publish(root / str(uuid4()))
+    (path.parent / "icon.png").symlink_to(another)
+    url = httpx.URL((await http.post(meta, headers=bearer_for(1))).json()["preview_url"])
+    assert (await http.get(url.join("icon.png"))).status_code == 404
+    assert (await http.get(url.join("missing.js"))).status_code == 404
+
+
+async def test_nginx_receives_only_authorized_internal_paths(player, bearer_for):
+    http, project = player
+    job = str(uuid4())
+    html = publish(paths.project_exports(project, 1) / job)
+    prefix = f"/games/{project}/{job}"
+    headers = {"X-Preview-Offload": "nginx"}
+    for user in (None, 2):
+        auth = bearer_for(user) if user else {}
+        result = await http.get(f"{prefix}/index.wasm", headers={**headers, **auth})
+        assert result.status_code == (404 if user else 401)
+        assert "x-accel-redirect" not in result.headers
+    await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))
+    result = await http.get(f"{prefix}/index.wasm", headers=headers)
+    relative = result.headers["x-accel-redirect"].removeprefix("/_exports/")
+    assert paths.exports_dir() / relative == html.with_suffix(".wasm")
+    assert result.content == b""
+    document = await http.get(f"{prefix}/index.html", headers=headers)
+    assert "x-accel-redirect" not in document.headers and "Free preview" in document.text

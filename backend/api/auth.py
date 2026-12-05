@@ -117,13 +117,18 @@ async def get_current_user(
 ) -> User:
     if credentials is None:
         raise _unauthorized("Bearer token required")
+    return await authenticate_token(credentials.credentials, db)
+
+
+async def authenticate_token(token: str, db: Database, *, audience: str | None = None) -> User:
     settings = _token_settings()
     try:
         claims = jwt.decode(
-            credentials.credentials,
+            token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
-            options={"require_exp": True, "require_sub": True},
+            audience=audience,
+            options={"require_exp": True, "require_sub": True, "require_aud": audience is not None},
         )
         user_id = int(claims["sub"])
         if not 1 <= user_id <= 2**31 - 1:  # users.id is a PostgreSQL INTEGER.

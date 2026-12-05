@@ -32,13 +32,13 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 19 Serve + preview + player (MVP).
+Next: 20 Polished web UI. Phase 19 browser-preview MVP reached.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
 [x] 2 Security hygiene (DONE)            [x] 17 Golden games regression (DONE)
 [x] 3 Config-driven models (DONE)        [x] 18 Web export artifact (DONE)
-[x] 4 Level validator id fix (DONE)      [ ] 19 Serve + preview + player (MVP)
+[x] 4 Level validator id fix (DONE)      [x] 19 Serve + preview + player (DONE, MVP)
 [x] 5 Auth endpoints (DONE)              [ ] 20 Polished web UI
 [x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
 [x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
@@ -1186,3 +1186,64 @@ The source workspace stays clean across exports. The backend image installs the 
 
 The Android and iOS Fastlane builds still write `fastlane/Fastfile` inside the project workspace
 (phase 4 note 2). Their signing workflow is separate from headless Web export.
+
+## Phase 19 — Serve + preview + player (2026-12-05)
+
+### What landed
+
+- `POST /api/v1/generation/{project_id}/preview` selects the newest complete Web bundle
+  on disk. Its URL pins the build and preserves relative Godot asset paths. The endpoint
+  exchanges the owner's bearer for an HttpOnly playback cookie with the same expiration.
+  Metadata, HTML, workers and binary files require the current project owner, including for
+  admin accounts. Anonymous requests return 401 and foreign or unknown projects return 404.
+- nginx serves authorized files from a read-only exports mount on port 8084. The Next.js
+  player at `/preview/{project_id}` signs in through phase 5. Both documents send COOP
+  and COEP for threaded playback. Free HTML includes a watermark. The Free download
+  button opens a paywall linking to the installation's hosted checkout. Backend download
+  enforcement remains phase 22.
+
+### Files touched
+
+- `backend/api/{auth,generation,preview}.py`, `backend/core/config.py`, `backend/main.py`
+- `docker/nginx/preview.conf`, `docker/postgres/phase19-subscriptions.sql`, `docker-compose.yml`, `.env.example`
+- `frontend/app/preview/[projectId]/page.tsx`, `frontend/next.config.js`
+- `tests/{test_preview_serving,test_ownership}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-preview-serving` — 10 passed using ASGI, real JWTs, SQLite and temporary bundles.
+  A traced run recorded zero IPv4/IPv6 connection attempts.
+- `make verify-offline` — 417 passed, 3 skipped in the full suite, 11/11 agent smoke checks,
+  10 passed in the final preview target.
+- **Local browser check (owner runs).** Start in the repository root with populated Compose
+  credentials and an owned project from phase 18. Set `PREVIEW_CHECKOUT_URL` in `.env`
+  to the merchant's hosted payment link. The player and `PREVIEW_ORIGIN` must use the
+  same hostname on different origins (locally `localhost:3000` and `localhost:8084`).
+  Use HTTPS on both outside localhost.
+
+```sh
+docker compose up -d --build preview
+# Idempotent. Also supplies the existing Subscription model's table on older volumes.
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U kotodama -d kotodama < docker/postgres/phase19-subscriptions.sql
+(cd frontend && npm ci && npm run dev)
+```
+
+In another terminal set `PROJECT_ID` to the owner's project UUID. If the project has
+Godot sources but no Web bundle yet, use its owner's phase 5 bearer in `TOKEN` and run:
+
+```sh
+job=$(curl -fsS -X POST http://localhost:8000/api/v1/export/request \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"project_id\":\"$PROJECT_ID\",\"platform\":\"web\"}" | jq -er .job_id)
+curl -fsS -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/v1/export/status/$job"
+```
+
+Once the job is completed, run `xdg-open "http://localhost:3000/preview/$PROJECT_ID"`.
+Sign in as the owner, focus the game and move the player. On Free, check the watermark
+and follow **Download project → Continue to payment**. Browser playback is a local check.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The production Next.js build stops at five unused declarations in the wizard's
+  `ConfirmationStep.tsx`. The frontend Dockerfile also copies a missing `public/` directory.
+  The local player command uses Next.js dev and the independent preview nginx service.
