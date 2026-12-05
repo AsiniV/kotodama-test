@@ -84,13 +84,13 @@ func load_scene_sync(scene_path: String, change_tree: bool = true) -> Error:
 	previous_scene_path = current_scene_path
 	current_scene_path = scene_path
 	
-	var packed_scene = ResourceLoader.load(scene_path)
+	var packed_scene := ResourceLoader.load(scene_path) as PackedScene
 	if packed_scene == null:
 		var error_msg = "Failed to load scene: %s" % scene_path
 		push_error("SceneManager: " + error_msg)
 		scene_load_failed.emit(error_msg)
 		is_loading = false
-		return ERR_CANT_CREATE_INSTANCE
+		return ERR_CANT_CREATE
 	
 	is_loading = false
 	load_progress = 1.0
@@ -106,7 +106,7 @@ func unload_current_scene() -> void:
 	if current_scene_path.is_empty():
 		return
 	
-	get_tree().change_scene_to_file(null)
+	get_tree().unload_current_scene()
 	current_scene_path = ""
 
 func reload_current_scene() -> Error:
@@ -207,21 +207,16 @@ func _load_scene_thread(scene_path: String, change_tree: bool) -> void:
 	var loader = ResourceLoader.load_threaded_request(scene_path)
 	
 	while true:
-		var status = ResourceLoader.load_threaded_get_status(scene_path)
+		var progress_arr := []
+		var status = ResourceLoader.load_threaded_get_status(scene_path, progress_arr)
 		
 		match status:
 			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				var progress_arr = []
-				ResourceLoader.load_threaded_get_progress(scene_path, progress_arr)
-				load_progress = progress_arr[0] if progress_arr.size() > 0 else 0.0
-				scene_load_progress.emit(load_progress)
+				_on_scene_progress.call_deferred(progress_arr[0] if not progress_arr.is_empty() else 0.0)
 			
 			ResourceLoader.THREAD_LOAD_LOADED:
 				var loaded_resource = ResourceLoader.load_threaded_get(scene_path)
 				if loaded_resource:
-					load_progress = 1.0
-					scene_load_progress.emit(load_progress)
-					
 					# Switch to main thread for tree change
 					call_deferred("_on_scene_loaded", loaded_resource, change_tree)
 				else:
@@ -244,10 +239,14 @@ func _load_scene_thread(scene_path: String, change_tree: bool) -> void:
 		# Small sleep to prevent busy waiting
 		OS.delay_msec(16) # ~60 FPS
 
+func _on_scene_progress(progress: float) -> void:
+	load_progress = progress
+	scene_load_progress.emit(progress)
+
 func _on_scene_loaded(packed_scene: PackedScene, change_tree: bool) -> void:
 	"""Called when scene is successfully loaded."""
+	_on_scene_progress(1.0)
 	is_loading = false
-	load_progress = 1.0
 	scene_load_completed.emit(current_scene_path)
 	
 	if change_tree:

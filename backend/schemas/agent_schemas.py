@@ -450,6 +450,7 @@ class PlaytestMetrics(BaseModel):
     timed_out: bool = False
     reached_end_point: bool = False
     rooms_visited: list[str] = Field(default_factory=list)
+    camera_displacement: float = Field(default=0.0, ge=0, description="Viewport center displacement in world pixels")
     items_collected: int = 0
     npcs_interacted: int = 0
     quests_started: int = 0

@@ -68,6 +68,7 @@ func _run() -> void:
 		result.has_line_of_sight = start.get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 	var initial_position := player.global_position
+	var initial_view_center := _view_center()
 	var last_position := initial_position
 	var moving := false
 	var stuck_frames := 0
@@ -117,6 +118,7 @@ func _run() -> void:
 		"frames_rendered": frames, "fps_avg": 1000000.0 * frames / elapsed,
 		"fps_min": 1000000.0 / slowest_frame,
 		"player_displacement": initial_position.distance_to(player.global_position),
+		"camera_displacement": initial_view_center.distance_to(_view_center()),
 		"items_collected": items_collected, "npcs_interacted": npcs_interacted,
 		"dialogues_opened": dialogues_opened, "quests_started": quests_started,
 		"quests_completed": quests_completed, "player_deaths": player_deaths,
@@ -125,6 +127,10 @@ func _run() -> void:
 	})
 	print("BotPlayer:report " + JSON.stringify(result))
 	quit()
+
+
+func _view_center() -> Vector2:
+	return root.canvas_transform.affine_inverse() * root.get_visible_rect().get_center()
 
 
 # Resolve checkpoints against the polygons in the running, integrated level.

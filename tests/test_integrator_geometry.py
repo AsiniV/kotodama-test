@@ -67,6 +67,10 @@ def test_golden_room_bounds_and_spawn_markers(build, golden):
         assert f'position = Vector2({32 * room["x"]}, {32 * room["y"]})' in node
         w, h = 32 * room["width"], 32 * room["height"]
         assert f'polygon = PackedVector2Array(0, 0, {w}, 0, {w}, {h}, 0, {h})' in node
+    for name, target in (("StartPoint", layout["start_room"]), ("EndPoint", layout["end_room"])):
+        index, room = next((i, r) for i, r in enumerate(layout["rooms"]) if r["id"] == target)
+        marker = node_with(nodes, f'[node name="{name}" type="Marker2D" parent="World/Rooms/Room{index}"]')
+        assert f'position = Vector2({16.0 * room["width"]}, {16.0 * room["height"]})' in marker
     for kind in ("enemy", "item"):
         spawns = [n for n in nodes if f'groups=["{kind}_spawn"]' in n]
         points = layout[f"{kind}_spawn_points"]
@@ -74,6 +78,16 @@ def test_golden_room_bounds_and_spawn_markers(build, golden):
         for x, y in points:
             marker = node_with(spawns, f"position = Vector2({32 * x}, {32 * y})")
             assert 'type="Marker2D" parent="World/Spawns"' in marker
+
+
+def test_generated_group_constants_are_unique_after_normalization(build, golden):
+    golden["entities"].extend([{"id": "npc!"}, {"id": "NPC!"}, {"id": "has_sfx"}])
+    project, _, _ = build(golden)
+    script = (project / "scripts/core/scene_groups.gd").read_text()
+    declarations = re.findall(r'^const (GROUP_\w+) := "([^"]+)"$', script, re.M)
+    assert len(dict(declarations)) == len(declarations)
+    assert ("GROUP_PLAYER", "player") in declarations and ("GROUP_HAS_SFX", "has_sfx") in declarations
+    assert {"npc_", "NPC_"} <= {group for _, group in declarations}
 
 
 def test_golden_entities_camera_and_resources(build, golden):
@@ -92,18 +106,24 @@ def test_golden_entities_camera_and_resources(build, golden):
         assert resource_path(scene, node, "texture") == entry["path"]
         assert (project / entry["path"].removeprefix("res://")).read_bytes() == PNG
 
-    camera = node_with(nodes, '[node name="Camera2D" type="Camera2D" parent="World/Player"]')
+    camera = node_with(nodes, '[node name="Camera2D" type="Camera2D" parent="World/player_hero"]')
     assert 'groups=["player"]' in node_with(nodes, 'metadata/entity_id = "player"')
     assert {"zoom = Vector2(1.0, 1.0)", 'mode = "top_down"', "follow_smoothing = 0.1",
             "deadzone_px = 48"}.issubset(camera.splitlines())
     assert (project / resource_path(scene, camera, "script").removeprefix("res://")).is_file()
 
 
+@pytest.mark.parametrize("components", [{}, {"movement": {"speed": 96}}, {"combat": {"damage": 2}}])
+def test_single_player_keeps_camera_on_player(build, components):
+    _, _, nodes = build({"entities": [{"id": "hero", "type": "player", "components": components}]})
+    node_with(nodes, '[node name="Camera2D" type="Camera2D" parent="World/Player"]')
+
+
 @pytest.mark.parametrize("mode", ["platformer", "first_person"])
 def test_camera_overrides_and_script(build, golden, mode):
     golden["camera"] = dict(mode=mode, zoom=1.75, follow_smoothing=0.25, deadzone_px=12)
     project, scene, nodes = build(golden)
-    camera = node_with(nodes, '[node name="Camera2D" type="Camera2D" parent="World/Player"]')
+    camera = node_with(nodes, '[node name="Camera2D" type="Camera2D" parent="World/player_hero"]')
     assert {"zoom = Vector2(1.75, 1.75)", f'mode = "{mode}"', "follow_smoothing = 0.25",
             "deadzone_px = 12"}.issubset(camera.splitlines())
     script = (project / resource_path(scene, camera, "script").removeprefix("res://")).read_text()

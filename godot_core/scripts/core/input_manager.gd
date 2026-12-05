@@ -54,6 +54,7 @@ var deadzone: float = 0.15
 var _action_states: Dictionary = {}
 var _action_press_time: Dictionary = {}
 var _axis_values: Dictionary = {}
+var _disabled_bindings: Dictionary = {}
 
 # ============================================================================
 # PUBLIC API
@@ -74,6 +75,7 @@ func register_action(action_name: String, inputs: Array = []) -> bool:
 
 func unregister_action(action_name: String) -> void:
 	"""Unregister an input action."""
+	set_action_enabled(action_name, true)
 	active_actions.erase(action_name)
 	_action_states.erase(action_name)
 	_action_press_time.erase(action_name)
@@ -151,17 +153,26 @@ func get_joy_axis_value(device: int, axis: JoyAxis) -> float:
 
 func set_action_enabled(action_name: String, enabled: bool) -> void:
 	"""Enable or disable a specific action."""
-	Input.set_action_enabled(action_name, enabled)
+	if not InputMap.has_action(action_name):
+		return
+	if enabled:
+		for event in _disabled_bindings.get(action_name, []):
+			InputMap.action_add_event(action_name, event)
+		_disabled_bindings.erase(action_name)
+	elif not _disabled_bindings.has(action_name):
+		_disabled_bindings[action_name] = InputMap.action_get_events(action_name)
+		Input.action_release(action_name)
+		InputMap.action_erase_events(action_name)
 
 func enable_all_actions() -> void:
 	"""Enable all registered actions."""
-	for action in active_actions.keys():
-		Input.set_action_enabled(action, true)
+	for action in _disabled_bindings.keys():
+		set_action_enabled(action, true)
 
 func disable_all_actions() -> void:
 	"""Disable all registered actions."""
-	for action in active_actions.keys():
-		Input.set_action_enabled(action, false)
+	for action in STANDARD_ACTIONS.merged(active_actions):
+		set_action_enabled(action, false)
 
 func get_last_input_method() -> String:
 	"""Get the last used input method (keyboard/mouse/gamepad)."""
@@ -189,41 +200,46 @@ func setup_default_input_map() -> void:
 		if not InputMap.has_action(action_name):
 			InputMap.add_action(action_name)
 		
-		var inputs = STANDARD_ACTIONS[action_name]
-		for input_key in inputs:
-			var event = _create_input_event(input_key)
-			if event:
-				InputMap.action_add_event(action_name, event)
+		for input_key in STANDARD_ACTIONS[action_name]:
+			add_key_to_action(action_name, input_key)
 	
 	print("[InputManager] Setup %d default actions" % STANDARD_ACTIONS.size())
+
+# Edit the configured bindings through InputMap even when gameplay input is suspended.
+func _edit_bindings(action_name: String, edit: Callable) -> void:
+	var disabled := _disabled_bindings.has(action_name)
+	if disabled:
+		set_action_enabled(action_name, true)
+	edit.call()
+	if disabled:
+		set_action_enabled(action_name, false)
 
 func add_key_to_action(action_name: String, key: String) -> void:
 	"""Add a key binding to an action."""
 	var event = _create_input_event(key)
 	if event:
-		InputMap.action_add_event(action_name, event)
+		_edit_bindings(action_name, InputMap.action_add_event.bind(action_name, event))
 
 func remove_key_from_action(action_name: String, key: String) -> void:
 	"""Remove a key binding from an action."""
 	var event = _create_input_event(key)
 	if event:
-		InputMap.action_erase_event(action_name, event)
+		_edit_bindings(action_name, InputMap.action_erase_event.bind(action_name, event))
 
 func rebind_action(action_name: String, new_inputs: Array) -> void:
 	"""Rebind an action to new inputs."""
-	# Remove all existing bindings
-	InputMap.action_erase_events(action_name)
-	
-	# Add new bindings
-	for input_key in new_inputs:
-		var event = _create_input_event(input_key)
-		if event:
-			InputMap.action_add_event(action_name, event)
+	_edit_bindings(action_name, func():
+		InputMap.action_erase_events(action_name)
+		for key in new_inputs:
+			var event = _create_input_event(key)
+			if event:
+				InputMap.action_add_event(action_name, event)
+	)
 
 func get_action_bindings(action_name: String) -> Array:
 	"""Get all input bindings for an action."""
 	var bindings = []
-	var events = InputMap.action_get_events(action_name)
+	var events: Array = _disabled_bindings.get(action_name, InputMap.action_get_events(action_name))
 	for event in events:
 		bindings.append(_event_to_string(event))
 	return bindings
@@ -267,7 +283,7 @@ func _create_input_event(key: String) -> InputEvent:
 	# Gamepad axes
 	if key in ["joy_left", "joy_right", "joy_up", "joy_down"]:
 		var event = InputEventJoypadMotion.new()
-		event.axis = JOY_AXIS_LEFT_HORIZONTAL if key in ["joy_left", "joy_right"] else JOY_AXIS_LEFT_VERTICAL
+		event.axis = JOY_AXIS_LEFT_X if key in ["joy_left", "joy_right"] else JOY_AXIS_LEFT_Y
 		event.axis_value = -1.0 if key in ["joy_left", "joy_up"] else 1.0
 		return event
 	
@@ -327,7 +343,7 @@ func _string_to_keycode(key: String) -> Key:
 		"Down": return KEY_DOWN
 		"Left": return KEY_LEFT
 		"Right": return KEY_RIGHT
-	_: return KEY_NONE
+		_: return KEY_NONE
 
 func _event_to_string(event: InputEvent) -> String:
 	"""Convert InputEvent to string representation."""
@@ -341,35 +357,20 @@ func _event_to_string(event: InputEvent) -> String:
 		return "joy_axis_" + str(event.axis)
 	return "unknown"
 
-func _detect_input_method() -> void:
-	"""Detect and update the current input method."""
-	# Check gamepad input
-	for device_id in Input.get_connected_joypads():
-		for axis in range(JOY_AXIS_MAX):
-			if abs(Input.get_joy_axis(device_id, axis)) > deadzone:
-				last_input_method = "gamepad"
-				return
-		
-		for button in range(JOY_BUTTON_MAX):
-			if Input.is_joy_button_pressed(device_id, button):
-				last_input_method = "gamepad"
-				return
-	
-	# Check mouse input
-	if Input.get_mouse_position() != get_mouse_position():
-		last_input_method = "mouse"
-		return
-	
-	# Default to keyboard
-	last_input_method = "keyboard"
-
 # ============================================================================
 # PROCESSING
 # ============================================================================
 
 func _input(event: InputEvent) -> void:
 	"""Process input events."""
-	_detect_input_method()
+	if event is InputEventMouse:
+		last_input_method = "mouse"
+	elif event is InputEventKey:
+		last_input_method = "keyboard"
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > deadzone):
+		last_input_method = "gamepad"
+	else:
+		return
 	
 	# Emit signal for input method change
 	input_method_changed.emit(last_input_method)

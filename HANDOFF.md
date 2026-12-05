@@ -1114,3 +1114,44 @@ A run without Godot skips and reports no rate.
   StartPoint or EndPoint markers (phase 16). The standard playtester rejects the game.
 - The camera follows the stationary first player (phase 13). The first and last viewport
   captures are identical even though the movable hero reached the beacon tower.
+
+## Phase 17 follow-up — Golden runtime and camera (2026-12-05)
+
+### What landed
+
+- Godot 4.7.2 reported the same 17 errors during import and startup. Each stage logged
+  nine parser diagnostics and eight failures to load or instantiate the four autoloads.
+  SignalBus now returns the disconnect status explicitly. SceneManager uses the Godot 4
+  unloading and threaded progress APIs and emits progress on the main thread. InputManager
+  uses InputMap bindings, Godot 4 joypad axes and input events. UIManager accepts an
+  empty Callable for buttons with no callback.
+- Godot 4.3 also parses the base scene, generated group registry and save module during
+  import. The template uses integer seconds for its clock, the registry emits unique
+  constants and the save fallbacks read node metadata with defaults.
+- The integrator preserves entity paths and attaches the camera to the first player with
+  a movement or combat body. Static-only levels keep their original camera parent. StartPoint
+  and EndPoint mark the centers of the rooms designated by the IR. The live test checks
+  viewport displacement, distinct screenshots and zero engine and module errors.
+
+### Files touched
+
+- `backend/{schemas/agent_schemas,services/godot_integrator}.py`
+- `godot_core/scenes/base_template.gd`, `godot_core/scripts/core/{signal_bus,scene_manager,input_manager,ui_manager}.gd`
+- `godot_core/scripts/{bot_player/bot_player,modules/save_system}.gd`
+- `tests/test_integrator_geometry.py`, `tests/golden/games.py`, `tests/golden/artifacts/forest-lantern-{first,final}.png`, `HANDOFF.md`
+
+### Verification commands
+
+- `GODOT_HEADLESS_PATH=/path/to/godot make golden-games` with Xvfb, xvfb-run and xauth.
+  Godot 4.3 and 4.7.2 each reported **1/1 (100%)**, 65/100 stability and zero engine
+  or module errors. The hero crossed all three rooms with zero deaths. The viewport center
+  moved 1441.3 px and the hero moved 1507.4 px. The checked-in PNGs are the first and last
+  frames of the 4.7.2 run. The movement-only scenario incurs the existing 35-point penalty
+  for items, dialogues and quests that it does not exercise.
+- `make verify-offline` — 400 passed, 3 skipped, 4 warnings in the full suite. All 11
+  agent smoke checks passed. The final golden preparation target reported 5 passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- In the frozen IR, the player sprite belongs to the static entity. The controllable
+  `player_hero` has no sprite binding. The captures show the rooms tracked by the camera.
