@@ -2,65 +2,106 @@
 @tailwind components;
 @tailwind utilities;
 
-/* shadcn/ui CSS variables (HSL triplets) — referenced by tailwind.config.ts */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
-    --radius: 0.5rem;
+    color-scheme: light;
+    --background: 54 27% 96%;
+    --foreground: 164 30% 12%;
+    --card: 55 38% 99%;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: 163 66% 25%;
+    --primary-foreground: 54 45% 97%;
+    --secondary: 150 20% 91%;
+    --secondary-foreground: 163 42% 19%;
+    --muted: 54 16% 91%;
+    --muted-foreground: 160 9% 36%;
+    --accent: 155 28% 90%;
+    --accent-foreground: var(--foreground);
+    --destructive: 5 62% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 146 12% 83%;
+    --input: 145 12% 72%;
+    --ring: var(--primary);
+    --radius: .85rem;
   }
-
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    color-scheme: dark;
+    --background: 166 19% 9%;
+    --foreground: 50 21% 93%;
+    --card: 166 17% 12%;
+    --primary: 157 47% 65%;
+    --primary-foreground: 167 51% 11%;
+    --secondary: 162 19% 21%;
+    --secondary-foreground: 158 35% 83%;
+    --muted: 164 13% 17%;
+    --muted-foreground: 157 10% 70%;
+    --accent: 163 18% 21%;
+    --destructive: 6 57% 43%;
+    --border: 161 13% 25%;
+    --input: 160 13% 39%;
   }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground antialiased; }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  button, a { touch-action: manipulation; }
 }
-
-@layer base {
-  * {
-    @apply border-border;
+@layer components {
+  .shell { @apply mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12; }
+  .brand-mark { @apply grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground; }
+  .nav-link { @apply rounded-md px-2.5 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground sm:px-4; }
+  .nav-link[aria-current] { @apply bg-secondary text-secondary-foreground; }
+  .page-heading { @apply flex flex-wrap items-end justify-between gap-5 py-8 sm:py-12; }
+  .page-heading h1 { font-family: Georgia, 'Times New Roman', serif; @apply text-5xl tracking-tight sm:text-6xl; }
+  .page-heading p { @apply mt-3 text-muted-foreground; }
+  .library-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .game-card { @apply flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm; }
+  .game-cover { @apply relative grid aspect-video place-items-center overflow-hidden border-b; }
+  .dot-grid {
+    background-color: #203f38;
+    background-image: radial-gradient(rgba(185,225,164,.18) 1px, transparent 1px);
+    background-size: 15px 15px;
+    color: #e0ecd2;
   }
-  body {
-    @apply bg-background text-foreground;
+  .status-pill { @apply absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow; }
+  .status-pill i { @apply h-2 w-2 rounded-full bg-slate-500; }
+  .status-pill.completed i { @apply bg-emerald-600; }
+  .status-pill.running i { @apply bg-amber-600; }
+  .status-pill.failed i { @apply bg-red-600; }
+  .panel { @apply flex flex-col items-start gap-4 rounded-xl border bg-card p-6 sm:p-10; }
+  .panel h2, .player-overlay h2 { @apply text-xl font-semibold; }
+  .panel p { @apply text-muted-foreground; }
+  .signin-panel { @apply mx-auto grid max-w-4xl overflow-hidden rounded-2xl border bg-card shadow-sm sm:grid-cols-2; }
+  .signin-art { @apply relative grid min-h-36 place-items-center overflow-hidden; }
+  .cartridge {
+    position: relative; width: clamp(5rem, 17vw, 11rem); aspect-ratio: 4 / 4.5;
+    border-radius: 6% 6% 12% 6%; border: 2px solid #afc0a3;
+    background: linear-gradient(115deg, #d6dac2, #a5bba4);
+    transform: rotate(-12deg); box-shadow: 5px 7px 0 #738e77, 12px 20px 30px #102f28;
   }
+  .cartridge-label {
+    position: absolute; inset: 12% 10% 26%; display: grid; place-items: center;
+    background: #204d40; border-radius: 6%; color: #e2edac; font-family: serif;
+    font-size: clamp(1.2rem, 4vw, 2.8rem); letter-spacing: -.08em;
+  }
+  .cartridge i { position: absolute; inset: 83% 18% 10%; background: repeating-linear-gradient(90deg, #658368 0 3%, transparent 3% 6%); }
+  .field { @apply grid gap-2 text-sm font-semibold; }
+  .field input { @apply w-full rounded-md border border-input bg-background px-3 py-2.5 text-base font-normal; }
+  .skeleton { @apply rounded-xl bg-muted motion-safe:animate-pulse; }
+  .error { @apply break-words text-sm text-red-700 dark:text-red-300; }
+  .modal { @apply w-[min(90vw,27rem)] rounded-xl border bg-card p-6 text-card-foreground shadow-xl; }
+  .modal::backdrop { background: rgb(9 26 23 / .65); }
+  .player { @apply flex flex-col overflow-hidden rounded-xl border bg-card; }
+  .player-bar { @apply flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3; }
+  .player-screen { @apply relative isolate aspect-video min-h-64 bg-black; }
+  .player-overlay { @apply absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-auto bg-[#14251f] p-4 text-center text-[#eff5eb]; }
+  .player-overlay p { @apply max-w-xl break-words text-sm; }
+  .player:fullscreen, .player-expanded { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .player-expanded { position: fixed; inset: 0; z-index: 50; }
+  .player:fullscreen .player-screen, .player-expanded .player-screen { flex: 1; min-height: 0; aspect-ratio: auto; }
 }
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+@media (max-width: 640px) {
+  .wizard .grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .wizard button { white-space: normal; }
 }

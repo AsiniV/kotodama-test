@@ -366,6 +366,7 @@ class ProjectStatusResponse(BaseModel):
     attempt_number: int = 1
     error_message: Optional[str] = None
     result: Optional[dict] = None
+    thumbnail: Optional[str] = None
 
 
 class APIResponse(BaseModel):

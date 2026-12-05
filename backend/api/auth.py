@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.core.config import Settings, get_settings
 from backend.db.session import get_db
-from backend.models.schemas import User
+from backend.models.schemas import Project, User
 
 router = APIRouter()
 bearer = HTTPBearer(auto_error=False)
@@ -45,6 +45,16 @@ class PublicUser(BaseModel):
     email: str
     username: str
     is_superuser: bool
+
+
+class LibraryProject(BaseModel):
+    id: str
+    name: str
+    genre: str | None
+
+
+class AccountView(PublicUser):
+    projects: list[LibraryProject] | None = None
 
 
 class AccessToken(BaseModel):
@@ -142,6 +152,15 @@ async def authenticate_token(token: str, db: Database, *, audience: str | None =
     return user
 
 
-@router.get("/me", response_model=PublicUser)
-async def me(user: Annotated[User, Depends(get_current_user)]):
-    return user
+@router.get("/me", response_model=AccountView, response_model_exclude_unset=True)
+async def me(
+    user: Annotated[User, Depends(get_current_user)], db: Database, include_projects: bool = False,
+):
+    account = AccountView(**PublicUser.model_validate(user).model_dump())
+    if include_projects:
+        projects = await db.execute(
+            select(Project.id, Project.name, Project.genre).where(Project.user_id == user.id)
+            .order_by(Project.created_at.desc(), Project.id)
+        )
+        account.projects = [LibraryProject(**row) for row in projects.mappings()]
+    return account

@@ -103,12 +103,21 @@ async def watermarked(owner: int, db: Database) -> bool:
 @metadata.post("/{project_id}/preview")
 async def open_preview(
     project_id: str, user: CurrentUser, db: Database, credentials: Credentials, response: Response,
+    download_only: bool = False,
 ):
     owner = await require_owner(project_id, user, db)
-    build, html = latest_build(project_id, owner)
     settings = get_settings()
     origin = str(settings.preview_origin).rstrip("/")
     free = await watermarked(owner, db)
+
+    action = (
+        {"type": "paywall", "url": str(settings.preview_checkout_url) if settings.preview_checkout_url else None}
+        if free else {"type": "download", "url": f"/api/v1/generation/{project_id}/download?format=source"}
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    if download_only:
+        return {"download_action": action}
+    build, html = latest_build(project_id, owner)
 
     # Iframe navigations, workers and asset fetches cannot attach a bearer header.
     # Exchange the validated bearer for a playback-only cookie with the same expiry.
@@ -118,15 +127,11 @@ async def open_preview(
                         settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
     response.set_cookie("kotodama_preview", ticket, path="/games/", httponly=True,
                         secure=settings.preview_origin.scheme == "https", samesite="strict")
-    response.headers["Cache-Control"] = "private, no-store"
     return {
         "success": True, "artifact": html.name,
         "preview_url": f"{origin}/games/{project_id}/{build}/{quote(html.name)}",
         "watermark": free,
-        "download_action": (
-            {"type": "paywall", "url": str(settings.preview_checkout_url) if settings.preview_checkout_url else None}
-            if free else {"type": "download", "url": f"/api/v1/generation/{project_id}/download?format=source"}
-        ),
+        "download_action": action,
     }
 
 

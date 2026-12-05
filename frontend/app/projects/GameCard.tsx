@@ -1,0 +1,80 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import Image from 'next/image';
+import { Gamepad2, ImageOff, Play, Trash2 } from 'lucide-react';
+import { Game, GameClient, GenerationStatus, messageOf } from '@/lib/api';
+import { usePolling } from '@/lib/usePolling';
+import { DownloadButton, Modal } from '@/components/GameActions';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+
+const stages = ['Дизайнер', 'Архитектор', 'Кодер', 'QA', 'Playtest'];
+const stageIndex: Record<string, number> = {
+  designer: 0, architect: 1, quest_designer: 1, dialogue_writer: 1, level_generator: 1, art_director: 1,
+  coder: 2, persist_files: 2, ir_assembler: 2, qa: 3, playtest: 4, localization: 4, commit: 4,
+};
+const labels = { pending: 'В очереди', running: 'Генерация', completed: 'Готова', failed: 'Сбой генерации' };
+const active = (value: GenerationStatus) => value.status === 'pending' || value.status === 'running';
+
+function Pipeline({ status }: { status: GenerationStatus }) {
+  const step = stageIndex[status.current_agent ?? ''] ?? -1;
+  return <div className="grid gap-2">
+    <div className="flex items-center justify-between text-xs font-medium">
+      <span>{status.attempt_number > 1 ? `Попытка ${status.attempt_number}` : 'Ход генерации'}</span>
+      <span className="tabular-nums">{status.progress}%</span>
+    </div>
+    <Progress value={status.progress} role="progressbar" aria-label="Генерация игры"
+      aria-valuenow={status.progress} aria-valuemin={0} aria-valuemax={100} />
+    <ol className="flex flex-wrap gap-x-2 gap-y-1 text-xs">{stages.map((label, index) =>
+      <li key={label} aria-current={index === step ? 'step' : undefined}
+        className={index === step ? 'font-bold text-primary' : 'text-muted-foreground'}>{label}</li>)}</ol>
+  </div>;
+}
+
+export function GameCard({ game, client, removed }: { game: Game; client: GameClient; removed: () => void }) {
+  const read = useCallback((signal: AbortSignal) => client.status(game.id, signal), [client, game.id]);
+  const { data: status, error, retry } = usePolling(read, active);
+  const [confirm, setConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const generating = status && active(status);
+  async function remove() {
+    setDeleting(true);
+    try { await client.remove(game.id); removed(); }
+    catch (reason) { setDeleteError(messageOf(reason)); setDeleting(false); }
+  }
+
+  return <article className="game-card">
+    <div className="game-cover dot-grid">
+      {status?.thumbnail
+        ? <Image fill unoptimized sizes="(max-width: 640px) 100vw, 400px" className="object-cover" src={status.thumbnail} alt={`Кадр из игры «${game.name}»`} />
+        : <div className="grid justify-items-center gap-2 text-sm"><Gamepad2 size={40} strokeWidth={1.4} /><span>{status ? 'Кадр playtest отсутствует' : 'Превью игры'}</span></div>}
+      {status && <span className={'status-pill ' + status.status}><i />{labels[status.status]}</span>}
+    </div>
+    <div className="flex flex-1 flex-col gap-4 p-5">
+      <div><p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {game.genre?.replaceAll('_', ' ') || 'Жанр не указан'}</p>
+        <h2 className="break-words text-xl font-bold tracking-tight">{game.name}</h2>
+      </div>
+      {!status && !error && <div role="status" aria-label="Загружаем статус" className="skeleton h-6" />}
+      {status && generating && <Pipeline status={status} />}
+      {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
+      {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
+        <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-4">
+        {generating ? <Button disabled><Play />Играть</Button> :
+          <Button asChild><a href={'/preview/' + encodeURIComponent(game.id)}><Play />Играть</a></Button>}
+        <DownloadButton id={game.id} client={client} />
+        <Button size="icon" variant="ghost" className="ml-auto" title="Удалить" aria-label={`Удалить «${game.name}»`}
+          disabled={!!generating} onClick={() => { setDeleteError(''); setConfirm(true); }}><Trash2 /></Button>
+      </div>
+    </div>
+    {confirm && <Modal title="Удалить игру?" close={() => { if (!deleting) setConfirm(false); }}>
+      <p className="break-words text-muted-foreground">Проект «{game.name}» и его рабочие файлы будут удалены. Восстановить их из студии нельзя.</p>
+      {deleteError && <p role="alert" className="error">{deleteError}</p>}
+      <div className="mt-5 flex justify-end gap-2"><Button variant="outline" disabled={deleting} onClick={() => setConfirm(false)}>Отмена</Button>
+        <Button variant="destructive" disabled={deleting} onClick={remove}>{deleting ? 'Удаляем…' : 'Удалить игру'}</Button></div>
+    </Modal>}
+  </article>;
+}
