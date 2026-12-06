@@ -216,8 +216,18 @@ services:
   # ---------------------------------------------------------------------------
   godot-headless:
     image: barichello/godot-ci:4.3
-    container_name: kotodama-godot
-    restart: unless-stopped
+    # One container per job: docker compose run --rm godot-headless --path /app/workspace/...
+    profiles: ["worker"]
+    restart: "no"
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2.0
+    mem_limit: 2g
+    memswap_limit: 2g
+    # Keep the wall-clock deadline in the entrypoint so it also covers caller-supplied arguments.
+    entrypoint: ["timeout", "--signal=KILL", "300s", "godot", "--headless"]
+    command: ["--version"]
     environment:
       # Phase 8: the worker sees the SAME bind mount as the backend at the
       # SAME container path (/app/workspace), so generated projects need no
@@ -229,18 +239,6 @@ services:
       - ./godot_core:/godot/core:ro
       - ${WORKSPACE_BIND:-./workspace}:/app/workspace
       - godot_cache:/root/.local/share/godot
-    networks:
-      - kotodama-network
-    entrypoint: ["sleep", "infinity"]
-    healthcheck:
-      # The worker is a long-lived sleep container; liveness = "Godot binary
-      # responds". Same interval/timeout/retries budget as the other infra
-      # probes so `depends_on: service_healthy` behaves consistently.
-      test: ["CMD-SHELL", "godot --version || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
 
   # ---------------------------------------------------------------------------
   # Next.js Frontend Service
