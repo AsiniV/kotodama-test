@@ -3,36 +3,104 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-11-29)
+## Current truth (2026-12-07)
 
-WORKS: 11 agent contracts, dual-backend LLM client + repair loop, LangGraph orchestrator
-(retry/rollback), deterministic levelgen, GameIR v2 + validator + assembler, workspace/git
-baseline, status/health API, `save_system.gd`, `bot_player.gd`, BillingService (credits/plans/
-Two-Attempt) + export_service queue, DB models User/Subscription/Project.user_id.
-`make verify-offline` passes with in-memory checkpoints and progress in the offline graph tests.
-The full pytest run reports 286 passed and 3 skipped. All 11 agent smoke checks pass.
+**Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
+**492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
+mocked transport. On 2026-12-07, `make verify-offline` reproduced **492 passed / 3 skipped**.
+With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skipped**.
+Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
+runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`).
 
-BROKEN/MISSING: the integrator ignores the v2 components and asset, camera, audio and
-localization mappings when building scenes. The orchestrator already emits GameIR v2 via
-`assemble_game_ir`, but has no producer for explicit entity requests and leaves
-`genre_template_id` unset. The only gameplay module in `godot_core/scripts/modules/` is
-`save_system.gd`. A real Godot playtest is unverified. There is no checked-in
-`export_presets.cfg` or working web export. Final translations never replace the placeholders
-in the assembled IR. Git ignores the local `.env`.
+Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
+with schema repair. Seeded level generation, workspace Git rollback, progress and health
+have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_client.py`,
+`tests/test_levelgen.py`, `tests/test_workspace_paths.py` and `tests/test_generation_status_health.py`).
 
-AUTH/BILLING NOT WIRED: User/Subscription models exist but NO register/login endpoints, NO
-get_current_user enforcement. With `billing_enabled=False`, credit checks are a no-op.
-Export/download routes trust request identifiers without ownership or plan checks. NO paywall
-(a free user can queue a web export). NO admin panel.
+**Generation and Godot.** The LangGraph path writes the coder's files, assembles and
+validates GameIR v2, runs QA and playtests the workspace. On success it merges the final
+translations into the IR, revalidates it and commits the workspace. The graph never calls
+`integrate_godot_project`. That function builds the Godot rooms, entities, camera, module
+bindings, audio zones and runtime JSON. The golden fixture and localization test call it
+explicitly. In ordinary generation the bot plays the template with the coder’s files,
+so a passing playtest leaves the IR-to-scene step unverified. See `backend/services/{orchestration,godot_integrator}.py`,
+`tests/golden/conftest.py` and `tests/test_ir_assembler.py`.
 
-FREEMIUM TARGET: free = browser preview only (watermarked), NO download until paid. Paid unlocks
-download per tier. Separate `can_preview` from `can_download`.
+**Forest Lantern.** In the Phase 17 follow-up, `make golden-games` passed **1/1 frozen
+IR fixtures** on each of Godot 4.3 and 4.7.2. The bot crossed `room_0 → room_1 → room_2`
+with zero deaths and zero engine or module errors. Stability was **65/100**. The
+movement-only route incurred a **35-point deduction** for untested interactions
+(10 for collecting an item, 10 for opening dialogue, 15 for starting a quest). The
+camera followed the moving `player_hero`. In the fixture the player sprite belongs to
+the static entity, leaving the controllable hero without a sprite. See
+`tests/fixtures/golden_ir.json`, `tests/golden/games.py`, the [first](tests/golden/artifacts/forest-lantern-first.png)
+and [final frame](tests/golden/artifacts/forest-lantern-final.png), and `_BotResult.stability_score` in `backend/agents/playtester.py`.
 
-HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 t/s → MoE via config.
+**Accounts and administration.** Registration stores bcrypt password hashes. Login issues a bearer JWT
+and `/auth/me` resolves the active account. Project and Lore routes check ownership. Preview
+and download require the project owner, including for admins. The superuser API manages accounts, plans, subscriptions and ledger
+adjustments and exposes generation status and the queue. The Next.js `/admin` panel lets
+admins inspect users and runs, block accounts, assign plans and adjust balances.
+See `backend/api/{auth,ownership,preview,generation,admin}.py` and `frontend/app/admin/`.
+
+**Tokens and payment.** Premium and Diamond grant separate generation and edit tokens.
+Starting a generation requires an active plan and an available generation token. An
+owner can spend a remaining edit token after expiry. Each run reserves one token. Success
+after either playtest attempt debits it once. Failure releases the reservation and can
+reverse a previous debit once. `POST /api/v1/billing/addons` creates an idempotent
+`pending` order with no token grant. Provider checkout, verified payment callbacks and
+payment-triggered rights are still open (42a–42b). See `backend/core/billing_plans.json`,
+`backend/api/{generation,billing}.py` and `backend/services/{billing_service,orchestration}.py`.
+
+**Web export and preview.** `POST /api/v1/export/request` queues a job that publishes HTML, JS, WASM and PCK
+under `exports/<owner>/<project>/<job>/`. Phase 18 exported Forest Lantern on Godot 4.3
+and 4.7.2. The Next.js player opens the owner's bundle with a playback cookie and offers
+a manual build when it is missing. Without an active plan, preview is watermarked and
+the owner can still download an existing Web build or APK. Source ZIPs require the current
+source-export entitlement (Diamond by default). See `godot_core/export_presets.cfg`,
+`backend/{api/preview.py,api/generation.py,services/export_service.py}` and
+`frontend/app/preview/[projectId]/page.tsx`.
+
+**Media and hardware.** ComfyUI writes a PNG per requested asset slot. A separate background
+audio request uses ACE-Step for music and Stable Audio for SFX, with FFmpeg encoding.
+The graph does not wait for these audio files before playtest. Optional VLM review uses
+captured frames. The retry decision uses bot metrics. Phases 26–28 tested these adapters
+with mocked inference. A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
+and a pass rate over ten prompts remain **unverified**. See `backend/services/{art_pipeline,audio_generator}.py`,
+`backend/api/generation.py`, `backend/agents/playtester.py` and the Phase 26–28 verification records.
+
+### Open defects from earlier phases
+
+- **4.** Android and iOS Fastlane write `fastlane/Fastfile` inside the project
+  (`backend/services/export_service.py`). Marketplace submission expects a pre-staged directory
+  and download only increments a counter (`backend/api/marketplace.py`, `backend/services/marketplace_service.py`).
+  The default workspace is the Compose path `/app/workspace` (`backend/core/config.py`).
+  The level validator accepts any corridor as evidence of connectivity. Its agent contract
+  test supplies `LevelLayout` where the agent requests `LevelGenerationProposal`
+  (`backend/validators/__init__.py`, `tests/test_agents_contracts.py`).
+- **11 and 15.** The assembler attributes `l10n.missing_key` to localization. The graph
+  has no repair edge to that agent and supplies no repair feedback. The locale sidecar writer
+  uses the agent's locale as a filename without validation. See `attribute_ir_errors` in
+  `backend/services/ir_assembler.py` and `IR_REPAIR_ROUTES` / `_run_localization` in
+  `backend/services/orchestration.py`. The same graph omits the integration step described above.
+- **20.** Older projects can lack a genre. The library displays “Жанр не указан”.
+  The wizard's custom Lore button has no handler. Named templates enter the description
+  as text and have no collection IDs (`frontend/app/projects/GameCard.tsx`,
+  `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
+- **22–23.** The wizard still quotes credits and says a failed second attempt is charged
+  (`frontend/app/wizard/steps/ConfirmationStep.tsx`). Add-on orders await external payment.
+  FastAPI `BackgroundTasks` has no durable job runner. A process kill can strand a reservation,
+  including after ledger settlement and before cleanup (`_queue_run` and `_run_and_settle`
+  in `backend/api/generation.py`).
+- **24.** Progress has one snapshot per project. Starting an edit replaces the previous
+  run's status details (`ProgressService.start_run` in `backend/services/progress_service.py`).
+- **29.** Compose defines a network-isolated, resource-limited `godot-headless` worker.
+  Backend playtests and exports launch their own Godot subprocesses outside that worker
+  (`docker-compose.yml`, `backend/agents/playtester.py`, `backend/services/export_service.py`).
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Queue complete. All 29 phases are DONE.
+Phases 1–29 are complete. Phase 30 is DONE. Next is **39a — Безопасные имена локалей**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -50,6 +118,37 @@ Queue complete. All 29 phases are DONE.
 [x] 13 Integrator v2: components+data (DONE) [x] 28 VLM visual QA (DONE)
 [x] 14 Orchestrator full v2 IR (DONE)    [x] 29 Worker sandbox hardening (DONE)
 [x] 15 Localization merge fix (DONE)
+```
+
+Execute the following entries from top to bottom. A split phase closes after all of its parts.
+
+```text
+[x] 30 — Актуальная шапка HANDOFF (DONE)
+[ ] 39a — Безопасные имена локалей (NEXT)
+[ ] 31 — Сборка GameIR в основном графе
+[ ] 39b — Ремонт l10n.missing_key
+[ ] 32 — Видимый управляемый герой
+[ ] 33a — Готовые аудиофайлы до сборки
+[ ] 33b — Воспроизведение звука в игре
+[ ] 34a — Кадры анимации одного героя
+[ ] 34b — Проигрывание idle, walk и attack
+[ ] 35a — Свободный текст в WizardInput
+[ ] 35b — Одно текстовое поле на сайте
+[ ] 36a — Автоэкспорт и доступная кнопка «Играть»
+[ ] 36b — ETA по измеренным стадиям
+[ ] 37a — Долговечное задание генерации
+[ ] 37b — Сверка токенов после сбоя
+[ ] 37c — История отдельных запусков и edit
+[ ] 38 — Godot выполняется в изолированном worker
+[ ] 39c — Fastlane вне проекта
+[ ] 40a — Кэш Next.js в Git
+[ ] 40b — Терминология тарифов в мастере
+[ ] 40c — Кнопка пользовательского Lore
+[ ] 41a — Воспроизводимый набор из 10 промптов
+[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395
+[ ] 41c — Одна подтверждённая причина отказа
+[ ] 42a — Checkout в тестовом режиме
+[ ] 42b — Подтверждённая оплата и права
 ```
 
 ## Phase history
@@ -1488,3 +1587,33 @@ KOTODAMA_ADMIN_UI_URL=http://127.0.0.1:3105 python -m pytest tests/browser/admin
 ### Adjacent bugs noticed (NOT fixed)
 
 - The backend launches playtests and exports with its own Godot binary. Those processes run outside the Compose worker's sandbox.
+
+## Phase 30 — HANDOFF current truth and queue (2026-12-07)
+
+### What landed
+
+Replaced the November snapshot with evidence for the graph, Godot integration, Web export,
+auth, admin and token accounting. Recorded the scope of the Forest Lantern run and the
+outstanding provider and GPU checks. Added the execution queue through 42b. Next is
+**39a — Безопасные имена локалей**.
+
+### Files touched
+
+- `HANDOFF.md` only.
+
+### Verification commands
+
+- `make test-orchestration-ir test-integrator-data test-l10n-merge test-golden-offline`
+  passed with 3, 7, 6 and 5 tests respectively.
+- `make verify-offline` on `work` at audit base `668d420` reproduced 492 passed / 3 skipped
+  and 11/11 mocked agent contracts. Repeated with Godot off PATH and IPv4/IPv6 sockets
+  blocked, it reported 494 passed / 1 skipped and 11/11 contracts. The remaining skip
+  requires a live PostgreSQL DSN. The final worker sandbox target passed all four tests.
+- `git diff --check` passed. Live evidence for Godot and Web export comes from phases 17
+  and 18. Phase 30 ran no live game, browser, local GPU or payment-provider check.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The open defects are indexed by phase under Current truth. Git also tracks two files in
+`frontend/.next/cache/` and shows local `frontend/node_modules/` as untracked (Phase 25,
+queued as 40a).
