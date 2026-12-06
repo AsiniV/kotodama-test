@@ -397,6 +397,7 @@ async def test_happy_path_traverses_and_commits(orchestrator, stub_agents, fake_
     # Playtester receives PlaytestConfig; art pipeline saw the architecture plan.
     assert isinstance(stub_agents["playtester"].calls[0], PlaytestConfig)
     assert orchestrator.art_pipeline.calls[0]["art_style"] == "pixel-art"
+    assert orchestrator.art_pipeline.calls[0]["project_id"] == "proj-test"
 
 
 @pytest.mark.asyncio

@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 27 Art → ComfyUI.
+Next: 28 VLM visual QA.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -46,7 +46,7 @@ Next: 27 Art → ComfyUI.
 [x] 9 Module: quest (DONE)               [x] 24 Admin API + role guard (DONE)
 [x] 10 Module: interactable/quest_giver (DONE) [x] 25 Admin frontend panel (DONE)
 [x] 11 Module: combat (DONE)             [x] 26 Audio backends swap (DONE)
-[x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
+[x] 12 Integrator v2: geometry (DONE)    [x] 27 Art → ComfyUI (DONE)
 [x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
 [x] 14 Orchestrator full v2 IR (DONE)    [ ] 29 Worker sandbox hardening
 [x] 15 Localization merge fix (DONE)
@@ -1424,3 +1424,25 @@ KOTODAMA_ADMIN_UI_URL=http://127.0.0.1:3105 python -m pytest tests/browser/admin
 ### Adjacent bugs noticed (NOT fixed)
 
 - The background task does not persist audio completion or failure for the caller. The existing SFX method also receives no per-request duration.
+
+## Phase 27 — Art → ComfyUI (2026-12-06)
+
+### What landed
+
+- The art pipeline submits the checked-in text-to-image workflow to `COMFYUI_URL`, polls the submitted prompt's history and downloads its SaveImage PNG. The checkpoint and sampler steps use `STABLE_DIFFUSION_CHECKPOINT` and `STABLE_DIFFUSION_STEPS`.
+- Each prompt names its own slot from the closed ten-slot vocabulary. A verified PNG atomically replaces `godot_project/assets/<slot>.png` in the generation workspace. MinIO stores a project-scoped copy when available. A failed render preserves the previous file and other slots can finish.
+
+### Files touched
+
+- `backend/services/{art_pipeline.py,comfyui_workflow.json,orchestration.py}`, `backend/core/config.py`
+- `.env.example`, `docker-compose.yml`, `Makefile`, `tests/{test_art_comfyui,test_orchestration_dryrun}.py`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-art-comfyui` — 13 passed with mocked HTTP, LLM and MinIO. Tests check workflow wiring, downloaded bytes, slot validation, failures and timeouts.
+- `make verify-offline` — 476 passed, 3 skipped in the full Python suite. All 11 agent smoke checks passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The orchestrator passes successful MinIO upload URIs directly to the Coder. GameIR normalizes them to Godot resource paths later.
+- The standalone legacy image service's batch method reads `AssetPrompt.tags`, which the schema does not define.

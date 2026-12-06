@@ -1,117 +1,131 @@
-"""
-Art Pipeline Service - Coordinates asset generation, storage, and integration.
-Orchestrates Art Director agent, Image Generation service, and MinIO storage.
-"""
+"""Generate project art through ComfyUI and publish the resulting slot PNGs."""
 
+import asyncio
+import json
 import logging
+import secrets
+import shutil
+from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Optional
-from datetime import datetime
+from uuid import uuid4
 
+import httpx
+from PIL import Image
+
+from backend.agents.art_director import ArtDirectorAgent, get_art_director_agent
 from backend.core import paths
-from backend.schemas.agent_schemas import ArchitecturePlan, AssetPromptsOutput, GeneratedAsset
-from backend.agents.art_director import get_art_director_agent
-from backend.services.image_generation import get_image_gen_service
+from backend.core.config import get_settings
+from backend.schemas.agent_schemas import (
+    ArchitecturePlan, ArtDirectorInput, AssetPrompt, AssetPromptsOutput, GeneratedAsset,
+)
 from backend.services.minio_service import get_minio_service
 
 logger = logging.getLogger("kotodama.services.art_pipeline")
+_WORKFLOW = Path(__file__).with_name("comfyui_workflow.json")
+_JOB_TIMEOUT = 300.0
+
+
+async def _render_png(client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path) -> tuple[int, int]:
+    """Submit one API-format graph and fetch its SaveImage output before the deadline."""
+    settings = get_settings()
+    workflow = json.loads(_WORKFLOW.read_text(encoding="utf-8"))
+    workflow["4"]["inputs"]["ckpt_name"] = settings.stable_diffusion_checkpoint
+    workflow["5"]["inputs"].update(width=prompt.width, height=prompt.height)
+    workflow["6"]["inputs"]["text"] = prompt.prompt
+    workflow["7"]["inputs"]["text"] = prompt.negative_prompt
+    workflow["3"]["inputs"].update(seed=secrets.randbits(63), steps=settings.sd_default_steps)
+    workflow["9"]["inputs"]["filename_prefix"] = f"kotodama/{prompt.slot}"
+
+    async with asyncio.timeout(_JOB_TIMEOUT):
+        response = await client.post("prompt", json={"prompt": workflow})
+        prompt_id = response.raise_for_status().json()["prompt_id"]
+        while True:
+            response = await client.get(f"history/{prompt_id}")
+            job = response.raise_for_status().json().get(prompt_id)
+            if job is not None:
+                if job.get("status", {}).get("status_str") == "error":
+                    raise RuntimeError(f"ComfyUI execution failed for {prompt_id}")
+                images = job.get("outputs", {}).get("9", {}).get("images", [])
+                if not images:
+                    raise ValueError(f"ComfyUI returned no SaveImage output for {prompt_id}")
+                image = images[0]
+                response = await client.get("view", params={
+                    "filename": image["filename"], "subfolder": image.get("subfolder", ""),
+                    "type": image.get("type", "output"),
+                })
+                png = response.raise_for_status().content
+                break
+            await asyncio.sleep(1)
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=dest.parent) as temp_dir:
+        pending = Path(temp_dir) / dest.name
+        pending.write_bytes(png)
+        with Image.open(pending, formats=["PNG"]) as image:
+            dimensions = image.size
+            image.verify()
+        pending.replace(dest)
+    return dimensions
 
 
 class ArtPipelineService:
-    """
-    Service for managing the complete art generation pipeline.
-    
-    Workflow:
-    1. Art Director generates prompts for required asset slots
-    2. Image Generation creates images from prompts
-    3. MinIO stores assets with proper metadata
-    4. Coder receives asset paths for integration
-    """
-    
     def __init__(self):
         self.art_director = get_art_director_agent()
-        self.image_gen = get_image_gen_service()
         self.minio = get_minio_service()
-    
+
     async def generate_project_assets(
         self,
         architecture_plan: ArchitecturePlan,
         lore_context: Optional[str] = None,
         art_style: str = "pixel-art",
-        project_id: Optional[str] = None
+        project_id: Optional[str] = None,
     ) -> AssetPromptsOutput:
-        """
-        Generate all assets for a project.
-        
-        Args:
-            architecture_plan: Plan with required asset slots
-            lore_context: Optional lore from PGVector
-            art_style: Art style from wizard
-            project_id: Project identifier for storage paths
-            
-        Returns:
-            AssetPromptsOutput with prompts and generated assets
-        """
-        logger.info(f"Starting art pipeline for project {project_id}")
-        logger.info(f"Required slots: {architecture_plan.asset_slots_needed}")
-        
-        # Step 1: Art Director generates prompts
-        from backend.schemas.agent_schemas import ArtDirectorInput
+        slots = architecture_plan.asset_slots_needed
+        valid, errors = self.validate_asset_slots(slots)
+        if not valid:
+            raise ValueError(", ".join(errors))
+        workspace_id = project_id if project_id is not None else uuid4().hex
+        if not workspace_id or Path(workspace_id).name != workspace_id or workspace_id == "..":
+            raise ValueError("Invalid project ID")
 
-        prompts_output = await self.art_director.execute(ArtDirectorInput(
-            architecture_plan=architecture_plan,
-            lore_context=lore_context,
-            art_style=art_style,
+        output = await self.art_director.execute(ArtDirectorInput(
+            architecture_plan=architecture_plan, lore_context=lore_context, art_style=art_style,
         ))
-        
-        logger.info(f"Generated {len(prompts_output.prompts)} asset prompts")
-        
-        # Step 2: Generate images from prompts
-        if prompts_output.prompts:
-            # Create slot mapping for batch generation
-            slot_mapping = {}
-            for i, prompt_config in enumerate(prompts_output.prompts):
-                # Determine slot from architecture plan or use index
-                if i < len(architecture_plan.asset_slots_needed):
-                    slot = architecture_plan.asset_slots_needed[i]
-                else:
-                    slot = "icon"  # Fallback
-                slot_mapping[f"prompt_{i}"] = slot
-            
-            # Generate images
-            generated_assets = await self.image_gen.generate_asset_batch(
-                prompts=prompts_output.prompts,
-                slot_mapping=slot_mapping
-            )
-            
-            # Step 3: Upload to MinIO
-            for asset in generated_assets:
+        prompt_slots = [prompt.slot for prompt in output.prompts]
+        valid, errors = self.validate_asset_slots(prompt_slots)
+        if not valid or set(prompt_slots).difference(slots):
+            raise ValueError(", ".join(errors) or "Art Director returned an unrequested slot")
+
+        # Only a successfully rendered PNG may appear in the generated asset list.
+        output.assets = []
+        assets_dir = paths.project_assets_path(workspace_id)
+        async with httpx.AsyncClient(base_url=str(get_settings().comfyui_url), timeout=_JOB_TIMEOUT) as client:
+            for prompt in output.prompts:
+                filename = f"{prompt.slot}.png"
+                dest = assets_dir / filename
                 try:
-                    # Find the corresponding generated image path
-                    # (In real implementation, this would come from image_gen)
-                    temp_path = Path(f"/tmp/kotodama_assets/{asset.slot}.png")
-                    
-                    if temp_path.exists():
-                        # Upload to MinIO
-                        object_name = f"assets/{asset.slot}.png"
-                        await self.minio.upload_asset(temp_path, object_name)
-                        
-                        # Update asset path to MinIO reference
-                        asset.path = f"minio://{self.minio.assets_bucket}/{object_name}"
-                        
-                        logger.info(f"Uploaded asset {asset.slot} to MinIO")
-                    else:
-                        logger.warning(f"Temporary asset file not found: {temp_path}")
-                        
-                except Exception as e:
-                    logger.error(f"Failed to upload asset {asset.slot}: {e}")
-                    # Continue with other assets even if one fails
-            
-            prompts_output.assets = generated_assets
-        
-        logger.info(f"Art pipeline completed: {len(prompts_output.assets)} assets generated")
-        return prompts_output
-    
+                    dimensions = await _render_png(client, prompt, dest)
+                except Exception as exc:
+                    logger.warning("Failed to render ComfyUI slot %s: %s", prompt.slot, exc)
+                    continue
+
+                path = f"assets/{filename}" if project_id is not None else str(dest)
+                try:
+                    uri = await self.minio.upload_asset(dest, f"assets/{workspace_id}/{filename}")
+                    if uri.startswith("minio://"):
+                        path = uri
+                except Exception as exc:
+                    logger.warning("Keeping local %s after MinIO upload failed: %s", dest, exc)
+                output.assets.append(GeneratedAsset(
+                    slot=prompt.slot, path=path, provider="local",
+                    asset_type="sprite" if prompt.slot in ("player", "enemy", "npc", "item") else "texture",
+                    tags=[prompt.style], dimensions=dimensions, used_in=[], prompt_used=prompt.prompt,
+                    generated_at=datetime.now(UTC),
+                ))
+        return output
+
     async def download_assets_for_project(
         self,
         assets: list[GeneratedAsset],
@@ -135,6 +149,21 @@ class ArtPipelineService:
         
         for asset in assets:
             try:
+                dest_path = assets_dir / f"{asset.slot}.png"
+                if asset.path == f"assets/{dest_path.name}" and dest_path.is_file():
+                    downloaded_paths.append(dest_path)
+                    continue
+                # Standalone renders without a project ID may only have a local copy.
+                source = Path(asset.path)
+                if source.is_absolute():
+                    source = source.resolve(strict=True)
+                    relative = source.relative_to(paths.workspace_root())
+                    if source != paths.project_assets_path(relative.parts[0]) / dest_path.name:
+                        raise ValueError(f"Unexpected local asset path: {source}")
+                    if source != dest_path:
+                        shutil.copyfile(source, dest_path)
+                    downloaded_paths.append(dest_path)
+                    continue
                 # Extract object name from MinIO path
                 if asset.path.startswith("minio://"):
                     # Parse minio://bucket/path format
@@ -147,9 +176,10 @@ class ArtPipelineService:
                     object_name = asset.path
                 
                 # Download to workspace
-                dest_path = assets_dir / f"{asset.slot}.png"
                 await self.minio.download_asset(object_name, dest_path)
                 
+                if not dest_path.is_file():
+                    continue
                 downloaded_paths.append(dest_path)
                 logger.info(f"Downloaded asset {asset.slot} to {dest_path}")
                 
@@ -195,7 +225,7 @@ class ArtPipelineService:
         Returns:
             Tuple of (is_valid, list_of_errors)
         """
-        valid_slots = ["player", "enemy", "background", "ui_button", "tileset", "item", "npc", "projectile", "hazard", "icon"]
+        valid_slots = ArtDirectorAgent.VALID_SLOTS
         errors = []
         
         for slot in asset_slots:
