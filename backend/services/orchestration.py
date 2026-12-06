@@ -39,7 +39,7 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypedDict, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict, cast
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
@@ -92,6 +92,9 @@ from backend.schemas.agent_schemas import (
     QuestDesignerInput,
     WizardInput,
 )
+
+if TYPE_CHECKING:
+    from backend.services.billing_service import BillingService
 
 # NOTE: heavy service modules (workspace_manager -> sqlalchemy stack via
 # backend.db, art_pipeline -> minio) are imported LAZILY inside the factory
@@ -161,6 +164,37 @@ class GenerationState(TypedDict):
     error_message: str | None
     workspace_path: str | None
     skip_agents: list[str]
+
+
+def _after_playtest_router(state: GenerationState) -> Literal["retry", "continue", "rollback"]:
+    """Apply the same playtest gate to graph routing and terminal billing."""
+    report = state.get("playtest_report")
+    if state.get("error_message") or report is None:
+        return "rollback"
+
+    attempts_left = state.get("attempt_number", 0) < MAX_ATTEMPTS
+    qa = state.get("qa_report")
+    if report.success and not report.crashed and report.stability_score >= 60:
+        # A QA objection uses a remaining retry, as long as the playtest passed.
+        if qa is None or qa.passed or not attempts_left:
+            return "continue"
+    return "retry" if attempts_left else "rollback"
+
+
+async def settle_run(
+    result: GenerationState, billing: "BillingService", *, user_id: int,
+    project_id: str, token: Literal["generation", "edit"], operation_id: str,
+) -> bool:
+    """Settle the terminal result using the reservation key shared by all attempts."""
+    if result.get("success") and _after_playtest_router(result) == "continue":
+        if await billing.consume(user_id, token, operation_id, project_id=project_id, success=True):
+            return True
+        raise RuntimeError(f"Could not settle reserved {token} token")
+
+    await billing.refund_on_failed_playtest(user_id, operation_id)
+    if result.get("success"):
+        raise RuntimeError("Run completed before the playtest gate accepted it")
+    return False
 
 
 def _wizard_input_from_dict(wizard_input) -> WizardInput:
@@ -621,7 +655,7 @@ class OrchestratorService:
         # Playtest decides retry vs. proceed to localization.
         builder.add_conditional_edges(
             "playtest",
-            self._after_playtest_router,
+            _after_playtest_router,
             {
                 "retry": "coder",
                 "continue": "localization",
@@ -728,32 +762,6 @@ class OrchestratorService:
         if target in IR_REPAIR_ROUTES:
             return f"repair:{target}"
         return "rollback" if state.get("generated_files") else "fail"
-
-    def _after_playtest_router(self, state: GenerationState) -> Literal["retry", "continue", "rollback"]:
-        """Route based on playtest results (QA failures retry together with playtest)."""
-        if state.get("error_message"):
-            return "rollback"
-
-        report = state.get("playtest_report")
-        if report is None:
-            return "rollback"
-
-        qa_failed = bool(state.get("qa_report")) and not state["qa_report"].passed
-        attempts_left = state.get("attempt_number", 0) < MAX_ATTEMPTS
-
-        # Critical failures: retry once while attempts remain, then rollback.
-        if report.crashed or report.stability_score < 40:
-            return "retry" if attempts_left else "rollback"
-
-        # Success threshold (non-critical): commit-ready unless QA objects.
-        if report.success and report.stability_score >= 60:
-            if qa_failed and attempts_left:
-                return "retry"
-            return "continue"
-
-        if attempts_left:
-            return "retry"
-        return "rollback"
 
     # ------------------------------------------------------------------
     # Entry point
