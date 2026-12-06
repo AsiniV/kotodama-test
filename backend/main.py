@@ -100,9 +100,10 @@ def create_app() -> FastAPI:
         }
     
     # Register API routers (Phase 3 - UI/UX)
-    from backend.api import auth, generation, lore, preview
+    from backend.api import auth, billing, generation, lore, preview
     
     app.include_router(preview.assets, prefix="/games", tags=["preview"])
+    app.include_router(billing.router, prefix="/api/v1/billing", tags=["billing"])
     app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
     app.include_router(generation.router, prefix="/api/v1/generation", tags=["generation"])
     app.include_router(lore.router, prefix="/api/v1/lore", tags=["lore"])

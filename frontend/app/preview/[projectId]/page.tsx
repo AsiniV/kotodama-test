@@ -104,6 +104,7 @@ function Player({ id, client }: { id: string; client: GameClient }) {
       <Button variant="ghost" onClick={() => setControls(true)}><Keyboard />Управление</Button>
       <Button variant="ghost" onClick={reopen} disabled={!!job || busy}><RotateCw />Перезапустить</Button>
       <DownloadButton client={client} id={id} />
+      {data?.source_download_action && <DownloadButton client={client} id={id} format="source" />}
       <Button variant="outline" className="sm:ml-auto" onClick={toggleFull}>
         {fullscreen || expanded ? <><Minimize />Свернуть</> : <><Expand />На весь экран</>}
       </Button>

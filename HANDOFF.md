@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 22 Plan enforcement: preview vs download.
+Next: 23 Billing policy consolidation.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -41,7 +41,7 @@ Next: 22 Plan enforcement: preview vs download.
 [x] 4 Level validator id fix (DONE)      [x] 19 Serve + preview + player (DONE, MVP)
 [x] 5 Auth endpoints (DONE)              [x] 20 Polished web UI (DONE)
 [x] 6 Project ownership enforcement (DONE) [x] 21 Tariff plans + credits ledger (DONE)
-[x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
+[x] 7 Module: movement (DONE)            [x] 22 Plan enforcement: preview vs download (DONE)
 [x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
 [x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
 [x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
@@ -1305,3 +1305,27 @@ In a second terminal run `xdg-open http://localhost:3000/projects`. Use the host
 ### Adjacent bugs noticed (NOT fixed)
 
 - An owner can request a source archive directly even when the plan excludes source export. Phase 22 covers server-side entitlement checks.
+
+## Phase 22 — Plan enforcement: preview vs download (2026-12-06)
+
+### What landed
+
+- Generation requires an active subscription and one available generation token. An owner edits an existing game with one edit token at `POST /api/v1/generation/{project_id}/edit` using the updated wizard input. Each admitted run reserves its token until the worker finishes. A successful playtest and run consume one token. A failed run releases the reservation and a failed playtest reverses any earlier debit for that operation.
+- HTTP 402 responses carry `SUBSCRIPTION_REQUIRED`, `NO_GENERATION_TOKEN` or `NO_EDIT_TOKEN`. Token errors quote the active catalog price ($6 generation, $3 edit by default). `POST /api/v1/billing/addons` opens an idempotent, pending one-token order for the bearer. An inactive account gets 403.
+- An owner can download the Web build or APK after expiry. The default download packages the playable Web bundle. Source ZIPs and their metadata require the current source export feature. Downloads of another owner's project return 404, including for admins. The player offers Diamond users a separate source download.
+
+### Files touched
+
+- `backend/api/{billing,generation,preview}.py`, `backend/main.py`, `backend/models/schemas.py`, `backend/services/billing_service.py`
+- `frontend/app/{components/GameActions.tsx,lib/api.ts,preview/[projectId]/page.tsx}`, `frontend/tests/game-client.test.mjs`
+- `tests/test_{billing_prefixes_docker,generation_status_health,ownership,plan_enforcement,plans_ledger,preview_serving}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-plan-enforcement` — 10 SQLite/ASGI tests cover admission, concurrent requests for the last token, settlement, refunds, add-on orders, archive contents and foreign projects.
+- `make verify-offline` — 440 passed, 3 skipped in the full pytest suite, 11/11 agent smoke checks and five browser-client contracts passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- Checkout and payment confirmation for pending add-on orders remain separate work. The wizard's older cost estimates still describe variable credit charges.
+- FastAPI background tasks have no durable job runner. A hard process kill can leave an interrupted project's token reservation awaiting reconciliation.

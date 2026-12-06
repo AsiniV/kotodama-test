@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -65,6 +65,7 @@ help:
 	@echo "  test-preview-serving Check private Web bundles, headers and plan presentation offline"
 	@echo "  test-web-ui          Type-check the studio and verify browser/API contracts offline"
 	@echo "  test-plans-ledger    Check subscriptions, purchases and typed token balances on SQLite"
+	@echo "  test-plan-enforcement Check token charges and owner download rights offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -229,7 +230,10 @@ test-web-ui:
 test-plans-ledger:
 	python -m pytest tests/test_plans_ledger.py -q -p no:libtmux
 
-verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui
+test-plan-enforcement:
+	python -m pytest tests/test_plan_enforcement.py -q -p no:libtmux
+
+verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

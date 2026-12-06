@@ -13,26 +13,30 @@ import logging
 import os
 import shutil
 import uuid
+from collections.abc import Iterable
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image
 from pydantic import BaseModel
-from sqlalchemy import delete, insert
+from sqlalchemy import delete, insert, literal, select, update
 from typing import List
 from urllib.parse import quote
 
-from backend.api.preview import metadata as preview_routes
+from backend.api.billing import TokenType, require_available_token
+from backend.api.preview import GAME_MEDIA, latest_build, metadata as preview_routes, require_owner
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
-from backend.models.schemas import Project
+from backend.models.schemas import Project, ProjectTokenReservation
 from backend.services.orchestration import get_orchestrator
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
 from backend.services.progress_service import get_progress_service
 from backend.core import paths
-from backend.core.config import get_settings
+from backend.db.session import get_db_session
 from backend.schemas.api_schemas import (
     GenerationResponse, ProjectStatusResponse,
 )
@@ -60,104 +64,82 @@ async def start_generation(
     user: CurrentUser,
     db: Database,
 ):
-    """
-    Start game generation from wizard input.
+    if request.lore_collection_id is not None:
+        await get_collection(request.lore_collection_id, user, db)
+    return await _queue_run(request, background_tasks, user.id, str(uuid.uuid4()), "generation")
 
-    This endpoint:
-    1. Creates a new project/workspace
-    2. Starts the multi-agent generation pipeline
-    3. Returns immediately with project ID for status tracking
-    """
-    try:
-        project_id = str(uuid.uuid4())
-        user_id = str(user.id)
-        if request.lore_collection_id is not None:
-            await get_collection(request.lore_collection_id, user, db)
 
-        # Stamp the generated project id onto the canonical model
-        wizard_input = request.model_copy(update={"project_name": project_id})
+@router.post("/{project_id}/edit", response_model=GenerationResponse)
+async def edit_project(
+    project_id: str, request: WizardInput, background_tasks: BackgroundTasks, user: CurrentUser, db: Database,
+):
+    await require_owner(project_id, user, db)
+    if request.lore_collection_id is not None:
+        await get_collection(request.lore_collection_id, user, db)
+    return await _queue_run(request, background_tasks, user.id, project_id, "edit")
 
-        # Calculate credit cost BEFORE starting generation. Phase 8: with
-        # billing disabled (the default) the estimate is 0 and no credits can
-        # block generation; the service itself also skips check/deduction.
-        settings = get_settings()
-        billing_service = get_billing_service()
-        estimated_credits = (
-            billing_service.calculate_generation_cost(wizard_input)
-            if settings.billing_enabled
-            else 0
-        )
 
-        # Check if user has sufficient credits (always True when billing off)
-        has_credits = await billing_service.check_credits_sufficient(user_id, estimated_credits)
-        if not has_credits:
-            raise HTTPException(
-                status_code=402,
-                detail=f"Insufficient credits. Required: {estimated_credits}, Your balance: Please check your subscription."
-            )
-
-        orchestrator = get_orchestrator()
-
-        # Commit ownership before a worker or a second request can use the ID.
-        await db.execute(insert(Project).values(
-            id=project_id, user_id=user.id, name=request.project_name[:255], genre=request.genre[:100],
-            lore_collection_id=request.lore_collection_id,
+async def _queue_run(
+    request: WizardInput, tasks: BackgroundTasks, user_id: int, project_id: str, token: TokenType,
+):
+    billing = get_billing_service()
+    operation_id = project_id if token == "generation" else str(uuid.uuid4())
+    async with billing.account_transaction(user_id) as db:
+        if token == "edit" and await db.get(ProjectTokenReservation, project_id):
+            raise HTTPException(409, "A run is already in progress for this project")
+        await require_available_token(billing, db, user_id, token)
+        if token == "generation":
+            await db.execute(insert(Project).values(
+                id=project_id, user_id=user_id, name=request.project_name[:255], genre=request.genre[:100],
+                **({"lore_collection_id": request.lore_collection_id} if request.lore_collection_id is not None else {}),
+            ))
+        else:
+            status = await db.scalar(select(Project.status).where(Project.id == project_id, Project.user_id == user_id))
+            if status is None:
+                raise HTTPException(404, "Project not found")
+            if status in {"failed", "generating"}:
+                raise HTTPException(409, "Generate the game successfully before editing it")
+        db.add(ProjectTokenReservation(
+            project_id=project_id, user_id=user_id, operation_id=operation_id, token_type=token,
         ))
-        # Open the durable progress record synchronously so an immediate
-        # GET /status/{project_id} after this response already finds a real
-        # ("running", 0%) entry instead of racing the background task.
-        await get_progress_service().start_run(project_id, user_id=user_id)
+        await db.flush()
+        await get_progress_service().start_run(project_id, user_id=str(user_id))
 
-        await db.commit()
+    wizard = request.model_copy(update={"project_name": project_id})
+    tasks.add_task(_run_and_settle, wizard, user_id, project_id, token, operation_id)
+    return GenerationResponse(
+        success=True, project_id=project_id, message="Generation started" if token == "generation" else "Edit started",
+        estimated_time_seconds=180, estimated_credits=1,
+    )
 
-        # Start generation in background
-        async def run_generation():
-            try:
-                result = await orchestrator.run_generation(
-                    wizard_input=wizard_input,
-                    user_id=user_id,
-                    project_id=project_id
-                )
 
-                success = result.get("success", False)
-                attempt_number = result.get("attempt_number", 1)
-                if settings.billing_enabled:
-                    report = result.get("playtest_report")
-                    if report is not None and not report.success:
-                        await billing_service.refund_on_failed_playtest(user.id, project_id)
-                    elif success:
-                        charged = await billing_service.deduct_credits(
-                            user_id=user_id, amount=estimated_credits, project_id=project_id,
-                            attempt_number=attempt_number, success=True,
-                        )
-                        if not charged:
-                            raise RuntimeError("Insufficient generation tokens at completion")
-                logger.info("Generation completed for %s: success=%s, attempt=%s", project_id, success, attempt_number)
-            except Exception as e:
-                logger.exception("Generation failed for %s: %s", project_id, e)
-                # The orchestrator's finally-block normally finalizes the
-                # progress record; this covers exceptions raised outside it.
-                try:
-                    await get_progress_service().finalize(
-                        project_id, success=False, error_message=str(e)
-                    )
-                except Exception:  # pragma: no cover - defensive cleanup
-                    logger.warning("Could not finalize failed progress for %s", project_id)
-
-        background_tasks.add_task(run_generation)
-
-        return GenerationResponse(
-            success=True,
-            project_id=project_id,
-            message="Generation started successfully",
-            estimated_time_seconds=180,  # 3 minutes
-            estimated_credits=estimated_credits
+async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, token: TokenType, operation_id: str):
+    billing = get_billing_service()
+    charged = False
+    try:
+        result = await get_orchestrator().run_generation(
+            wizard_input=wizard, user_id=str(user_id), project_id=project_id,
         )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to start generation: {str(e)}")
+        report = result.get("playtest_report")
+        if result.get("success") and report is not None and report.success:
+            charged = await billing.consume(user_id, token, operation_id, project_id=project_id, success=True)
+            if not charged:
+                raise RuntimeError(f"Could not settle reserved {token} token")
+        else:
+            # Also reverse an existing receipt if a later playtest invalidates the run.
+            await billing.refund_on_failed_playtest(user_id, operation_id)
+            if result.get("success"):
+                raise RuntimeError("Run completed without a successful playtest")
+    except Exception as exc:
+        logger.exception("Run failed for %s", project_id)
+        await get_progress_service().finalize(project_id, success=False, error_message=str(exc))
+    finally:
+        async with get_db_session() as db:
+            if token == "generation":
+                # Older Postgres installations use a native project_status enum.
+                status = literal("ready" if charged else "failed", literal_execute=True)
+                await db.execute(update(Project).where(Project.id == project_id).values(status=status))
+            await db.execute(delete(ProjectTokenReservation).where(ProjectTokenReservation.operation_id == operation_id))
 
 
 @router.post("/generate-audio")
@@ -302,7 +284,10 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, include
 async def download_project(
     project_id: str,
     owner_id: ProjectOwner,
-    format: str = Query(default="source", pattern="^(web|apk|source)$"),
+    user: CurrentUser,
+    db: Database,
+    tasks: BackgroundTasks,
+    format: str = Query(default="web", pattern="^(web|apk|source)$"),
     meta: bool = Query(default=False),
 ) -> Response:
     """
@@ -317,23 +302,36 @@ async def download_project(
     and its size (used by the frontend before triggering a big download).
     Unknown project → 404; known project whose artifact was never built → 501.
     """
+    # Phase 6 permits administrators to recover unassigned pre-auth workspaces.
+    if owner_id is not None and owner_id != user.id:
+        raise HTTPException(404, "Project not found")
+    if format == "source":
+        features = await get_billing_service().get_user_features(user.id, db)
+        if not features["source_code_export"]:
+            raise HTTPException(403, "Source code export requires Diamond")
     ws_root = paths.workspace_root().resolve()
     safe_id = _validate_project_id(project_id, ws_root)
     workspace = ws_root / safe_id
 
+    web_build = latest_build(safe_id, owner_id) if format == "web" else None
     if format == "source":
         source_dir = workspace / paths.GODOT_PROJECT_DIR_NAME
-        if not source_dir.is_dir():
-            _raise_artifact_or_unknown(project_id, workspace, "source")
-        zip_path = await asyncio.to_thread(_zip_godot_project, safe_id, source_dir)
-    else:
-        artifact = _project_artifact(safe_id, owner_id, format)
-        if artifact is None:
+        if not source_dir.is_dir() or source_dir.resolve() != source_dir:
             _raise_artifact_or_unknown(project_id, workspace, format)
-        zip_path = None
-
-    file_path = zip_path or artifact
-    assert file_path is not None
+        file_path = await _archive_download(tasks, f"{safe_id}_source.zip", source_dir, source_dir.rglob("*"))
+    elif web_build:
+        build, html = web_build
+        files = (
+            p for p in html.parent.iterdir()
+            if p.suffix in GAME_MEDIA and not p.name.startswith(".")
+            and (build not in {"legacy", "flat"} or p.name.startswith(html.stem + "."))
+        )
+        file_path = await _archive_download(tasks, f"{safe_id}_web.zip", html.parent, files)
+    else:
+        # Legacy web builds may already be archived.
+        file_path = _project_artifact(safe_id, owner_id, format)
+        if file_path is None:
+            _raise_artifact_or_unknown(project_id, workspace, format)
     filename = file_path.name
 
     if meta:
@@ -347,7 +345,7 @@ async def download_project(
 
     return FileResponse(
         path=str(file_path),
-        media_type="application/zip" if format == "source" else "application/octet-stream",
+        media_type="application/zip" if format in {"source", "web"} else "application/octet-stream",
         filename=filename,
         headers={"Content-Disposition": f'attachment; filename="{quote(filename)}"'},
     )
@@ -383,15 +381,19 @@ def _raise_artifact_or_unknown(project_id: str, workspace: Path, format: str) ->
     )
 
 
-def _zip_godot_project(project_id: str, source_dir: Path) -> Path:
-    """Zip ``godot_project/`` into {workspace}/builds/<id>_source.zip (cached)."""
-    builds_dir = source_dir.parent / "builds"
-    builds_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = builds_dir / f"{project_id}_source.zip"
-    if zip_path.exists():
-        zip_path.unlink()  # always serve a fresh archive
-    shutil.make_archive(str(zip_path.with_suffix("")), "zip", root_dir=str(source_dir))
-    return zip_path
+async def _archive_download(tasks: BackgroundTasks, filename: str, root: Path, files: Iterable[Path]) -> Path:
+    temporary = TemporaryDirectory()
+    tasks.add_task(temporary.cleanup)
+    destination = Path(temporary.name) / filename
+    await asyncio.to_thread(_zip_files, destination, root, files)
+    return destination
+
+
+def _zip_files(destination: Path, root: Path, files: Iterable[Path]) -> None:
+    with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
+        for path in files:
+            if path.resolve() == path and path.is_file():
+                archive.write(path, path.relative_to(root))
 
 
 def _project_artifact(project_id: str, owner_id: int | None, format: str) -> Path | None:
@@ -402,10 +404,10 @@ def _project_artifact(project_id: str, owner_id: int | None, format: str) -> Pat
 
 def _pick_export_artifact(export_dir: Path, format: str) -> Path | None:
     """Find the newest exported build matching the requested format."""
-    patterns = {"web": ("*.zip", "*.html"), "apk": ("*.apk",)}[format]
+    patterns = {"web": ("*.zip",), "apk": ("*.apk",)}[format]
     candidates: list[Path] = []
     for pattern in patterns:
-        candidates.extend(p for p in export_dir.rglob(pattern) if p.is_file())
+        candidates.extend(p for p in export_dir.rglob(pattern) if p.resolve() == p and p.is_file())
     if not candidates:
         return None
     return max(candidates, key=lambda p: p.stat().st_mtime)

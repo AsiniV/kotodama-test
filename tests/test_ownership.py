@@ -1,5 +1,7 @@
 """Exercise the mounted routes with real JWTs and persisted owner IDs, offline."""
 
+from io import BytesIO
+from zipfile import ZipFile
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
@@ -13,6 +15,8 @@ from backend.core.config import get_settings
 from backend.main import app
 from backend.models.schemas import LoreEntry, Project
 from backend.services import audio_generator, lore_rag_service
+from backend.schemas.agent_schemas import PlaytestReport
+from backend.services.billing_service import BillingService
 from backend.services.export_service import GodotExportService, get_fastlane_service
 from backend.services.progress_service import ProgressService
 
@@ -30,6 +34,8 @@ async def client(ownership_db, bearer_for, tmp_path, monkeypatch):
     monkeypatch.setenv("WORKSPACE_ROOT", str(tmp_path))
     monkeypatch.setenv("BILLING_ENABLED", "false")
     get_settings.cache_clear()
+    for uid, plan in ((1, "premium"), (2, "diamond"), (3, "diamond")):
+        await BillingService().change_plan(uid, plan, "signup")
     progress = ProgressService(db_persist_hook=AsyncMock(), db_load_hook=AsyncMock(return_value=None))
     monkeypatch.setattr(generation, "get_progress_service", lambda: progress)
 
@@ -42,7 +48,7 @@ async def client(ownership_db, bearer_for, tmp_path, monkeypatch):
         source = paths.godot_project_path(project_id)
         source.mkdir(parents=True)
         (source / "game.txt").write_text(user_id)
-        return {"success": True}
+        return {"success": True, "playtest_report": PlaytestReport(success=True, stability_score=100)}
 
     async def status(project_id):
         assert (await progress.get_progress(project_id)).project_id == project_id
@@ -92,8 +98,12 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor):
     assert (await client.get(f"{EXPORT}/status/{job}", headers=bearer_for(1))).status_code == 404
     for reader in (2, 3):
         assert (await client.get(f"{EXPORT}/status/{job}", headers=bearer_for(reader))).status_code == 200
-        assert (await client.get(f"{GEN}/{pid}/download?format=web&user_id=1",
-                                 headers=bearer_for(reader))).text == f"Export requested by {actor}"
+        download = await client.get(f"{GEN}/{pid}/download?format=web&user_id=1", headers=bearer_for(reader))
+        if reader == 2:
+            with ZipFile(BytesIO(download.content)) as bundle:
+                assert bundle.read(f"{pid}_web.html").decode() == f"Export requested by {actor}"
+        else:
+            assert download.status_code == 404
     assert (await client.post(f"{GEN}/{pid}/preview", headers=headers)).status_code == (200 if actor == 2 else 404)
     assert (await client.post(f"{GEN}/generate-audio", params={"game_id": pid}, json=[], headers=headers)).status_code == 200
     assert (await client.delete(f"{GEN}/{pid}", headers=headers)).status_code == 200
@@ -163,7 +173,7 @@ async def test_administrator_can_recover_a_pre_auth_workspace(client, bearer_for
     game = paths.godot_project_path(pid)
     game.mkdir(parents=True)
     (game / "game.txt").write_text("pre-auth project")
-    url = f"{GEN}/{pid}/download"
+    url = f"{GEN}/{pid}/download?format=source"
     assert (await client.get(url, headers=bearer_for(1))).status_code == 404
     assert (await client.get(url, headers=bearer_for(2))).status_code == 404
     assert (await client.get(url, headers=bearer_for(3))).content[:2] == b"PK"
@@ -196,7 +206,7 @@ async def test_admin_build_keeps_signing_credentials_out_of_owner_download(clien
     result = await client.post(f"{EXPORT}/android/build", headers=bearer_for(3), params={"project_id": pid})
     assert result.status_code == 200, result.text
     assert launch.await_args.kwargs["env"]["KOTODAMA_KEY_PASSWORD"] == secret
-    result = await client.get(f"{GEN}/{pid}/download", headers=bearer_for(2))
+    result = await client.get(f"{GEN}/{pid}/download?format=source", headers=bearer_for(2))
     with ZipFile(io.BytesIO(result.content)) as source:
         assert secret.encode() not in source.read("fastlane/Fastfile")
 

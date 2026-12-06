@@ -46,7 +46,7 @@ class BillingService:
         self.settings = get_settings()
 
     @asynccontextmanager
-    async def _write(self, user_id: int):
+    async def account_transaction(self, user_id: int):
         """Serialize balance checks and ledger writes, even for the first subscription."""
         async with get_db_session() as db:
             if db.get_bind().dialect.name == "sqlite":
@@ -85,13 +85,15 @@ class BillingService:
                 raise ValueError("Unknown plan")
             return plan.features
 
+    async def active_plan(self, user_id: int, db: AsyncSession) -> Plan | None:
+        return await db.scalar(self._active_subscription(user_id, now_utc()).with_only_columns(Plan))
+
     async def get_user_features(self, user_id: int, db: AsyncSession) -> dict:
-        statement = self._active_subscription(user_id, now_utc()).with_only_columns(Plan.features)
-        features = await db.scalar(statement)
-        if features is not None:
-            return features
+        plan = await self.active_plan(user_id, db)
+        if plan is not None:
+            return plan.features
         return {
-            "can_download": False,
+            "can_download": True,
             "watermark": True,
             "source_code_export": False,
             "priority_queue": False,
@@ -104,7 +106,7 @@ class BillingService:
         }
 
     @staticmethod
-    async def _balance(db: AsyncSession, user_id: int) -> dict[str, int]:
+    async def balance_in_session(db: AsyncSession, user_id: int) -> dict[str, int]:
         rows = await db.execute(
             select(TokenLedger.token_type, func.sum(TokenLedger.delta))
             .where(TokenLedger.user_id == user_id)
@@ -115,7 +117,7 @@ class BillingService:
     async def get_balance(self, user_id: int | str) -> dict[str, int]:
         user_id = billing_user_id(user_id)
         async with get_db_session() as db:
-            return await self._balance(db, user_id)
+            return await self.balance_in_session(db, user_id)
 
     @staticmethod
     def _entry(db, user_id, token, delta, reason, ref, key, project_id=None):
@@ -150,13 +152,13 @@ class BillingService:
         project_id = str(UUID(str(project_id))) if project_id is not None else None
         key = operation_key("consume", user_id, idempotency_key)
         ref = str(ref_id) if ref_id is not None else idempotency_key
-        async with self._write(user_id) as db:
+        async with self.account_transaction(user_id) as db:
             previous = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == key))
             if previous:
                 if (previous.token_type, previous.project_id, previous.ref_id) != (token_type, project_id, ref):
                     raise ValueError("Consume key already used for a different operation")
                 return True
-            if (await self._balance(db, user_id))[token_type] < 1:
+            if (await self.balance_in_session(db, user_id))[token_type] < 1:
                 return False
             self._entry(db, user_id, token_type, -1, "consume", ref, key, project_id)
             return True
@@ -165,7 +167,7 @@ class BillingService:
         """Reverse only the referenced debit, once, including after a plan expires."""
         user_id = billing_user_id(user_id)
         key = operation_key("consume", user_id, consume_key)
-        async with self._write(user_id) as db:
+        async with self.account_transaction(user_id) as db:
             debit = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == key))
             if debit is None:
                 return False
@@ -204,7 +206,7 @@ class BillingService:
         grants = {kind.removesuffix("_addon"): quantity}
         user_id = billing_user_id(user_id)
         key = operation_key("purchase", user_id, idempotency_key)
-        async with self._write(user_id) as db:
+        async with self.account_transaction(user_id) as db:
             previous = await db.scalar(select(Purchase).where(Purchase.idempotency_key == key))
             if previous:
                 if (previous.kind, previous.tokens_granted, previous.external_id) != (kind, grants, external_id):
@@ -224,7 +226,7 @@ class BillingService:
         """Clip only the old balance. The new month's grant is a separate posting."""
         if type(cap) is not int or not 0 <= cap <= plan.rollover_cap:
             raise ValueError("Invalid rollover cap")
-        balance = await self._balance(db, sub.user_id)
+        balance = await self.balance_in_session(db, sub.user_id)
         for token in TOKEN_TYPES:
             excess = balance[token] - cap * plan.monthly_grants[token]
             if excess > 0:
@@ -258,7 +260,7 @@ class BillingService:
     async def apply_rollover(self, user_id: int | str, period_start: datetime, cap: int | None = None) -> None:
         user_id = billing_user_id(user_id)
         start = utc(period_start)
-        async with self._write(user_id) as db:
+        async with self.account_transaction(user_id) as db:
             sub, plan = await self._subscription_for_renewal(db, user_id)
             if utc(sub.period_start) == start:
                 return  # The grant for this period is already available.
@@ -280,7 +282,7 @@ class BillingService:
         """Post a confirmed monthly renewal. The UTC period boundary identifies retries."""
         user_id = billing_user_id(user_id)
         start = utc(period_start)
-        async with self._write(user_id) as db:
+        async with self.account_transaction(user_id) as db:
             prior = await db.scalar(select(Purchase).where(Purchase.user_id == user_id, Purchase.period_start == start))
             if prior:
                 if external_id is not None and prior.external_id != external_id:
@@ -304,7 +306,7 @@ class BillingService:
         """Record a confirmed plan purchase. A switch opens a new paid month immediately."""
         user_id = billing_user_id(user_id)
         key = operation_key("purchase", user_id, idempotency_key)
-        async with self._write(user_id) as db:
+        async with self.account_transaction(user_id) as db:
             prior = await db.scalar(select(Purchase).where(Purchase.idempotency_key == key))
             if prior:
                 if (prior.kind, prior.plan_code, prior.external_id) != ("subscription", plan_code, external_id):

@@ -23,8 +23,8 @@ export type GenerationStatus = {
   error_message: string | null;
   thumbnail?: string | null;
 };
-type DownloadAction = { type: 'paywall'; url: string | null } | { type: 'download'; url: string };
-export type Preview = { preview_url: string; artifact: string; download_action: DownloadAction };
+type DownloadAction = { type: 'download'; url: string };
+export type Preview = { preview_url: string; artifact: string; download_action: DownloadAction; source_download_action?: DownloadAction };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -37,7 +37,7 @@ export function messageOf(error: unknown) {
 async function checked(response: Response) {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const detail = typeof body?.detail === 'string' ? body.detail : undefined;
+    const detail = typeof body?.detail === 'string' ? body.detail : body?.detail?.message;
     const fallback: Record<number, string> = {
       401: 'Сеанс истёк. Войдите снова.',
       404: 'Проект или файл недоступен этому аккаунту.',
@@ -84,12 +84,9 @@ export function gameClient(token: string, expired: () => void) {
     preview: (id: string, signal?: AbortSignal) =>
       json<Preview>(project(id) + '/preview', { method: 'POST', signal }),
     remove: (id: string) => request(project(id), { method: 'DELETE' }),
-    async download(id: string) {
-      const { download_action: action } = await json<{ download_action: DownloadAction }>(
-        project(id) + '/preview?download_only=true', { method: 'POST' });
-      if (action.type === 'paywall') return action;
-      const response = await request(action.url);
-      return { type: 'file' as const, blob: await response.blob() };
+    async download(id: string, format: 'web' | 'source' = 'web') {
+      const response = await request(project(id) + '/download?format=' + format);
+      return { blob: await response.blob(), filename: id + '_' + format + '.zip' };
     },
     exportWeb: (id: string) => json<{ job_id: string }>('/api/v1/export/request', post({ project_id: id, platform: 'web' })),
     exportStatus: (job: string, signal?: AbortSignal) =>

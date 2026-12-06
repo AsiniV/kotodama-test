@@ -44,7 +44,7 @@ async def test_real_bundle_and_free_player(player, bearer_for, threads):
     data = meta.json()
     url = f"http://player.test:8084/games/{project}/{job}/index.html"
     assert data["preview_url"] == url and data["watermark"]
-    assert data["download_action"] == {"type": "paywall", "url": "https://checkout.example.org/upgrade"}
+    assert data["download_action"] == {"type": "download", "url": f"/api/v1/generation/{project}/download?format=web"}
     assert "HttpOnly" in meta.headers["set-cookie"] and "Path=/games/" in meta.headers["set-cookie"]
     document = await http.get(url)  # Normal iframe navigation carries only the cookie.
     assert document.status_code == 200
@@ -96,11 +96,11 @@ async def test_player_uses_active_plan(player, ownership_db, bearer_for, plan, a
     assert data["watermark"] is free
     document = await http.get(data["preview_url"])
     if free:
-        assert "Free preview" in document.text and data["download_action"]["type"] == "paywall"
+        assert "Free preview" in document.text
     else:
         assert document.content == html.read_bytes()
-        download_format = "source" if plan == "diamond" else "web"
-        assert data["download_action"] == {"type": "download", "url": f"/api/v1/generation/{project}/download?format={download_format}"}
+    assert data["download_action"] == {"type": "download", "url": f"/api/v1/generation/{project}/download?format=web"}
+    assert ("source_download_action" in data) == (active and plan == "diamond")
 
 
 async def test_picks_newest_complete_build_and_pins_its_url(player, bearer_for):
@@ -177,8 +177,8 @@ async def test_download_without_bundle(player, ownership_db, bearer_for, paid):
     assert (await http.post(url, headers=bearer_for(2))).status_code == 404
     response = await http.post(url, headers=bearer_for(1))
     action = response.json()["download_action"]
-    assert action == ({"type": "download", "url": f"/api/v1/generation/{project}/download?format=source"}
-                      if paid else {"type": "paywall", "url": "https://checkout.example.org/upgrade"})
+    assert action == {"type": "download", "url": f"/api/v1/generation/{project}/download?format=web"}
+    assert ("source_download_action" in response.json()) == paid
     assert "set-cookie" not in response.headers
 
 

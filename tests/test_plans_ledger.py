@@ -169,11 +169,8 @@ async def test_generation_settles_only_success_and_reverses_failed_playtest(owne
     from backend.schemas.agent_schemas import PlaytestReport, WizardInput
 
     service = BillingService()
-    settings = service.settings.model_copy(update={"billing_enabled": True})
-    service.settings = settings
     await service.change_plan(1, "premium", "first")
     progress = AsyncMock()
-    monkeypatch.setattr(generation, "get_settings", lambda: settings)
     monkeypatch.setattr(generation, "get_billing_service", lambda: service)
     monkeypatch.setattr(generation, "get_progress_service", lambda: progress)
     wizard = WizardInput(
