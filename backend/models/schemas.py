@@ -7,7 +7,7 @@ from uuid import uuid4
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import CheckConstraint, UniqueConstraint, Uuid, Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
 from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import false, func
 from backend.db.session import Base
 
 
@@ -120,6 +120,7 @@ class Plan(Base):
     features = Column(JSON, nullable=False)
     addon_prices = Column(JSON, nullable=False)
     is_active = Column(Boolean, nullable=False)
+    admin_managed = Column(Boolean, nullable=False, server_default=false())
 
     __table_args__ = (
         CheckConstraint("code IN ('premium', 'diamond') AND kind = 'subscription' AND billing_period = 'month'"),
@@ -189,8 +190,13 @@ class TokenLedger(Base):
         Index("ix_token_ledger_balance", "user_id", "token_type"),
         CheckConstraint("token_type IN ('generation', 'edit')"),
         CheckConstraint("(reason IN ('grant', 'addon', 'refund') AND delta > 0) OR "
-                        "(reason IN ('rollover', 'consume') AND delta < 0)"),
+                        "(reason IN ('rollover', 'consume') AND delta < 0) OR "
+                        "(reason = 'admin_adjust' AND delta <> 0)", name="ck_token_ledger_reason_delta"),
     )
+
+
+# Admin credit adjustments and billing transactions share one balance.
+CreditLedger = TokenLedger
 
 
 class ProjectTokenReservation(Base):

@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 24 Admin API + role guard.
+Next: 25 Admin frontend panel.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -43,7 +43,7 @@ Next: 24 Admin API + role guard.
 [x] 6 Project ownership enforcement (DONE) [x] 21 Tariff plans + credits ledger (DONE)
 [x] 7 Module: movement (DONE)            [x] 22 Plan enforcement: preview vs download (DONE)
 [x] 8 Module: dialogue (DONE)            [x] 23 Billing policy consolidation (DONE)
-[x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
+[x] 9 Module: quest (DONE)               [x] 24 Admin API + role guard (DONE)
 [x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
 [x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
 [x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
@@ -1350,3 +1350,27 @@ In a second terminal run `xdg-open http://localhost:3000/projects`. Use the host
 ### Adjacent bugs noticed (NOT fixed)
 
 - A worker can stop between ledger settlement and reservation cleanup, leaving a settled token reserved until reconciliation (phase 22).
+
+## Phase 24 — Admin API + role guard (2026-12-06)
+
+### What landed
+
+- All routes under `/api/v1/admin` require an active phase 5 superuser. `GET /users` lists accounts and `PATCH /users/{user_id}` sets `is_superuser` and/or `is_active`. Existing bearers pick up changes on their next request.
+- `GET /plans` and `PUT /plans/{code}` expose the catalog. A replaced plan keeps its terms across startup and migration. `POST /users/{user_id}/subscription` accepts a plan code and idempotency key and applies the ordinary monthly grant. `GET /subscriptions` lists terms and periods. `DELETE /subscriptions/{id}` deactivates the subscription and retains its row.
+- `POST /users/{user_id}/credits/adjust` takes `token_type`, a signed nonzero `delta` and an `idempotency_key`. `CreditLedger` maps to the existing `TokenLedger`. Each adjustment records `reason=admin_adjust` and the acting admin ID. Debits respect outstanding reservations. The schema upgrade preserves earlier postings and their IDs.
+- `GET /generations` lists the latest project state across owners. `GET /queue` lists in-flight generation and edit reservations. `GET /generations/{project_id}/status` serves the existing generation progress and attempt details.
+
+### Files touched
+
+- `backend/api/{admin,auth,billing}.py`, `backend/main.py`
+- `backend/db/billing.py`, `backend/models/schemas.py`, `backend/services/billing_service.py`
+- `tests/test_admin_api.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-admin-api` — 7 passed with SQLite, real JWTs and an in-process ASGI client. A traced run made zero IPv4/IPv6 connections.
+- `make verify-offline` — 455 passed and 3 skipped in the full pytest suite. All 11 agent smoke checks passed. The final admin target reported 7 passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- Generation progress uses one snapshot per project. Starting another edit replaces the previous run's status details.
