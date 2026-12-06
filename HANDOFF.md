@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 26 Audio backends swap.
+Next: 27 Art → ComfyUI.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -45,7 +45,7 @@ Next: 26 Audio backends swap.
 [x] 8 Module: dialogue (DONE)            [x] 23 Billing policy consolidation (DONE)
 [x] 9 Module: quest (DONE)               [x] 24 Admin API + role guard (DONE)
 [x] 10 Module: interactable/quest_giver (DONE) [x] 25 Admin frontend panel (DONE)
-[x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
+[x] 11 Module: combat (DONE)             [x] 26 Audio backends swap (DONE)
 [x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
 [x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
 [x] 14 Orchestrator full v2 IR (DONE)    [ ] 29 Worker sandbox hardening
@@ -1402,3 +1402,25 @@ KOTODAMA_ADMIN_UI_URL=http://127.0.0.1:3105 python -m pytest tests/browser/admin
 ### Adjacent bugs noticed (NOT fixed)
 
 - The repository tracks two Next.js cache files and its ignore rules leave local `frontend/node_modules/` and production build output visible in Git status.
+
+## Phase 26 — Audio backends swap (2026-12-06)
+
+### What landed
+
+- The lazy audio engine submits one instrumental track to ACE-Step 1.5 at `ACE_STEP_BASE_URL`, polls the job and downloads its WAV. FFmpeg produces `<id>.ogg` at the requested duration, with half-second edge fades for loops. Requests below ACE-Step's ten-second minimum are trimmed locally.
+- SFX uses `STABLE_AUDIO_SFX_URL` to request a five-second `small-sfx` clip. The endpoint accepts JSON and returns WAV bytes, following the [Stable Audio 3 HTTP adapter](https://github.com/shortwavlabs/stable-audio-api). FFmpeg publishes `<id>.wav` as 16-bit PCM. Both paths replace the destination only after a successful encode.
+
+### Files touched
+
+- `backend/services/audio_generator.py`, `backend/core/config.py`, `backend/api/generation.py`
+- `.env.example`, `docker-compose.yml`, `docker/Dockerfile.backend`
+- `tests/test_audio_backends.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-audio-backends` — 8 passed with mocked HTTP and MinIO and a local FFmpeg binary. Tests decode generated audio and cover job polling, timeouts, failure cleanup and upload.
+- `make verify-offline` — 463 passed, 3 skipped in the full Python suite. All 11 agent smoke checks passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The background task does not persist audio completion or failure for the caller. The existing SFX method also receives no per-request duration.

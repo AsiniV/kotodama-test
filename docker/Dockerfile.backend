@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y \
     git \
     curl \
     unzip \
+    ffmpeg \
     gcc \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*

@@ -143,11 +143,7 @@ async def trigger_audio_generation(
     user: CurrentUser,
     db: Database,
 ):
-    """ЭТАП 2.4: запуск локальной генерации звука (MusicGen / AudioLDM 2).
-
-    Генерация занимает 10-40 секунд на трек, поэтому HTTP-ответ не блокируется:
-    задачи ставятся в BackgroundTasks и выполняются после возврата ответа.
-    """
+    """Queue ACE-Step 1.5 music and Stable Audio 3 Small-SFX background tasks."""
     await project_owner_id(game_id, user, db)
     if any(not req.id or Path(req.id).name != req.id or "\\" in req.id for req in audio_requests):
         raise HTTPException(422, "Audio IDs must be filenames")
