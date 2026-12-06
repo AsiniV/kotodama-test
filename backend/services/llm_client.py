@@ -121,7 +121,7 @@ class LLMClient:
 
         self.ollama_base_url = ollama_base_url or s.ollama_base_url
         self.openai_base_url = (openai_base_url or s.openai_base_url or "").rstrip("/")
-        self.openai_api_key = openai_api_key or s.openai_api_key or ""
+        self.openai_api_key = s.openai_api_key if openai_api_key is None else openai_api_key
 
         self.timeout_seconds = float(timeout_seconds if timeout_seconds is not None else s.llm_timeout_seconds)
         self.max_repair_retries = max(0, int(max_repair_retries))
@@ -143,7 +143,7 @@ class LLMClient:
     async def generate(
         self,
         *,
-        prompt: str,
+        prompt: str | list[dict[str, Any]],
         response_model: type[T],
         system_prompt: str = "",
         model: str,

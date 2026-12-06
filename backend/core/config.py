@@ -140,6 +140,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("openai_model", "OPENAI_MODEL", "LLM_MODEL"),
     )
 
+    # Playtest screenshots are sent only when both the VLM URL and model are set.
+    llm_vlm_base_url: str = ""
+    llm_vlm_model: str = ""
+    llm_vlm_api_key: str = Field(default="", repr=False)
+    llm_vlm_timeout_seconds: float = Field(default=30.0, gt=0, allow_inf_nan=False)
+
     # LLM tuning
     llm_temperature_code: float = 0.15
     llm_temperature_design: float = 0.6

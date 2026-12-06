@@ -463,6 +463,12 @@ class PlaytestMetrics(BaseModel):
 PlaytestAction = Literal["move", "interact", "collect", "attack", "talk"]
 
 
+class VisualQAVerdict(BaseModel):
+    """Visual assessment of the captured frames, independent of runtime stability."""
+    verdict: Literal["pass", "fail"]
+    summary: str = Field(min_length=1, description="Briefly explain the verdict using visible evidence.")
+
+
 class PlaytestReport(PlaytestMetrics):
     """Playtest results."""
     success: bool = False
@@ -480,6 +486,7 @@ class PlaytestReport(PlaytestMetrics):
     player_displacement: float = 0.0
     log_paths: list[str] = Field(default_factory=list)
     screenshots: list[str] = Field(default_factory=list)
+    visual_qa: VisualQAVerdict | None = None
     log_output: str = ""
     error_message: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.now)

@@ -3,13 +3,16 @@
 import asyncio
 import base64
 import json
+from functools import partial
 from pathlib import Path
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 
 from backend.agents import playtester
-from backend.schemas.agent_schemas import PlaytestConfig
+from backend.core.config import get_settings
+from backend.schemas.agent_schemas import PlaytestConfig, PlaytestReport
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNo+A8AAgIBgG5WixMAAAAASUVORK5CYII="
@@ -17,11 +20,14 @@ PNG = base64.b64decode(
 
 
 @pytest.fixture
-def config(tmp_path):
+def config(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_VLM_MODEL", "")
+    get_settings.cache_clear()
     project = tmp_path / "godot_project"
     project.mkdir()
     (project / "project.godot").write_text("config_version=5\n")
-    return PlaytestConfig(workspace_path=str(tmp_path), scenario=["move", "talk", "move"], max_frames=45)
+    yield PlaytestConfig(workspace_path=str(tmp_path), scenario=["move", "talk", "move"], max_frames=45)
+    get_settings.cache_clear()
 
 
 @pytest.fixture
@@ -180,3 +186,98 @@ async def test_missing_binary_on_existing_project(config, monkeypatch):
     monkeypatch.setattr(playtester.shutil, "which", lambda name: None)
     report = await playtester.AIPlaytesterAgent("missing-godot").execute(config)
     assert not report.success and "Godot executable not found: missing-godot" in report.error_message
+
+
+class TestVisualQA:
+    @pytest.fixture
+    def run_playtest(self, config, bot_result, monkeypatch):
+        monkeypatch.setenv("LLM_VLM_BASE_URL", "https://vision.test/v1/")
+        monkeypatch.setenv("LLM_VLM_MODEL", "test-vision")
+        monkeypatch.setenv("LLM_VLM_API_KEY", "")
+        monkeypatch.setenv("LLM_API_KEY", "text-service-only")
+        monkeypatch.setattr(playtester.shutil, "which", lambda name: "/bin/" + name)
+
+        async def run(handler, *, captures=True, exit_code=0):
+            async def simulate(command, project, env, log):
+                if "--import" in command:
+                    log.touch()
+                    return 0
+                if captures:
+                    golden = Path(__file__).parent / "golden/artifacts"
+                    for frame, label in ((1, "first"), (config.max_frames, "final")):
+                        png = (golden / f"forest-lantern-{label}.png").read_bytes()
+                        (Path(command[-1]) / f"frame-{frame}.png").write_bytes(png)
+                log.write_text(playtester.REPORT_PREFIX + json.dumps(bot_result))
+                return exit_code
+
+            monkeypatch.setattr(playtester, "_run_process", simulate)
+            client = partial(httpx.AsyncClient, transport=httpx.MockTransport(handler))
+            monkeypatch.setattr(httpx, "AsyncClient", client)
+            return await playtester.AIPlaytesterAgent("godot").execute(config)
+
+        return run
+
+    @pytest.mark.parametrize(("verdict", "api_key", "bot_exit"), [
+        ("pass", "", 0), ("fail", "vision-service-only", 0), ("pass", "", 3),
+    ])
+    async def test_verdict_and_frames(self, run_playtest, monkeypatch, verdict, api_key, bot_exit):
+        monkeypatch.setenv("LLM_VLM_API_KEY", api_key)
+        received = []
+        result = {"verdict": verdict, "summary": "The game UI is visible." if verdict == "pass" else "Blank viewport."}
+
+        def respond(request):
+            assert request.method == "POST" and str(request.url) == "https://vision.test/v1/chat/completions"
+            assert request.headers.get("authorization") == (f"Bearer {api_key}" if api_key else None)
+            body = json.loads(request.content)
+            assert body["model"] == "test-vision"
+            content = body["messages"][-1]["content"]
+            frames = []
+            for part in content:
+                if part["type"] == "image_url":
+                    prefix, encoded = part["image_url"]["url"].split(",", 1)
+                    assert prefix == "data:image/png;base64"
+                    frames.append(base64.b64decode(encoded, validate=True))
+            received.append(frames)
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(result)}}]})
+
+        report = await run_playtest(respond, exit_code=bot_exit)
+        assert [Path(path).name for path in report.screenshots] == ["frame-1.png", "frame-45.png"]
+        assert received == [[Path(path).read_bytes() for path in report.screenshots]]
+        assert received[0][0] != received[0][1]
+        assert report.model_dump(mode="json")["visual_qa"] == result
+        assert report.success is (bot_exit == 0) and report.crashed is (bot_exit != 0)
+        assert report.stability_score == (100 if bot_exit == 0 else 0)
+
+    @pytest.mark.parametrize(("url", "model", "captures"), [
+        ("", "", True), ("", "test-vision", True), ("https://vision.test", "", True),
+        ("https://vision.test", "test-vision", False),
+    ])
+    async def test_skips_without_config_or_frames(self, run_playtest, monkeypatch, url, model, captures, caplog):
+        monkeypatch.setenv("LLM_VLM_BASE_URL", url)
+        monkeypatch.setenv("LLM_VLM_MODEL", model)
+
+        def unexpected(request):
+            pytest.fail("Skipped visual QA sent an HTTP request")
+
+        report = await run_playtest(unexpected, captures=captures)
+        assert report.success and report.stability_score == 100 and report.visual_qa is None
+        assert bool(report.screenshots) is captures
+        assert "visual qa" not in caplog.text.lower()
+
+    @pytest.mark.parametrize("failure", ["timeout", "http", "empty choices", "invalid verdict"])
+    async def test_unavailable_review_preserves_runtime_result(self, run_playtest, failure):
+        def respond(request):
+            if failure == "timeout":
+                raise httpx.ReadTimeout("offline timeout", request=request)
+            if failure == "http":
+                return httpx.Response(503)
+            if failure == "empty choices":
+                return httpx.Response(200, json={"choices": []})
+            return httpx.Response(200, json={"choices": [{"message": {"content": '{"verdict":"maybe"}'}}]})
+
+        report = await run_playtest(respond)
+        assert report.success and report.stability_score == 100 and report.error_message is None
+        assert len(report.screenshots) == 2 and report.visual_qa is None
+
+    def test_existing_reports_load_without_visual_qa(self):
+        assert PlaytestReport.model_validate({"stability_score": 70, "success": True}).visual_qa is None

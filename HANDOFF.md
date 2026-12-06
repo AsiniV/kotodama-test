@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 28 VLM visual QA.
+Next: 29 Worker sandbox hardening.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -47,7 +47,7 @@ Next: 28 VLM visual QA.
 [x] 10 Module: interactable/quest_giver (DONE) [x] 25 Admin frontend panel (DONE)
 [x] 11 Module: combat (DONE)             [x] 26 Audio backends swap (DONE)
 [x] 12 Integrator v2: geometry (DONE)    [x] 27 Art → ComfyUI (DONE)
-[x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
+[x] 13 Integrator v2: components+data (DONE) [x] 28 VLM visual QA (DONE)
 [x] 14 Orchestrator full v2 IR (DONE)    [ ] 29 Worker sandbox hardening
 [x] 15 Localization merge fix (DONE)
 ```
@@ -1446,3 +1446,24 @@ KOTODAMA_ADMIN_UI_URL=http://127.0.0.1:3105 python -m pytest tests/browser/admin
 
 - The orchestrator passes successful MinIO upload URIs directly to the Coder. GameIR normalizes them to Godot resource paths later.
 - The standalone legacy image service's batch method reads `AssetPrompt.tags`, which the schema does not define.
+
+## Phase 28 — VLM visual QA (2026-12-06)
+
+### What landed
+
+- Set `LLM_VLM_BASE_URL` and `LLM_VLM_MODEL` to send the available first and final playtest frames in chronological order to one OpenAI-compatible chat completion. The endpoint can use its own `LLM_VLM_API_KEY`. The request deadline defaults to 30 seconds (`LLM_VLM_TIMEOUT_SECONDS`).
+- `PlaytestReport.visual_qa` contains a validated `pass` or `fail` verdict and a short explanation. Incomplete configuration or missing captures quietly skip the request. Transport or response errors leave the field null. Runtime metrics and retry decisions still come from the bot.
+
+### Files touched
+
+- `backend/agents/playtester.py`, `backend/core/config.py`, `backend/schemas/agent_schemas.py`, `backend/services/llm_client.py`
+- `.env.example`, `docker-compose.yml`, `tests/test_playtest_runner.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-vlm-qa` — 12 passed with a scripted Godot process and mocked HTTP transport. Tests check PNG bytes and order, credentials, verdicts, disabled and failed reviews, and older reports.
+- `make verify-offline` — 488 passed, 3 skipped in the full Python suite and 11/11 agent smoke checks passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- None observed during this phase.
