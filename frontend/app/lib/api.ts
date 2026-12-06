@@ -26,6 +26,21 @@ export type GenerationStatus = {
 type DownloadAction = { type: 'download'; url: string };
 export type Preview = { preview_url: string; artifact: string; download_action: DownloadAction; source_download_action?: DownloadAction };
 
+type Account = { id: number; is_superuser: boolean };
+export type AdminUser = Account & { email: string; username: string; is_active: boolean };
+export type TokenType = 'generation' | 'edit';
+type PlanCode = 'premium' | 'diamond';
+export type AdminPlan = {
+  code: PlanCode;
+  price_cents: number;
+  monthly_grants: Record<TokenType, number>;
+  is_active: boolean;
+};
+export type AdminGeneration = {
+  project_id: string; user_id: number | null; name: string; project_status: string | null;
+  operation_id: string | null; token_type: TokenType | null;
+};
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -73,11 +88,53 @@ export function gameClient(token: string, expired: () => void) {
   function post(body: unknown) {
     return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   }
+  async function openAdmin(signal?: AbortSignal) {
+    const me = await json<Account>('/api/v1/auth/me', { signal });
+    if (!me.is_superuser) throw new ApiError(403, 'Требуются права администратора.');
+
+    const base = '/api/v1/admin';
+    async function list<T>(path: string, page: number, signal: AbortSignal) {
+      const size = 25;
+      const rows = await json<T[]>(base + path + `?limit=${size + 1}&offset=${page * size}`, { signal });
+      return { rows: rows.slice(0, size), hasNext: rows.length > size };
+    }
+
+    // A lost response can follow a committed grant. Reuse its key until acknowledged.
+    const pending = new Map<string, string>();
+    async function grant<T>(path: string, body: Record<string, string | number>) {
+      const signature = JSON.stringify([path, body]);
+      const key = pending.get(signature) ?? crypto.randomUUID();
+      pending.set(signature, key);
+      const result = await json<T>(base + path, post({ ...body, idempotency_key: key }));
+      pending.delete(signature);
+      return result;
+    }
+
+    return {
+      users: (page: number, signal: AbortSignal) => list<AdminUser>('/users', page, signal),
+      generations: (page: number, signal: AbortSignal) => list<AdminGeneration>('/generations', page, signal),
+      plans: (signal: AbortSignal) => json<AdminPlan[]>(base + '/plans', { signal }),
+      adjustCredits(id: number, token_type: TokenType, delta: number) {
+        if (!Number.isInteger(delta) || delta === 0 || delta < -2147483648 || delta > 2147483647)
+          throw new ApiError(422, 'Введите целое число от −2147483648 до 2147483647, кроме нуля.');
+        return grant<{ ledger_id: number; delta: number; token_type: TokenType }>(
+          `/users/${id}/credits/adjust`, { token_type, delta });
+      },
+      changePlan: (id: number, plan_code: PlanCode) =>
+        grant<{ purchase_id: number; plan_code: PlanCode }>(`/users/${id}/subscription`, { plan_code }),
+      async disableUser(id: number) {
+        const updated = await json<AdminUser>(`${base}/users/${id}`, { ...post({ is_active: false }), method: 'PATCH' });
+        if (id === me.id) expired();
+        return updated;
+      },
+    };
+  }
   const generation = '/api/v1/generation';
   const project = (id: string) => generation + '/' + encodeURIComponent(id);
   return {
+    openAdmin,
     library: (signal?: AbortSignal) =>
-      json<{ projects: Game[] }>('/api/v1/auth/me?include_projects=true', { signal }),
+      json<Account & { projects: Game[] }>('/api/v1/auth/me?include_projects=true', { signal }),
     start: (input: WizardInput) => json<{ project_id: string }>(generation + '/start', post(input)),
     status: (id: string, signal?: AbortSignal) =>
       json<GenerationStatus>(generation + '/status/' + encodeURIComponent(id) + '?include_thumbnail=true', { signal }),
@@ -95,3 +152,4 @@ export function gameClient(token: string, expired: () => void) {
   };
 }
 export type GameClient = ReturnType<typeof gameClient>;
+export type AdminClient = Awaited<ReturnType<GameClient['openAdmin']>>;

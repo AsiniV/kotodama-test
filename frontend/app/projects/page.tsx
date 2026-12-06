@@ -17,13 +17,17 @@ function Library({ client }: { client: GameClient }) {
   if (!data) return <div className="library-grid" role="status" aria-label="Загружаем игры">
     {[0, 1, 2].map(n => <div key={n} className="skeleton h-72" />)}</div>;
   const games = data.projects.filter(game => !removed.includes(game.id));
-  if (!games.length) return <div className="panel items-center py-16 text-center">
-    <Gamepad2 size={48} strokeWidth={1.4} className="text-primary" /><h2>Здесь появится ваша первая игра</h2>
-    <p>Выберите жанр и опишите идею в мастере создания.</p>
-    <Button asChild><Link href="/wizard"><Plus />Создать игру</Link></Button>
-  </div>;
-  return <div className="library-grid">{games.map(game => <GameCard key={game.id} game={game} client={client}
-    removed={() => setRemoved(ids => [...ids, game.id])} />)}</div>;
+  return <>
+    {data.is_superuser && <Link className="mb-4 inline-block text-sm font-medium text-primary underline" href="/admin">
+      Панель администратора
+    </Link>}
+    {!games.length ? <div className="panel items-center py-16 text-center">
+      <Gamepad2 size={48} strokeWidth={1.4} className="text-primary" /><h2>Здесь появится ваша первая игра</h2>
+      <p>Выберите жанр и опишите идею в мастере создания.</p>
+      <Button asChild><Link href="/wizard"><Plus />Создать игру</Link></Button>
+    </div> : <div className="library-grid">{games.map(game => <GameCard key={game.id} game={game} client={client}
+    removed={() => setRemoved(ids => [...ids, game.id])} />)}</div>}
+  </>;
 }
 
 export default function ProjectsPage() {
