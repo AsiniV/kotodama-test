@@ -6,7 +6,9 @@ import { gameClient, GameClient, login, messageOf } from '@/lib/api';
 import { useSession } from '@/store/session';
 import { Button } from './ui/button';
 
-export function AccountGate({ children }: { children: (client: GameClient) => ReactNode }) {
+export function AccountGate({ children, signInHint = 'Войдите под аккаунтом владельца игры.' }: {
+  children: (client: GameClient) => ReactNode; signInHint?: string;
+}) {
   const { token, ready, expired, setToken } = useSession();
   const client = useMemo(() => token ? gameClient(token, () => {
     if (useSession.getState().token === token) setToken(null, true);
@@ -34,7 +36,7 @@ export function AccountGate({ children }: { children: (client: GameClient) => Re
     <form onSubmit={signIn} className="grid gap-5 p-6 sm:p-10">
       <KeyRound size={22} className="text-primary" />
       <h2 className="text-2xl font-semibold">Вход в студию</h2>
-      <p className="text-sm text-muted-foreground">{expired ? 'Сеанс истёк. Войдите снова, чтобы продолжить.' : 'Войдите под аккаунтом владельца игры.'}</p>
+      <p className="text-sm text-muted-foreground">{expired ? 'Сеанс истёк. Войдите снова, чтобы продолжить.' : signInHint}</p>
       <label className="field">Электронная почта<input type="email" name="email" autoComplete="username" required /></label>
       <label className="field">Пароль<input type="password" name="password" autoComplete="current-password" required /></label>
       {error && <p role="alert" className="error">{error}</p>}

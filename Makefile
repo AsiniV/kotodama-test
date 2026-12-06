@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui type-check-frontend verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -63,11 +63,13 @@ help:
 	@echo "  test-web-export-config Check the Web preset and artifact contract offline"
 	@echo "  test-web-export      Export the golden game with Godot and its Web templates"
 	@echo "  test-preview-serving Check private Web bundles, headers and plan presentation offline"
+	@echo "  type-check-frontend  Check Next.js and TypeScript types offline"
 	@echo "  test-web-ui          Type-check the studio and verify browser/API contracts offline"
 	@echo "  test-plans-ledger    Check subscriptions, purchases and typed token balances on SQLite"
 	@echo "  test-plan-enforcement Check token charges and owner download rights offline"
 	@echo "  test-billing-policy  Check retry settlement and idempotent token charges offline"
 	@echo "  test-admin-api       Check admin access, billing adjustments and generation views offline"
+	@echo "  test-admin-ui        Check admin panel access, pagination and account actions offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -225,8 +227,11 @@ test-web-export:
 test-preview-serving:
 	python -m pytest tests/test_preview_serving.py -q -p no:libtmux
 
-test-web-ui:
-	cd frontend && npm run type-check -- --incremental false && node --test tests/game-client.test.mjs
+type-check-frontend:
+	cd frontend && npm run type-check -- --incremental false
+
+test-web-ui: type-check-frontend
+	cd frontend && node --test tests/game-client.test.mjs
 	python -m pytest tests/test_ownership.py tests/test_preview_serving.py -q -p no:libtmux -k "library or thumbnail or download_without_bundle"
 
 test-plans-ledger:
@@ -241,7 +246,10 @@ test-billing-policy:
 test-admin-api:
 	python -m pytest tests/test_admin_api.py -q -p no:libtmux
 
-verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api
+test-admin-ui: type-check-frontend
+	cd frontend && node --test tests/admin-client.test.mjs
+
+verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

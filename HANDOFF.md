@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 25 Admin frontend panel.
+Next: 26 Audio backends swap.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -44,7 +44,7 @@ Next: 25 Admin frontend panel.
 [x] 7 Module: movement (DONE)            [x] 22 Plan enforcement: preview vs download (DONE)
 [x] 8 Module: dialogue (DONE)            [x] 23 Billing policy consolidation (DONE)
 [x] 9 Module: quest (DONE)               [x] 24 Admin API + role guard (DONE)
-[x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
+[x] 10 Module: interactable/quest_giver (DONE) [x] 25 Admin frontend panel (DONE)
 [x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
 [x] 12 Integrator v2: geometry (DONE)    [ ] 27 Art → ComfyUI
 [x] 13 Integrator v2: components+data (DONE) [ ] 28 VLM visual QA
@@ -1374,3 +1374,31 @@ In a second terminal run `xdg-open http://localhost:3000/projects`. Use the host
 ### Adjacent bugs noticed (NOT fixed)
 
 - Generation progress uses one snapshot per project. Starting another edit replaces the previous run's status details.
+
+## Phase 25 — Admin frontend panel (2026-12-06)
+
+### What landed
+
+- The studio library links administrators to `/admin`. Guests can sign in there. The panel checks the bearer with `/auth/me` before requesting any admin data. Regular users and sessions that receive a 403 return to `/projects`. A 401 restores the sign-in form.
+- Administrators can page through users and generations, view catalog prices and monthly grants, adjust generation or edit credits, assign an active plan and confirm an account block. Credit and plan forms show the server receipt and reuse the operation key when retrying a lost response in the open panel.
+
+### Files touched
+
+- `frontend/app/admin/{page,UserActions,Feedback}.tsx`, `frontend/app/{components/AccountGate.tsx,projects/page.tsx,lib/api.ts}`
+- `frontend/tests/{admin-client.test,game-client.test,client-fixture}.mjs`, `tests/browser/admin_panel.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-admin-ui` type-checks the frontend and runs four mocked-fetch tests. `make verify-offline` passed with 455 passed, 3 skipped in the Python suite and 11/11 agent smoke checks.
+- `(cd frontend && NEXT_TELEMETRY_DISABLED=1 npm run build)` built the production `/admin` route.
+- The opt-in Chromium scenario passed against real FastAPI handlers and temporary SQLite. It checks login, redirects, three tables, persisted mutations and role revocation. With Python Playwright, Chromium and the project test dependencies installed, start the production build and run the test in a second terminal.
+
+```sh
+(cd frontend && cp -R .next/static .next/standalone/.next/ && HOSTNAME=127.0.0.1 PORT=3105 node .next/standalone/server.js)
+# Second terminal, from the repository root
+KOTODAMA_ADMIN_UI_URL=http://127.0.0.1:3105 python -m pytest tests/browser/admin_panel.py -q -p no:libtmux
+```
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The repository tracks two Next.js cache files and its ignore rules leave local `frontend/node_modules/` and production build output visible in Git status.
