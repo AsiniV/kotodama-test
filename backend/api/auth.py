@@ -130,6 +130,12 @@ async def get_current_user(
     return await authenticate_token(credentials.credentials, db)
 
 
+async def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
+    if not user.is_superuser:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Administrator access required")
+    return user
+
+
 async def authenticate_token(token: str, db: Database, *, audience: str | None = None) -> User:
     settings = _token_settings()
     try:

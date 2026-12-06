@@ -12,7 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.config import get_settings
 from backend.db.billing import TOKEN_TYPES, month_offset, utc
 from backend.db.session import get_db_session
-from backend.models.schemas import GenerationHistory, Plan, Purchase, Subscription, TokenLedger, User
+from backend.models.schemas import (
+    CreditLedger, GenerationHistory, Plan, ProjectTokenReservation, Purchase, Subscription, TokenLedger, User,
+)
 
 logger = logging.getLogger("kotodama.services.billing")
 
@@ -118,6 +120,32 @@ class BillingService:
         user_id = billing_user_id(user_id)
         async with get_db_session() as db:
             return await self.balance_in_session(db, user_id)
+
+    async def available_tokens(self, db: AsyncSession, user_id: int, token: str) -> int:
+        reserved = await db.scalar(select(func.count()).select_from(ProjectTokenReservation).where(
+            ProjectTokenReservation.user_id == user_id, ProjectTokenReservation.token_type == token,
+        ))
+        return (await self.balance_in_session(db, user_id))[token] - reserved
+
+    async def adjust_credits(self, user_id: int, token: str, delta: int, admin_id: int, key: str) -> CreditLedger:
+        """Post a signed adjustment under the same account lock as generation admission."""
+        if token not in TOKEN_TYPES or type(delta) is not int or delta == 0:
+            raise ValueError("Expected a token type and a nonzero integer delta")
+        key = operation_key("admin-adjust", user_id, key)
+        actor = f"admin:{admin_id}"
+        async with self.account_transaction(user_id) as db:
+            previous = await db.scalar(select(CreditLedger).where(CreditLedger.idempotency_key == key))
+            if previous:
+                if (previous.token_type, previous.delta, previous.ref_id) != (token, delta, actor):
+                    raise ValueError("Adjustment key already used for a different posting")
+                return previous
+            if delta < 0 and -delta > await self.available_tokens(db, user_id, token):
+                raise ValueError("Adjustment exceeds the unreserved balance")
+            entry = CreditLedger(user_id=user_id, token_type=token, delta=delta, reason="admin_adjust",
+                                 ref_id=actor, idempotency_key=key)
+            db.add(entry)
+            await db.flush()
+            return entry
 
     @staticmethod
     def _entry(db, user_id, token, delta, reason, ref, key, project_id=None):

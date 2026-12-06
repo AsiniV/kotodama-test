@@ -3,9 +3,9 @@
 from calendar import monthrange
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, NonNegativeInt, PositiveInt, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter
 from sqlalchemy import Connection, DateTime, column, inspect, select, text
 
 from backend.models.schemas import Plan, Subscription, TokenLedger
@@ -24,14 +24,19 @@ def month_offset(start: datetime, months: int = 1, anchor_day: int | None = None
     return start.replace(year=year, month=month + 1, day=min(anchor_day or start.day, monthrange(year, month + 1)[1]))
 
 
+# These quantities are persisted in PostgreSQL INTEGER columns on purchase or renewal.
+PositiveAmount = Annotated[int, Field(gt=0, le=2**31 - 1)]
+NonNegativeAmount = Annotated[int, Field(ge=0, le=2**31 - 1)]
+
+
 class Grants(BaseModel):
-    generation: NonNegativeInt
-    edit: NonNegativeInt
+    generation: NonNegativeAmount
+    edit: NonNegativeAmount
 
 
 class AddonPrices(BaseModel):
-    generation_addon: PositiveInt
-    edit_addon: PositiveInt
+    generation_addon: PositiveAmount
+    edit_addon: PositiveAmount
 
 
 class Features(BaseModel):
@@ -43,16 +48,16 @@ class Features(BaseModel):
     white_label: bool
     api_access: bool
     commercial_license: bool
-    seats: PositiveInt
+    seats: PositiveAmount
     addons_allowed: bool
 
 
 class PlanConfig(BaseModel):
     kind: Literal["subscription"]
     billing_period: Literal["month"]
-    price_cents: PositiveInt
+    price_cents: PositiveAmount
     monthly_grants: Grants
-    rollover_cap: NonNegativeInt
+    rollover_cap: NonNegativeAmount
     features: Features
     addon_prices: AddonPrices
     is_active: bool
@@ -62,11 +67,15 @@ def seed_plans(conn: Connection, path: Path) -> dict[str, PlanConfig]:
     plans = TypeAdapter(dict[str, PlanConfig]).validate_json(path.read_bytes(), strict=True)
     if plans.keys() != {"premium", "diamond"}:
         raise ValueError("Billing catalog must define premium and diamond")
-    existing = set(conn.scalars(select(Plan.code)))
+    table = Plan.__table__
+    existing = {row.code: row for row in conn.execute(select(table)).mappings()}
     for code, config in plans.items():
+        if code in existing and existing[code].admin_managed:
+            plans[code] = PlanConfig.model_validate(existing[code])
+            continue
         values = config.model_dump()
-        table = Plan.__table__
-        statement = table.update().where(table.c.code == code) if code in existing else table.insert().values(code=code)
+        statement = (table.update().where(table.c.code == code, table.c.admin_managed.is_(False))
+                     if code in existing else table.insert().values(code=code))
         conn.execute(statement.values(**values))
     return plans
 
@@ -152,6 +161,32 @@ def migrate_subscriptions(conn: Connection, plans: dict[str, PlanConfig]) -> Non
         index.create(conn, checkfirst=True)
 
 
+def migrate_admin_billing(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if "admin_managed" not in {c["name"] for c in inspector.get_columns("plans")}:
+        conn.exec_driver_sql("ALTER TABLE plans ADD COLUMN admin_managed BOOLEAN NOT NULL DEFAULT FALSE")
+
+    table = TokenLedger.__table__
+    checks = inspector.get_check_constraints(table.name)
+    name = "ck_token_ledger_reason_delta"
+    if any(check["name"] == name for check in checks):
+        return
+    if conn.dialect.name == "postgresql":
+        old = next(check["name"] for check in checks if "reason" in check["sqltext"])
+        quoted = conn.dialect.identifier_preparer.quote(old)
+        conn.exec_driver_sql(f"ALTER TABLE token_ledger DROP CONSTRAINT {quoted}")
+        constraint = next(c for c in table.constraints if c.name == name)
+        conn.exec_driver_sql(f"ALTER TABLE token_ledger ADD CONSTRAINT {name} CHECK ({constraint.sqltext})")
+    else:
+        # SQLite cannot alter a CHECK. Keep every posting, including IDs used by refunds.
+        conn.exec_driver_sql("CREATE TEMP TABLE phase23_ledger AS SELECT * FROM token_ledger")
+        table.drop(conn)
+        table.create(conn)
+        columns = ", ".join(table.columns.keys())
+        conn.exec_driver_sql(f"INSERT INTO token_ledger ({columns}) SELECT {columns} FROM phase23_ledger")
+        conn.exec_driver_sql("DROP TABLE phase23_ledger")
+
+
 def initialize_schema(conn: Connection, plans_path: Path) -> None:
     """One transaction covers DDL, seed and backfill, including concurrent worker startup."""
     from backend.db.session import Base
@@ -161,6 +196,7 @@ def initialize_schema(conn: Connection, plans_path: Path) -> None:
     elif conn.dialect.name == "postgresql":
         conn.execute(text("SELECT pg_advisory_xact_lock(hashtext('kotodama-billing-schema'))"))
     Base.metadata.create_all(conn)
+    migrate_admin_billing(conn)
     migrate_subscriptions(conn, seed_plans(conn, plans_path))
 
 

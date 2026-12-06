@@ -4,11 +4,11 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.ownership import CurrentUser
-from backend.models.schemas import Plan, ProjectTokenReservation, Purchase
+from backend.models.schemas import Plan, Purchase
 from backend.services.billing_service import BillingService, get_billing_service, operation_key
 
 router = APIRouter()
@@ -26,10 +26,7 @@ async def require_available_token(
     plan = await billing.active_plan(user_id, db)
     if token == "generation" and plan is None:
         raise subscription_required(402)
-    reserved = await db.scalar(select(func.count()).select_from(ProjectTokenReservation).where(
-        ProjectTokenReservation.user_id == user_id, ProjectTokenReservation.token_type == token,
-    ))
-    if (await billing.balance_in_session(db, user_id))[token] > reserved:
+    if await billing.available_tokens(db, user_id, token) > 0:
         return
     # An edit token can outlive a subscription. Quote the entry plan in that case.
     catalog = plan or await db.get(Plan, "premium")
