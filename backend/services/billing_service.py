@@ -1,333 +1,374 @@
-"""
-Billing and Credit Management Service.
-
-Handles:
-- Credit calculation based on request complexity
-- Credit deduction with Two-Attempt Rule enforcement
-- Subscription plan management
-- Dynamic pricing for quests/dialogues/assets
-"""
+"""Subscription purchases, monthly grants and typed token accounting."""
 
 import logging
-from datetime import datetime
-from typing import Optional, Literal
-from decimal import Decimal
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Literal, Optional
+from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.db.session import get_db_session
-from backend.models.schemas import User, Subscription, GenerationHistory, Project
 from backend.core.config import get_settings
-from backend.schemas.agent_schemas import WizardInput
+from backend.db.billing import TOKEN_TYPES, month_offset, utc
+from backend.db.session import get_db_session
+from backend.models.schemas import GenerationHistory, Plan, Purchase, Subscription, TokenLedger, User
 
 logger = logging.getLogger("kotodama.services.billing")
 
 
 def parse_user_id(user_id) -> Optional[int]:
-    """Coerce a caller-supplied user id to an int, or ``None``.
-
-    Phase 8 fix: the API layer currently passes the placeholder string
-    ``"default_user"`` (pre-auth), which used to crash every billing DB
-    lookup with ``ValueError: invalid literal for int()``. Non-numeric ids
-    are now handled gracefully: callers treat ``None`` as "no subscription
-    on record".
-    """
     try:
         return int(str(user_id))
     except (TypeError, ValueError):
         return None
 
 
+def billing_user_id(value: int | str) -> int:
+    uid = parse_user_id(value)
+    if uid is None:
+        raise ValueError("A numeric billing user ID is required")
+    return uid
+
+
+def now_utc() -> datetime:
+    return datetime.now(UTC)
+
+
+def operation_key(operation: str, user_id: int, key: str) -> str:
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("An idempotency key is required")
+    return f"{operation}:{user_id}:{key}"
+
+
 class BillingService:
-    """
-    Manages credits, subscriptions, and billing operations.
-    
-    Implements dynamic pricing based on:
-    - Quest complexity (none/simple/branching/epic)
-    - Dialogue depth (none/linear/branching/full_rpg)
-    - Asset generation count
-    - Save system requirement
-    - Two-Attempt Rule (Attempt 1 free, Attempt 2 charged)
-    """
-    
     def __init__(self):
         self.settings = get_settings()
-    
-    async def get_user_subscription(self, user_id: str) -> Optional[Subscription]:
-        """Get active subscription for a user.
 
-        Non-numeric ids (e.g. the pre-auth placeholder ``"default_user"``)
-        have no DB row and return ``None`` instead of crashing on int().
-        """
+    @asynccontextmanager
+    async def _write(self, user_id: int):
+        """Serialize balance checks and ledger writes, even for the first subscription."""
+        async with get_db_session() as db:
+            if db.get_bind().dialect.name == "sqlite":
+                await db.execute(text("BEGIN IMMEDIATE"))
+            user = await db.scalar(select(User.id).where(User.id == user_id).with_for_update())
+            if user is None:
+                raise ValueError("Unknown billing user")
+            yield db
+
+    @staticmethod
+    def _active_subscription(user_id, at):
+        return (
+            select(Subscription)
+            .select_from(Subscription)
+            .join(Plan)
+            .where(
+                Subscription.user_id == user_id,
+                Subscription.status == "active",
+                Subscription.period_start <= at,
+                Subscription.period_end > at,
+                Plan.is_active.is_(True),
+            )
+        )
+
+    async def get_user_subscription(self, user_id: int | str) -> Subscription | None:
         uid = parse_user_id(user_id)
         if uid is None:
-            logger.debug("No numeric user id for %r; treating as no subscription", user_id)
             return None
-        async with get_db_session() as session:
-            result = await session.execute(
-                select(Subscription)
-                .where(Subscription.user_id == uid)
-                .where(Subscription.is_active == True)
+        async with get_db_session() as db:
+            return await db.scalar(self._active_subscription(uid, now_utc()))
+
+    async def get_plan_features(self, plan_code: str) -> dict:
+        async with get_db_session() as db:
+            plan = await db.get(Plan, plan_code)
+            if plan is None:
+                raise ValueError("Unknown plan")
+            return plan.features
+
+    async def get_user_features(self, user_id: int, db: AsyncSession) -> dict:
+        statement = self._active_subscription(user_id, now_utc()).with_only_columns(Plan.features)
+        features = await db.scalar(statement)
+        if features is not None:
+            return features
+        return {
+            "can_download": False,
+            "watermark": True,
+            "source_code_export": False,
+            "priority_queue": False,
+            "white_label": False,
+            "api_access": False,
+            "commercial_license": False,
+            "seats": 0,
+            "addons_allowed": False,
+            "export_formats": [],
+        }
+
+    @staticmethod
+    async def _balance(db: AsyncSession, user_id: int) -> dict[str, int]:
+        rows = await db.execute(
+            select(TokenLedger.token_type, func.sum(TokenLedger.delta))
+            .where(TokenLedger.user_id == user_id)
+            .group_by(TokenLedger.token_type)
+        )
+        return dict.fromkeys(TOKEN_TYPES, 0) | dict(rows.all())
+
+    async def get_balance(self, user_id: int | str) -> dict[str, int]:
+        user_id = billing_user_id(user_id)
+        async with get_db_session() as db:
+            return await self._balance(db, user_id)
+
+    @staticmethod
+    def _entry(db, user_id, token, delta, reason, ref, key, project_id=None):
+        db.add(
+            TokenLedger(
+                user_id=user_id,
+                project_id=project_id,
+                token_type=token,
+                delta=delta,
+                reason=reason,
+                ref_id=str(ref),
+                idempotency_key=key,
             )
-            return result.scalar_one_or_none()
-    
-    async def get_user_credits(self, user_id: str) -> int:
-        """Get remaining credits for a user."""
-        subscription = await self.get_user_subscription(user_id)
-        if not subscription:
-            # Free tier default
-            return 0
-        return subscription.credits_remaining
-    
-    async def check_credits_sufficient(self, user_id: str, required_credits: int) -> bool:
-        """Check if user has sufficient credits.
+        )
 
-        Phase 8: when ``settings.billing_enabled`` is False (the default),
-        checks are skipped entirely and generation is never blocked by
-        credits — no DB access happens on this path.
-        """
-        if not self.settings.billing_enabled:
-            return True
-
-        remaining = await self.get_user_credits(user_id)
-        
-        # Free tier users can still generate simple games (platform subsidy)
-        if not remaining or remaining <= 0:
-            subscription = await self.get_user_subscription(user_id)
-            if subscription and subscription.plan_type == "free":
-                # Allow 1 free simple game per month for free tier
-                return required_credits <= 5  # Small projects only
-        
-        return remaining >= required_credits
-    
-    def calculate_generation_cost(self, wizard_input) -> int:
-        """
-        Calculate credit cost for a generation request.
-
-        Accepts either a canonical ``WizardInput`` model or a plain dict with
-        the same field names (legacy callers).
-
-        Base costs from config:
-        - Simple game: 10 credits
-        - Complex game: 25 credits
-        
-        Multipliers:
-        - Epic quests: +15 credits
-        - Full RPG dialogue: +15 credits
-        - Save system: +5 credits
-        - Asset generation (per slot): +2 credits each
-        """
-        base_cost = self.settings.credits_per_simple_game
-
-        # Normalize input: accept WizardInput model or legacy dict
-        if isinstance(wizard_input, WizardInput):
-            wi = wizard_input
-        else:
-            wi = WizardInput.model_validate(dict(wizard_input))
-
-        # Determine complexity
-        quest_complexity = wi.quest_complexity
-        dialogue_depth = wi.dialogue_depth
-        has_saving = wi.has_saving
-        genre = wi.genre
-        scale = wi.scale
-        
-        # Complex genres/scapes increase base cost
-        complex_genres = ["rpg", "strategy", "simulation"]
-        if any(g in genre.lower() for g in complex_genres):
-            base_cost = self.settings.credits_per_complex_game
-        
-        # Scale multiplier
-        if scale in ["large", "massive"]:
-            base_cost = int(base_cost * 1.5)
-        
-        # Quest complexity adder
-        quest_costs = {
-            "none": 0,
-            "simple": 0,  # Included in base
-            "branching": 8,
-            "epic": self.settings.credits_per_epic_quest,
-        }
-        base_cost += quest_costs.get(quest_complexity, 0)
-        
-        # Dialogue depth adder
-        dialogue_costs = {
-            "none": 0,
-            "linear": 0,  # Included in base
-            "branching": 8,
-            "full_rpg": self.settings.credits_per_full_rpg_dialogue,
-        }
-        base_cost += dialogue_costs.get(dialogue_depth, 0)
-        
-        # Save system
-        if has_saving:
-            base_cost += 5
-        
-        # Estimated asset slots (based on genre)
-        asset_estimates = {
-            "platformer": 6,  # player, enemy, background, tileset, item, projectile
-            "rpg": 8,  # player, enemy, background, tileset, item, npc, projectile, icon
-            "visual_novel": 4,  # player, npc, background, ui_button
-            "shooter": 7,  # player, enemy, background, tileset, projectile, hazard, icon
-            "default": 5,
-        }
-        estimated_assets = asset_estimates.get(wi.genre.lower(), asset_estimates["default"])
-        base_cost += estimated_assets * 2  # 2 credits per asset slot
-        
-        return base_cost
-    
-    async def deduct_credits(
+    async def consume(
         self,
-        user_id: str,
-        amount: int,
-        project_id: str,
-        attempt_number: int,
-        generation_id: Optional[int] = None
+        user_id: int | str,
+        token_type: Literal["generation", "edit"],
+        idempotency_key: str,
+        *,
+        success: bool,
+        project_id: str | None = None,
+        ref_id: str | None = None,
     ) -> bool:
-        """
-        Deduct credits from user account.
-        
-        Two-Attempt Rule:
-        - Attempt 1 failed: Credits NOT charged (automatic rollback)
-        - Attempt 2 failed: Credits ARE charged (user pays for retry)
-        - Success: Credits charged on first successful attempt
-        
-        Args:
-            user_id: User ID
-            amount: Credit amount to charge
-            project_id: Project identifier
-            attempt_number: Current attempt number (1 or 2)
-            generation_id: Optional generation history ID to update
-            
-        Returns:
-            True if deduction successful, False otherwise. When billing is
-            disabled (``settings.billing_enabled=False``, the Phase 8 default)
-            this is a no-op returning True without touching the DB. Non-numeric
-            placeholder ids (pre-auth ``"default_user"``) are handled gracefully
-            instead of crashing on the numeric conversion.
-        """
-        if not self.settings.billing_enabled:
-            logger.debug(
-                "Billing disabled: skipping deduction of %s credits for user %s (project %s)",
-                amount, user_id, project_id,
-            )
+        """Charge one token for a successful operation. A retry reuses its receipt."""
+        if token_type not in TOKEN_TYPES:
+            raise ValueError("Unknown token type")
+        if success is not True:
+            return False
+        user_id = billing_user_id(user_id)
+        project_id = str(UUID(str(project_id))) if project_id is not None else None
+        key = operation_key("consume", user_id, idempotency_key)
+        ref = str(ref_id) if ref_id is not None else idempotency_key
+        async with self._write(user_id) as db:
+            previous = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == key))
+            if previous:
+                if (previous.token_type, previous.project_id, previous.ref_id) != (token_type, project_id, ref):
+                    raise ValueError("Consume key already used for a different operation")
+                return True
+            if (await self._balance(db, user_id))[token_type] < 1:
+                return False
+            self._entry(db, user_id, token_type, -1, "consume", ref, key, project_id)
             return True
 
+    async def refund_on_failed_playtest(self, user_id: int | str, consume_key: str) -> bool:
+        """Reverse only the referenced debit, once, including after a plan expires."""
+        user_id = billing_user_id(user_id)
+        key = operation_key("consume", user_id, consume_key)
+        async with self._write(user_id) as db:
+            debit = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == key))
+            if debit is None:
+                return False
+            refund_key = f"refund:{debit.id}"
+            if not await db.scalar(select(TokenLedger.id).where(TokenLedger.idempotency_key == refund_key)):
+                self._entry(
+                    db, user_id, debit.token_type, -debit.delta, "refund", debit.id, refund_key, debit.project_id
+                )
+            return True
+
+    async def _record_purchase(self, db, user_id, plan, kind, amount, grants, key, external_id, period_start=None):
+        receipt = Purchase(
+            user_id=user_id,
+            plan_code=plan.code,
+            kind=kind,
+            amount_cents=amount,
+            tokens_granted=grants,
+            status="completed",
+            external_id=external_id,
+            idempotency_key=key,
+            period_start=period_start,
+        )
+        db.add(receipt)
+        await db.flush()
+        reason = "grant" if kind == "subscription" else "addon"
+        for token, count in grants.items():
+            if count:
+                self._entry(db, user_id, token, count, reason, receipt.id, f"purchase:{receipt.id}:{token}")
+        return receipt
+
+    async def purchase_addon(
+        self, user_id: int | str, kind: str, idempotency_key: str, *, quantity: int = 1, external_id: str | None = None
+    ) -> Purchase:
+        if kind not in ("generation_addon", "edit_addon") or type(quantity) is not int or quantity < 1:
+            raise ValueError("Expected a supported add-on and positive integer quantity")
+        grants = {kind.removesuffix("_addon"): quantity}
+        user_id = billing_user_id(user_id)
+        key = operation_key("purchase", user_id, idempotency_key)
+        async with self._write(user_id) as db:
+            previous = await db.scalar(select(Purchase).where(Purchase.idempotency_key == key))
+            if previous:
+                if (previous.kind, previous.tokens_granted, previous.external_id) != (kind, grants, external_id):
+                    raise ValueError("Purchase key already used for a different order")
+                return previous
+            sub = await db.scalar(self._active_subscription(user_id, now_utc()))
+            if sub is None:
+                raise ValueError("An active subscription is required for add-ons")
+            plan = await db.get(Plan, sub.plan_code)
+            if not plan.features["addons_allowed"]:
+                raise ValueError("Add-ons disabled for this plan")
+            return await self._record_purchase(
+                db, user_id, plan, kind, plan.addon_prices[kind] * quantity, grants, key, external_id
+            )
+
+    async def _rollover(self, db, sub, plan, start, cap):
+        """Clip only the old balance. The new month's grant is a separate posting."""
+        if type(cap) is not int or not 0 <= cap <= plan.rollover_cap:
+            raise ValueError("Invalid rollover cap")
+        balance = await self._balance(db, sub.user_id)
+        for token in TOKEN_TYPES:
+            excess = balance[token] - cap * plan.monthly_grants[token]
+            if excess > 0:
+                ref = f"{sub.id}:{start.isoformat()}"
+                # A late refund between an explicit rollover and renewal can require another adjustment.
+                last_entry = await db.scalar(
+                    select(func.max(TokenLedger.id)).where(
+                        TokenLedger.user_id == sub.user_id, TokenLedger.token_type == token
+                    )
+                )
+                self._entry(db, sub.user_id, token, -excess, "rollover", ref, f"rollover:{ref}:{token}:{last_entry}")
+        sub.rollover_period_start = start
+
+    @staticmethod
+    async def _subscription_for_renewal(db, user_id):
+        sub = await db.scalar(
+            select(Subscription).where(Subscription.user_id == user_id, Subscription.status == "active")
+        )
+        if sub is None:
+            raise ValueError("No subscription to renew")
+        plan = await db.get(Plan, sub.plan_code)
+        if not plan.is_active:
+            raise ValueError("Plan is unavailable")
+        return sub, plan
+
+    @staticmethod
+    def _check_renewal(sub, start):
+        if start != utc(sub.period_end) or start > now_utc():
+            raise ValueError("Expected the due renewal boundary")
+
+    async def apply_rollover(self, user_id: int | str, period_start: datetime, cap: int | None = None) -> None:
+        user_id = billing_user_id(user_id)
+        start = utc(period_start)
+        async with self._write(user_id) as db:
+            sub, plan = await self._subscription_for_renewal(db, user_id)
+            if utc(sub.period_start) == start:
+                return  # The grant for this period is already available.
+            self._check_renewal(sub, start)
+            await self._rollover(db, sub, plan, start, plan.rollover_cap if cap is None else cap)
+
+    async def _open_period(self, db, sub, plan, start, key, external_id):
+        await self._rollover(db, sub, plan, start, plan.rollover_cap)
+        sub.period_start = start
+        sub.period_end = month_offset(start, anchor_day=sub.anchor_day)
+        sub.seats = plan.features["seats"]
+        return await self._record_purchase(
+            db, sub.user_id, plan, "subscription", plan.price_cents, plan.monthly_grants, key, external_id, start
+        )
+
+    async def monthly_grant(
+        self, user_id: int | str, period_start: datetime, *, external_id: str | None = None
+    ) -> Purchase | None:
+        """Post a confirmed monthly renewal. The UTC period boundary identifies retries."""
+        user_id = billing_user_id(user_id)
+        start = utc(period_start)
+        async with self._write(user_id) as db:
+            prior = await db.scalar(select(Purchase).where(Purchase.user_id == user_id, Purchase.period_start == start))
+            if prior:
+                if external_id is not None and prior.external_id != external_id:
+                    raise ValueError("Different payment already recorded for this period")
+                return prior
+            sub, plan = await self._subscription_for_renewal(db, user_id)
+            if start == utc(sub.period_start):
+                return None  # The legacy migration already posted this month's grant.
+            self._check_renewal(sub, start)
+            return await self._open_period(db, sub, plan, start, f"renewal:{user_id}:{start.isoformat()}", external_id)
+
+    async def change_plan(
+        self,
+        user_id: int | str,
+        plan_code: str,
+        idempotency_key: str,
+        *,
+        external_id: str | None = None,
+        stripe_subscription_id: str | None = None,
+    ) -> Purchase:
+        """Record a confirmed plan purchase. A switch opens a new paid month immediately."""
+        user_id = billing_user_id(user_id)
+        key = operation_key("purchase", user_id, idempotency_key)
+        async with self._write(user_id) as db:
+            prior = await db.scalar(select(Purchase).where(Purchase.idempotency_key == key))
+            if prior:
+                if (prior.kind, prior.plan_code, prior.external_id) != ("subscription", plan_code, external_id):
+                    raise ValueError("Purchase key already used for a different order")
+                return prior
+            plan = await db.get(Plan, plan_code)
+            if plan is None or not plan.is_active:
+                raise ValueError("Plan is unavailable")
+            start = now_utc()
+            sub = await db.scalar(
+                select(Subscription).where(Subscription.user_id == user_id, Subscription.status == "active")
+            )
+            if sub is None:
+                sub = Subscription(user_id=user_id, status="active")
+                db.add(sub)
+            elif sub.plan_code == plan_code and utc(sub.period_end) > start:
+                raise ValueError("Plan already active")
+            if stripe_subscription_id is not None:
+                sub.stripe_subscription_id = stripe_subscription_id
+            sub.plan_code = plan_code
+            sub.anchor_day = start.day
+            await db.flush()
+            return await self._open_period(db, sub, plan, start, key, external_id)
+
+    # Compatibility with the existing generation endpoint and its billing switch.
+    async def get_user_credits(self, user_id):
+        uid = parse_user_id(user_id)
+        return (await self.get_balance(uid))["generation"] if uid is not None else 0
+
+    async def check_credits_sufficient(self, user_id, required_credits):
+        return not self.settings.billing_enabled or await self.get_user_credits(user_id) >= required_credits
+
+    def calculate_generation_cost(self, wizard_input):
+        return 1  # One successful generation consumes one generation token.
+
+    async def deduct_credits(self, user_id, amount, project_id, attempt_number, generation_id=None, *, success=False):
+        if not self.settings.billing_enabled:
+            return True
+        uid = parse_user_id(user_id)
+        if uid is None or amount != 1:
+            return False
+        return await self.consume(uid, "generation", project_id, success=success, project_id=project_id)
+
+    async def refund_credits(self, user_id, amount, reason, project_id=None):
+        if not self.settings.billing_enabled:
+            return True
+        uid = parse_user_id(user_id)
+        return bool(
+            uid is not None and amount == 1 and project_id and await self.refund_on_failed_playtest(uid, project_id)
+        )
+
+    async def upgrade_subscription(self, user_id, new_plan, stripe_subscription_id=None):
         uid = parse_user_id(user_id)
         if uid is None:
-            logger.info(
-                "Billing: non-numeric user id %r has no subscription record; "
-                "skipping deduction (project %s)",
-                user_id, project_id,
-            )
             return False
-
-        async with get_db_session() as session:
-            # Get subscription
-            result = await session.execute(
-                select(Subscription)
-                .where(Subscription.user_id == uid)
-                .where(Subscription.is_active == True)
-            )
-            subscription = result.scalar_one_or_none()
-            
-            if not subscription:
-                logger.warning(f"No active subscription for user {user_id}")
-                # Create free tier subscription if none exists
-                subscription = Subscription(
-                    user_id=uid,
-                    plan_type="free",
-                    credits_remaining=0,
-                    credits_total=0,
-                    is_active=True,
-                )
-                session.add(subscription)
-                await session.commit()
-                await session.refresh(subscription)
-            
-            # Two-Attempt Rule: Don't charge on first failed attempt
-            # Credits are only charged on success OR second attempt failure
-            # This logic is handled by the caller based on outcome
-            
-            if subscription.credits_remaining < amount:
-                logger.warning(
-                    f"Insufficient credits: user={user_id}, "
-                    f"remaining={subscription.credits_remaining}, required={amount}"
-                )
-                return False
-            
-            subscription.credits_remaining -= amount
-            subscription.updated_at = datetime.now()
-            
-            # Log the transaction in generation history
-            if generation_id:
-                gen_result = await session.execute(
-                    select(GenerationHistory)
-                    .where(GenerationHistory.id == generation_id)
-                )
-                gen_history = gen_result.scalar_one_or_none()
-                if gen_history:
-                    gen_history.credits_charged = amount
-                    gen_history.completed_at = datetime.now()
-            
-            await session.commit()
-            
-            logger.info(
-                f"Credits deducted: user={user_id}, amount={amount}, "
-                f"remaining={subscription.credits_remaining}, "
-                f"project={project_id}, attempt={attempt_number}"
-            )
-            
+        sub = await self.get_user_subscription(uid)
+        if sub and sub.plan_code == new_plan and sub.stripe_subscription_id == stripe_subscription_id:
             return True
-    
-    async def refund_credits(
-        self,
-        user_id: str,
-        amount: int,
-        reason: str,
-        project_id: Optional[str] = None
-    ) -> bool:
-        """Refund credits to user (e.g., for service errors)."""
-        if not self.settings.billing_enabled:
-            logger.debug(
-                "Billing disabled: skipping refund of %s credits for user %s",
-                amount, user_id,
-            )
-            return True
+        await self.change_plan(uid, new_plan, str(uuid4()), stripe_subscription_id=stripe_subscription_id)
+        return True
 
-        uid = parse_user_id(user_id)
-        if uid is None:
-            logger.error(f"Cannot refund: non-numeric user id {user_id!r}")
-            return False
-
-        async with get_db_session() as session:
-            result = await session.execute(
-                select(Subscription)
-                .where(Subscription.user_id == uid)
-                .where(Subscription.is_active == True)
-            )
-            subscription = result.scalar_one_or_none()
-            
-            if not subscription:
-                logger.error(f"Cannot refund: no subscription for user {user_id}")
-                return False
-            
-            subscription.credits_remaining += amount
-            subscription.updated_at = datetime.now()
-            
-            await session.commit()
-            
-            logger.info(
-                f"Credits refunded: user={user_id}, amount={amount}, "
-                f"reason={reason}, project={project_id}"
-            )
-            
-            return True
-    
     async def record_generation_attempt(
         self,
-        project_id: int,
+        project_id: str,
         attempt_number: int,
         request_type: Literal["create", "update", "incremental"],
         affected_modules: Optional[list[str]] = None,
@@ -352,13 +393,13 @@ class BillingService:
                 playtest_report=playtest_report,
                 credits_charged=0,  # Updated on completion
             )
-            
+
             session.add(gen_history)
             await session.commit()
             await session.refresh(gen_history)
-            
+
             return gen_history.id
-    
+
     async def update_generation_status(
         self,
         generation_id: int,
@@ -375,128 +416,20 @@ class BillingService:
                 .where(GenerationHistory.id == generation_id)
             )
             gen_history = result.scalar_one_or_none()
-            
+
             if not gen_history:
                 logger.error(f"Generation history {generation_id} not found")
                 return False
-            
+
             gen_history.status = status
             gen_history.error_message = error_message
             gen_history.stability_score = stability_score
             gen_history.playtest_report = playtest_report
             gen_history.credits_charged = credits_charged
             gen_history.completed_at = datetime.now()
-            
-            await session.commit()
-            
-            return True
-    
-    def get_plan_features(self, plan_type: str) -> dict:
-        """Get features for a subscription plan."""
-        plans = {
-            "free": {
-                "credits_monthly": 0,
-                "watermark": True,
-                "export_formats": ["web"],
-                "max_quest_complexity": "simple",
-                "max_dialogue_depth": "linear",
-                "asset_quality": "standard",
-                "priority_queue": False,
-                "server_saves": False,
-                "api_access": False,
-                "white_label": False,
-            },
-            "starter": {
-                "credits_monthly": 50,
-                "watermark": False,
-                "export_formats": ["web", "apk"],
-                "max_quest_complexity": "branching",
-                "max_dialogue_depth": "branching",
-                "asset_quality": "standard",
-                "priority_queue": False,
-                "server_saves": False,
-                "api_access": False,
-                "white_label": False,
-            },
-            "pro": {
-                "credits_monthly": 200,
-                "watermark": False,
-                "export_formats": ["web", "apk", "ios"],
-                "max_quest_complexity": "epic",
-                "max_dialogue_depth": "full_rpg",
-                "asset_quality": "hd",
-                "priority_queue": True,
-                "server_saves": True,
-                "api_access": False,
-                "white_label": False,
-            },
-            "studio": {
-                "credits_monthly": 1000,
-                "watermark": False,
-                "export_formats": ["web", "apk", "ios", "desktop"],
-                "max_quest_complexity": "epic",
-                "max_dialogue_depth": "full_rpg",
-                "asset_quality": "hd",
-                "priority_queue": True,
-                "server_saves": True,
-                "api_access": True,
-                "white_label": True,
-            },
-        }
-        
-        return plans.get(plan_type, plans["free"])
-    
-    async def upgrade_subscription(
-        self,
-        user_id: str,
-        new_plan: Literal["free", "starter", "pro", "studio"],
-        stripe_subscription_id: Optional[str] = None,
-    ) -> bool:
-        """Upgrade user's subscription plan."""
-        uid = parse_user_id(user_id)
-        if uid is None:
-            logger.error(f"Cannot upgrade: non-numeric user id {user_id!r}")
-            return False
 
-        async with get_db_session() as session:
-            result = await session.execute(
-                select(Subscription)
-                .where(Subscription.user_id == uid)
-                .where(Subscription.is_active == True)
-            )
-            subscription = result.scalar_one_or_none()
-            
-            if not subscription:
-                # Create new subscription
-                plan_features = self.get_plan_features(new_plan)
-                subscription = Subscription(
-                    user_id=uid,
-                    plan_type=new_plan,
-                    credits_remaining=plan_features["credits_monthly"],
-                    credits_total=plan_features["credits_monthly"],
-                    stripe_subscription_id=stripe_subscription_id,
-                    current_period_start=datetime.now(),
-                    current_period_end=datetime.now(),  # TODO: Calculate based on billing cycle
-                    is_active=True,
-                )
-                session.add(subscription)
-            else:
-                # Update existing subscription
-                old_plan = subscription.plan_type
-                plan_features = self.get_plan_features(new_plan)
-                
-                subscription.plan_type = new_plan
-                subscription.credits_remaining = plan_features["credits_monthly"]
-                subscription.credits_total += plan_features["credits_monthly"]
-                subscription.stripe_subscription_id = stripe_subscription_id
-                subscription.updated_at = datetime.now()
-                
-                logger.info(
-                    f"Subscription upgraded: user={user_id}, "
-                    f"from={old_plan}, to={new_plan}"
-                )
-            
             await session.commit()
+
             return True
 
 

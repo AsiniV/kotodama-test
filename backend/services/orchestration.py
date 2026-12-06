@@ -1412,7 +1412,6 @@ class OrchestratorService:
             }
 
         attempts = state.get("attempt_number", 0)
-        credit_charged = attempts >= MAX_ATTEMPTS
         detail = state.get("error_message") or (
             f"playtest score {state['playtest_report'].stability_score}"
             if state.get("playtest_report") else "quality gate failed"
@@ -1421,8 +1420,7 @@ class OrchestratorService:
             "success": False,
             "error_message": (
                 f"Generation failed after {attempts} attempts. Rollback "
-                f"{'successful' if rolled_back else 'failed'}. Credit "
-                f"{'charged' if credit_charged else 'NOT charged'}. Last error: {detail}"
+                f"{'successful' if rolled_back else 'failed'}. Last error: {detail}"
             ),
             "messages": [f"✗ Rolled back to baseline (Attempt {attempts})"],
         }

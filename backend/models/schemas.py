@@ -5,7 +5,7 @@ SQLAlchemy models for Kotodama database.
 from uuid import uuid4
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Uuid, Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
+from sqlalchemy import CheckConstraint, UniqueConstraint, Uuid, Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from backend.db.session import Base
@@ -108,25 +108,89 @@ class LoreEntry(Base):
     )
 
 
-class Subscription(Base):
-    """User subscription plan."""
+class Plan(Base):
+    __tablename__ = "plans"
 
+    code = Column(String(50), primary_key=True)
+    kind = Column(String(32), nullable=False)
+    price_cents = Column(Integer, nullable=False)
+    billing_period = Column(String(16), nullable=False)
+    monthly_grants = Column(JSON, nullable=False)
+    rollover_cap = Column(Integer, nullable=False)  # Multiple of each token's monthly grant
+    features = Column(JSON, nullable=False)
+    addon_prices = Column(JSON, nullable=False)
+    is_active = Column(Boolean, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("code IN ('premium', 'diamond') AND kind = 'subscription' AND billing_period = 'month'"),
+        CheckConstraint("price_cents > 0 AND rollover_cap >= 0"),
+    )
+
+
+class Subscription(Base):
     __tablename__ = "subscriptions"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    plan_type = Column(String(50), nullable=False)  # free, starter, pro, studio
-    credits_remaining = Column(Integer, default=0)
-    credits_total = Column(Integer, default=0)
+    plan_code = Column(String(50), ForeignKey("plans.code"))
+    status = Column(String(16), nullable=False, server_default="inactive")
+    period_start = Column(DateTime(timezone=True))
+    period_end = Column(DateTime(timezone=True))
+    seats = Column(Integer, nullable=False, server_default="0")
+    anchor_day = Column(Integer)  # Keep a Jan 31 renewal anchored through February
+    rollover_period_start = Column(DateTime(timezone=True))
     stripe_subscription_id = Column(String(255), unique=True)
-    current_period_start = Column(DateTime(timezone=True))
-    current_period_end = Column(DateTime(timezone=True))
-    is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
-    # Relationships
     user = relationship("User", back_populates="subscriptions")
+
+
+Index("uq_subscriptions_active_user", Subscription.user_id, unique=True,
+      sqlite_where=Subscription.status == "active", postgresql_where=Subscription.status == "active")
+
+
+class Purchase(Base):
+    __tablename__ = "purchases"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    kind = Column(String(32), nullable=False)
+    plan_code = Column(String(50), ForeignKey("plans.code"), nullable=False)
+    period_start = Column(DateTime(timezone=True))  # Subscription payments only
+    amount_cents = Column(Integer, nullable=False)
+    tokens_granted = Column(JSON, nullable=False)
+    status = Column(String(16), nullable=False)
+    external_id = Column(String, unique=True)
+    idempotency_key = Column(String, unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "period_start"),
+        CheckConstraint("amount_cents >= 0"),
+        CheckConstraint("kind IN ('subscription', 'generation_addon', 'edit_addon')"),
+    )
+
+
+class TokenLedger(Base):
+    __tablename__ = "token_ledger"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    project_id = Column(ForeignKey("projects.id", ondelete="SET NULL"))
+    token_type = Column(String(16), nullable=False)
+    delta = Column(Integer, nullable=False)
+    reason = Column(String(16), nullable=False)
+    ref_id = Column(String, nullable=False)
+    idempotency_key = Column(String, unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_token_ledger_balance", "user_id", "token_type"),
+        CheckConstraint("token_type IN ('generation', 'edit')"),
+        CheckConstraint("(reason IN ('grant', 'addon', 'refund') AND delta > 0) OR "
+                        "(reason IN ('rollover', 'consume') AND delta < 0)"),
+    )
 
 
 class GenerationHistory(Base):

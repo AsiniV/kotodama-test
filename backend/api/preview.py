@@ -9,13 +9,12 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from jose import jwt
-from sqlalchemy import select
 
 from backend.api.auth import Database, authenticate_token, bearer
 from backend.api.ownership import CurrentUser, project_owner_id
 from backend.core import paths
 from backend.core.config import get_settings
-from backend.models.schemas import Subscription, User
+from backend.models.schemas import User
 from backend.services.billing_service import get_billing_service
 
 metadata = APIRouter()
@@ -93,13 +92,6 @@ def latest_build(project_id: str, owner: int) -> tuple[str, Path]:
     return build, html
 
 
-async def watermarked(owner: int, db: Database) -> bool:
-    plan = await db.scalar(select(Subscription.plan_type).where(
-        Subscription.user_id == owner, Subscription.is_active.is_(True),
-    ).order_by(Subscription.id.desc()).limit(1))
-    return get_billing_service().get_plan_features(plan or "free")["watermark"]
-
-
 @metadata.post("/{project_id}/preview")
 async def open_preview(
     project_id: str, user: CurrentUser, db: Database, credentials: Credentials, response: Response,
@@ -108,11 +100,12 @@ async def open_preview(
     owner = await require_owner(project_id, user, db)
     settings = get_settings()
     origin = str(settings.preview_origin).rstrip("/")
-    free = await watermarked(owner, db)
+    features = await get_billing_service().get_user_features(owner, db)
+    download_format = "source" if features["source_code_export"] else "web"
 
     action = (
         {"type": "paywall", "url": str(settings.preview_checkout_url) if settings.preview_checkout_url else None}
-        if free else {"type": "download", "url": f"/api/v1/generation/{project_id}/download?format=source"}
+        if not features["can_download"] else {"type": "download", "url": f"/api/v1/generation/{project_id}/download?format={download_format}"}
     )
     response.headers["Cache-Control"] = "private, no-store"
     if download_only:
@@ -130,7 +123,7 @@ async def open_preview(
     return {
         "success": True, "artifact": html.name,
         "preview_url": f"{origin}/games/{project_id}/{build}/{quote(html.name)}",
-        "watermark": free,
+        "watermark": features["watermark"],
         "download_action": action,
     }
 
@@ -161,7 +154,7 @@ async def game_file(
     if path.suffix == ".html":
         if path not in entries:
             raise HTTPException(404, "Game file not found")
-        if await watermarked(owner, db):
+        if (await get_billing_service().get_user_features(owner, db))["watermark"]:
             html = path.read_text(encoding="utf-8")
             end = html.lower().rfind("</body>")
             html = html[:end] + WATERMARK + html[end:] if end >= 0 else html + WATERMARK

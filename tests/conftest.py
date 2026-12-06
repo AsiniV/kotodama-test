@@ -96,8 +96,11 @@ def ownership_db(tmp_path, monkeypatch):
     factory = async_sessionmaker(engine, expire_on_commit=False)
 
     async def setup():
+        from backend.core.config import get_settings
+        from backend.db.billing import initialize_schema
+
         async with engine.begin() as conn:
-            await conn.run_sync(session.Base.metadata.create_all)
+            await conn.run_sync(initialize_schema, get_settings().billing_plans_path)
         async with factory.begin() as db:
             for i, name in enumerate(("alice", "bob", "admin"), 1):
                 db.add(User(id=i, email=f"{name}@example.org", username=name,

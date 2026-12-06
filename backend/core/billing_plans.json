@@ -1,0 +1,62 @@
+{
+  "premium": {
+    "kind": "subscription",
+    "price_cents": 2500,
+    "billing_period": "month",
+    "monthly_grants": {
+      "generation": 2,
+      "edit": 4
+    },
+    "rollover_cap": 2,
+    "features": {
+      "can_download": true,
+      "watermark": false,
+      "export_formats": [
+        "web",
+        "native"
+      ],
+      "source_code_export": false,
+      "priority_queue": false,
+      "white_label": false,
+      "api_access": false,
+      "commercial_license": false,
+      "seats": 1,
+      "addons_allowed": true
+    },
+    "addon_prices": {
+      "generation_addon": 600,
+      "edit_addon": 300
+    },
+    "is_active": true
+  },
+  "diamond": {
+    "kind": "subscription",
+    "price_cents": 20000,
+    "billing_period": "month",
+    "monthly_grants": {
+      "generation": 20,
+      "edit": 40
+    },
+    "rollover_cap": 2,
+    "features": {
+      "can_download": true,
+      "watermark": false,
+      "export_formats": [
+        "web",
+        "native"
+      ],
+      "source_code_export": true,
+      "priority_queue": true,
+      "white_label": true,
+      "api_access": true,
+      "commercial_license": true,
+      "seats": 3,
+      "addons_allowed": true
+    },
+    "addon_prices": {
+      "generation_addon": 600,
+      "edit_addon": 300
+    },
+    "is_active": true
+  }
+}

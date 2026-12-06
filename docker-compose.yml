@@ -20,7 +20,6 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ./docker/postgres/phase19-subscriptions.sql:/docker-entrypoint-initdb.d/phase19-subscriptions.sql:ro
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./docker/postgres/phase6-ownership.sql:/docker-entrypoint-initdb.d/phase6-ownership.sql:ro
@@ -165,11 +164,9 @@ services:
       GODOT_CORE_PATH: /app/godot_core
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-Kotodama Bot}
       GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-kotodama@localhost}
-      # Phase 8: billing is disabled by default (open beta) so generation is
-      # never blocked by credits. Set BILLING_ENABLED=true to re-enable checks
-      # and deduction.
       PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-http://localhost:8084}
       PREVIEW_CHECKOUT_URL:
+      BILLING_PLANS_PATH:
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
     ports:
       - "8000:8000"
