@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 29 Worker sandbox hardening.
+Queue complete. All 29 phases are DONE.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -48,7 +48,7 @@ Next: 29 Worker sandbox hardening.
 [x] 11 Module: combat (DONE)             [x] 26 Audio backends swap (DONE)
 [x] 12 Integrator v2: geometry (DONE)    [x] 27 Art → ComfyUI (DONE)
 [x] 13 Integrator v2: components+data (DONE) [x] 28 VLM visual QA (DONE)
-[x] 14 Orchestrator full v2 IR (DONE)    [ ] 29 Worker sandbox hardening
+[x] 14 Orchestrator full v2 IR (DONE)    [x] 29 Worker sandbox hardening (DONE)
 [x] 15 Localization merge fix (DONE)
 ```
 
@@ -1467,3 +1467,24 @@ KOTODAMA_ADMIN_UI_URL=http://127.0.0.1:3105 python -m pytest tests/browser/admin
 ### Adjacent bugs noticed (NOT fixed)
 
 - None observed during this phase.
+
+## Phase 29 — Worker sandbox hardening (2026-12-06)
+
+### What landed
+
+- Run one job with `docker compose run --rm godot-headless --path /app/workspace/<project>`. The worker has no network, drops all capabilities and prevents privilege escalation. The core stays read-only and the shared workspace stays writable.
+- Each job gets up to 2 CPUs and 2 GiB of RAM with swap disabled. The entrypoint kills Godot after 300 seconds of wall time. The job container does not restart.
+
+### Files touched
+
+- `docker-compose.yml`, `tests/test_worker_sandbox.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-worker-sandbox` — 4 passed using the checked-in Compose YAML.
+- `docker compose --profile worker config --quiet` — passed with dummy credentials and no running containers required.
+- `make verify-offline` — 492 passed and 3 skipped in the full Python suite. All 11 agent smoke checks passed. The final sandbox target reported 4 passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- The backend launches playtests and exports with its own Godot binary. Those processes run outside the Compose worker's sandbox.
