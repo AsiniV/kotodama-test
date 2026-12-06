@@ -143,7 +143,7 @@ class BillingService:
         project_id: str | None = None,
         ref_id: str | None = None,
     ) -> bool:
-        """Charge one token for a successful operation. A retry reuses its receipt."""
+        """Charge one token. A replay succeeds only while its debit is outstanding."""
         if token_type not in TOKEN_TYPES:
             raise ValueError("Unknown token type")
         if success is not True:
@@ -157,7 +157,10 @@ class BillingService:
             if previous:
                 if (previous.token_type, previous.project_id, previous.ref_id) != (token_type, project_id, ref):
                     raise ValueError("Consume key already used for a different operation")
-                return True
+                refund = await db.scalar(select(TokenLedger.id).where(
+                    TokenLedger.idempotency_key == f"refund:{previous.id}"
+                ))
+                return refund is None
             if (await self.balance_in_session(db, user_id))[token_type] < 1:
                 return False
             self._entry(db, user_id, token_type, -1, "consume", ref, key, project_id)

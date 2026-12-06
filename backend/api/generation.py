@@ -31,7 +31,7 @@ from backend.api.preview import GAME_MEDIA, latest_build, metadata as preview_ro
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
 from backend.models.schemas import Project, ProjectTokenReservation
-from backend.services.orchestration import get_orchestrator
+from backend.services.orchestration import get_orchestrator, settle_run
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
 from backend.services.progress_service import get_progress_service
@@ -114,22 +114,15 @@ async def _queue_run(
 
 
 async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, token: TokenType, operation_id: str):
-    billing = get_billing_service()
     charged = False
     try:
         result = await get_orchestrator().run_generation(
             wizard_input=wizard, user_id=str(user_id), project_id=project_id,
         )
-        report = result.get("playtest_report")
-        if result.get("success") and report is not None and report.success:
-            charged = await billing.consume(user_id, token, operation_id, project_id=project_id, success=True)
-            if not charged:
-                raise RuntimeError(f"Could not settle reserved {token} token")
-        else:
-            # Also reverse an existing receipt if a later playtest invalidates the run.
-            await billing.refund_on_failed_playtest(user_id, operation_id)
-            if result.get("success"):
-                raise RuntimeError("Run completed without a successful playtest")
+        charged = await settle_run(
+            result, get_billing_service(), user_id=user_id, project_id=project_id,
+            token=token, operation_id=operation_id,
+        )
     except Exception as exc:
         logger.exception("Run failed for %s", project_id)
         await get_progress_service().finalize(project_id, success=False, error_message=str(exc))

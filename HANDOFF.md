@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 23 Billing policy consolidation.
+Next: 24 Admin API + role guard.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -42,7 +42,7 @@ Next: 23 Billing policy consolidation.
 [x] 5 Auth endpoints (DONE)              [x] 20 Polished web UI (DONE)
 [x] 6 Project ownership enforcement (DONE) [x] 21 Tariff plans + credits ledger (DONE)
 [x] 7 Module: movement (DONE)            [x] 22 Plan enforcement: preview vs download (DONE)
-[x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
+[x] 8 Module: dialogue (DONE)            [x] 23 Billing policy consolidation (DONE)
 [x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
 [x] 10 Module: interactable/quest_giver (DONE) [ ] 25 Admin frontend panel
 [x] 11 Module: combat (DONE)             [ ] 26 Audio backends swap
@@ -1329,3 +1329,24 @@ In a second terminal run `xdg-open http://localhost:3000/projects`. Use the host
 
 - Checkout and payment confirmation for pending add-on orders remain separate work. The wizard's older cost estimates still describe variable credit charges.
 - FastAPI background tasks have no durable job runner. A hard process kill can leave an interrupted project's token reservation awaiting reconciliation.
+
+## Phase 23 — Billing policy consolidation (2026-12-06)
+
+### What landed
+
+- The orchestrator uses the same playtest decision and attempt limit for graph retries and billing. The API delegates settlement of the terminal result. A successful run costs one token on either attempt. Exhausting retries releases the reservation.
+- Generation and edit settlement use the reservation's operation ID with the phase 21 `BillingService` and `TokenLedger`. Replaying a success reuses its debit. A late failed playtest refunds it once, and replaying the old success after that refund leaves the project failed.
+
+### Files touched
+
+- `backend/api/generation.py`, `backend/services/{orchestration,billing_service}.py`
+- `tests/test_billing_policy.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-billing-policy` — 8 passed with a stub orchestrator and a temporary SQLite ledger.
+- `make verify-offline` — 448 passed, 3 skipped in the full pytest suite. All 11 agent smoke checks passed. The final billing policy target reported 8 passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- A worker can stop between ledger settlement and reservation cleanup, leaving a settled token reserved until reconciliation (phase 22).
