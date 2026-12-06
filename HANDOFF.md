@@ -32,7 +32,7 @@ HARDWARE: Ryzen AI Max+ 395, 128GB, Fedora, ROCm gfx1151. Dense qwen2.5:32b ~10 
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Next: 21 Tariff plans + credits ledger.
+Next: 22 Plan enforcement: preview vs download.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -40,7 +40,7 @@ Next: 21 Tariff plans + credits ledger.
 [x] 3 Config-driven models (DONE)        [x] 18 Web export artifact (DONE)
 [x] 4 Level validator id fix (DONE)      [x] 19 Serve + preview + player (DONE, MVP)
 [x] 5 Auth endpoints (DONE)              [x] 20 Polished web UI (DONE)
-[x] 6 Project ownership enforcement (DONE) [ ] 21 Tariff plans + credits ledger
+[x] 6 Project ownership enforcement (DONE) [x] 21 Tariff plans + credits ledger (DONE)
 [x] 7 Module: movement (DONE)            [ ] 22 Plan enforcement: preview vs download
 [x] 8 Module: dialogue (DONE)            [ ] 23 Billing policy consolidation
 [x] 9 Module: quest (DONE)               [ ] 24 Admin API + role guard
@@ -1280,3 +1280,28 @@ In a second terminal run `xdg-open http://localhost:3000/projects`. Use the host
 
 - Older projects may have a NULL genre because the original start route only persisted the name. The library labels these rows “Жанр не указан”.
 - The wizard's existing **Create Custom Lore Universe** button has no handler. Its named story templates have no numeric collection IDs. A selected template is passed as description context.
+
+## Phase 21 — Tariff plans + credits ledger (2026-12-06)
+
+### What landed
+
+- The plan catalog configures premium and diamond pricing, monthly generation and edit grants, rollover caps, add-on prices, seats and export rights. Changing plans starts a new paid month.
+- `BillingService` records purchases and derives each balance from `TokenLedger`. Renewal caps the carried balance before posting the new grant. Add-ons require an active subscription. A successful operation spends one token, and a failed playtest reverses its debit once. Concurrent spends cannot overdraw the account.
+- The migration preserves subscription IDs and archives old credit totals. Starter and pro map to premium, studio maps to diamond, and free becomes inactive. Each active paid account receives one opening grant.
+
+### Files touched
+
+- `backend/core/{billing_plans.json,config.py}`, `backend/db/{billing,session}.py`, `backend/models/schemas.py`
+- `backend/services/{billing_service,orchestration}.py`, `backend/api/{generation,preview}.py`
+- `.env.example`, `docker-compose.yml`, `docker/postgres/init.sql`, `Makefile`, `HANDOFF.md`
+- `tests/{conftest,test_plans_ledger,test_preview_serving}.py`
+
+### Verification commands
+
+- `make test-plans-ledger` — 9 tests passed on temporary SQLite databases, including concurrent debits, refunds, payment rollback, catalog changes and repeat migration.
+- `make migrate` — two consecutive runs on the same temporary SQLite database seeded one row per plan.
+- `make verify-offline` — 431 passed and 3 skipped in the full pytest suite. All 11 agent smoke checks and all remaining targets passed, including TypeScript and the browser-client contracts.
+
+### Adjacent bugs noticed (NOT fixed)
+
+- An owner can request a source archive directly even when the plan excludes source export. Phase 22 covers server-side entitlement checks.

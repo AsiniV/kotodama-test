@@ -18,7 +18,6 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(100) UNIQUE NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT true,
     is_superuser BOOLEAN NOT NULL DEFAULT false,
-    credits INTEGER DEFAULT 10,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -237,11 +236,10 @@ CREATE TRIGGER update_modules_updated_at BEFORE UPDATE ON modules
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- The seed account needs a provisioned password hash before it can sign in.
-INSERT INTO users (email, hashed_password, username, is_superuser, credits)
+INSERT INTO users (email, hashed_password, username, is_superuser)
 VALUES (
     'admin@kotodama.local',
     '<CHANGE_ME>',
     'admin',
-    true,
-    1000
+    true
 ) ON CONFLICT (email) DO NOTHING;

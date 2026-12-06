@@ -10,6 +10,7 @@ from backend.core import paths
 from backend.core.config import get_settings
 from backend.main import app
 from backend.models.schemas import Project, Subscription
+from backend.services.billing_service import BillingService
 
 
 @pytest.fixture
@@ -81,11 +82,15 @@ async def test_owner_checks_on_metadata_html_and_sidecars(player, bearer_for, ow
     assert (await http.get(urls[2][1])).status_code == 404
 
 
-@pytest.mark.parametrize(("plan", "active", "free"), [("starter", True, False), ("pro", False, True)])
+@pytest.mark.parametrize(("plan", "active", "free"), [("premium", True, False), ("diamond", True, False), ("premium", False, True)])
 async def test_player_uses_active_plan(player, ownership_db, bearer_for, plan, active, free):
     http, project = player
-    async with ownership_db.begin() as db:
-        db.add(Subscription(user_id=1, plan_type=plan, is_active=active))
+    service = BillingService()
+    await service.change_plan(1, plan, "signup")
+    if not active:
+        sub = await service.get_user_subscription(1)
+        async with ownership_db.begin() as db:
+            (await db.get(Subscription, sub.id)).status = "inactive"
     html = publish(paths.project_exports(project, 1) / str(uuid4()))
     data = (await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))).json()
     assert data["watermark"] is free
@@ -94,7 +99,8 @@ async def test_player_uses_active_plan(player, ownership_db, bearer_for, plan, a
         assert "Free preview" in document.text and data["download_action"]["type"] == "paywall"
     else:
         assert document.content == html.read_bytes()
-        assert data["download_action"] == {"type": "download", "url": f"/api/v1/generation/{project}/download?format=source"}
+        download_format = "source" if plan == "diamond" else "web"
+        assert data["download_action"] == {"type": "download", "url": f"/api/v1/generation/{project}/download?format={download_format}"}
 
 
 async def test_picks_newest_complete_build_and_pins_its_url(player, bearer_for):
@@ -166,8 +172,7 @@ async def test_nginx_receives_only_authorized_internal_paths(player, bearer_for)
 async def test_download_without_bundle(player, ownership_db, bearer_for, paid):
     http, project = player
     if paid:
-        async with ownership_db.begin() as db:
-            db.add(Subscription(user_id=1, plan_type="starter", is_active=True))
+        await BillingService().change_plan(1, "diamond", "signup")
     url = f"/api/v1/generation/{project}/preview?download_only=true"
     assert (await http.post(url, headers=bearer_for(2))).status_code == 404
     response = await http.post(url, headers=bearer_for(1))

@@ -119,28 +119,20 @@ async def start_generation(
                     project_id=project_id
                 )
 
-                # Handle credit charging based on Two-Attempt Rule
-                attempt_number = result.get("attempt_number", 1)
                 success = result.get("success", False)
-
-                # Handle credit charging based on Two-Attempt Rule.
-                # Phase 8: skipped entirely when billing is disabled (the
-                # default) — deduct_credits() is also a no-op in that case,
-                # this just avoids the pointless call.
-                should_charge = settings.billing_enabled and (success or (attempt_number >= 2))
-
-                if should_charge:
-                    await billing_service.deduct_credits(
-                        user_id=user_id,
-                        amount=estimated_credits,
-                        project_id=project_id,
-                        attempt_number=attempt_number,
-                    )
-
-                logger.info(
-                    "Generation completed for %s: success=%s, attempt=%s, credits_charged=%s",
-                    project_id, success, attempt_number, should_charge,
-                )
+                attempt_number = result.get("attempt_number", 1)
+                if settings.billing_enabled:
+                    report = result.get("playtest_report")
+                    if report is not None and not report.success:
+                        await billing_service.refund_on_failed_playtest(user.id, project_id)
+                    elif success:
+                        charged = await billing_service.deduct_credits(
+                            user_id=user_id, amount=estimated_credits, project_id=project_id,
+                            attempt_number=attempt_number, success=True,
+                        )
+                        if not charged:
+                            raise RuntimeError("Insufficient generation tokens at completion")
+                logger.info("Generation completed for %s: success=%s, attempt=%s", project_id, success, attempt_number)
             except Exception as e:
                 logger.exception("Generation failed for %s: %s", project_id, e)
                 # The orchestrator's finally-block normally finalizes the

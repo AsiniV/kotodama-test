@@ -3,6 +3,8 @@ Database session management and connection pooling.
 """
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
@@ -32,8 +34,7 @@ def _build_engine():
             settings.database_url,
             echo=settings.debug,
             pool_pre_ping=True,
-            pool_size=10,
-            max_overflow=20,
+            **({} if settings.database_url.startswith("sqlite") else {"pool_size": 10, "max_overflow": 20}),
         )
     except Exception:  # pragma: no cover - depends on installed drivers
         return None
@@ -99,7 +100,8 @@ async def get_db() -> AsyncSession:
             await session.close()
 
 
-async def get_db_session() -> AsyncSession:
+@asynccontextmanager
+async def get_db_session() -> AsyncIterator[AsyncSession]:
     """Context manager for getting async database session (for services)."""
     async with AsyncSessionLocal() as session:
         try:
@@ -119,16 +121,19 @@ async def init_db() -> None:
     (degraded) and ``/api/v1/health`` reports the real component status
     instead of the container crash-looping on startup.
     """
+    from backend.db.billing import initialize_schema
+
     try:
         factory = _get_session_factory()
-    except Exception as e:  # driver missing / engine unbuildable
-        logger.warning("init_db skipped: database engine unavailable (%s)", e)
+        connection = await factory.kw["bind"].connect()
+    except Exception as e:  # Offline/degraded startup
+        logger.warning("init_db skipped: database unavailable (%s)", e)
         return
     try:
-        async with factory.bind.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-    except Exception as e:  # server down at boot: keep serving, report degraded
-        logger.warning("init_db skipped: could not reach Postgres (%s)", e)
+        async with connection.begin():
+            await connection.run_sync(initialize_schema, get_settings().billing_plans_path)
+    finally:
+        await connection.close()
 
 
 async def close_db() -> None:
