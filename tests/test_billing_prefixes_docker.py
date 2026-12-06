@@ -8,8 +8,7 @@ server, no network, no Docker daemon.  The docker checks are *static*
 Covered invariants:
 1. ``Settings.billing_enabled`` defaults to False; with billing off,
    :meth:`BillingService.check_credits_sufficient` returns True without any
-   DB access and :meth:`BillingService.deduct_credits` is a no-op (True) —
-   generation can never be blocked by credits.
+   DB access and the legacy :meth:`BillingService.deduct_credits` is a no-op (True).
 2. The pre-auth placeholder ``user_id="default_user"`` (and other
    non-integer ids) no longer crash billing lookups with
    ``ValueError: invalid literal for int()`` — ``parse_user_id`` coerces
@@ -128,38 +127,6 @@ async def test_deduct_credits_is_noop_when_disabled(
         )
         is True
     )
-
-
-@pytest.mark.asyncio
-async def test_generation_api_estimate_zero_when_billing_off(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The api/generation.py gating logic: estimate 0 + check passes when off.
-
-    Mirrors lines in ``start_generation`` without booting the full app.
-    """
-    import backend.api.generation as gen_api
-
-    settings = make_settings(billing_enabled=False)
-    service = BillingService.__new__(BillingService)
-    service.settings = settings
-    monkeypatch.setattr(gen_api, "get_settings", lambda: settings)
-    monkeypatch.setattr(gen_api, "get_billing_service", lambda: service)
-
-    wizard = {
-        "project_name": "p",
-        "genre": "rpg",
-        "scale": "large",
-        "quest_complexity": "epic",
-        "dialogue_depth": "full_rpg",
-        "has_saving": True,
-    }
-    estimated_credits = (
-        service.calculate_generation_cost(wizard) if settings.billing_enabled else 0
-    )
-    assert estimated_credits == 0
-    # Non-integer placeholder user id must not raise (int(user_id) bug).
-    assert await service.check_credits_sufficient("default_user", estimated_credits)
 
 
 # ---------------------------------------------------------------------------

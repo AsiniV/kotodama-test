@@ -193,6 +193,17 @@ class TokenLedger(Base):
     )
 
 
+class ProjectTokenReservation(Base):
+    """One in-flight billable run per project. Balances stay in TokenLedger."""
+
+    __tablename__ = "project_token_reservations"
+
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    user_id = Column(ForeignKey("users.id"), nullable=False, index=True)
+    token_type = Column(String(16), nullable=False)
+    operation_id = Column(Uuid(as_uuid=False), unique=True, nullable=False)
+
+
 class GenerationHistory(Base):
     """History of generation attempts for a project."""
 

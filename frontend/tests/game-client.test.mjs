@@ -48,21 +48,21 @@ test('login and authenticated library, generation, polling, preview, export and 
   assert.equal(calls[4].credentials, 'same-origin');
 });
 
-test('Free download stops at the paywall without fetching source', async t => {
-  const action = { type: 'paywall', url: null };
-  const calls = transport(t, Response.json({ download_action: action }));
-  assert.deepEqual(await client.download('p'), action);
-  assert.deepEqual(calls.map(c => [c.method, c.url]), [['POST', '/api/v1/generation/p/preview?download_only=true']]);
-});
+for (const format of ['web', 'source']) {
+  test('download fetches the authenticated ' + format + ' archive', async t => {
+    const calls = transport(t, new Response('PK'));
+    const file = format === 'web' ? await client.download('p') : await client.download('p', format);
+    assert.equal(file.filename, 'p_' + format + '.zip');
+    assert.equal(await file.blob.text(), 'PK');
+    assert.equal(calls[0].url, '/api/v1/generation/p/download?format=' + format);
+    assert.equal(calls[0].headers.Authorization, 'Bearer ' + token);
+  });
+}
 
-test('paid download follows the authorized source action and preserves binary bytes', async t => {
-  const url = '/api/v1/generation/p/download?format=source';
-  const calls = transport(t, Response.json({ download_action: { type: 'download', url } }), new Response('PK'));
-  const file = await client.download('p');
-  assert.equal(file.type, 'file');
-  assert.equal(await file.blob.text(), 'PK');
-  assert.equal(calls[1].url, url);
-  assert.equal(calls[1].headers.Authorization, 'Bearer ' + token);
+test('token errors expose the server add-on offer', async t => {
+  const message = 'An additional generation token costs $6.';
+  transport(t, Response.json({ detail: { code: 'NO_GENERATION_TOKEN', message } }, { status: 402 }));
+  await assert.rejects(client.start({}), { status: 402, message });
 });
 
 test('unbuilt export is recoverable, expired session signals sign-in', async t => {

@@ -77,7 +77,7 @@ def published_entries(directory: Path) -> Iterator[Path]:
             yield html
 
 
-def latest_build(project_id: str, owner: int) -> tuple[str, Path]:
+def latest_build(project_id: str, owner: int | None) -> tuple[str, Path] | None:
     scoped = paths.project_exports(project_id, owner)
     candidates = []
     directories = [("flat", scoped), ("legacy", paths.exports_dir() / project_id)]
@@ -87,7 +87,7 @@ def latest_build(project_id: str, owner: int) -> tuple[str, Path]:
         for html in published_entries(directory):
             candidates.append((html.stat().st_mtime_ns, build, html))
     if not candidates:
-        raise HTTPException(501, "Web build unavailable. Request a Web export at POST /api/v1/export/request.")
+        return None
     _, build, html = max(candidates)
     return build, html
 
@@ -101,16 +101,17 @@ async def open_preview(
     settings = get_settings()
     origin = str(settings.preview_origin).rstrip("/")
     features = await get_billing_service().get_user_features(owner, db)
-    download_format = "source" if features["source_code_export"] else "web"
-
-    action = (
-        {"type": "paywall", "url": str(settings.preview_checkout_url) if settings.preview_checkout_url else None}
-        if not features["can_download"] else {"type": "download", "url": f"/api/v1/generation/{project_id}/download?format={download_format}"}
-    )
+    download_url = f"/api/v1/generation/{project_id}/download"
+    actions = {"download_action": {"type": "download", "url": download_url + "?format=web"}}
+    if features["source_code_export"]:
+        actions["source_download_action"] = {"type": "download", "url": download_url + "?format=source"}
     response.headers["Cache-Control"] = "private, no-store"
     if download_only:
-        return {"download_action": action}
-    build, html = latest_build(project_id, owner)
+        return actions
+    latest = latest_build(project_id, owner)
+    if latest is None:
+        raise HTTPException(501, "Web build unavailable. Request a Web export at POST /api/v1/export/request.")
+    build, html = latest
 
     # Iframe navigations, workers and asset fetches cannot attach a bearer header.
     # Exchange the validated bearer for a playback-only cookie with the same expiry.
@@ -124,7 +125,7 @@ async def open_preview(
         "success": True, "artifact": html.name,
         "preview_url": f"{origin}/games/{project_id}/{build}/{quote(html.name)}",
         "watermark": features["watermark"],
-        "download_action": action,
+        **actions,
     }
 
 

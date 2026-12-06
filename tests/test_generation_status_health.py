@@ -20,6 +20,8 @@ from fastapi.testclient import TestClient
 
 from backend.api import generation as gen_api
 from backend.api import health as health_api
+from backend.schemas.agent_schemas import PlaytestReport
+from backend.services.billing_service import BillingService
 from backend.services import progress_service as ps_module
 from backend.services.progress_service import (
     REDIS_KEY_PREFIX,
@@ -134,7 +136,7 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
                               message="designer done", status=STATUS_RUNNING),
             )
             await progress.finalize(project_id, success=True)
-            return {"success": True, "attempt_number": 1}
+            return {"success": True, "attempt_number": 1, "playtest_report": PlaytestReport(success=True, stability_score=100)}
 
         async def get_status(self, project_id: str):
             p = await progress.get_progress_with_fallback(project_id)
@@ -153,20 +155,7 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
     fake_orch = FakeOrchestrator()
     monkeypatch.setattr(gen_api, "get_orchestrator", lambda: fake_orch)
 
-    # --- Fake billing (no DB) ----------------------------------------------
-    class FakeBilling:
-        deducted: list[dict[str, Any]] = []
-
-        def calculate_generation_cost(self, wizard_input):
-            return 42
-
-        async def check_credits_sufficient(self, user_id, required_credits):
-            return True
-
-        async def deduct_credits(self, **kwargs):
-            FakeBilling.deducted.append(kwargs)
-
-    monkeypatch.setattr(gen_api, "get_billing_service", lambda: FakeBilling())
+    anyio.run(BillingService().change_plan, 1, "diamond", "signup")
 
     # --- Redirect the module-level singleton used inside generation.py -----
     # (start_run on /start, raw fallback on /status, clear on DELETE)
@@ -419,12 +408,12 @@ def test_download_streams_real_zip(client: TestClient, tmp_path: Path, project_i
     src.mkdir(parents=True)
     (src / "project.godot").write_text(f"[application]\nname={pid}\n", encoding="utf-8")
 
-    resp = client.get(f"/api/v1/generation/{pid}/download")
+    resp = client.get(f"/api/v1/generation/{pid}/download?format=source")
     assert resp.status_code == 200
     assert resp.content[:2] == b"PK"  # genuine zip bytes, not a canned payload
     assert len(resp.content) > 0
 
-    meta = client.get(f"/api/v1/generation/{pid}/download?meta=true")
+    meta = client.get(f"/api/v1/generation/{pid}/download?format=source&meta=true")
     assert meta.status_code == 200
     meta_body = meta.json()
     assert meta_body["format"] == "source"
