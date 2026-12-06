@@ -1,49 +1,42 @@
-"""
-LocalAudioEngine — локальная генерация музыки (MusicGen) и звуковых эффектов
-(AudioLDM 2) без внешних API. ЭТАП 2: Audio Pipeline.
-
-Зависимости (устанавливаются в WSL2, см. Шаг 2.1):
-    sudo apt update && sudo apt install -y ffmpeg libsndfile1
-    pip install audiocraft transformers scipy torch
-
-Модельный движок загружается ЛЕНИВО (в первом обращении), чтобы backend
-стартовал нормально даже без аудио-зависимостей (например, в CI или на хосте,
-где ещё не скачаны веса MusicGen/AudioLDM). Тяжёлые import-ы (torch,
-audiocraft, transformers, scipy) вынесены внутрь методов.
-"""
+"""Generate Godot audio assets with ACE-Step 1.5, Stable Audio 3 Small-SFX and FFmpeg."""
 
 import asyncio
+import json
 import logging
-import os
 import subprocess
+import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Optional
 
+import httpx
+
+from backend.core.config import get_settings
+
 logger = logging.getLogger("kotodama.services.audio")
+_GENERATION_TIMEOUT = 300.0
+
+
+def _ace_step_data(response: httpx.Response):
+    payload = response.raise_for_status().json()
+    if payload["code"] != 200:
+        raise RuntimeError(f"ACE-Step: {payload.get('error') or payload['code']}")
+    return payload["data"]
+
+
+def _encode_audio(wav: bytes, final_path: Path, options: list[str]) -> str:
+    """Publish only a complete encode, including when a request ID is retried."""
+    with TemporaryDirectory(dir=final_path.parent) as temp_dir:
+        encoded = Path(temp_dir) / f"audio{final_path.suffix}"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", *options, str(encoded)],
+            input=wav, capture_output=True, check=True,
+        )
+        encoded.replace(final_path)
+    return str(final_path)
 
 
 class LocalAudioEngine:
-    """Инкапсулирует загрузку моделей, генерацию и постобработку через FFmpeg."""
-
-    def __init__(self):
-        import torch  # local import: torch подтягивается только при создании движка
-
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"🔊 Audio Engine initializing on device: {self.device}")
-
-        # MusicGen для музыки (medium - баланс качества и VRAM)
-        from audiocraft.models import MusicGen
-
-        self.MusicGen = MusicGen
-        self.music_model = MusicGen.get_pretrained("facebook/musicgen-medium")
-
-        # AudioLDM 2 для звуковых эффектов
-        from transformers import pipeline
-
-        self.sfx_pipeline = pipeline(
-            "text-to-audio", model="cvssp/audioldm2", device=self.device
-        )
-
     def generate_bgm(
         self,
         req_id: str,
@@ -52,74 +45,60 @@ class LocalAudioEngine:
         loop: bool,
         workspace_path: str,
     ) -> str:
-        """Генерирует фоновую музыку; возвращает путь к итоговому .ogg файлу."""
-        print(f"🎵 Generating BGM: {req_id}")
-        self.music_model.set_generation_params(duration=duration)
-        prompt = (
-            f"high quality, seamless loop, video game soundtrack, {desc}, "
-            "clear production, no sudden cuts"
-        )
-
-        wav = self.music_model.generate([prompt], progress=True)
-        temp_path = Path(workspace_path) / f"temp_{req_id}.wav"
-        final_path = Path(workspace_path) / f"{req_id}.ogg"  # Godot предпочитает OGG для музыки
-
-        self.MusicGen.write_wav(wav, str(temp_path))
-
-        # Постобработка FFmpeg: нормализация и кроссфейд для бесшовного лупа
+        """Submit one instrumental track and encode the requested duration as Vorbis."""
+        prompt = f"Video game soundtrack, {desc}, clear production"
         if loop:
-            cmd = [
-                "ffmpeg", "-y", "-i", str(temp_path),
-                "-filter_complex",
-                "[0:a]aloop=loop=0:size=2e+09,afade=t=out:st=0:d=0.5,afade=t=in:st=0:d=0.5[aout]",
-                "-map", "[aout]", "-c:a", "libvorbis", "-q:a", "5", str(final_path),
-            ]
-        else:
-            cmd = [
-                "ffmpeg", "-y", "-i", str(temp_path),
-                "-c:a", "libvorbis", "-q:a", "5", str(final_path),
-            ]
+            prompt += ", seamless loop, no sudden cuts"
+        with httpx.Client(base_url=str(get_settings().ace_step_base_url), timeout=_GENERATION_TIMEOUT) as client:
+            task = _ace_step_data(client.post("release_task", json={
+                "model": "acestep-v15-turbo",
+                "prompt": prompt,
+                "lyrics": "[Instrumental]",
+                "audio_duration": max(10, duration),  # ACE-Step's minimum is 10 seconds.
+                "audio_format": "wav",
+                "batch_size": 1,
+            }))
+            task_id = task["task_id"]
+            deadline = time.monotonic() + _GENERATION_TIMEOUT
+            while time.monotonic() < deadline:
+                job = _ace_step_data(client.post("query_result", json={"task_id_list": [task_id]}))[0]
+                if job["status"] == 1:
+                    file_url = json.loads(job["result"])[0]["file"]
+                    if not file_url.startswith("/v1/audio?"):
+                        raise ValueError("ACE-Step returned an invalid audio download path")
+                    wav = client.get(file_url).raise_for_status().content
+                    break
+                if job["status"] != 0:
+                    raise RuntimeError(f"ACE-Step task {task_id} failed: {job.get('result')}")
+                time.sleep(1)
+            else:
+                raise TimeoutError(f"Timed out waiting for ACE-Step task {task_id}")
 
-        subprocess.run(cmd, check=True, capture_output=True)
-        os.remove(temp_path)
-        return str(final_path)
+        options = ["-t", str(duration), "-c:a", "libvorbis", "-q:a", "5"]
+        if loop:
+            options += ["-af", f"afade=t=in:d=0.5,afade=t=out:st={duration - 0.5}:d=0.5"]
+        return _encode_audio(wav, Path(workspace_path) / f"{req_id}.ogg", options)
 
     def generate_sfx(self, req_id: str, desc: str, workspace_path: str) -> str:
-        """Генерирует звуковой эффект; возвращает путь к итоговому .wav файлу."""
-        print(f"🔊 Generating SFX: {req_id}")
-        import scipy.io.wavfile as wavfile
+        """Request one Stable Audio 3 Small-SFX clip and encode it as PCM WAV."""
+        with httpx.Client(timeout=_GENERATION_TIMEOUT) as client:
+            response = client.post(str(get_settings().stable_audio_sfx_url), json={
+                "model": "small-sfx",
+                "prompt": f"Sound effect, {desc}, isolated, clean, no background noise",
+                "duration": 5,
+            })
+            wav = response.raise_for_status().content
+        return _encode_audio(wav, Path(workspace_path) / f"{req_id}.wav", ["-c:a", "pcm_s16le"])
 
-        prompt = f"sound effect, {desc}, isolated, clean, no background noise"
-        result = self.sfx_pipeline(prompt, num_inference_steps=10)
-
-        final_path = Path(workspace_path) / f"{req_id}.wav"  # Godot предпочитает WAV для коротких SFX
-        wavfile.write(str(final_path), result["sampling_rate"], result["audio"][0])
-        return str(final_path)
-
-
-# ---------------------------------------------------------------------------
-# Ленивый синглтон движка
-# ---------------------------------------------------------------------------
 
 _audio_engine: Optional[LocalAudioEngine] = None
 
 
 def get_audio_engine() -> LocalAudioEngine:
-    """Возвращает (лениво создавая) единственный экземпляр LocalAudioEngine.
-
-    Поднимает RuntimeError с понятным сообщением, если аудио-зависимости
-    (audiocraft / transformers / scipy / torch) не установлены.
-    """
+    """Create the shared engine on demand. HTTP starts with the first generation."""
     global _audio_engine
     if _audio_engine is None:
-        try:
-            _audio_engine = LocalAudioEngine()
-        except ImportError as e:
-            raise RuntimeError(
-                "Audio dependencies missing. Установи их в WSL2 (Шаг 2.1): "
-                "sudo apt install -y ffmpeg libsndfile1 && "
-                "pip install audiocraft transformers scipy torch"
-            ) from e
+        _audio_engine = LocalAudioEngine()
     return _audio_engine
 
 

@@ -132,6 +132,8 @@ services:
       MINIO_BUCKET_ASSETS: kotodama-assets
       MINIO_BUCKET_BUILDS: kotodama-builds
       MINIO_SECURE: "false"
+      ACE_STEP_BASE_URL: ${ACE_STEP_BASE_URL:-http://host.docker.internal:8001}
+      STABLE_AUDIO_SFX_URL: ${STABLE_AUDIO_SFX_URL:-http://host.docker.internal:8002/v1/audio/generations}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       LLM_CODE_MODEL: ${LLM_CODE_MODEL:-qwen2.5-coder:32b}
       LLM_DESIGN_MODEL: ${LLM_DESIGN_MODEL:-qwen2.5:32b}

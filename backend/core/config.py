@@ -186,6 +186,10 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("sd_default_height", "STABLE_DIFFUSION_HEIGHT"),
     )
 
+    # Local audio inference services
+    ace_step_base_url: HttpUrl = HttpUrl("http://localhost:8001")
+    stable_audio_sfx_url: HttpUrl = HttpUrl("http://localhost:8002/v1/audio/generations")
+
     # Fal.ai
     fal_ai_key: str | None = None
     fal_api_key: str | None = None  # Alias for consistency
