@@ -1077,7 +1077,7 @@ class OrchestratorService:
             output = await self.art_pipeline.generate_project_assets(
                 architecture_plan=state["architecture_plan"],
                 art_style=state["wizard_input"].art_style,
-                project_id=state["wizard_input"].project_name,
+                project_id=Path(state["workspace_path"]).name,
             )
             prompts = list(output.prompts)
             assets = list(output.assets)

@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends type-check-frontend verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui type-check-frontend verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -71,6 +71,7 @@ help:
 	@echo "  test-admin-api       Check admin access, billing adjustments and generation views offline"
 	@echo "  test-admin-ui        Check admin panel access, pagination and account actions offline"
 	@echo "  test-audio-backends  Check music and SFX files with mocked inference and FFmpeg"
+	@echo "  test-art-comfyui      Check the ComfyUI workflow and generated slot PNGs offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -253,7 +254,10 @@ test-admin-ui: type-check-frontend
 test-audio-backends:
 	python -m pytest tests/test_audio_backends.py -q -p no:libtmux
 
-verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends
+test-art-comfyui:
+	python -m pytest tests/test_art_comfyui.py -q -p no:libtmux
+
+verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-integrator-data test-orchestration-ir test-l10n-merge test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

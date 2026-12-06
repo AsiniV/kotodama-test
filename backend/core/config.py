@@ -168,6 +168,9 @@ class Settings(BaseSettings):
     gpu_vram_gb: int = 128  # unified memory shared with the CPU
     gpu_backend: str = "rocm"  # Options: "rocm", "vulkan", "cuda", "cpu"
 
+    comfyui_url: HttpUrl = HttpUrl("http://localhost:8188")
+    stable_diffusion_checkpoint: str = "sd_xl_base_1.0.safetensors"
+
     # Stable Diffusion (sd_webui_url kept as the internal name; env var is STABLE_DIFFUSION_URL)
     sd_webui_url: str = Field(
         default="http://localhost:7860",
