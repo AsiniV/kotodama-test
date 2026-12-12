@@ -12,8 +12,9 @@ With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skip
 Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
 runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
 Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**,
-Phase 32 reached **540 passed / 1 skipped**, Phase 33a reached **558 passed / 1 skipped**
-and Phase 33b reached **562 passed / 1 skipped** with **11/11** mocked contracts under
+Phase 32 reached **540 passed / 1 skipped**, Phase 33a reached **558 passed / 1 skipped**,
+Phase 33b reached **562 passed / 1 skipped**, Phase 34a reached **576 passed / 1 skipped**
+and Phase 34b reached **586 passed / 1 skipped** with **11/11** mocked contracts under
 the same no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
@@ -66,6 +67,8 @@ source-export entitlement (Diamond by default). See `godot_core/export_presets.c
 
 **Media and hardware.** ComfyUI writes a PNG per requested asset slot. The player
 can also carry [three animation strips](tests/generation/artifacts/phase-34a/frames.png).
+Godot [plays them on the controlled body](tests/live/artifacts/phase-34b/playback.log)
+and keeps the static sprite for games without clips.
 The graph and the separate background endpoint share the ACE-Step and Stable Audio
 clients and FFmpeg.
 The graph waits for all required OGG/WAV files and checks the project copies before
@@ -105,8 +108,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–33, 34a, 39a and 39b are DONE. Phases 34 and 39c remain open.
-Next is **34b — Проигрывание idle, walk и attack**.
+Phases 1–34, 39a and 39b are DONE. Phase 39c remains open.
+Next is **35a — Свободный текст в WizardInput**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -137,8 +140,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 33a — Готовые аудиофайлы до сборки (DONE)
 [x] 33b — Воспроизведение звука в игре (DONE)
 [x] 34a — Кадры анимации одного героя (DONE)
-[ ] 34b — Проигрывание idle, walk и attack (NEXT)
-[ ] 35a — Свободный текст в WizardInput
+[x] 34b — Проигрывание idle, walk и attack (DONE)
+[ ] 35a — Свободный текст в WizardInput (NEXT)
 [ ] 35b — Одно текстовое поле на сайте
 [ ] 36a — Автоэкспорт и доступная кнопка «Играть»
 [ ] 36b — ETA по измеренным стадиям
@@ -1852,3 +1855,36 @@ Coder and Godot keep local paths after MinIO backup. The integrator writes
 
 The integrator's sprite count omits manifest textures already in the project.
 Phase 34 remains open. Next is **34b — Проигрывание idle, walk и attack**.
+
+## Phase 34b — Idle, walk and attack playback (2026-12-12)
+
+### What landed
+
+**34b and Phase 34 DONE.** The controlled body keeps its camera and collider.
+Clips use `AnimatedSprite2D` with `SpriteFrames`. Older games keep `Sprite2D`.
+`module_motion_changed` follows actual displacement, ignoring collision recovery.
+`module_attacked` plays one attack. On completion the latest movement state wins.
+
+### Files touched
+
+- `backend/services/godot_integrator.py`, `godot_core/scripts/modules/{movement,combat}.{gd,json}`, `player_animation.gd`
+- `tests/conftest.py`, `tests/test_{module_movement,module_combat,player_animation}.py`, `tests/generation/test_animation_assets.py`
+- `tests/live/player_animation.{py,gd}`, [captures and trace](tests/live/artifacts/phase-34b/), `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-player-animation` — 10 passed including `POST /api/v1/generation/start`.
+  `make verify-offline` — 586 passed, 1 live PostgreSQL test skipped, 11/11 mocked contracts
+  with IP sockets blocked and Godot off PATH.
+- `make test-player-animation-live` — 1 passed on Godot 4.7.2 with Xvfb. All 12 viewport
+  poses matched the Phase 34a pixels at (480, 270) as [idle](tests/live/artifacts/phase-34b/idle.png)
+  cycled in place and the camera followed [walk](tests/live/artifacts/phase-34b/walk.png).
+  [Attack](tests/live/artifacts/phase-34b/attack.png) returned to idle when blocked and to walk when moving.
+- `GODOT_HEADLESS_PATH="$(command -v godot)" python -m pytest tests/live/{movement,combat}_smoke.py`
+  — 2 passed. `make golden-games` — 1/1 with the static Forest Lantern hero.
+
+### Adjacent bugs noticed (NOT fixed)
+
+GameIR validation accepts `loop=true` on attack. Playback enforces one shot.
+Ruff still reports the same 16 findings in the existing Python files as at `8283f06`.
+Next is **35a — Свободный текст в WizardInput**.

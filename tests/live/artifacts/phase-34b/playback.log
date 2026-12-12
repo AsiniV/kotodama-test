@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+tick=001 clip=idle frame=0 body_x=100.00 camera_x=100.00 screen=(480.0, 270.0)
+tick=015 clip=idle frame=1 body_x=100.00 camera_x=100.00 screen=(480.0, 270.0)
+tick=030 clip=idle frame=2 body_x=100.00 camera_x=100.00 screen=(480.0, 270.0)
+tick=045 clip=idle frame=3 body_x=100.00 camera_x=100.00 screen=(480.0, 270.0)
+tick=060 clip=idle frame=0 body_x=100.00 camera_x=100.00 screen=(480.0, 270.0)
+tick=064 clip=walk frame=0 body_x=102.00 camera_x=102.00 screen=(480.0, 270.0)
+tick=071 clip=walk frame=1 body_x=116.00 camera_x=116.00 screen=(480.0, 270.0)
+tick=078 clip=walk frame=2 body_x=130.00 camera_x=130.00 screen=(480.0, 270.0)
+tick=086 clip=walk frame=3 body_x=146.00 camera_x=146.00 screen=(480.0, 270.0)
+tick=093 clip=walk frame=0 body_x=160.00 camera_x=160.00 screen=(480.0, 270.0)
+tick=101 clip=walk frame=1 body_x=176.00 camera_x=176.00 screen=(480.0, 270.0)
+tick=108 clip=walk frame=2 body_x=190.00 camera_x=190.00 screen=(480.0, 270.0)
+tick=116 clip=walk frame=3 body_x=206.00 camera_x=206.00 screen=(480.0, 270.0)
+tick=123 clip=walk frame=0 body_x=220.00 camera_x=220.00 screen=(480.0, 270.0)
+tick=124 clip=attack frame=0 body_x=222.00 camera_x=222.00 screen=(480.0, 270.0)
+tick=129 clip=attack frame=1 body_x=232.00 camera_x=232.00 screen=(480.0, 270.0)
+tick=135 clip=attack frame=2 body_x=244.00 camera_x=244.00 screen=(480.0, 270.0)
+tick=141 clip=attack frame=3 body_x=244.00 camera_x=244.00 screen=(480.0, 270.0)
+tick=147 clip=idle frame=0 body_x=244.00 camera_x=244.00 screen=(480.0, 270.0)
+tick=162 clip=idle frame=1 body_x=243.99 camera_x=243.99 screen=(480.0, 270.0)
+tick=177 clip=idle frame=2 body_x=244.00 camera_x=244.00 screen=(480.0, 270.0)
+blocked with right held, attack returned to idle, cooldown respected
+tick=189 clip=attack frame=0 body_x=243.99 camera_x=243.99 screen=(480.0, 270.0)
+tick=194 clip=attack frame=1 body_x=243.99 camera_x=243.99 screen=(480.0, 270.0)
+tick=200 clip=attack frame=2 body_x=231.93 camera_x=231.93 screen=(480.0, 270.0)
+tick=206 clip=attack frame=3 body_x=219.93 camera_x=219.93 screen=(480.0, 270.0)
+tick=212 clip=walk frame=0 body_x=207.93 camera_x=207.93 screen=(480.0, 270.0)
+tick=219 clip=idle frame=0 body_x=195.93 camera_x=195.93 screen=(480.0, 270.0)
+second attack returned to walk, release returned to idle
+
+idle.png  4 distinct viewport poses  max RGB error vs atlas = 0/255
+walk.png  4 distinct viewport poses  max RGB error vs atlas = 0/255
+attack.png  4 distinct viewport poses  max RGB error vs atlas = 0/255

@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from backend.core import paths
-from backend.schemas.agent_schemas import EntityRequest, GameIR, Room
+from backend.schemas.agent_schemas import AssetManifestEntry, EntityRequest, GameIR, Room
 from backend.services.animation_assets import check_atlas
 from backend.services.locale_output import check_runtime_table, write_runtime_table
 
@@ -89,6 +89,9 @@ class GodotIntegrator:
         self.sprite_map: Dict[str, str] = {}   # entity sprite stem -> res path
         self._sprite_by_asset: Dict[str, str] = {}
         self._asset_by_entity: Dict[str, str] = {}
+        self._animated_player = next(
+            (entry for entry in self.ir.asset_manifest if entry.kind == "sprite" and entry.clips), None
+        )
         self._audio_paths: dict[str, str] = {}
         self.bgm_files: List[str] = []         # имена .ogg файлов
         self.sfx_files: List[str] = []         # имена .wav файлов
@@ -291,9 +294,8 @@ class GodotIntegrator:
                              {kind: [record.model_dump(mode="json") for record in records]})
         write_runtime_table(self.output_path, self.ir.localization_table)
 
-        # Keep the existing Sprite2D texture. Playback can consume the local atlas metadata later.
         animations = data_dir / "player_animations.json"
-        player = next((entry for entry in self.ir.asset_manifest if entry.clips), None)
+        player = self._animated_player
         if player:
             self._write_json(animations, player.model_dump(mode="json", exclude_none=True))
         else:
@@ -321,10 +323,13 @@ class GodotIntegrator:
     # ------------------------------------------------------------------
     # Вспомогательные методы для сцен
     # ------------------------------------------------------------------
+    def _sprite_asset_id(self, entity: EntityRequest) -> str | None:
+        sprite = entity.components.sprite
+        return (sprite and sprite.asset_id) or self._asset_by_entity.get(entity.id)
+
     def _entity_sprite(self, entity: EntityRequest) -> Optional[str]:
         """Возвращает res:// путь к спрайту сущности, если файл реально скопирован."""
-        sprite = entity.components.sprite
-        asset_id = (sprite and sprite.asset_id) or self._asset_by_entity.get(entity.id)
+        asset_id = self._sprite_asset_id(entity)
         if asset_id:
             return self._sprite_by_asset.get(asset_id)
         return self.sprite_map.get(entity.sprite or entity.id)
@@ -435,10 +440,45 @@ class GodotIntegrator:
             py = y * scale if y is not None else fallback_y
             yield entity, px, py
 
+    def _player_frames(self, player: AssetManifestEntry, ext: Callable[[str, str], str]) -> list[str]:
+        """Declare each atlas region before the SpriteFrames resource that references it."""
+        resources = []
+        animations = []
+        for name in ("idle", "walk", "attack"):
+            clip = player.clips.get(name)
+            if clip:
+                atlas = ext("Texture2D", clip.atlas)
+                w, h = clip.frame_width, clip.frame_height
+                textures = []
+                for i in range(clip.frame_count):
+                    rid = f"Player_{name}_{i}"
+                    resources.append(
+                        f'[sub_resource type="AtlasTexture" id="{rid}"]\n'
+                        f'atlas = {atlas}\nregion = Rect2({i * w}, 0, {w}, {h})\nfilter_clip = true'
+                    )
+                    textures.append(f'SubResource("{rid}")')
+                fps = clip.fps
+            elif name == "idle":
+                # Partial strips still need a resting pose, even for an attack-only hero.
+                textures = [ext("Texture2D", self._sprite_by_asset[player.id])]
+                fps = 1.0
+            else:
+                continue
+            frames = ", ".join(f'{{"duration": 1.0, "texture": {texture}}}' for texture in textures)
+            # Only attack must finish and yield to the current movement state.
+            loop = "false" if name == "attack" else "true"
+            animations.append(
+                f'{{"frames": [{frames}], "loop": {loop}, "name": &"{name}", "speed": {fps}}}'
+            )
+        resources.append('[sub_resource type="SpriteFrames" id="PlayerFrames"]\n'
+                         + "animations = [" + ",\n".join(animations) + "]")
+        return resources
+
     def _create_level_tscn(self) -> str:
         """Build the main scene with its resources declared before the nodes."""
         resources: dict[tuple[str, str], str] = {}
         shapes: dict[str, str] = {}
+        frames = []
 
         def ext(res_type: str, path: str) -> str:
             key = res_type, path
@@ -466,6 +506,7 @@ class GodotIntegrator:
         player = next((e for e in self.ir.entities if e.type == "player"), None)
         actor = primary_player(self.ir.entities)
         legacy_slot = self._legacy_player_slot(actor)
+        animated = self._animated_player
         camera_parent = "World"
         for entity, x, y in self._positioned_entities():
             safe_id = self._entity_names[entity.id]
@@ -488,12 +529,23 @@ class GodotIntegrator:
                 shapes["ActorShape"] = '[sub_resource type="CircleShape2D" id="ActorShape"]\nradius = 8.0'
                 nodes.append(f'[node name="Collider" type="CollisionShape2D" parent="World/{name}"]\n'
                              'shape = SubResource("ActorShape")')
-                props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
             # Move the old slot's visual only. Never rewrite saved IR or duplicate the sprite.
             visual = legacy_slot if entity is actor and legacy_slot else entity
-            texture = self._entity_sprite(visual) if entity is not legacy_slot else None
-            if texture:
-                props.append(f'texture = {ext("Texture2D", texture)}')
+            if (body and entity is actor and animated and animated.entity_id == visual.id
+                    and animated.id == self._sprite_asset_id(visual)):
+                frames = self._player_frames(animated, ext)
+                props = [
+                    f'[node name="Sprite" type="AnimatedSprite2D" parent="World/{name}"]',
+                    'sprite_frames = SubResource("PlayerFrames")',
+                    'animation = &"idle"', 'autoplay = "idle"',
+                    f'script = {ext("Script", "res://scripts/modules/player_animation.gd")}',
+                ]
+            else:
+                if body:
+                    props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
+                texture = self._entity_sprite(visual) if entity is not legacy_slot else None
+                if texture:
+                    props.append(f'texture = {ext("Texture2D", texture)}')
             sprite = entity.components.sprite or visual.components.sprite
             if sprite:
                 props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {sprite.z_index}'])
@@ -521,6 +573,7 @@ class GodotIntegrator:
             for (kind, path), rid in resources.items()
         ]
         declarations.extend(shapes.values())
+        declarations.extend(frames)
         return (f'[gd_scene load_steps={len(declarations) + 1} format=3]\n\n'
                 + "\n".join(declarations) + "\n\n" + "\n\n".join(nodes) + "\n")
 

@@ -2,6 +2,7 @@ class_name CombatActor
 extends "res://scripts/modules/movement.gd"
 ## Attach to a CharacterBody2D. Enemy bodies belong to the "enemy" group before _ready.
 
+signal module_attacked(actor: CharacterBody2D)
 signal module_damaged(actor: CharacterBody2D, amount: int, health: int)
 signal module_died(actor: CharacterBody2D)
 
@@ -30,7 +31,7 @@ func _ready() -> void:
 		push_warning("Combat: SignalBus is unavailable")
 		return
 	for channel in get_signal_list():
-		if channel.name not in [&"module_damaged", &"module_died"]:
+		if channel.name not in [&"module_attacked", &"module_damaged", &"module_died"]:
 			continue
 		if not bus.has_signal(channel.name):
 			bus.add_user_signal(channel.name, channel.args)
@@ -78,6 +79,7 @@ func take_damage(amount: int) -> void:
 		set_physics_process(false)
 		set_process_unhandled_input(false)
 		velocity = Vector2.ZERO
+		_set_moving(false)
 	module_damaged.emit(self, applied, health)
 	if died:
 		module_died.emit(self)
@@ -94,6 +96,7 @@ func attack(target: Node2D) -> bool:
 	if global_position.distance_to(target.global_position) > attack_range:
 		return false
 	_cooldown_left = attack_cooldown_s
+	module_attacked.emit(self)
 	target.take_damage(damage)
 	return true
 
