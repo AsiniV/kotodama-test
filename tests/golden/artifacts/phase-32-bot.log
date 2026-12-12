@@ -1,0 +1,35 @@
+Frozen Forest Lantern
+{"player_ids": ["player", "player_hero"], "controlled_id": "player_hero", "manifest": {"audio_request_id": null, "entity_id": "player", "id": "sprite_player", "kind": "sprite", "path": "res://assets/sprites/player.png"}}
+{"success": true, "stability_score": 65.0, "engine_errors": 0, "module_errors": 0}
+frame-1.png hero (480, 270) sha256 798c1dc5eb2dde367c55f7b83a5793ab8da1783d4010d148a241a809b18c48e6
+frame-1600.png hero (504, 294) sha256 d5fc4a48f17fc6fcca916bb68d43194ee8f70cfac343101b1245624331a8c9da
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+BotPlayer:report {"actions_executed":["move"],"camera_displacement":1441.31909179688,"dialogues_opened":0,"fps_avg":58.9547101441933,"fps_min":9.68391695072823,"frames_rendered":1600,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":true,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":1507.40783691406,"quests_completed":0,"quests_started":0,"reached_end_point":true,"rooms_visited":["room_0","room_1","room_2"],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":6}
+
+Fresh assembly with renamed actor
+{"player_ids": ["trail-runner"], "controlled_id": "trail-runner", "manifest": {"id": "sprite_player", "path": "res://assets/sprites/player.png", "kind": "sprite", "entity_id": "trail-runner", "audio_request_id": null}}
+{"success": true, "stability_score": 65.0, "engine_errors": 0, "module_errors": 0}
+frame-1.png hero (480, 270) sha256 e99fd5e0995cbd5e40ed33caa6dcd5ac3573f8afc31ec44ac3c05a1b9720af3c
+frame-1600.png hero (504, 294) sha256 d5fc4a48f17fc6fcca916bb68d43194ee8f70cfac343101b1245624331a8c9da
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+BotPlayer:report {"actions_executed":["move"],"camera_displacement":1441.31872558594,"dialogues_opened":0,"fps_avg":59.7941846791977,"fps_min":7.87860643209429,"frames_rendered":1600,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":true,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":1507.40783691406,"quests_completed":0,"quests_started":0,"reached_end_point":true,"rooms_visited":["room_0","room_1","room_2"],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":3}
