@@ -10,10 +10,38 @@ import pytest
 from backend.core import paths
 from backend.schemas.agent_schemas import PlaytestConfig, PlaytestReport
 from backend.services.godot_integrator import GodotIntegrator
+from backend.services.ir_assembler import MAX_IR_RETRIES
 
 
 def git(workspace, *args):
     return subprocess.check_output(["git", *args], cwd=workspace, text=True).strip()
+
+
+@pytest.mark.parametrize("omissions", [1, MAX_IR_RETRIES, MAX_IR_RETRIES + 1])
+async def test_l10n_repair(start_generation, memory_progress, omissions):
+    play = AsyncMock(return_value=PlaytestReport(success=True, stability_score=95))
+    state = await start_generation(play, omissions=omissions)
+    workspace = Path(state["workspace_path"])
+    progress = await memory_progress.get_progress(workspace.name)
+    stages = [event.stage for event in progress.events]
+    assert state["attempt_number"] == 1 and stages.count("qa") == 1
+    assert state["ir_repair_attempts"] == min(omissions, MAX_IR_RETRIES)
+    assert stages.count("localization") == 1 + state["ir_repair_attempts"]
+    assert state.get("ir_repair_target") is None  # Checkpoints omit cleared fields.
+    assert git(workspace, "status", "--porcelain") == ""
+    if omissions > MAX_IR_RETRIES:
+        assert not state["success"] and "l10n.missing_key" in state["error_message"]
+        assert "read_gate" in state["error_message"] and "Rollback successful" in state["error_message"]
+        assert not {"integrate_godot", "playtest", "commit"}.intersection(stages)
+        play.assert_not_awaited()
+        assert git(workspace, "rev-parse", "HEAD") == git(workspace, "rev-parse", "baseline")
+    else:
+        assert state["success"] and state["game_ir_validation"]["ok"]
+        assert stages.count("integrate_godot") == 1
+        play.assert_awaited_once()
+        committed = json.loads(git(workspace, "show", "HEAD:godot_project/data/localization.json"))
+        assert committed == state["game_ir"]["localization_table"]
+        assert committed["entries"]["en"] == {"read_gate": "Open the gate"}
 
 
 @pytest.mark.parametrize("retry", [False, True])

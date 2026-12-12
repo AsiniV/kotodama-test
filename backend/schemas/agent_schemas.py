@@ -599,6 +599,8 @@ class LocalizationInput(BaseModel):
     quest_graphs: list[QuestGraph] = Field(default_factory=list)
     generated_file_paths: list[str] = Field(default_factory=list)
     required_keys: list[str] = Field(default_factory=list)
+    missing_keys: list[str] = Field(default_factory=list)
+    extra_context: Optional[str] = None
 
 
 # ============================================================================

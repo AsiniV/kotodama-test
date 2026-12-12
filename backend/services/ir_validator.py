@@ -63,6 +63,7 @@ class IRError:
     code: str
     path: str
     message: str
+    missing_key: str | None = None
 
     def __str__(self) -> str:
         return f"[{self.code}] {self.path}: {self.message}"
@@ -94,6 +95,11 @@ class ValidationReport:
     @property
     def error_codes(self) -> set[str]:
         return {e.code for e in self.errors}
+
+    @property
+    def missing_keys(self) -> set[str]:
+        """Exact tr() keys, independent of how many paths reference each one."""
+        return {e.missing_key for e in self.errors if e.missing_key is not None}
 
     def render(self, limit: int = 50) -> str:
         """Human/machine-readable multi-line summary used in logs and CI."""
@@ -136,8 +142,8 @@ def validate_game_ir(
     errors: list[IRError] = []
     warnings: list[IRWarning] = []
 
-    def err(code: str, path: str, message: str) -> None:
-        errors.append(IRError(code=code, path=path, message=message))
+    def err(code: str, path: str, message: str, *, missing_key: str | None = None) -> None:
+        errors.append(IRError(code=code, path=path, message=message, missing_key=missing_key))
 
     def warn(code: str, path: str, message: str) -> None:
         warnings.append(IRWarning(code=code, path=path, message=message))
@@ -514,6 +520,7 @@ def validate_game_ir(
                     path,
                     f"tr() key {key!r} used by {source} is not defined in "
                     f"localization_table.entries[{default_locale!r}]",
+                    missing_key=key,
                 )
 
     def condition_keys(obj: Any, path: str) -> list[tuple[str, str]]:

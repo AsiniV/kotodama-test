@@ -532,8 +532,15 @@ class AssemblyResult:
 
     ir: Optional[GameIR]
     report: ValidationReport
-    #: ``agent node -> actionable feedback text`` for routing retries.
     agent_feedback: dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        """Use the same attribution for draft assembly and final translation checks."""
+        if not self.agent_feedback:
+            self.agent_feedback = {
+                node: format_agent_feedback(node, errors)
+                for node, errors in attribute_ir_errors(self.report).items()
+            }
 
     @property
     def ok(self) -> bool:
@@ -565,12 +572,12 @@ def finalize_localization(
     localized_table = table.model_copy(update={"entries": entries})
     localized_ir = ir.model_copy(update={"localization_table": localized_table})
     report = validate_game_ir(localized_ir, check_files=False)
-    if report.ok:
-        # The assembler also seeds keys such as quest stage IDs beyond the validator's references.
-        for key in sorted(seeds.keys() - localized_table.keys_for(locale)):
-            report.errors.append(IRError(
-                "l10n.missing_key", f"localization_table.entries[{locale!r}]", f"No translation for {key!r}",
-            ))
+    # Include stage IDs in the same repair as missing dialogue, quest or prompt keys.
+    for key in sorted(seeds.keys() - localized_table.keys_for(locale) - report.missing_keys):
+        report.errors.append(IRError(
+            "l10n.missing_key", f"localization_table.entries[{locale!r}]", f"No translation for {key!r}",
+            missing_key=key,
+        ))
     return AssemblyResult(ir=localized_ir, report=report)
 
 
@@ -685,6 +692,4 @@ def assemble_game_ir(
         warnings = []
 
     final_report = ValidationReport(errors=errors, warnings=warnings)
-    grouped = attribute_ir_errors(final_report)
-    feedback = {node: format_agent_feedback(node, errs) for node, errs in grouped.items()}
-    return AssemblyResult(ir=model, report=final_report, agent_feedback=feedback)
+    return AssemblyResult(ir=model, report=final_report)

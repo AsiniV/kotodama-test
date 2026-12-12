@@ -11,8 +11,8 @@ mocked transport. On 2026-12-07, `make verify-offline` reproduced **492 passed /
 With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skipped**.
 Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
 runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
-Phase 31 reached **526 passed / 1 skipped** and **11/11** mocked contracts under the same
-no-Godot, network-blocked conditions.
+Phase 31 reached **526 passed / 1 skipped** and Phase 39b reached **533 passed / 1 skipped**
+with **11/11** mocked contracts under the same no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -20,7 +20,8 @@ have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_c
 `tests/test_levelgen.py`, `tests/test_workspace_paths.py` and `tests/test_generation_status_health.py`).
 
 **Generation and Godot.** From `POST /api/v1/generation/start`, the graph persists the
-coder's files, validates GameIR v2, runs code QA and finalizes translations. The
+coder's files, validates GameIR v2, runs code QA and finalizes translations. Missing
+keys go back to localization within the shared two-repair limit. The
 `integrate_godot` node builds the localized IR in the run's `godot_project/`. The bot
 plays a private copy of that project. A retry from coder rebuilds before the next
 playtest. Only an accepted build reaches commit. See `backend/services/{orchestration,godot_integrator}.py`
@@ -78,11 +79,6 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   The level validator accepts any corridor as evidence of connectivity. Its agent contract
   test supplies `LevelLayout` where the agent requests `LevelGenerationProposal`
   (`backend/validators/__init__.py`, `tests/test_agents_contracts.py`).
-- **11 and 15.** The assembler attributes `l10n.missing_key` to localization. The graph
-  has no repair edge to that agent and supplies no repair feedback. Phase 39a fixed locale
-  filename validation. See `attribute_ir_errors` in
-  `backend/services/ir_assembler.py` and `IR_REPAIR_ROUTES` / `_run_localization` in
-  `backend/services/orchestration.py`. Phase 31 added the integration step.
 - **20.** Older projects can lack a genre. The library displays “Жанр не указан”.
   The wizard's custom Lore button has no handler. Named templates enter the description
   as text and have no collection IDs (`frontend/app/projects/GameCard.tsx`,
@@ -100,7 +96,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–31 and 39a are DONE. Next is **39b — Ремонт l10n.missing_key**.
+Phases 1–31, 39a and 39b are DONE. Phase 39c remains open. Next is **32 — Видимый управляемый герой**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -126,8 +122,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 30 — Актуальная шапка HANDOFF (DONE)
 [x] 39a — Безопасные имена локалей (DONE)
 [x] 31 — Сборка GameIR в основном графе (DONE)
-[ ] 39b — Ремонт l10n.missing_key (NEXT)
-[ ] 32 — Видимый управляемый герой
+[x] 39b — Ремонт l10n.missing_key (DONE)
+[ ] 32 — Видимый управляемый герой (NEXT)
 [ ] 33a — Готовые аудиофайлы до сборки
 [ ] 33b — Воспроизведение звука в игре
 [ ] 34a — Кадры анимации одного героя
@@ -1670,3 +1666,31 @@ without playtesting the failed build or charging the owner.
 
 `WorkspaceManager._commit` can return an empty hash on Git failure. The graph treats
 that return as success. Next is **39b — Ремонт l10n.missing_key**.
+
+## Phase 39b — Repair missing localization keys (2026-12-12)
+
+### What landed
+
+The graph sends exact missing keys and validator feedback to localization, even for
+an incomplete draft. It merges partial replies and revalidates the IR before integration.
+Exhausting the two shared IR retries rolls the workspace back without a result commit.
+
+### Files touched
+
+- `backend/agents/localization/__init__.py`, `backend/schemas/agent_schemas.py`
+- `backend/services/{ir_assembler,ir_validator,orchestration}.py`
+- `tests/test_{ir_assembler,orchestration_dryrun}.py`, `tests/generation/{conftest,live,test_integration}.py`
+- `tests/generation/artifacts/phase-39b-repair.log`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-l10n-repair` — 8 passed through the graph and HTTP route.
+- `make verify-offline` — 533 passed, 1 live PostgreSQL test skipped, 11/11 mocked contracts.
+- `GODOT_HEADLESS_PATH="$(command -v godot)" make test-generation-integration-live` — 2 passed.
+  Godot 4.7.2 ran 900 frames after repairing `read_gate` with zero engine or module errors.
+  [Translation and bot log](tests/generation/artifacts/phase-39b-repair.log)
+
+### Adjacent bugs noticed (NOT fixed)
+
+Standalone validation looks for conditions on `QuestGraph`. The schema stores them on
+`QuestStage`, so only finalization checks those translation keys. Next is **32 — Видимый управляемый герой**.

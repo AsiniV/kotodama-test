@@ -47,7 +47,7 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
     art = AsyncMock()
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
-    async def start(playtest=None, *, retry=False, empty_files=False):
+    async def start(playtest=None, *, retry=False, empty_files=False, omissions=0):
         graph = OrchestratorService(
             workspace_manager=WorkspaceManager(), analyzer=object(), lore_rag=object(), art_pipeline=art,
             checkpointer=MemorySaver(), progress_service=memory_progress,
@@ -63,7 +63,8 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
         coder, translation = attempt("gate", "Open the gate", extra_locale=retry)
         if empty_files:
             coder["files"] = []
-        responses = [gdd, plan, {"algorithm": "bsp"}, coder, translation]
+        incomplete = {"entries": [], "localization_files": [], "missing_keys": []}
+        responses = [gdd, plan, {"algorithm": "bsp"}, coder, *([incomplete] * omissions), translation]
         if retry:
             responses.extend(attempt("bridge", "Cross the bridge"))
         install_fake_llm(responses)
