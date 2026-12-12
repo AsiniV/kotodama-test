@@ -31,7 +31,6 @@ from langgraph.checkpoint.memory import MemorySaver
 
 import backend.services.ir_assembler as ir_assembler
 import backend.services.orchestration as orchestration
-from backend.core import paths
 from backend.schemas.agent_schemas import (
     AssetPrompt,
     AssetPromptsOutput,
@@ -65,7 +64,6 @@ from backend.services.ir_assembler import (
     format_agent_feedback,
 )
 from backend.services.ir_validator import IRError, ValidationReport, validate_game_ir
-from backend.services.godot_integrator import integrate_godot_project
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "golden_ir.json"
 
@@ -353,8 +351,6 @@ def test_golden_fixture_json_loads_and_validates() -> None:
 
 def test_golden_fixture_roundtrips_through_game_ir_model() -> None:
     """Model load + validator agree the golden IR is valid (valid=True)."""
-    from backend.schemas.agent_schemas import GameIR
-
     model = GameIR.model_validate_json(FIXTURE_PATH.read_text(encoding="utf-8"))
     report = validate_game_ir(model)
     assert report.ok
@@ -715,7 +711,7 @@ async def test_valid_ir_flows_straight_to_qa(orchestrator, stub_agents) -> None:
 
 @pytest.mark.asyncio
 class TestLocalizationMerge:
-    async def test_translations_reach_ir_and_integrator(self, orchestrator, stub_agents, monkeypatch):
+    async def test_translations_reach_ir_and_integrator(self, orchestrator, stub_agents):
         result = await run(orchestrator)
         assert result["success"], result["error_message"]
         ir = result["game_ir"]
@@ -733,9 +729,8 @@ class TestLocalizationMerge:
         assert ir["validation"] == result["game_ir_validation"]
         assert ir["validation"]["ok"]
 
-        monkeypatch.setattr(paths, "workspace_root", lambda: orchestrator.workspace_manager.root)
-        monkeypatch.setattr(paths, "template_path", lambda: paths.REPO_ROOT / "godot_core")
-        project = Path(integrate_godot_project("proj-ir", GameIR.model_validate(ir)))
+        project = Path(result["workspace_path"]) / "godot_project"
+        assert result["godot_project_path"] == str(project)
         assert json.loads((project / "data/localization.json").read_text()) == expected
 
     async def test_merges_into_saved_ir_and_rechecks_its_references(self, orchestrator, stub_agents):
@@ -783,5 +778,7 @@ class TestLocalizationMerge:
         assert any(e["code"] == "l10n.missing_key" and key in e["message"] for e in ir["validation"]["errors"])
         assert result["ir_repair_attempts"] == 0
         assert len(manager.calls) == 1
+        assert not stub_agents["playtester"].calls
+        assert not (Path(result["workspace_path"]) / "godot_project/scenes/levels/main_level.tscn").exists()
         assert "commit" not in orchestrator.workspace_manager.events
         assert "rollback" in orchestrator.workspace_manager.events

@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+BotPlayer: screenshots unavailable with the headless display driver
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":313.999755859375,"dialogues_opened":0,"fps_avg":60.0253627165932,"fps_min":16.3110850133751,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":362.0,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}

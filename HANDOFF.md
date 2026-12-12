@@ -3,28 +3,28 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-07)
+## Current truth (2026-12-12)
 
 **Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
 **492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
 mocked transport. On 2026-12-07, `make verify-offline` reproduced **492 passed / 3 skipped**.
 With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skipped**.
 Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
-runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`).
+runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
+Phase 31 reached **526 passed / 1 skipped** and **11/11** mocked contracts under the same
+no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
 have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_client.py`,
 `tests/test_levelgen.py`, `tests/test_workspace_paths.py` and `tests/test_generation_status_health.py`).
 
-**Generation and Godot.** The LangGraph path writes the coder's files, assembles and
-validates GameIR v2, runs QA and playtests the workspace. On success it merges the final
-translations into the IR, revalidates it and commits the workspace. The graph never calls
-`integrate_godot_project`. That function builds the Godot rooms, entities, camera, module
-bindings, audio zones and runtime JSON. The golden fixture and localization test call it
-explicitly. In ordinary generation the bot plays the template with the coder’s files,
-so a passing playtest leaves the IR-to-scene step unverified. See `backend/services/{orchestration,godot_integrator}.py`,
-`tests/golden/conftest.py` and `tests/test_ir_assembler.py`.
+**Generation and Godot.** From `POST /api/v1/generation/start`, the graph persists the
+coder's files, validates GameIR v2, runs code QA and finalizes translations. The
+`integrate_godot` node builds the localized IR in the run's `godot_project/`. The bot
+plays a private copy of that project. A retry from coder rebuilds before the next
+playtest. Only an accepted build reaches commit. See `backend/services/{orchestration,godot_integrator}.py`
+and `tests/generation/` for the HTTP regression and live Godot evidence.
 
 **Forest Lantern.** In the Phase 17 follow-up, `make golden-games` passed **1/1 frozen
 IR fixtures** on each of Godot 4.3 and 4.7.2. The bot crossed `room_0 → room_1 → room_2`
@@ -82,7 +82,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   has no repair edge to that agent and supplies no repair feedback. Phase 39a fixed locale
   filename validation. See `attribute_ir_errors` in
   `backend/services/ir_assembler.py` and `IR_REPAIR_ROUTES` / `_run_localization` in
-  `backend/services/orchestration.py`. The same graph omits the integration step described above.
+  `backend/services/orchestration.py`. Phase 31 added the integration step.
 - **20.** Older projects can lack a genre. The library displays “Жанр не указан”.
   The wizard's custom Lore button has no handler. Named templates enter the description
   as text and have no collection IDs (`frontend/app/projects/GameCard.tsx`,
@@ -100,7 +100,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–30 and 39a are DONE. Next is **31 — Сборка GameIR в основном графе**.
+Phases 1–31 and 39a are DONE. Next is **39b — Ремонт l10n.missing_key**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -125,8 +125,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 ```text
 [x] 30 — Актуальная шапка HANDOFF (DONE)
 [x] 39a — Безопасные имена локалей (DONE)
-[ ] 31 — Сборка GameIR в основном графе (NEXT)
-[ ] 39b — Ремонт l10n.missing_key
+[x] 31 — Сборка GameIR в основном графе (DONE)
+[ ] 39b — Ремонт l10n.missing_key (NEXT)
 [ ] 32 — Видимый управляемый герой
 [ ] 33a — Готовые аудиофайлы до сборки
 [ ] 33b — Воспроизведение звука в игре
@@ -1643,3 +1643,30 @@ The integrator checks `data/localization.json` before project setup.
 The generic coder file writer checks bare paths before anchoring them under
 `godot_project` and omits the final containment check. Graph integration (31) and
 localization repair (39b) remain queued. Next is Phase 31.
+
+## Phase 31 — GameIR assembly in the main graph (2026-12-12)
+
+### What landed
+
+From `POST /start`, QA checks the coder output before localization. The `integrate_godot`
+node builds the final IR in the same workspace the bot tests and Git commits. Retries
+replace prior code, translations and marked entity scripts. Build failures roll back
+without playtesting the failed build or charging the owner.
+
+### Files touched
+
+- `backend/services/{orchestration,godot_integrator,locale_output}.py`
+- `tests/generation/`, `tests/test_{orchestration_dryrun,ir_assembler,integrator_data}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-generation-integration` — 7 passed through the authenticated HTTP route.
+- `make verify-offline` — 526 passed, 1 live PostgreSQL test skipped, 11/11 mocked contracts.
+- `GODOT_HEADLESS_PATH="$(command -v godot)" make test-generation-integration-live` — 1 passed.
+  Godot 4.7.2 opened `res://scenes/levels/main_level.tscn` for 900 frames with zero engine
+  or module errors. [Bot log](tests/generation/artifacts/phase-31-bot.log)
+
+### Adjacent bugs noticed (NOT fixed)
+
+`WorkspaceManager._commit` can return an empty hash on Git failure. The graph treats
+that return as success. Next is **39b — Ремонт l10n.missing_key**.

@@ -1,14 +1,13 @@
 """
 Complete LangGraph orchestration for all 11 agents.
 
-Pipeline (Phase 6 — persistence + checkpoint; Phase 11 — IR assembler):
+Pipeline:
 
 START → designer → architect → quest_designer → dialogue_writer → level_generator
-      → art_director → coder → persist_files → ir_assembler → qa → playtest → localization → commit → END
-                    ↑            │        ↑                                   │
-                    │            └────────┴── IR-retry (attempt < MAX_IR_RETRIES)
-                    └──────────── retry (attempt < MAX_ATTEMPTS)──────────────┘
-      any node failure → fail → END       critical failure after retries → rollback → END
+      → art_director → coder → persist_files → ir_assembler → qa → localization
+      → integrate_godot → playtest → commit → END
+      IR validation may retry the responsible agent. Playtest may retry from coder.
+      Failures route to fail or rollback.
 
 Wiring rules enforced here:
 - Every agent is called with the Phase-3 single-input contract (one pydantic
@@ -17,8 +16,8 @@ Wiring rules enforced here:
   a node that recorded ``error_message`` goes to ``fail`` (or ``rollback`` when
   the workspace was already generated), never cascading ``None`` into
   downstream agents.
-- Localization runs after playtest. The final IR must validate with real
-  translations for its required keys before the workspace can be committed.
+- Each playtest uses a fresh build of the final, revalidated translations
+  and IR for this coder attempt.
 - Nodes must not mutate state in place (LangGraph merges returned dicts only),
   so attempt counting happens on local copies inside the coder node.
 - Persistence (Phase 6): the ``persist_files`` node writes the coder's
@@ -35,6 +34,7 @@ Wiring rules enforced here:
   exhausted retries fail/rollback.
 """
 
+import asyncio
 import json
 import logging
 import re
@@ -57,13 +57,14 @@ from backend.agents.playtester import AIPlaytesterAgent
 from backend.agents.qa import QAAgent
 from backend.agents.quest_designer import QuestDesignerAgent
 from backend.core import paths
+from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
 from backend.services.ir_assembler import (
     MAX_IR_RETRIES,
     AssemblyResult,
     assemble_game_ir,
     finalize_localization,
 )
-from backend.services.locale_output import validate_locale_table, write_sidecars
+from backend.services.locale_output import discard_sidecars, validate_locale_table, write_sidecars
 from backend.services.progress_service import (
     STATUS_COMPLETED,
     STATUS_FAILED,
@@ -154,10 +155,12 @@ class GenerationState(TypedDict):
     ir_repair_attempts: int
     #: Phase 11: agent node the last validation failure was attributed to.
     ir_repair_target: str | None
+    coder_output: CoderOutput | None
     generated_files: list[GeneratedFile]
     persisted_files: list[str]
     persist_errors: list[str]
     qa_report: QAReport | None
+    godot_project_path: str | None
     playtest_report: PlaytestReport | None
     localization_output: LocalizationOutput | None
     attempt_number: int
@@ -323,8 +326,9 @@ PIPELINE_STAGES: tuple[str, ...] = (
     "coder",
     "ir_assembler",
     "qa",
-    "playtest",
     "localization",
+    "integrate_godot",
+    "playtest",
     "commit",
 )
 
@@ -348,8 +352,9 @@ STAGE_COMPLETION_PCT: dict[str, int] = {
     # coder + persist_files together reach 70% (persist adds 5%).
     "coder": 65,
     "qa": 75,
-    "playtest": 85,
-    "localization": 95,
+    "localization": 80,
+    "integrate_godot": 85,
+    "playtest": 95,
     "commit": 100,
 }
 
@@ -603,8 +608,9 @@ class OrchestratorService:
         "persist_files",
         "ir_assembler",
         "qa",
-        "playtest",
         "localization",
+        "integrate_godot",
+        "playtest",
         "commit",
         "rollback",
         "fail",
@@ -631,8 +637,9 @@ class OrchestratorService:
             ("level_generator", "art_director"),
             ("art_director", "coder"),
             ("coder", "persist_files"),
-            ("qa", "playtest"),
-            ("localization", "commit"),
+            ("qa", "localization"),
+            ("localization", "integrate_godot"),
+            ("integrate_godot", "playtest"),
         ):
             builder.add_conditional_edges(
                 node,
@@ -653,13 +660,13 @@ class OrchestratorService:
             ir_route_targets[f"repair:{route}"] = route
         builder.add_conditional_edges("ir_assembler", self._after_ir_router, ir_route_targets)
 
-        # Playtest decides retry vs. proceed to localization.
+        # Only the accepted build can be committed.
         builder.add_conditional_edges(
             "playtest",
             _after_playtest_router,
             {
                 "retry": "coder",
-                "continue": "localization",
+                "continue": "commit",
                 "rollback": "rollback",
             },
         )
@@ -718,12 +725,11 @@ class OrchestratorService:
     def _failure_router(self, state: GenerationState) -> Literal["continue", "fail", "rollback"]:
         """Route a node to ``fail``/``rollback`` when it recorded an error.
 
-        Errors raised before any code was generated go to ``fail`` (cheap
-        abort); errors after the coder produced files roll the workspace back
-        to the baseline tag.
+        Even an entity-only coder run can write sidecars and a partial build.
+        Once a coder attempt completed, restore the baseline on failure.
         """
         if state.get("error_message"):
-            if state.get("generated_files"):
+            if state.get("attempt_number") or state.get("generated_files"):
                 return "rollback"
             return "fail"
         return "continue"
@@ -753,7 +759,7 @@ class OrchestratorService:
         exhausted the run fails (nothing generated yet) or rolls back.
         """
         if state.get("error_message"):
-            return "rollback" if state.get("generated_files") else "fail"
+            return self._failure_router(state)
 
         validation = state.get("game_ir_validation") or {}
         if validation.get("ok"):
@@ -762,7 +768,7 @@ class OrchestratorService:
         target = state.get("ir_repair_target")
         if target in IR_REPAIR_ROUTES:
             return f"repair:{target}"
-        return "rollback" if state.get("generated_files") else "fail"
+        return "rollback" if state.get("attempt_number") or state.get("generated_files") else "fail"
 
     # ------------------------------------------------------------------
     # Entry point
@@ -793,10 +799,12 @@ class OrchestratorService:
             "game_ir_validation": None,
             "ir_repair_attempts": 0,
             "ir_repair_target": None,
+            "coder_output": None,
             "generated_files": [],
             "persisted_files": [],
             "persist_errors": [],
             "qa_report": None,
+            "godot_project_path": None,
             "playtest_report": None,
             "localization_output": None,
             "attempt_number": 0,
@@ -838,6 +846,7 @@ class OrchestratorService:
         await self._progress.finalize(
             project_id,
             success=success,
+            stage="commit" if success else "failed",
             error_message=None if success else (error_message or "Generation failed"),
         )
         if result:
@@ -1104,8 +1113,7 @@ class OrchestratorService:
         try:
             attempt = state.get("attempt_number", 0) + 1
 
-            # Preserve generated assets across a regeneration; they are
-            # restored right after the new files land (Phase 4 note #1).
+            # Keep staged and in-project assets across code retries.
             preserved: list[Path] = []
             workspace_path = state.get("workspace_path")
             if attempt > 1 and workspace_path:
@@ -1129,12 +1137,21 @@ class OrchestratorService:
             )
             files = list(coder_output.files)
 
-            if preserved and workspace_path:
-                await self.workspace_manager.restore_assets(Path(workspace_path), preserved)
-                await self.workspace_manager.clear_preserved(Path(workspace_path))
+            if attempt > 1 and workspace_path:
+                workspace = Path(workspace_path)
+                if preserved:
+                    await self.workspace_manager.restore_assets(workspace, preserved)
+                    await self.workspace_manager.clear_preserved(workspace)
+                self._discard_attempt_files(state, workspace)
 
             return {
+                "coder_output": coder_output,
                 "generated_files": files,
+                # The assembler must not seed the next IR with the last build's strings.
+                "localization_output": None,
+                "godot_project_path": None,
+                "playtest_report": None,
+                "qa_report": None,
                 "entities": coder_output.entities,
                 "attempt_number": attempt,
                 "messages": [f"✓ Generated {len(files)} files (Attempt {attempt})"],
@@ -1143,6 +1160,19 @@ class OrchestratorService:
         except Exception as e:
             logger.exception("Coder failed")
             return {"error_message": f"Coder failed: {e}"}
+
+    @staticmethod
+    def _discard_attempt_files(state: GenerationState, workspace: Path) -> None:
+        """Remove only paths actually published by the preceding coder and localizer."""
+        project = workspace / paths.GODOT_PROJECT_DIR_NAME
+        localization = state.get("localization_output")
+        if localization and localization.localization_files:
+            discard_sidecars(project, localization.localization_files)
+        for name in state.get("persisted_files", []):
+            target = workspace / name
+            if target.resolve() != target or not target.is_relative_to(project):
+                raise ValueError(f"Unsafe retry path: {target}")
+            target.unlink(missing_ok=True)
 
     # ------------------------------------------------------------------
     # Phase 11: IR assembly + validation (runs after persist_files)
@@ -1308,7 +1338,7 @@ class OrchestratorService:
         try:
             files = list(state.get("generated_files") or [])
             report = await self.qa.execute(QAInput(
-                coder_output=CoderOutput(
+                coder_output=state.get("coder_output") or CoderOutput(
                     files=files,
                     entities=state.get("entities", []),
                     modules_created=_module_names(state["architecture_plan"]),
@@ -1322,22 +1352,8 @@ class OrchestratorService:
             logger.exception("QA failed")
             return {"error_message": f"QA failed: {e}"}
 
-    async def _run_playtest(self, state: GenerationState) -> dict:
-        """Run AI Playtester agent (Godot headless; deterministic failure offline)."""
-        try:
-            config = PlaytestConfig(
-                workspace_path=state["workspace_path"],
-                max_frames=900,
-                timeout_seconds=60,
-            )
-            report = await self.playtester.execute(config)
-            return {"playtest_report": report, "messages": [f"✓ Playtest: Score {report.stability_score}/100"]}
-        except Exception as e:
-            logger.exception("Playtest failed")
-            return {"error_message": f"Playtest failed: {e}"}
-
     async def _run_localization(self, state: GenerationState) -> dict:
-        """Publish the validated translations before the workspace is committed."""
+        """Revalidate the translated IR and publish its sidecars before integration."""
         try:
             ir = GameIR.model_validate(state.get("game_ir"))
         except ValueError as e:
@@ -1392,6 +1408,37 @@ class OrchestratorService:
         messages.append(f"✓ Localization: {len(loc_output.entries)} entries, {written} files{warning}")
         return update
 
+    async def _run_integrate_godot(self, state: GenerationState) -> dict:
+        """Build the localized IR in the same workspace that will be committed."""
+        try:
+            workspace = Path(state["workspace_path"])
+            ir = GameIR.model_validate(state["game_ir"])
+            project = Path(await asyncio.to_thread(
+                integrate_godot_project, workspace.name, ir, workspace_path=workspace,
+            ))
+            if project != workspace / paths.GODOT_PROJECT_DIR_NAME or project.is_symlink():
+                raise ValueError(f"Unexpected Godot project path: {project}")
+            if not (project / "project.godot").is_file() or not (project / MAIN_SCENE_PATH).is_file():
+                raise ValueError(f"Incomplete Godot project: {project}")
+            return {"godot_project_path": str(project), "messages": ["✓ Godot project assembled"]}
+        except Exception as e:
+            logger.exception("Godot integration failed")
+            return {"error_message": f"Godot integration failed: {e}"}
+
+    async def _run_playtest(self, state: GenerationState) -> dict:
+        """Run AI Playtester agent (Godot headless; deterministic failure offline)."""
+        try:
+            config = PlaytestConfig(
+                workspace_path=str(Path(state["godot_project_path"]).parent),
+                max_frames=900,
+                timeout_seconds=60,
+            )
+            report = await self.playtester.execute(config)
+            return {"playtest_report": report, "messages": [f"✓ Playtest: Score {report.stability_score}/100"]}
+        except Exception as e:
+            logger.exception("Playtest failed")
+            return {"error_message": f"Playtest failed: {e}"}
+
     # ------------------------------------------------------------------
     # Terminal nodes
     # ------------------------------------------------------------------
@@ -1409,7 +1456,7 @@ class OrchestratorService:
             return {"success": False, "error_message": f"Commit failed: {e}"}
 
     async def _run_rollback(self, state: GenerationState) -> dict:
-        """Rollback to the baseline tag after exhausted retries."""
+        """Restore the baseline on build failure or after exhausted retries."""
         try:
             rolled_back = await self.workspace_manager.rollback(Path(state["workspace_path"]))
             await self.workspace_manager.clear_preserved(Path(state["workspace_path"]))

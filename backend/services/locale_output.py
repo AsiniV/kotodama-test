@@ -92,6 +92,22 @@ def write_sidecars(project: Path, files: list[LocalizationFile]) -> None:
     _publish([project.parent, project, assets, assets / "localization"], batch)
 
 
+def discard_sidecars(project: Path, files: list[LocalizationFile]) -> None:
+    """Retire only the previous attempt's sidecars, with the same checks as publication."""
+    names = []
+    for file in files:
+        _check_locale(file.locale)
+        names.append(f"{file.locale}.json")
+    assets = project / "assets"
+    directories = [project.parent, project, assets, assets / "localization"]
+    _check_paths(directories, names)
+    with ExitStack() as stack:
+        base, fd = _open_directory(directories, stack)
+        for name in names:
+            with suppress(FileNotFoundError):
+                os.unlink(base / name, dir_fd=fd)
+
+
 def check_runtime_table(project: Path, table: LocalizationTable) -> None:
     """Run before the integrator creates directories or copies the template."""
     validate_locale_table(table)
