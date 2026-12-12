@@ -632,14 +632,10 @@ def assemble_game_ir(
     dialogues = [d for d in (_model(d, DialogueTree) for d in _as_list(get("dialogue_trees"))) if d is not None]
 
     audio_raw = get("audio_requests")
-    audio_requests = [
-        a
-        for a in (
-            _model(x, AudioRequest)
-            for x in (_as_list(audio_raw) or _default_audio_requests(get("wizard_input")))
-        )
-        if a is not None
-    ]
+    # An explicit [] is a silent game. Only seed requests when none were supplied.
+    if audio_raw is None:
+        audio_raw = _default_audio_requests(get("wizard_input"))
+    audio_requests = [_model(x, AudioRequest) for x in _as_list(audio_raw) if x is not None]
 
     camera = _model(get("camera"), CameraConfig, strict=False) or CameraConfig()
     perspective = (getattr(get("wizard_input"), "perspective", "") or "").lower()

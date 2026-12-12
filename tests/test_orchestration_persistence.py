@@ -50,7 +50,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.orchestration import OrchestratorService, checkpoint_postgres_dsn
 
-pytestmark = pytest.mark.usefixtures("memory_progress")
+pytestmark = pytest.mark.usefixtures("memory_progress", "offline_audio")
 
 AGENT_ATTRS = (
     "designer",

@@ -12,6 +12,8 @@ from backend.schemas.agent_schemas import PlaytestConfig, PlaytestReport
 from backend.services.godot_integrator import GodotIntegrator
 from backend.services.ir_assembler import MAX_IR_RETRIES
 
+pytestmark = pytest.mark.usefixtures("offline_audio")
+
 
 def git(workspace, *args):
     return subprocess.check_output(["git", *args], cwd=workspace, text=True).strip()
@@ -32,7 +34,7 @@ async def test_l10n_repair(start_generation, memory_progress, omissions):
     if omissions > MAX_IR_RETRIES:
         assert not state["success"] and "l10n.missing_key" in state["error_message"]
         assert "read_gate" in state["error_message"] and "Rollback successful" in state["error_message"]
-        assert not {"integrate_godot", "playtest", "commit"}.intersection(stages)
+        assert not {"generate_audio", "integrate_godot", "playtest", "commit"}.intersection(stages)
         play.assert_not_awaited()
         assert git(workspace, "rev-parse", "HEAD") == git(workspace, "rev-parse", "baseline")
     else:
@@ -88,7 +90,7 @@ async def test_start_builds_before_each_playtest(start_generation, memory_progre
     assert state["qa_report"].passed and state["qa_report"].files_checked == 1
     assert state["game_ir_validation"]["ok"]
     progress = await memory_progress.get_progress(workspace.name)
-    stages = ["qa", "localization", "integrate_godot", "playtest"]
+    stages = ["qa", "localization", "generate_audio", "integrate_godot", "playtest"]
     assert [(e.stage, e.attempt_number) for e in progress.events if e.stage in stages] == [
         (stage, n) for n in range(1, attempts + 1) for stage in stages
     ]

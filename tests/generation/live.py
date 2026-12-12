@@ -13,7 +13,7 @@ GODOT = shutil.which(os.environ.get("GODOT_HEADLESS_PATH", "godot"))
 
 @pytest.mark.skipif(GODOT is None, reason="Set GODOT_HEADLESS_PATH to a Godot 4 executable")
 @pytest.mark.parametrize("omissions", [0, 1], ids=["first-pass", "l10n-repair"])
-async def test_start_opens_generated_main_scene(start_generation, monkeypatch, omissions):
+async def test_start_opens_generated_main_scene(start_generation, monkeypatch, omissions, audio_http):
     monkeypatch.setattr(get_settings(), "godot_headless_path", GODOT)
     monkeypatch.setattr(get_settings(), "llm_vlm_base_url", "")
     state = await start_generation(omissions=omissions)

@@ -1,0 +1,24 @@
+Phase 33a | 2026-12-12 UTC | POST /api/v1/generation/start
+$ make test-generation-audio-live
+ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers
+Mock HTTP, real FFmpeg
+assets/music/bgm_main_theme.ogg: 79269 bytes, decoded 60.000s, sha256=a83e528575ca71918d8030714c4a32813a3bd8a83e2740996eb6603bc50db5e7
+assets/audio/sfx_ui_select.wav: 80078 bytes, decoded 5.000s, sha256=b520e847fb57eded794de13269c3914826e59fcc139178889564e951bf09d7dc
+SKIPPED [1] tests/generation/audio_live.py:44: Set ACE_STEP_BASE_URL and STABLE_AUDIO_SFX_URL to running local ACE-Step and Stable Audio services
+1 passed, 1 skipped in 1.81s
+
+$ GODOT_HEADLESS_PATH="$(command -v godot)" make test-generation-integration-live
+Mock HTTP, real FFmpeg and Godot. First pass and localization repair, in that order.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999816894531,"dialogues_opened":0,"fps_avg":60.04176505177,"fps_min":19.2163569630469,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360.0,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999755859375,"dialogues_opened":0,"fps_avg":60.0784905452811,"fps_min":34.4103781700561,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360.0,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+2 failed in 46.70s
+
+Additional verbose run of the same bot and 900-frame scenario on a copy of the FFmpeg test build
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999816894531,"dialogues_opened":0,"fps_avg":60.0538442767786,"fps_min":24.5068006371768,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360.0,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+ERROR: 2 resources still in use at exit.
+Resource still in use: res://assets/music/bgm_main_theme.ogg::OggPacketSequence_ixvc2 (OggPacketSequence)
+Resource still in use: res://assets/music/bgm_main_theme.ogg (AudioStreamOggVorbis)
