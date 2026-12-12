@@ -9,8 +9,8 @@ fakes. These tests assert the Phase-5 invariants:
 2. Every agent is called with its Phase-3 single pydantic input model.
 3. Explicit error edges: a failing node routes to ``fail``/``rollback`` and no
    downstream agent receives cascaded ``None`` inputs.
-4. Localization runs after playtest and validates required translations before
-   commit; retry loops respect the two-attempt rule.
+4. QA and final localization precede Godot assembly and playtest on each
+   attempt. The playtest gate still enforces the two-attempt rule.
 """
 from __future__ import annotations
 
@@ -373,12 +373,12 @@ async def test_happy_path_traverses_and_commits(orchestrator, stub_agents, fake_
     assert result["game_ir"]["genre_template_id"] == "adventure"
     assert json_roundtrips(result["game_ir"])
 
-    # Localization ran AFTER playtest and before commit.
+    # The bot must see the final localized assembly.
     msgs = contents(result["messages"])
-    idx_playtest = next(i for i, m in enumerate(msgs) if "Playtest" in m)
-    idx_loc = next(i for i, m in enumerate(msgs) if "Localization" in m)
-    assert idx_playtest < idx_loc
-    assert any("Committed" in m for m in msgs)
+    order = ["IR assembled", "QA:", "Localization", "Godot project assembled", "Playtest", "Committed"]
+    indices = [next(i for i, m in enumerate(msgs) if stage in m) for stage in order]
+    assert indices == sorted(indices)
+    assert stub_agents["qa"].calls[0].coder_output == stub_agents["coder"].output
 
     # Phase-3 contract: each agent got EXACTLY ONE pydantic input model.
     expected_input = {
@@ -548,8 +548,8 @@ async def test_post_generation_failure_routes_to_rollback(orchestrator, stub_age
     assert result["success"] is False
     assert "rollback" in fake_events(orchestrator)
     assert "commit" not in fake_events(orchestrator)
-    # Localization is after playtest: it must not have run on the error path.
-    assert stub_agents["localization_manager"].calls == []
+    assert len(stub_agents["localization_manager"].calls) == 1
+    assert "godot exploded" in result["error_message"]
     assert "Rollback" in (result["error_message"] or "")
 
 
@@ -727,7 +727,8 @@ async def test_two_playtest_failures_rollback_and_stop(orchestrator, stub_agents
     assert len(stub_agents["coder"].calls) == orchestration.MAX_ATTEMPTS  # bounded retry
     assert len(stub_agents["playtester"].calls) == orchestration.MAX_ATTEMPTS
     assert "rollback" in fake_events(orchestrator)
-    assert stub_agents["localization_manager"].calls == []
+    assert len(stub_agents["localization_manager"].calls) == orchestration.MAX_ATTEMPTS
+    assert "commit" not in fake_events(orchestrator)
 
 
 # ---------------------------------------------------------------------------
@@ -746,9 +747,10 @@ def test_every_production_node_has_error_edges(orchestrator):
         targets = successors.get(node, set())
         assert "fail" in targets, f"{node} lacks an explicit error edge to fail"
 
-    # Final validation gates the commit without sending localization through repair.
-    assert "localization" in successors.get("playtest", set())
-    assert successors["localization"] == {"commit", "rollback", "fail"}
+    assert successors["qa"] == {"localization", "rollback", "fail"}
+    assert successors["localization"] == {"integrate_godot", "rollback", "fail"}
+    assert successors["integrate_godot"] == {"playtest", "rollback", "fail"}
+    assert successors["playtest"] == {"commit", "coder", "rollback"}
 
 
 # ---------------------------------------------------------------------------

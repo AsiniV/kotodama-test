@@ -216,8 +216,17 @@ def test_unstaged_audio_preserves_zone_ids_without_dangling_streams(build, golde
 
 
 def test_rebuild_removes_old_records_and_bindings(build, golden):
-    build(golden)
+    project = build(golden)
+    preserved = project / "scripts/entities/handwritten.gd"
+    preserved.write_text("extends Node\n")
+    stale = [project / name for name in (
+        "data/entities.json", "data/audio.json", "data/level_layout.json",
+        "scripts/systems/audio_manager.gd", "scripts/entities/enemy_shadow_wisp.gd",
+    )]
+    assert all(path.is_file() for path in stale)
     project = build({})
+    assert not any(path.exists() for path in stale)
+    assert preserved.read_text() == "extends Node\n"
     for kind in ("dialogues", "quests"):
         assert all(json.loads(file.read_text())[kind] == [] for file in (project / "data" / kind).glob("*.json"))
     assert json.loads((project / "data/localization.json").read_text())["entries"] == {}

@@ -1,0 +1,116 @@
+"""Observe the files the graph actually sends to the playtester, before commit."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from unittest.mock import AsyncMock
+
+import pytest
+
+from backend.core import paths
+from backend.schemas.agent_schemas import PlaytestConfig, PlaytestReport
+from backend.services.godot_integrator import GodotIntegrator
+
+
+def git(workspace, *args):
+    return subprocess.check_output(["git", *args], cwd=workspace, text=True).strip()
+
+
+@pytest.mark.parametrize("retry", [False, True])
+async def test_start_builds_before_each_playtest(start_generation, memory_progress, monkeypatch, tmp_path, retry):
+    # A template module with the same path must only be copied before coder runs.
+    template = tmp_path / "template"
+    shutil.copytree(paths.template_path(), template)
+    (template / "modules").mkdir()
+    (template / "modules/gate.gd").write_text("extends Node\n# template\n")
+    monkeypatch.setattr(paths, "template_path", lambda: template)
+    played = []
+
+    async def play(config):
+        assert isinstance(config, PlaytestConfig)
+        workspace = Path(config.workspace_path)
+        project = workspace / "godot_project"
+        assert git(workspace, "rev-parse", "HEAD") == git(workspace, "rev-parse", "baseline")
+        assert 'run/main_scene="res://scenes/levels/main_level.tscn"' in (project / "project.godot").read_text()
+        scene = (project / "scenes/levels/main_level.tscn").read_text()
+        layout = json.loads((project / "data/level_layout.json").read_bytes())
+        assert len(layout["rooms"]) >= 2
+        for room in layout["rooms"]:
+            assert f'metadata/room_id = "{room["id"]}"' in scene
+        sign, text = ("bridge", "Cross the bridge") if played else ("gate", "Open the gate")
+        assert 'metadata/entity_id = "player"' in scene and f'metadata/entity_id = "{sign}"' in scene
+        assert (project / f"modules/{sign}.gd").read_text() == f"extends Node\n# {sign} from coder\n"
+        assert (project / f"scripts/entities/{sign}.gd").is_file()
+        entries = json.loads((project / "data/localization.json").read_bytes())["entries"]
+        assert entries["en"] == {f"read_{sign}": text}
+        if retry and not played:
+            assert "fr" in entries and (project / "assets/localization/fr.json").is_file()
+        if played:
+            assert "gate" not in scene and not (project / "scripts/entities/gate.gd").exists()
+            assert (project / "modules/gate.gd").read_text() == "extends Node\n# template\n"
+            assert "fr" not in entries and not (project / "assets/localization/fr.json").exists()
+        played.append(workspace)
+        return PlaytestReport(success=True, stability_score=20 if retry and len(played) == 1 else 95)
+
+    state = await start_generation(play, retry=retry)
+    assert state["success"], state["error_message"]
+    workspace = Path(state["workspace_path"])
+    attempts = 2 if retry else 1
+    assert state["attempt_number"] == attempts and played == [workspace] * attempts
+    assert state["qa_report"].passed and state["qa_report"].files_checked == 1
+    assert state["game_ir_validation"]["ok"]
+    progress = await memory_progress.get_progress(workspace.name)
+    stages = ["qa", "localization", "integrate_godot", "playtest"]
+    assert [(e.stage, e.attempt_number) for e in progress.events if e.stage in stages] == [
+        (stage, n) for n in range(1, attempts + 1) for stage in stages
+    ]
+    assert git(workspace, "log", "-1", "--format=%s").startswith("[result]")
+    assert git(workspace, "status", "--porcelain") == ""
+    committed = json.loads(git(workspace, "show", "HEAD:godot_project/data/localization.json"))
+    assert committed == state["game_ir"]["localization_table"]
+
+
+@pytest.mark.parametrize("failure", ["first", "entity_only", "retry", "wrong_path"])
+async def test_failed_build_never_reaches_playtest_or_commit(start_generation, monkeypatch, memory_progress, failure):
+    retry = failure == "retry"
+    integrate = GodotIntegrator.integrate
+
+    def broken_build(self):
+        project = integrate(self)
+        if failure == "wrong_path":
+            return str(Path(project).parent)
+        if retry and any(e.id == "gate" for e in self.ir.entities):
+            return project
+        raise OSError("build failed after writing scene")
+
+    monkeypatch.setattr(GodotIntegrator, "integrate", broken_build)
+    play = AsyncMock(return_value=PlaytestReport(success=False, stability_score=0))
+    state = await start_generation(play, retry=retry, empty_files=failure == "entity_only")
+    assert play.await_count == (1 if retry else 0)
+    assert not state["success"] and state["attempt_number"] == (2 if retry else 1)
+    assert state.get("playtest_report") is None and state.get("godot_project_path") is None
+    detail = "Unexpected Godot project path" if failure == "wrong_path" else "build failed after writing scene"
+    assert detail in state["error_message"] and "Rollback successful" in state["error_message"]
+    workspace = Path(state["workspace_path"])
+    progress = await memory_progress.get_progress(workspace.name)
+    assert progress.status == "failed" and all(e.stage != "commit" for e in progress.events)
+    assert git(workspace, "rev-parse", "HEAD") == git(workspace, "rev-parse", "baseline")
+    assert git(workspace, "status", "--porcelain") == ""
+    assert not (workspace / "godot_project/scenes/levels/main_level.tscn").exists()
+
+
+async def test_retry_cannot_remove_translations_outside_project(start_generation, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    original = outside / "fr.json"
+    original.write_bytes(b"untouched")
+
+    async def play(config):
+        sidecars = Path(config.workspace_path) / "godot_project/assets/localization"
+        sidecars.rename(sidecars.with_name("previous"))
+        sidecars.symlink_to(outside, target_is_directory=True)
+        return PlaytestReport(success=False, stability_score=0)
+
+    state = await start_generation(play, retry=True)
+    assert not state["success"] and "Unsafe localization path" in state["error_message"]
+    assert original.read_bytes() == b"untouched" and list(outside.iterdir()) == [original]
