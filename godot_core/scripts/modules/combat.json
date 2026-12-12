@@ -11,6 +11,7 @@
     "patrol_radius": {"type": "number", "minimum": 0, "default": 0.0, "unit": "px"}
   },
   "signals": {
+    "module_attacked": {"actor": "CharacterBody2D"},
     "module_damaged": {"actor": "CharacterBody2D", "amount": "int", "health": "int"},
     "module_died": {"actor": "CharacterBody2D"}
   }

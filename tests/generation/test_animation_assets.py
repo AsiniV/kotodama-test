@@ -132,6 +132,20 @@ async def test_minio_backup_keeps_local_hero_and_ordered_atlases(generate_player
                     assert sprite.tobytes() == atlas.crop((0, 0, 48, 48)).tobytes()
 
 
+async def test_player_animation_after_generation(generate_player, renderer):
+    """The normal /start path should bind the downloaded strips to the coder's moving hero."""
+    state, _ = await generate_player()
+    project = Path(state["godot_project_path"])
+    scene = (project / "scenes/levels/main_level.tscn").read_text()
+    assert 'metadata/entity_id = "sprout"' in scene
+    assert '[node name="Sprite" type="AnimatedSprite2D" parent="World/Player"]' in scene
+    assert 'autoplay = "idle"' in scene
+    assert scene.count('type="AtlasTexture"') == 12
+    for action in ("idle", "walk", "attack"):
+        assert f'path="res://assets/player_{action}.png"' in scene
+        assert f'"name": &"{action}"' in scene
+
+
 @pytest.mark.parametrize("failure", ["http", "short", "empty", "repeat", "reordered"])
 async def test_bad_walk_is_omitted_as_a_unit(generate_player, renderer, failure):
     renderer.failures["walk"] = failure

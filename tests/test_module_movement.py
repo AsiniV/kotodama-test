@@ -18,6 +18,7 @@ def test_module_entrypoint_and_signals(manifest):
     assert (MODULES.parents[1] / manifest["script"].removeprefix("res://")).is_file()
     assert manifest["signals"] == {
         "module_moved": {"player": "CharacterBody2D", "displacement": "Vector2"},
+        "module_motion_changed": {"player": "CharacterBody2D", "moving": "bool"},
         "module_landed": {"player": "CharacterBody2D"},
     }
 

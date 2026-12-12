@@ -14,6 +14,7 @@
   },
   "signals": {
     "module_moved": {"player": "CharacterBody2D", "displacement": "Vector2"},
+    "module_motion_changed": {"player": "CharacterBody2D", "moving": "bool"},
     "module_landed": {"player": "CharacterBody2D"}
   }
 }

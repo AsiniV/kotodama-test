@@ -38,6 +38,40 @@ def memory_progress(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
+def player_animation_ir(tmp_path, monkeypatch):
+    """Use the actual Phase 34a strips. A stationary enemy also blocks the hero's path."""
+    import shutil
+
+    from backend.core import paths
+    from backend.schemas.agent_schemas import GeneratedAsset
+    from backend.services.ir_assembler import assemble_game_ir
+
+    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
+    monkeypatch.setattr(paths, "template_path", lambda: paths.REPO_ROOT / "godot_core")
+    source = paths.REPO_ROOT / "tests/generation/artifacts/phase-34a"
+    shutil.copytree(source / "assets", paths.staging_assets_path("animation"))
+    manifest = json.loads((source / "data/player_animations.json").read_bytes())
+    asset = GeneratedAsset(
+        slot="player", path=manifest["path"], clips=manifest["clips"], dimensions=(48, 48),
+        asset_type="sprite", tags=[], used_in=[], prompt_used="courier", provider="local",
+        generated_at="2026-12-12T00:00:00Z",
+    )
+    result = assemble_game_ir({
+        "generated_assets": [asset], "audio_requests": [],
+        "camera": {"follow_smoothing": 0, "deadzone_px": 0, "zoom": 2},
+        "entities": [
+            {"id": "sprout", "type": "player", "position_x": 100, "position_y": 100,
+             "components": {"movement": {"behavior": "player", "speed": 120},
+                            "combat": {"attack_range": 64}, "sprite": {"z_index": 3}}},
+            {"id": "guard", "type": "enemy", "position_x": 260, "position_y": 100,
+             "components": {"combat": {"attack_range": 56}}},
+        ],
+    })
+    assert result.ok, result.error_summary
+    return result.ir
+
+
+@pytest.fixture
 def runtime_audio_ir():
     """Two adjoining rooms. The player starts within reach of the bell."""
     from backend.services.ir_assembler import assemble_game_ir

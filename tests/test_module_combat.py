@@ -16,6 +16,7 @@ def test_entrypoint_and_signal_payloads():
     assert MANIFEST["script"] == "res://scripts/modules/combat.gd"
     script = (MODULES / "combat.gd").read_text(encoding="utf-8")
     expected = {
+        "module_attacked": [("actor", "CharacterBody2D")],
         "module_damaged": [("actor", "CharacterBody2D"), ("amount", "int"), ("health", "int")],
         "module_died": [("actor", "CharacterBody2D")],
     }
