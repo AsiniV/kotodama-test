@@ -9,6 +9,7 @@ honestly (404 / 501) instead of pretending.
 import asyncio
 import base64
 import io
+import json
 import logging
 import os
 import shutil
@@ -21,7 +22,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import delete, insert, literal, select, update
 from typing import List
 from urllib.parse import quote
@@ -32,14 +33,16 @@ from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
 from backend.models.schemas import Project, ProjectTokenReservation
 from backend.services.audio_generator import valid_audio_id
+from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
+from backend.services.prompt_start import wizard_from_prompt
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
 from backend.services.progress_service import get_progress_service
 from backend.core import paths
 from backend.db.session import get_db_session
 from backend.schemas.api_schemas import (
-    GenerationResponse, ProjectStatusResponse,
+    GenerationResponse, ProjectStatusResponse, PromptStartRequest,
 )
 # Canonical WizardInput lives in backend.schemas.agent_schemas (single source).
 from backend.schemas.agent_schemas import AudioRequest, WizardInput
@@ -65,9 +68,36 @@ async def start_generation(
     user: CurrentUser,
     db: Database,
 ):
+    return await _start_generation(request, background_tasks, user, db)
+
+
+@router.post("/start-prompt", response_model=GenerationResponse)
+async def start_from_prompt(
+    request: PromptStartRequest, background_tasks: BackgroundTasks, user: CurrentUser, db: Database,
+):
+    """Start from one description. The original is saved as the project's description.
+
+    Defaults are adventure, top_down (side_scroller for platformer), pixel_art,
+    fantasy and small. The first 80 characters of the first nonblank line supply
+    the name. No bindings, saving, monetization, quests, dialogue or Lore by default.
+    """
+    # Avoid inference for ineligible users. _queue_run checks again under the account lock.
+    await require_available_token(get_billing_service(), db, user.id, "generation")
+    try:
+        wizard = await wizard_from_prompt(request)
+    except (LLMSchemaValidationError, ValidationError, json.JSONDecodeError) as exc:
+        raise HTTPException(502, "Invalid game preferences from the model") from exc
+    except LLMError as exc:
+        raise HTTPException(503, "Game description service unavailable") from exc
+    return await _start_generation(wizard, background_tasks, user, db, request.text_description)
+
+
+async def _start_generation(
+    request: WizardInput, tasks: BackgroundTasks, user: CurrentUser, db: Database, description: str | None = None,
+):
     if request.lore_collection_id is not None:
         await get_collection(request.lore_collection_id, user, db)
-    return await _queue_run(request, background_tasks, user.id, str(uuid.uuid4()), "generation")
+    return await _queue_run(request, tasks, user.id, str(uuid.uuid4()), "generation", description=description)
 
 
 @router.post("/{project_id}/edit", response_model=GenerationResponse)
@@ -82,6 +112,7 @@ async def edit_project(
 
 async def _queue_run(
     request: WizardInput, tasks: BackgroundTasks, user_id: int, project_id: str, token: TokenType,
+    *, description: str | None = None,
 ):
     billing = get_billing_service()
     operation_id = project_id if token == "generation" else str(uuid.uuid4())
@@ -92,6 +123,7 @@ async def _queue_run(
         if token == "generation":
             await db.execute(insert(Project).values(
                 id=project_id, user_id=user_id, name=request.project_name[:255], genre=request.genre[:100],
+                description=description,
                 **({"lore_collection_id": request.lore_collection_id} if request.lore_collection_id is not None else {}),
             ))
         else:

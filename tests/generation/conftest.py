@@ -47,7 +47,7 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
     art = AsyncMock()
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
-    async def start(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None):
+    async def start(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None, prompt=None):
         from backend.services.art_pipeline import ArtPipelineService
 
         graph = OrchestratorService(
@@ -74,12 +74,16 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
             responses.insert(3, {"prompts": [player_prompt], "assets": []})
         if retry:
             responses.extend(attempt("bridge", "Cross the bridge"))
+        route, body = "/api/v1/generation/start", WIZARD
+        if prompt is not None:
+            route, body = "/api/v1/generation/start-prompt", {"text_description": prompt}
+            responses.insert(0, {})
         install_fake_llm(responses)
         if playtest is not None:
             monkeypatch.setattr(graph.playtester, "execute", playtest)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test",
                                      headers=bearer_for(1)) as http:
-            response = await http.post("/api/v1/generation/start", json=WIZARD)
+            response = await http.post(route, json=body)
         assert response.status_code == 200, response.text
         project_id = response.json()["project_id"]
         state = await graph.get_checkpoint_state("1", project_id)
