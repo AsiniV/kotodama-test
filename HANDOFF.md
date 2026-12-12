@@ -11,9 +11,9 @@ mocked transport. On 2026-12-07, `make verify-offline` reproduced **492 passed /
 With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skipped**.
 Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
 runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
-Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**
-and Phase 32 reached **540 passed / 1 skipped** with **11/11** mocked contracts under
-the same no-Godot, network-blocked conditions.
+Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**,
+Phase 32 reached **540 passed / 1 skipped** and Phase 33a reached **558 passed / 1 skipped**
+with **11/11** mocked contracts under the same no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -66,8 +66,10 @@ source-export entitlement (Diamond by default). See `godot_core/export_presets.c
 **Media and hardware.** ComfyUI writes a PNG per requested asset slot. The graph and the
 separate background endpoint share the ACE-Step and Stable Audio clients and FFmpeg.
 The graph waits for all required OGG/WAV files and checks the project copies before
-playtest. Phase 33a still needs live inference from both services. Optional VLM review uses
-captured frames. The retry decision uses bot metrics. Phases 26–28 tested these adapters
+playtest. The [Phase 33a CPU run](tests/generation/artifacts/phase-33a-audio.log#L26)
+on Fedora 45 verified 60 s of Vorbis and 5 s of PCM from the assembled project.
+In-game playback remains open in 33b. Optional VLM review uses captured frames.
+The retry decision uses bot metrics. Phases 26–28 tested these adapters
 with mocked inference. A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
 and a pass rate over ten prompts remain **unverified**. See `backend/services/{art_pipeline,audio_generator}.py`,
 `backend/api/generation.py`, `backend/agents/playtester.py` and the Phase 26–28 verification records.
@@ -98,8 +100,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–32, 39a and 39b are DONE. Phase 39c remains open. Phase **33a** is IN PROGRESS
-pending local audio inference. Next after 33a is **33b — Воспроизведение звука в игре**.
+Phases 1–32, 33a, 39a and 39b are DONE. Phase 39c remains open.
+Phase 33 is IN PROGRESS. Next is **33b — Воспроизведение звука в игре**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -127,8 +129,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 31 — Сборка GameIR в основном графе (DONE)
 [x] 39b — Ремонт l10n.missing_key (DONE)
 [x] 32 — Видимый управляемый герой (DONE)
-[ ] 33a — Готовые аудиофайлы до сборки (IN PROGRESS, local inference pending)
-[ ] 33b — Воспроизведение звука в игре (NEXT after 33a)
+[x] 33a — Готовые аудиофайлы до сборки (DONE)
+[ ] 33b — Воспроизведение звука в игре (NEXT)
 [ ] 34a — Кадры анимации одного героя
 [ ] 34b — Проигрывание idle, walk и attack
 [ ] 35a — Свободный текст в WizardInput
@@ -1758,3 +1760,28 @@ blocks playtest and rolls back. **IN PROGRESS** pending live local inference.
 `GODOT_HEADLESS_PATH="$(command -v godot)" make test-generation-integration-live`
 failed twice on Godot 4.7.2 after 900 frames per case. The verbose bot log shows the
 OGG stream and packet sequence still in use at exit. Next after 33a is **33b — Воспроизведение звука в игре**.
+
+## Phase 33a — Local audio verification (2026-12-12)
+
+### What landed
+
+**33a DONE.** On Fedora 45, `POST /api/v1/generation/start` at `c44b950` saved both
+files before assembly. The project copies matched the staging files byte for byte.
+
+### Files touched
+
+- `HANDOFF.md` and the [sanitized live log](tests/generation/artifacts/phase-33a-audio.log#L26).
+
+### Verification commands
+
+- `make test-generation-audio-live` — 2 passed, 0 skipped. The local CPU case used
+  ACE-Step v1.5 Turbo, Stable Audio 3 Small-SFX and FFmpeg 9.0.3.
+- `sha256sum -c SHA256SUMS` — both hashes matched the local case. FFmpeg 7.1.5
+  independently decoded 60.000 s of Vorbis and 5.000 s of PCM with nonzero samples.
+- `make test-generation-audio` — 18 passed. `make verify-offline` — 558 passed, 1 live
+  PostgreSQL test skipped, 11/11 mocked contracts with Godot off PATH and IP sockets blocked.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Godot 4.7.2 still reported two resources in use at exit in the earlier bot run.
+Phase 33 remains open. Next is **33b — Воспроизведение звука в игре**.
