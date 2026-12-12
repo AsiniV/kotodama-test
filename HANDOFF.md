@@ -11,8 +11,9 @@ mocked transport. On 2026-12-07, `make verify-offline` reproduced **492 passed /
 With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skipped**.
 Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
 runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
-Phase 31 reached **526 passed / 1 skipped** and Phase 39b reached **533 passed / 1 skipped**
-with **11/11** mocked contracts under the same no-Godot, network-blocked conditions.
+Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**
+and Phase 32 reached **540 passed / 1 skipped** with **11/11** mocked contracts under
+the same no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -27,15 +28,14 @@ plays a private copy of that project. A retry from coder rebuilds before the nex
 playtest. Only an accepted build reaches commit. See `backend/services/{orchestration,godot_integrator}.py`
 and `tests/generation/` for the HTTP regression and live Godot evidence.
 
-**Forest Lantern.** In the Phase 17 follow-up, `make golden-games` passed **1/1 frozen
-IR fixtures** on each of Godot 4.3 and 4.7.2. The bot crossed `room_0 → room_1 → room_2`
-with zero deaths and zero engine or module errors. Stability was **65/100**. The
-movement-only route incurred a **35-point deduction** for untested interactions
-(10 for collecting an item, 10 for opening dialogue, 15 for starting a quest). The
-camera followed the moving `player_hero`. In the fixture the player sprite belongs to
-the static entity, leaving the controllable hero without a sprite. See
-`tests/fixtures/golden_ir.json`, `tests/golden/games.py`, the [first](tests/golden/artifacts/forest-lantern-first.png)
-and [final frame](tests/golden/artifacts/forest-lantern-final.png), and `_BotResult.stability_score` in `backend/agents/playtester.py`.
+**Forest Lantern.** Phase 32 passed **1/1** on Godot 4.7.2 with the unchanged
+`tests/fixtures/golden_ir.json`. The integrator uses the old static player's texture on
+the moving body followed by the camera. The [first](tests/golden/artifacts/forest-lantern-first.png)
+and [final](tests/golden/artifacts/forest-lantern-final.png) viewport PNGs both show the
+gold hood and cyan scarf. The [bot](tests/golden/artifacts/phase-32-bot.log) crossed
+`room_0 → room_1 → room_2` with zero deaths and zero engine or module errors. Stability
+was **65/100**. The movement-only route still omits item collection, dialogue and
+quest start (10, 10 and 15 points in `backend/agents/playtester.py`).
 
 **Accounts and administration.** Registration stores bcrypt password hashes. Login issues a bearer JWT
 and `/auth/me` resolves the active account. Project and Lore routes check ownership. Preview
@@ -96,7 +96,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–31, 39a and 39b are DONE. Phase 39c remains open. Next is **32 — Видимый управляемый герой**.
+Phases 1–32, 39a and 39b are DONE. Phase 39c remains open. Next is **33a — Готовые аудиофайлы до сборки**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -123,8 +123,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 39a — Безопасные имена локалей (DONE)
 [x] 31 — Сборка GameIR в основном графе (DONE)
 [x] 39b — Ремонт l10n.missing_key (DONE)
-[ ] 32 — Видимый управляемый герой (NEXT)
-[ ] 33a — Готовые аудиофайлы до сборки
+[x] 32 — Видимый управляемый герой (DONE)
+[ ] 33a — Готовые аудиофайлы до сборки (NEXT)
 [ ] 33b — Воспроизведение звука в игре
 [ ] 34a — Кадры анимации одного героя
 [ ] 34b — Проигрывание idle, walk и attack
@@ -1694,3 +1694,35 @@ Exhausting the two shared IR retries rolls the workspace back without a result c
 
 Standalone validation looks for conditions on `QuestGraph`. The schema stores them on
 `QuestStage`, so only finalization checks those translation keys. Next is **32 — Видимый управляемый герой**.
+
+## Phase 32 — Visible controllable hero (2026-12-12)
+
+### What landed
+
+The player slot and camera select the first player with movement or combat. New IR
+keeps the actor's ID and quest references without creating a second player. For the
+unchanged Forest Lantern IR, the integrator moves the static slot's texture to the
+body while preserving saved IDs and node paths. Explicit actor bindings take priority.
+
+### Files touched
+
+- `backend/services/{ir_assembler,godot_integrator}.py`, `Makefile`, `HANDOFF.md`
+- `tests/test_{integrator_geometry,orchestration_dryrun}.py`, `tests/golden/{conftest,games,test_preparation}.py`
+- `tests/golden/artifacts/forest-lantern-{first,final}.png`, `tests/golden/artifacts/phase-32-bot.log`
+
+### Verification commands
+
+- `make test-player-binding` — 11 passed. `make verify-offline` — 540 passed, 1 live
+  PostgreSQL test skipped, 11/11 mocked contracts. Godot was off PATH and IP sockets were blocked.
+- `GODOT_HEADLESS_PATH="$(command -v godot)" make golden-games` — 1/1 on Godot 4.7.2
+  with Xvfb. The gold hood and cyan scarf moved from (480, 270) to (504, 294) in
+  distinct PNGs. The hero traveled 1507.4 px and the camera 1441.3 px across three
+  rooms with zero deaths and zero engine or module errors.
+- A second run through `assemble_game_ir`, `integrate_godot_project` and
+  `AIPlaytesterAgent.execute` completed the same route with `trail-runner` as the only
+  player. [Both runs](tests/golden/artifacts/phase-32-bot.log) include PNG hashes.
+
+### Adjacent bugs noticed (NOT fixed)
+
+`_asset_id` uses the filename stem. Two sprites in different folders named `idle.png`
+share one manifest ID. Next is **33a — Готовые аудиофайлы до сборки**.

@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 
 from backend.core import paths
-from backend.schemas.agent_schemas import GameIR
+from backend.schemas.agent_schemas import EntityRequest, GameIR, GeneratedAsset
 from backend.services.godot_integrator import integrate_godot_project
+from backend.services.ir_assembler import assemble_game_ir
 
 
 GOLDEN = Path(__file__).parent / "fixtures/golden_ir.json"
@@ -90,7 +91,49 @@ def test_generated_group_constants_are_unique_after_normalization(build, golden)
     assert {"npc_", "NPC_"} <= {group for _, group in declarations}
 
 
-def test_golden_entities_camera_and_resources(build, golden):
+def assert_player_binding(scene, nodes, actor_id, texture_path):
+    actor = node_with(nodes, f'metadata/entity_id = "{actor_id}"')
+    assert 'type="CharacterBody2D"' in actor and 'groups=["player"]' in actor
+    name = re.search(r'name="([^"]+)"', actor)[1]
+    sprite = node_with(nodes, f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]')
+    assert resource_path(scene, sprite, "texture") == texture_path
+    binding, = (line for line in sprite.splitlines() if line.startswith("texture = "))
+    assert scene.splitlines().count(binding) == 1
+    node_with(nodes, f'[node name="Camera2D" type="Camera2D" parent="World/{name}"]')
+    return sprite
+
+
+@pytest.mark.parametrize("controller", ["movement", "combat"])
+def test_player_binding_fresh_ir(build, golden, controller):
+    hero = EntityRequest(id="trail-runner", type="player", position_x=5, position_y=5,
+                         components={controller: {}, "sprite": {"flip_h": True, "z_index": 3}})
+    asset = GeneratedAsset(slot="player", path="assets/cast/wren.png", asset_type="sprite",
+                           tags=[], used_in=[], prompt_used="runner", provider="local",
+                           generated_at="2026-12-12T00:00:00Z")
+    quest = golden["quests"][0]
+    quest["npcs_involved"].append(hero.id)
+    state = {
+        "entities": [{"type": "enemy", "id": "guard", "components": {"movement": {}}}, hero,
+                     {"type": "item", "id": "item_lantern"}],
+        "generated_assets": [asset], "quest_graphs": [quest], "level_layout": golden["level_layout"],
+    }
+    result = assemble_game_ir(state)
+    assert result.ok, result.error_summary
+    ir = result.ir
+    player, = (e for e in ir.entities if e.type == "player")
+    entry, = ir.asset_manifest
+    assert entry.entity_id == player.id == hero.id
+    assert entry.id == player.components.sprite.asset_id == "sprite_wren"
+    assert hero.components.sprite.asset_id is None  # assembly must not mutate coder output
+    assert ir.quests[0].model_dump(mode="json") == quest
+    assert {e.id for e in ir.entities} == {"guard", hero.id, "npc_elder_rowan", "item_lantern"}
+    project, scene, nodes = build(ir, installed=["cast/wren.png"])
+    sprite = assert_player_binding(scene, nodes, hero.id, "res://assets/cast/wren.png")
+    assert {"flip_h = true", "z_index = 3"}.issubset(sprite.splitlines())
+    assert json.loads((project / "data/quests/generated.json").read_bytes())["quests"] == [quest]
+
+
+def test_player_binding_golden_entities_camera_and_resources(build, golden):
     sprites = [entry for entry in golden["asset_manifest"] if entry["kind"] == "sprite"]
     project, scene, nodes = build(
         golden, staged=[entry["path"].removeprefix("res://assets/") for entry in sprites]
@@ -103,7 +146,12 @@ def test_golden_entities_camera_and_resources(build, golden):
         assert f'const ENTITY_ID := "{entity["id"]}"' in (project / path.removeprefix("res://")).read_text()
     for entry in sprites:
         node = node_with(nodes, f'metadata/entity_id = "{entry["entity_id"]}"')
-        assert resource_path(scene, node, "texture") == entry["path"]
+        if entry["entity_id"] == "player":
+            # The frozen manifest points to a static placeholder. Preserve its ID and path.
+            assert "texture =" not in node
+            assert_player_binding(scene, nodes, "player_hero", entry["path"])
+        else:
+            assert resource_path(scene, node, "texture") == entry["path"]
         assert (project / entry["path"].removeprefix("res://")).read_bytes() == PNG
 
     camera = node_with(nodes, '[node name="Camera2D" type="Camera2D" parent="World/player_hero"]')
@@ -149,15 +197,38 @@ def test_sprite_component_precedes_owner_and_legacy_stem(build, golden):
     assert "texture =" not in node_with(nodes, 'metadata/entity_id = "enemy"')
 
 
-def test_nested_staged_sprite_and_missing_room_id(build, golden):
+@pytest.mark.parametrize("binding", ["manifest", "component", "both"])
+def test_player_binding_legacy_nested_sprite_and_missing_room_id(build, golden, binding):
     golden["level_layout"]["rooms"][0]["id"] = None
     entry = golden["asset_manifest"][0]
+    entry["id"] = "portrait_17"
     entry["path"] = "res://assets/sprites/heroes/wren.png"
+    if binding != "manifest":
+        golden["entities"][0]["components"]["sprite"] = {"asset_id": entry["id"]}
+    if binding == "component":
+        entry["entity_id"] = None
+    hero = next(e for e in golden["entities"] if e["components"]["movement"] and e["type"] == "player")
+    hero["id"] = "custom-runner"
+    golden["entities"].reverse()
     project, scene, nodes = build(golden, staged=["sprites/heroes/wren.png"])
     node_with(nodes, 'metadata/room_id = "room_0"')
     node = node_with(nodes, 'metadata/entity_id = "player"')
-    assert resource_path(scene, node, "texture") == entry["path"]
+    assert "texture =" not in node
+    assert_player_binding(scene, nodes, hero["id"], entry["path"])
     assert (project / "assets/sprites/heroes/wren.png").read_bytes() == PNG
+
+
+@pytest.mark.parametrize("binding", ["manifest", "component"])
+def test_player_binding_explicit_hero_art_wins_over_legacy_slot(build, golden, binding):
+    hero = next(e for e in golden["entities"] if e["components"]["movement"] and e["type"] == "player")
+    asset = {"id": "coat", "kind": "sprite", "path": "res://assets/outfits/blue.png"}
+    golden["asset_manifest"].append(asset)
+    if binding == "manifest":
+        asset["entity_id"] = hero["id"]
+    else:
+        hero["components"]["sprite"] = {"asset_id": asset["id"]}
+    _, scene, nodes = build(golden, staged=["sprites/player.png", "outfits/blue.png"])
+    assert_player_binding(scene, nodes, hero["id"], asset["path"])
 
 
 def test_missing_positions_use_start_room_and_typed_spawns(build, golden):

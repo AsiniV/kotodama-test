@@ -11,6 +11,33 @@ from backend.services.godot_integrator import integrate_godot_project
 from backend.services.ir_validator import validate_game_ir
 
 
+def _lantern_bearer():
+    # Gold hood and cyan scarf stay distinct at the bot's half-resolution viewport.
+    palette = {".": (0, 0, 0, 0), "#": (22, 16, 43, 255), "o": (224, 96, 27, 255),
+               "g": (255, 215, 0, 255), "s": (0, 255, 255, 255), "w": (255, 255, 255, 255)}
+    pixels = (
+        "......#####....."
+        "....##ggggg#...."
+        "...#gggggggg#..."
+        "...#ggggggggg#.."
+        "..#ogg#######g#."
+        "..#og###w##w#g#."
+        "..#og###w##w#g#."
+        "...#og#######o#."
+        "....#ssssssss#.."
+        "..##ss#sssss#..."
+        ".#sss#oggggg#..."
+        "..###oggggggo#.."
+        "...#ooooooooo#.."
+        "....#########..."
+        ".....##...##...."
+        "....###...###..."
+    )
+    icon = Image.new("RGBA", (16, 16))
+    icon.putdata([palette[pixel] for pixel in pixels])
+    return icon.resize((64, 64), Image.Resampling.NEAREST)
+
+
 @pytest.fixture
 def golden_root(tmp_path):
     return tmp_path
@@ -30,13 +57,16 @@ def golden_game(request, golden_root, monkeypatch):
 
     # Supply local sprite stand-ins through the integrator's normal staging directory.
     game_id = Path(filename).stem
-    colors = {"player": "gold", "enemy": "red", "npc": "teal", "item": "white"}
+    colors = {"enemy": "red", "npc": "teal", "item": "white"}
+    types = {e.id: e.type for e in ir.entities}
     for asset in ir.asset_manifest:
         if asset.kind == "sprite":
             relative = PurePosixPath(asset.path.removeprefix("res://")).relative_to("assets")
             sprite = paths.staging_assets_path(game_id) / relative
             sprite.parent.mkdir(parents=True, exist_ok=True)
-            Image.new("RGB", (16, 16), colors.get(asset.entity_id, "silver")).save(sprite)
+            kind = types.get(asset.entity_id)
+            image = _lantern_bearer() if kind == "player" else Image.new("RGB", (16, 16), colors.get(kind, "silver"))
+            image.save(sprite)
 
     project = Path(integrate_godot_project(game_id, ir))
     config = PlaytestConfig(workspace_path=str(project.parent), scenario=["move"], room_route=route,

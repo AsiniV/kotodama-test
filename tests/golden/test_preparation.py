@@ -23,7 +23,9 @@ def test_integrated_golden_project(golden_game):
         if asset.kind == "sprite":
             assert f'path="{asset.path}"' in scene
             with Image.open(project / asset.path.removeprefix("res://")) as image:
-                assert image.format == "PNG" and image.size == (16, 16)
+                owner = next(e for e in ir.entities if e.id == asset.entity_id)
+                expected_size = (64, 64) if owner.type == "player" else (16, 16)
+                assert image.format == "PNG" and image.size == expected_size
                 image.verify()
     for room_id in config.room_route:
         assert f'metadata/room_id = "{room_id}"' in scene

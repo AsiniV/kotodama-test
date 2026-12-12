@@ -45,7 +45,7 @@ from backend.schemas.agent_schemas import (
     QuestGiverComponent,
     SpriteComponent,
 )
-from backend.services.godot_integrator import TILE_SIZE
+from backend.services.godot_integrator import TILE_SIZE, primary_player
 from backend.services.ir_validator import (
     IRError,
     ValidationReport,
@@ -270,10 +270,14 @@ def _build_entities(
     quest_by_id: Mapping[str, Any],
     asset_ids: set[str],
     audio_request_ids: set[str],
-) -> list[EntityRequest]:
+) -> tuple[list[EntityRequest], dict[str, str]]:
     """Merge slot-derived entities, quest NPCs and explicit entity requests."""
     entities: dict[str, EntityRequest] = {}
     dialogue_ids = {d.dialogue_id for d in dialogues}
+    authored = [
+        ent.model_copy(deep=True) for raw in explicit_entities
+        if (ent := _model(raw, EntityRequest, strict=False)) is not None
+    ]
 
     def get_or_create(eid: str, etype: str = "npc") -> EntityRequest:
         ent = entities.get(eid)
@@ -282,12 +286,16 @@ def _build_entities(
             entities[eid] = ent
         return ent
 
-    # 1. Art slots → one visual entity per generated sprite slot.
+    # 1. Reserve the sprite slot in spawn order, using the controller's original ID.
+    player = primary_player(authored)
+    slot_owners: dict[str, str] = {}
     for asset in assets:
         if getattr(asset, "asset_type", None) != "sprite":
             continue
         slot = str(asset.slot)
-        ent = get_or_create(slot, _slot_entity_type(slot))
+        owner = player.id if slot == "player" and player is not None else slot
+        ent = get_or_create(owner, _slot_entity_type(slot))
+        slot_owners[slot] = owner
         ent.components.sprite = SpriteComponent(asset_id=_asset_id(asset))
 
     # 2. Quest NPCs → npc entities wired to their dialogue + given quests.
@@ -309,11 +317,7 @@ def _build_entities(
             ent.components.quest_giver = QuestGiverComponent(quest_ids=given)
 
     # 3. Overlay coder-authored fields on the slot and NPC bindings.
-    for raw in explicit_entities:
-        try:
-            ent = EntityRequest.model_validate(raw).model_copy(deep=True)
-        except ValidationError:
-            continue  # structural problems surface via the GameIR load below
+    for ent in authored:
         existing = entities.get(ent.id)
         if existing is None:
             entities[ent.id] = ent
@@ -322,6 +326,9 @@ def _build_entities(
         for name in ent.components.model_fields_set:
             component = getattr(ent.components, name)
             if component is not None:
+                if name == "sprite" and ent is player and existing.components.sprite:
+                    # Preserve authored flip/z-order even when the coder guessed the asset ID.
+                    component.asset_id = existing.components.sprite.asset_id
                 setattr(existing.components, name, component)
         entities[ent.id] = existing.model_copy(update=fields)
 
@@ -379,7 +386,7 @@ def _build_entities(
         if sprite is not None and sprite.asset_id not in asset_ids:
             ent.components.sprite = None
 
-    return result
+    return result, slot_owners
 
 
 def _translated_entries(output: LocalizationOutput | None, default_locale: str) -> dict[str, dict[str, str]]:
@@ -472,8 +479,7 @@ def _asset_id(asset: Any) -> str:
     return f"{asset.asset_type}_{stem}".replace("-", "_")
 
 
-def _build_asset_manifest(assets: list[Any], entities: list[EntityRequest]) -> list[dict[str, Any]]:
-    ent_ids = {e.id for e in entities}
+def _build_asset_manifest(assets: list[Any], slot_owners: dict[str, str]) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     for asset in assets:
@@ -496,9 +502,7 @@ def _build_asset_manifest(assets: list[Any], entities: list[EntityRequest]) -> l
             path = f"res://{path}"
         entry: dict[str, Any] = {"id": aid, "path": path, "kind": kind}
         if kind == "sprite":
-            slot = str(asset.slot)
-            if slot in ent_ids:
-                entry["entity_id"] = slot
+            entry["entity_id"] = slot_owners[str(asset.slot)]
         entries.append(entry)
     return entries
 
@@ -652,11 +656,11 @@ def assemble_game_ir(
     asset_ids = {_asset_id(asset) for asset in assets}
     audio_request_ids = {a.id for a in audio_requests}
 
-    entities = _build_entities(
+    entities, slot_owners = _build_entities(
         assets, _as_list(get("entities")), layout, dialogues, quest_by_id, asset_ids, audio_request_ids
     )
 
-    manifest = _build_asset_manifest(assets, entities)
+    manifest = _build_asset_manifest(assets, slot_owners)
     localization_entries = _build_localization_table(get("localization_output"), quests, dialogues, entities, default_locale)
     audio_map = _build_audio_map(layout, audio_requests)
 

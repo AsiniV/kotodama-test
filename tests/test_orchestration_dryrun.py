@@ -423,11 +423,12 @@ async def test_quest_dialogue_and_level_nodes_run_when_enabled(orchestrator, stu
 
 @pytest.mark.asyncio
 class TestOrchestrationIR:
-    @pytest.mark.parametrize(("perspective", "camera_mode", "asset_path"), [
-        ("side_scroller", "platformer", "assets/player.png"),
-        ("first_person", "first_person", "minio://art/assets/player.png"),
+    @pytest.mark.parametrize(("perspective", "camera_mode", "asset_path", "hero_id"), [
+        ("side_scroller", "platformer", "assets/player.png", "player"),
+        ("first_person", "first_person", "minio://art/assets/player.png", "player"),
+        ("top_down", "top_down", "minio://art/assets/player.png", "ranger"),
     ])
-    async def test_full_v2_payload(self, orchestrator, stub_agents, perspective, camera_mode, asset_path):
+    async def test_full_v2_payload(self, orchestrator, stub_agents, perspective, camera_mode, asset_path, hero_id):
         orchestrator.art_pipeline = FakeArtPipeline(path=asset_path)
         stub_agents["architect"].output = make_plan(level_parameters={"algorithm": "bsp"})
         layout = make_level_layout()
@@ -447,7 +448,7 @@ class TestOrchestrationIR:
             "dl_guide_route": "Follow the river.", "dl_guide_farewell": "Safe travels!",
         })
         stub_agents["coder"].output = make_coder_output(
-            EntityRequest(id="player", type="player", position_x=2.5, position_y=4,
+            EntityRequest(id=hero_id, type="player", position_x=2.5, position_y=4,
                           components={"movement": {"behavior": "player", "speed": 160}}),
             EntityRequest(id="sentinel", type="enemy", components={"combat": {"damage": 7}}),
             EntityRequest(id="guide", name="Trail guide"),
@@ -459,7 +460,7 @@ class TestOrchestrationIR:
         assert result["ir_repair_attempts"] == 0
         assert result["game_ir_validation"]["ok"]
         assert result["game_ir_validation"]["errors"] == []
-        assert [e.id for e in result["entities"]] == ["player", "sentinel", "guide"]
+        assert [e.id for e in result["entities"]] == [hero_id, "sentinel", "guide"]
         assert result["entities"][1].position_x is None
         ir = result["game_ir"]
         report = validate_game_ir(ir)
@@ -468,15 +469,15 @@ class TestOrchestrationIR:
         assert ir["genre_template_id"] == "action_rpg"
         assert ir["camera"]["mode"] == camera_mode
         entities = {e["id"]: e for e in ir["entities"]}
-        assert set(entities) == {"player", "sentinel", "guide"}
-        player, enemy, guide = entities["player"], entities["sentinel"], entities["guide"]
+        assert set(entities) == {hero_id, "sentinel", "guide"}
+        player, enemy, guide = entities[hero_id], entities["sentinel"], entities["guide"]
         assert player["components"]["movement"]["speed"] == 160
         assert (player["position_x"], player["position_y"]) == (2.5, 4)
         assert enemy["components"]["combat"]["damage"] == 7
         assert (enemy["position_x"], enemy["position_y"]) == (3, 6)
         asset, = ir["asset_manifest"]
         assert asset["id"] == player["components"]["sprite"]["asset_id"]
-        assert (asset["path"], asset["entity_id"]) == ("res://assets/player.png", "player")
+        assert (asset["path"], asset["entity_id"]) == ("res://assets/player.png", hero_id)
         assert guide["components"]["quest_giver"]["quest_ids"] == ["find_guide"]
         assert guide["name"] == "Trail guide"
         assert guide["dialogue_id"] == "guide_intro"

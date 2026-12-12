@@ -5,6 +5,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image, ImageChops
 
@@ -23,7 +24,29 @@ def golden_root():
     return Path(tempfile.mkdtemp(prefix="run-", dir=artifacts)).resolve()
 
 
+def _hero_position(frame):
+    """Find the gold hood above the cyan scarf in the actual 960x540 viewport."""
+    assert frame.format == "PNG" and frame.size == (960, 540)
+    pixels = np.asarray(frame.convert("RGB"), dtype=np.int16)
+
+    def region(color, minimum):
+        y, x = np.where((np.abs(pixels - color) <= 12).all(axis=2))
+        assert x.size >= minimum, f"Missing hero color {color} in {frame.filename}"
+        assert np.ptp(x) < 32 and np.ptp(y) < 32, "Expected a single 32px hero"
+        return int(x.min()), int(y.min())
+
+    # Allow for subpixel filtering along the edges of the two colored regions.
+    hood_x, hood_y = region((255, 215, 0), 80)
+    scarf_x, scarf_y = region((0, 255, 255), 32)
+    assert 2 <= hood_x - scarf_x <= 6 and 12 <= scarf_y - hood_y <= 16
+    center = (scarf_x + 12, scarf_y)
+    assert abs(center[0] - 480) <= 32 and abs(center[1] - 270) <= 32, "Hero outside camera deadzone"
+    return center
+
+
 @pytest.mark.skipif(GODOT is None, reason="Set GODOT_HEADLESS_PATH to a Godot 4 executable")
+@pytest.mark.skipif(not all(shutil.which(tool) for tool in ("Xvfb", "xvfb-run", "xauth")),
+                    reason="Viewport PNGs require Xvfb, xvfb-run and xauth")
 async def test_bot_finishes_golden_level(golden_game):
     _, project, config = golden_game
     report = await AIPlaytesterAgent(godot_headless_path=GODOT).execute(config)
@@ -44,7 +67,11 @@ async def test_bot_finishes_golden_level(golden_game):
     screenshots = {Path(p).name: Path(p) for p in report.screenshots}
     assert {"frame-1.png", final_frame} <= screenshots.keys(), "Viewport PNG required. Install Xvfb, xvfb-run and xauth."
     with Image.open(screenshots["frame-1.png"]) as first, Image.open(screenshots[final_frame]) as image:
-        assert image.format == "PNG" and image.size == (960, 540)
+        start, end = _hero_position(first), _hero_position(image)
+        print(f"Hero in viewport {start} -> {end}, world travel {report.player_displacement:.1f}px, "
+              f"camera travel {report.camera_displacement:.1f}px")
+        # Forest Lantern ends to the lower right, with a nonzero camera deadzone.
+        assert end[0] > start[0] and end[1] > start[1]
         assert any(lo < hi for lo, hi in image.convert("RGB").getextrema()), "Blank final frame"
         assert ImageChops.difference(first.convert("RGB"), image.convert("RGB")).getbbox(), "Identical viewport frames"
     assert report.success, f"{report.error_message} ({report.engine_errors} engine errors). See {result}"
