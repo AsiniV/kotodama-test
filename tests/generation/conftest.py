@@ -47,9 +47,12 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
     art = AsyncMock()
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
-    async def start(playtest=None, *, retry=False, empty_files=False, omissions=0):
+    async def start(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None):
+        from backend.services.art_pipeline import ArtPipelineService
+
         graph = OrchestratorService(
-            workspace_manager=WorkspaceManager(), analyzer=object(), lore_rag=object(), art_pipeline=art,
+            workspace_manager=WorkspaceManager(), analyzer=object(), lore_rag=object(),
+            art_pipeline=ArtPipelineService() if player_prompt else art,
             checkpointer=MemorySaver(), progress_service=memory_progress,
         )
         monkeypatch.setattr(generation, "get_orchestrator", lambda: graph)
@@ -65,6 +68,10 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
             coder["files"] = []
         incomplete = {"entries": [], "localization_files": [], "missing_keys": []}
         responses = [gdd, plan, {"algorithm": "bsp"}, coder, *([incomplete] * omissions), translation]
+        if player_prompt:
+            plan["asset_slots_needed"] = ["player"]
+            coder["entities"][0]["id"] = "sprout"
+            responses.insert(3, {"prompts": [player_prompt], "assets": []})
         if retry:
             responses.extend(attempt("bridge", "Cross the bridge"))
         install_fake_llm(responses)
@@ -86,3 +93,36 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
         return state
 
     return start
+
+
+@pytest.fixture
+async def generate_player(start_generation, monkeypatch, offline_audio):
+    """Run the actual art service and /start route, recording a successful MinIO backup."""
+    from backend.schemas.agent_schemas import PlaytestReport
+    from backend.services import art_pipeline
+
+    uploaded = {}
+
+    async def upload(path, object_name):
+        uploaded[object_name] = path.read_bytes()
+        return f"minio://art/{object_name}"
+
+    storage = AsyncMock()
+    storage.upload_asset.side_effect = upload
+    monkeypatch.setattr(art_pipeline, "get_minio_service", lambda: storage)
+
+    async def generate(animations=("idle", "walk", "attack")):
+        prompt = {
+            "slot": "player", "animations": animations, "style": "pixel-art",
+            "prompt": "pixel art game sprite, tiny forest courier facing right, golden hood with a green "
+                      "sprout, glowing eyes, flowing turquoise scarf, brown boots, vibrant colors, crisp ink outline",
+            "negative_prompt": "text, blurry, shadows, background, cropped",
+            "width": 48, "height": 48,
+        }
+        play = AsyncMock(return_value=PlaytestReport(success=True, stability_score=95))
+        state = await start_generation(play, player_prompt=prompt)
+        assert state["success"], state.get("error_message")
+        storage.download_asset.assert_not_awaited()
+        return state, uploaded
+
+    return generate

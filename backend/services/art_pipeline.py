@@ -18,27 +18,56 @@ from backend.agents.art_director import ArtDirectorAgent, get_art_director_agent
 from backend.core import paths
 from backend.core.config import get_settings
 from backend.schemas.agent_schemas import (
-    ArchitecturePlan, ArtDirectorInput, AssetPrompt, AssetPromptsOutput, GeneratedAsset,
+    AnimationClip, ArchitecturePlan, ArtDirectorInput, AssetPrompt, AssetPromptsOutput,
+    GeneratedAsset, PlayerAnimation,
 )
+from backend.services.animation_assets import check_atlas
 from backend.services.minio_service import get_minio_service
 
 logger = logging.getLogger("kotodama.services.art_pipeline")
 _WORKFLOW = Path(__file__).with_name("comfyui_workflow.json")
+_POSES = Path(__file__).with_name("player_poses")
+_FPS: dict[PlayerAnimation, int] = {"idle": 4, "walk": 8, "attack": 10}
 _JOB_TIMEOUT = 300.0
 
 
-async def _render_png(client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path) -> tuple[int, int]:
-    """Submit one API-format graph and fetch its SaveImage output before the deadline."""
+async def _guide_player(client: httpx.AsyncClient, workflow: dict, name: PlayerAnimation) -> None:
+    """Use the same costume, palette and silhouette guides across the three actions."""
+    guide = (_POSES / f"{name}.png").read_bytes()
+    response = await client.post("upload/image", files={"image": (f"kotodama_{name}.png", guide, "image/png")})
+    filename = response.raise_for_status().json()["name"]
+    # Replace EmptyLatentImage with img2img. Work at 4x, then restore the exact
+    # pixel silhouettes using LoadImage's inverted alpha mask after VAE decoding.
+    workflow["10"] = {"class_type": "LoadImage", "inputs": {"image": filename}}
+    workflow["11"] = {"class_type": "ImageScaleBy", "inputs": {
+        "image": ["10", 0], "upscale_method": "nearest-exact", "scale_by": 4,
+    }}
+    workflow["5"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["11", 0], "vae": ["4", 2]}}
+    workflow["3"]["inputs"]["denoise"] = 0.26
+    workflow["12"] = {"class_type": "ImageScaleBy", "inputs": {
+        "image": ["8", 0], "upscale_method": "area", "scale_by": 0.25,
+    }}
+    workflow["13"] = {"class_type": "JoinImageWithAlpha", "inputs": {"image": ["12", 0], "alpha": ["10", 1]}}
+    workflow["9"]["inputs"]["images"] = ["13", 0]
+
+
+async def _render_png(
+    client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path, seed: int,
+    animation: PlayerAnimation | None = None,
+) -> None:
+    """Download the SaveImage output into a temporary file for validation."""
     settings = get_settings()
     workflow = json.loads(_WORKFLOW.read_text(encoding="utf-8"))
     workflow["4"]["inputs"]["ckpt_name"] = settings.stable_diffusion_checkpoint
     workflow["5"]["inputs"].update(width=prompt.width, height=prompt.height)
     workflow["6"]["inputs"]["text"] = prompt.prompt
     workflow["7"]["inputs"]["text"] = prompt.negative_prompt
-    workflow["3"]["inputs"].update(seed=secrets.randbits(63), steps=settings.sd_default_steps)
-    workflow["9"]["inputs"]["filename_prefix"] = f"kotodama/{prompt.slot}"
+    workflow["3"]["inputs"].update(seed=seed, steps=settings.sd_default_steps)
+    workflow["9"]["inputs"]["filename_prefix"] = f"kotodama/{dest.stem}"
 
     async with asyncio.timeout(_JOB_TIMEOUT):
+        if animation:
+            await _guide_player(client, workflow, animation)
         response = await client.post("prompt", json={"prompt": workflow})
         prompt_id = response.raise_for_status().json()["prompt_id"]
         while True:
@@ -55,19 +84,46 @@ async def _render_png(client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path
                     "filename": image["filename"], "subfolder": image.get("subfolder", ""),
                     "type": image.get("type", "output"),
                 })
-                png = response.raise_for_status().content
+                dest.write_bytes(response.raise_for_status().content)
                 break
             await asyncio.sleep(1)
 
+    with Image.open(dest, formats=["PNG"]) as image:
+        image.verify()
+
+
+async def _render_slot(
+    client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path,
+) -> tuple[tuple[int, int], dict[PlayerAnimation, AnimationClip]]:
+    """Publish only complete clips. Fall back to the original single render if all fail."""
+    seed = secrets.randbits(63)
+    clips = {}
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as temp_dir:
         pending = Path(temp_dir) / dest.name
-        pending.write_bytes(png)
-        with Image.open(pending, formats=["PNG"]) as image:
+        for name, fps in _FPS.items():  # prefer idle for the legacy PNG
+            if name not in prompt.animations:
+                continue
+            atlas = Path(temp_dir) / f"player_{name}.png"
+            clip = AnimationClip(atlas=f"res://assets/{atlas.name}", frame_width=48, frame_height=48,
+                                 frame_count=4, fps=fps, loop=name != "attack")
+            try:
+                await _render_png(client, prompt, atlas, seed, name)
+                check_atlas(atlas, clip, guide=_POSES / f"{name}.png")
+                if not clips:
+                    with Image.open(atlas) as image:
+                        image.crop((0, 0, clip.frame_width, clip.frame_height)).save(pending)
+                atlas.replace(dest.parent / atlas.name)
+                clips[name] = clip
+            except Exception as exc:
+                logger.warning("Omitting incomplete player clip %s: %s", name, exc)
+        if not clips:
+            await _render_png(client, prompt, pending, seed)
+        with Image.open(pending) as image:
+            image.load()
             dimensions = image.size
-            image.verify()
         pending.replace(dest)
-    return dimensions
+    return dimensions, clips
 
 
 class ArtPipelineService:
@@ -106,115 +162,80 @@ class ArtPipelineService:
                 filename = f"{prompt.slot}.png"
                 dest = assets_dir / filename
                 try:
-                    dimensions = await _render_png(client, prompt, dest)
+                    dimensions, clips = await _render_slot(client, prompt, dest)
                 except Exception as exc:
                     logger.warning("Failed to render ComfyUI slot %s: %s", prompt.slot, exc)
                     continue
 
                 path = f"assets/{filename}" if project_id is not None else str(dest)
-                try:
-                    uri = await self.minio.upload_asset(dest, f"assets/{workspace_id}/{filename}")
-                    if uri.startswith("minio://"):
-                        path = uri
-                except Exception as exc:
-                    logger.warning("Keeping local %s after MinIO upload failed: %s", dest, exc)
+                for file in [dest, *(assets_dir / Path(clip.atlas).name for clip in clips.values())]:
+                    try:
+                        uri = await self.minio.upload_asset(file, f"assets/{workspace_id}/{file.name}")
+                        if file == dest and uri.startswith("minio://"):
+                            path = uri
+                    except Exception as exc:
+                        logger.warning("Keeping local %s after MinIO upload failed: %s", file, exc)
                 output.assets.append(GeneratedAsset(
-                    slot=prompt.slot, path=path, provider="local",
+                    slot=prompt.slot, path=path, clips=clips, provider="local",
                     asset_type="sprite" if prompt.slot in ("player", "enemy", "npc", "item") else "texture",
                     tags=[prompt.style], dimensions=dimensions, used_in=[], prompt_used=prompt.prompt,
                     generated_at=datetime.now(UTC),
                 ))
         return output
 
+    async def _prepare_png(
+        self, location: str, dest: Path, workspace_id: str, clip: AnimationClip | None,
+    ) -> None:
+        """Reuse project files or validate a standalone copy/download before replacing them."""
+        key = location
+        if location.startswith("minio://"):
+            key = location.removeprefix("minio://").split("/", 1)[-1]
+        if dest.is_file() and key in (f"assets/{dest.name}", f"assets/{workspace_id}/{dest.name}"):
+            if clip:
+                check_atlas(dest, clip)
+            return
+
+        with TemporaryDirectory(dir=dest.parent) as temp_dir:
+            pending = Path(temp_dir) / dest.name
+            source = Path(location)
+            if source.is_absolute():
+                source = source.resolve(strict=True)
+                relative = source.relative_to(paths.workspace_root())
+                if source != paths.project_assets_path(relative.parts[0]) / dest.name:
+                    raise ValueError(f"Unexpected local asset path: {source}")
+                shutil.copyfile(source, pending)
+            else:
+                await self.minio.download_asset(key, pending)
+            if clip:
+                check_atlas(pending, clip)
+            pending.replace(dest)
+
     async def download_assets_for_project(
-        self,
-        assets: list[GeneratedAsset],
-        workspace_path: Path
+        self, assets: list[GeneratedAsset], workspace_path: Path,
     ) -> list[Path]:
-        """
-        Download assets from MinIO to workspace.
-        
-        Args:
-            assets: List of GeneratedAsset metadata
-            workspace_path: Path to project workspace
-            
-        Returns:
-            List of downloaded asset paths
-        """
-        # Canonical layout: {workspace}/godot_project/assets (res://assets/)
+        """Slot PNGs and their atlases are siblings in both the workspace and MinIO."""
         assets_dir = workspace_path / paths.GODOT_PROJECT_DIR_NAME / "assets"
         assets_dir.mkdir(parents=True, exist_ok=True)
-        
         downloaded_paths = []
-        
         for asset in assets:
-            try:
-                dest_path = assets_dir / f"{asset.slot}.png"
-                if asset.path == f"assets/{dest_path.name}" and dest_path.is_file():
-                    downloaded_paths.append(dest_path)
-                    continue
-                # Standalone renders without a project ID may only have a local copy.
-                source = Path(asset.path)
-                if source.is_absolute():
-                    source = source.resolve(strict=True)
-                    relative = source.relative_to(paths.workspace_root())
-                    if source != paths.project_assets_path(relative.parts[0]) / dest_path.name:
-                        raise ValueError(f"Unexpected local asset path: {source}")
-                    if source != dest_path:
-                        shutil.copyfile(source, dest_path)
-                    downloaded_paths.append(dest_path)
-                    continue
-                # Extract object name from MinIO path
-                if asset.path.startswith("minio://"):
-                    # Parse minio://bucket/path format
-                    parts = asset.path.replace("minio://", "").split("/", 1)
-                    if len(parts) == 2:
-                        object_name = parts[1]
-                    else:
-                        object_name = asset.path.replace("minio://", "")
-                else:
-                    object_name = asset.path
-                
-                # Download to workspace
-                await self.minio.download_asset(object_name, dest_path)
-                
-                if not dest_path.is_file():
-                    continue
-                downloaded_paths.append(dest_path)
-                logger.info(f"Downloaded asset {asset.slot} to {dest_path}")
-                
-            except Exception as e:
-                logger.error(f"Failed to download asset {asset.slot}: {e}")
-                # Continue with other assets
-        
+            files = {f"{asset.slot}.png": None, **{Path(c.atlas).name: c for c in asset.clips.values()}}
+            for filename, clip in files.items():
+                dest = assets_dir / filename
+                location = asset.path if clip is None else f"{asset.path.rsplit('/', 1)[0]}/{filename}"
+                try:
+                    await self._prepare_png(location, dest, workspace_path.name, clip)
+                    downloaded_paths.append(dest)
+                except Exception as exc:
+                    logger.error("Failed to prepare %s: %s", filename, exc)
         return downloaded_paths
-    
+
     async def get_asset_paths_for_coder(
-        self,
-        assets: list[GeneratedAsset],
-        workspace_path: Path
+        self, assets: list[GeneratedAsset], workspace_path: Path,
     ) -> list[str]:
-        """
-        Get list of asset paths for the Coder agent.
-        
-        The Coder needs local paths to integrate assets into GDScript.
-        
-        Args:
-            assets: List of GeneratedAsset metadata
-            workspace_path: Path to project workspace
-            
-        Returns:
-            List of local asset paths relative to godot_project
-        """
-        # First ensure assets are downloaded
+        """Return local paths relative to godot_project after materializing each PNG."""
         downloaded = await self.download_assets_for_project(assets, workspace_path)
-        
-        # Return paths relative to godot_project/assets/ (res://assets/)
-        relative_paths = [f"assets/{path.name}" for path in downloaded]
-        
-        logger.info(f"Prepared {len(relative_paths)} asset paths for Coder")
-        return relative_paths
-    
+        return [f"assets/{path.name}" for path in downloaded]
+
     def validate_asset_slots(self, asset_slots: list[str]) -> tuple[bool, list[str]]:
         """
         Validate that requested asset slots are from the closed vocabulary.

@@ -126,6 +126,10 @@ func _run() -> void:
 		"reached_end_point": not route.is_empty() and rooms_visited.size() == route.size(),
 	})
 	print("BotPlayer:report " + JSON.stringify(result))
+	if current_scene.has_node("AudioMap"):
+		# Let the audio mixer release active streams before the headless driver exits.
+		unload_current_scene()
+		await create_timer(0.1).timeout
 	quit()
 
 

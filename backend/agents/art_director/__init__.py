@@ -47,14 +47,10 @@ Each prompt should be detailed and include:
 - Mood/atmosphere
 - Technical hints (e.g., "sprite sheet", "transparent background", "512x512")
 
-ASSET METADATA:
-For each asset, generate complete metadata including:
-- path: "assets/{slot}.png"
-- slot: one of the 10 valid slots
-- type: "sprite", "texture", "ui", etc.
-- tags: relevant tags for searchability
-- dimensions: expected size (e.g., [512, 512])
-- prompt_used: the exact SD prompt
+For the player, request "animations": ["idle", "walk", "attack"] in its single prompt.
+The available 48x48 pose guides depict a right-facing sprout courier in a golden hood
+and teal scarf. Describe this same hero and style once. Omit animations for a static
+sprite or other slots. Return "assets": [] — the renderer supplies the actual files.
 
 Output MUST be valid JSON matching AssetPromptsOutput schema."""
 

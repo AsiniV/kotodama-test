@@ -1,0 +1,33 @@
+{
+  "slot": "player",
+  "clips": {
+    "idle": {
+      "atlas": "res://assets/player_idle.png",
+      "frame_width": 48,
+      "frame_height": 48,
+      "frame_count": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "walk": {
+      "atlas": "res://assets/player_walk.png",
+      "frame_width": 48,
+      "frame_height": 48,
+      "frame_count": 4,
+      "fps": 8.0,
+      "loop": true
+    },
+    "attack": {
+      "atlas": "res://assets/player_attack.png",
+      "frame_width": 48,
+      "frame_height": 48,
+      "frame_count": 4,
+      "fps": 10.0,
+      "loop": false
+    }
+  },
+  "id": "sprite_player",
+  "path": "res://assets/player.png",
+  "kind": "sprite",
+  "entity_id": "sprout"
+}

@@ -38,6 +38,36 @@ def memory_progress(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
+def runtime_audio_ir():
+    """Two adjoining rooms. The player starts within reach of the bell."""
+    from backend.services.ir_assembler import assemble_game_ir
+
+    result = assemble_game_ir({
+        "level_layout": {
+            "algorithm": "bsp", "width": 100, "height": 64,
+            "rooms": [
+                {"x": 70, "y": 48, "width": 8, "height": 6, "room_type": "start"},
+                {"x": 78, "y": 48, "width": 10, "height": 6, "room_type": "end"},
+            ],
+            "start_room": "room_0", "end_room": "room_1", "corridors": [],
+            "enemy_spawn_points": [], "item_spawn_points": [], "points_of_interest": [],
+        },
+        "entities": [
+            {"id": "hero", "type": "player", "components": {"movement": {"behavior": "player", "speed": 160}}},
+            {"id": "bell", "type": "decoration", "position_x": 74, "position_y": 51,
+             "components": {"interactable": {"trigger": "interact"}}},
+        ],
+        "audio_requests": [
+            {"id": "grove", "type": "bgm", "description": "Grove theme", "loop": True},
+            {"id": "chime", "type": "sfx", "description": "Bell strike"},
+            {"id": "tower", "type": "bgm", "description": "Tower theme", "loop": True},
+        ],
+    })
+    assert result.ok, result.error_summary
+    return result.ir
+
+
+@pytest.fixture
 def audio_storage(monkeypatch):
     from backend.services import minio_service
 

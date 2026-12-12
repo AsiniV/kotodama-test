@@ -29,7 +29,7 @@ Phase 9 schema contract (verified by tests/test_ir_validator.py):
   machine-readable errors instead of raising on the first problem.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Any, List, Literal, Optional
 from datetime import datetime
 
@@ -307,20 +307,58 @@ class DialogueWriterInput(BaseModel):
 # Art Director Agent Schemas
 # ============================================================================
 
+AssetSlot = Literal[
+    "player", "enemy", "background", "ui_button", "tileset", "item", "npc", "projectile", "hazard", "icon",
+]
+PlayerAnimation = Literal["idle", "walk", "attack"]
+
+
+class AnimationClip(BaseModel):
+    """One horizontal PNG strip. Frame i starts at (i * frame_width, 0), facing right."""
+
+    atlas: str = Field(pattern=r"^res://assets/player_(idle|walk|attack)\.png$")
+    frame_width: int = Field(gt=0)
+    frame_height: int = Field(gt=0)
+    frame_count: int = Field(ge=2)
+    fps: float = Field(gt=0, allow_inf_nan=False)
+    loop: bool
+
+
 class AssetPrompt(BaseModel):
     """Prompt for generating a single asset."""
-    slot: Literal["player", "enemy", "background", "ui_button", "tileset", "item", "npc", "projectile", "hazard", "icon"]
+    slot: AssetSlot
     prompt: str
     negative_prompt: str = ""
     width: int = 512
     height: int = 512
     style: str
+    animations: list[PlayerAnimation] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_animations(self):
+        if self.animations and self.slot != "player":
+            raise ValueError("Only player can request animations")
+        if len(set(self.animations)) != len(self.animations):
+            raise ValueError("Duplicate animation")
+        return self
 
 
-class GeneratedAsset(BaseModel):
+class _AnimatedSprite(BaseModel):
+    slot: Optional[AssetSlot] = None  # absent in older manifests
+    clips: dict[PlayerAnimation, AnimationClip] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def check_clips(self):
+        for name, clip in self.clips.items():
+            if self.slot != "player" or clip.atlas != f"res://assets/player_{name}.png":
+                raise ValueError(f"Unexpected player atlas for {name}")
+        return self
+
+
+class GeneratedAsset(_AnimatedSprite):
     """Metadata for a generated asset."""
     path: str
-    slot: Literal["player", "enemy", "background", "ui_button", "tileset", "item", "npc", "projectile", "hazard", "icon"]
+    slot: AssetSlot
     asset_type: Literal["sprite", "texture", "sound", "music", "ui"]
     tags: list[str]
     dimensions: Optional[tuple[int, int]] = None
@@ -329,6 +367,18 @@ class GeneratedAsset(BaseModel):
     prompt_used: str
     provider: Literal["local", "fal", "replicate"]
     generated_at: datetime
+
+    @model_validator(mode="after")
+    def check_player_sprite(self):
+        for clip in self.clips.values():
+            if self.asset_type != "sprite" or self.dimensions != (clip.frame_width, clip.frame_height):
+                raise ValueError("Player frames must match the fallback sprite dimensions")
+        return self
+
+    @property
+    def project_path(self) -> str:
+        """MinIO backs up the in-project PNG. Its URI belongs to storage only."""
+        return f"assets/{self.slot}.png" if self.path.startswith("minio://") else self.path
 
 
 class AssetPromptsOutput(BaseModel):
@@ -620,7 +670,7 @@ class CameraConfig(BaseModel):
     deadzone_px: int = Field(default=48, ge=0)
 
 
-class AssetManifestEntry(BaseModel):
+class AssetManifestEntry(_AnimatedSprite):
     """Одна запись манифеста ассетов. ``path`` — res://-путь внутри Godot-проекта."""
 
     id: str = Field(..., description="Уникальный ID ассета")

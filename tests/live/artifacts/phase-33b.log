@@ -1,0 +1,43 @@
+Phase 33b, 2026-12-12. Selected live output. The native and Web runs use
+assemble_game_ir and integrate_godot_project with the same two-room layout.
+FFmpeg stages two identifiable OGG themes and a decaying WAV chime.
+The configured main scene loads its own audio and handles player input.
+
+$ make test-runtime-audio-map-live
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+player=(2368.0, 1632.0) res://assets/music/grove.ogg playing=true same playback 20 frames 0.00290249427781 -> 0.37442177534103
+E -> module_interacted ["bell"] res://assets/audio/chime.wav playing=true
+player=(2656.009, 1632.0) res://assets/music/tower.ogg playing=true same playback 30 frames 1.11746037006378 -> 1.58185946941376
+outside zones: ambient restored
+1 passed in 8.43s
+
+$ PULSE_SINK=kotodama KOTODAMA_AUDIO_MONITOR=kotodama.monitor make test-runtime-audio-map-web
+Godot 4.7.2.stable.official.ed1daf0bf Chromium 156.0.8078.79
+click 220/330/920 Hz peaks [0.1614 0.004  0.0008]
+E 220/330/920 Hz peaks [0.1613 0.0038 0.4935]
+walking 220/330/920 Hz peaks [0.1612 0.1617 0.0024]
+settle 220/330/920 Hz peaks [0.0012 0.1616 0.0029]
+second room 220/330/920 Hz peaks [0.0012 0.1611 0.0037]
+1 passed, 3 warnings in 15.71s
+
+The test uses the matching Godot Web export templates, FFmpeg with Pulse input,
+Playwright and unmuted Chromium. The dedicated PulseAudio sink has no other clients
+playing audio. To repeat on a running PulseAudio server, create the sink first with
+pactl load-module module-null-sink sink_name=kotodama rate=48000
+and remove it with pactl unload-module <returned-module-id> after the test.
+
+The WAV is the browser monitor capture in mono 16 kHz signed 16-bit PCM.
+The peaks above are linear amplitudes from 100 ms Hann windows.
+0–2 s   Canvas click, grove.ogg
+2–4 s   E, chime.wav over grove.ogg
+4–6 s   D held, crossing into tower.ogg
+6–8 s   D released, tower.ogg alone
+SHA-256  79204b7a3dec8b462a446a8c99c9ab18e26d6cfb03e8f57d355a538a6e735e1d  phase-33b-browser.wav
+
+$ GODOT_HEADLESS_PATH="$(command -v godot)" make test-generation-integration-live
+POST /api/v1/generation/start with mock inference, real FFmpeg and the Godot bot
+  "frames_rendered": 900,
+{"ir_repair_attempts": 0, "validation_ok": true, "localization_table": {"default_locale": "en", "entries": {"en": {"read_gate": "Open the gate"}}}, "engine_errors": 0, "module_errors": 0}
+  "frames_rendered": 900,
+{"ir_repair_attempts": 1, "validation_ok": true, "localization_table": {"default_locale": "en", "entries": {"en": {"read_gate": "Open the gate"}}}, "engine_errors": 0, "module_errors": 0}
+2 passed in 40.98s

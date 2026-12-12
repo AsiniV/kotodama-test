@@ -1100,7 +1100,10 @@ class OrchestratorService:
             )
             prompts = list(output.prompts)
             assets = list(output.assets)
-            asset_paths = [asset.path for asset in assets]
+            asset_paths = []
+            for asset in assets:
+                asset_paths.append(asset.project_path)
+                asset_paths.extend(clip.atlas.removeprefix("res://") for clip in asset.clips.values())
             return {
                 "asset_prompts": prompts,
                 "generated_assets": assets,
