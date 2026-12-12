@@ -1,0 +1,18 @@
+Phase 34a   |   2026-12-12 UTC   |   ComfyUI v0.3.50 (d5c1954), CPU, PyTorch 2.7.1+cpu
+POST /api/v1/generation/start   |   ArtPipelineService -> GameIR -> Godot project on disk
+Real ComfyUI img2img on original pose strips. Mock LLM, audio, MinIO and playtest.
+Checkpoint SHA-256 e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916
+COMFYUI_URL=http://127.0.0.1:8188 STABLE_DIFFUSION_CHECKPOINT=v1-5-pruned-emaonly-fp16.safetensors STABLE_DIFFUSION_STEPS=8 make test-animation-assets-live
+
+seed=1167372120440140954 steps=8 sampler=euler denoise=0.26
+pixel art game sprite, tiny forest courier facing right, golden hood with a green sprout, glowing eyes, flowing turquoise scarf, brown boots, vibrant colors, crisp ink outline
+
+8a0845f2-0378-488c-ab45-43b979c547ed  player_idle_00002_.png  visible pixels [654, 651, 647, 633]
+70c09a9e-7a42-4f4a-8d5f-968c7c39bd93  player_walk_00002_.png  visible pixels [676, 645, 686, 643]
+56e26a60-6778-4a0a-a96a-70748cbbab0c  player_attack_00002_.png  visible pixels [668, 681, 796, 729]
+
+Project atlases match SaveImage outputs and the generated workspace commit byte for byte.
+idle player_idle.png 4x48x48 fps=4.0 loop=True sha256=a232fecbb7aaf670fcc4199dc646e20ba8ba41071c77de624488adfa841ec60d
+walk player_walk.png 4x48x48 fps=8.0 loop=True sha256=a55656b3e44901c3245294e8b34160e3d2d68ebc6e600b6d5930f4cc4dd61a01
+attack player_attack.png 4x48x48 fps=10.0 loop=False sha256=cb2840e404cb9888441327398f6e5dd8d56a2ad94a891aca303dc4e9e3c70299
+1 passed in 297.13s (0:04:57)

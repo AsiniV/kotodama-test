@@ -8,7 +8,7 @@
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-vlm-qa test-worker-sandbox type-check-frontend verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-vlm-qa test-worker-sandbox type-check-frontend verify-offline
 
 # -----------------------------------------------------------------------------
 # HELP
@@ -82,6 +82,8 @@ help:
 	@echo "  test-admin-ui        Check admin panel access, pagination and account actions offline"
 	@echo "  test-audio-backends  Check music and SFX files with mocked inference and FFmpeg"
 	@echo "  test-art-comfyui      Check the ComfyUI workflow and generated slot PNGs offline"
+	@echo "  test-animation-assets      Check player atlases, local paths and PNG fallback offline"
+	@echo "  test-animation-assets-live Render all three player clips with COMFYUI_URL and the configured checkpoint"
 	@echo "  test-vlm-qa          Check screenshot requests and playtest verdicts with a mock VLM"
 	@echo "  test-worker-sandbox  Validate Godot worker isolation and job limits offline"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
@@ -299,13 +301,19 @@ test-audio-backends:
 test-art-comfyui:
 	python -m pytest tests/test_art_comfyui.py -q -p no:libtmux
 
+test-animation-assets:
+	python -m pytest tests/generation/test_animation_assets.py -q -p no:libtmux
+
+test-animation-assets-live:
+	python -m pytest tests/generation/animation_live.py -q -s -rs -p no:libtmux
+
 test-vlm-qa:
 	python -m pytest tests/test_playtest_runner.py::TestVisualQA -q -p no:libtmux
 
 test-worker-sandbox:
 	python -m pytest tests/test_worker_sandbox.py -q -p no:libtmux
 
-verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-vlm-qa test-worker-sandbox
+verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-vlm-qa test-worker-sandbox
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

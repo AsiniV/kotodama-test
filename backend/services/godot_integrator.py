@@ -27,6 +27,7 @@ from typing import Dict, List, Optional
 
 from backend.core import paths
 from backend.schemas.agent_schemas import EntityRequest, GameIR, Room
+from backend.services.animation_assets import check_atlas
 from backend.services.locale_output import check_runtime_table, write_runtime_table
 
 # LevelLayout rooms, spawn points and entity positions share the same tile grid.
@@ -221,6 +222,11 @@ class GodotIntegrator:
             path = self._copy_manifest_resource(entry.path, assets_src)
             if path:
                 self._sprite_by_asset[entry.id] = path
+            for clip in entry.clips.values():
+                resource = self._copy_manifest_resource(clip.atlas, assets_src)
+                if not resource or not path:
+                    raise ValueError(f"Missing player sprite or atlas: {clip.atlas}")
+                check_atlas(self.output_path / resource.removeprefix("res://"), clip)
 
         # Звуковые эффекты (.wav) — Godot предпочитает WAV для коротких SFX
         for audio_dir in (assets_src / "audio", assets_src / "sfx"):
@@ -284,6 +290,14 @@ class GodotIntegrator:
             self._write_json(data_dir / kind / "generated.json",
                              {kind: [record.model_dump(mode="json") for record in records]})
         write_runtime_table(self.output_path, self.ir.localization_table)
+
+        # Keep the existing Sprite2D texture. Playback can consume the local atlas metadata later.
+        animations = data_dir / "player_animations.json"
+        player = next((entry for entry in self.ir.asset_manifest if entry.clips), None)
+        if player:
+            self._write_json(animations, player.model_dump(mode="json", exclude_none=True))
+        else:
+            animations.unlink(missing_ok=True)
 
         for name, records in (("entities", self.ir.entities), ("audio", self.ir.audio_requests)):
             path = data_dir / f"{name}.json"

@@ -64,8 +64,10 @@ source-export entitlement (Diamond by default). See `godot_core/export_presets.c
 `backend/{api/preview.py,api/generation.py,services/export_service.py}` and
 `frontend/app/preview/[projectId]/page.tsx`.
 
-**Media and hardware.** ComfyUI writes a PNG per requested asset slot. The graph and the
-separate background endpoint share the ACE-Step and Stable Audio clients and FFmpeg.
+**Media and hardware.** ComfyUI writes a PNG per requested asset slot. The player
+can also carry [three animation strips](tests/generation/artifacts/phase-34a/frames.png).
+The graph and the separate background endpoint share the ACE-Step and Stable Audio
+clients and FFmpeg.
 The graph waits for all required OGG/WAV files and checks the project copies before
 playtest. The [Phase 33a CPU run](tests/generation/artifacts/phase-33a-audio.log#L26)
 on Fedora 45 verified 60 s of Vorbis and 5 s of PCM from the assembled project.
@@ -103,8 +105,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–33, 39a and 39b are DONE. Phase 39c remains open.
-Next is **34a — Кадры анимации одного героя**.
+Phases 1–33, 34a, 39a and 39b are DONE. Phases 34 and 39c remain open.
+Next is **34b — Проигрывание idle, walk и attack**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -134,8 +136,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 32 — Видимый управляемый герой (DONE)
 [x] 33a — Готовые аудиофайлы до сборки (DONE)
 [x] 33b — Воспроизведение звука в игре (DONE)
-[ ] 34a — Кадры анимации одного героя (NEXT)
-[ ] 34b — Проигрывание idle, walk и attack
+[x] 34a — Кадры анимации одного героя (DONE)
+[ ] 34b — Проигрывание idle, walk и attack (NEXT)
 [ ] 35a — Свободный текст в WizardInput
 [ ] 35b — Одно текстовое поле на сайте
 [ ] 36a — Автоэкспорт и доступная кнопка «Играть»
@@ -1819,3 +1821,34 @@ unloads the scene before quitting so the mixer can release active streams.
 `ir_validator.py` checks that zone SFX IDs exist but accepts a BGM ID in that list.
 The frozen pre-Phase 14 golden IR still stores cell values in pixel rectangles.
 Next is **34a — Кадры анимации одного героя**.
+
+## Phase 34a — Animation frames for one hero (2026-12-12)
+
+### What landed
+
+The optional `player` clips share a ComfyUI prompt, seed and original pose guides
+for one right-facing courier. Each strip has four 48×48 frames, left to right.
+The manifest sets `idle` and `walk` to loop at 4 and 8 fps and `attack` to run once
+at 10 fps. The pipeline drops incomplete strips and saves the first valid frame
+as `player.png`, preferring idle. With no clips it uses the original PNG workflow.
+Coder and Godot keep local paths after MinIO backup. The integrator writes
+`data/player_animations.json` when clips exist.
+
+### Files touched
+
+- `backend/agents/art_director/__init__.py`, `backend/schemas/agent_schemas.py`
+- `backend/services/{animation_assets,art_pipeline,ir_assembler,ir_validator,orchestration,godot_integrator}.py`, `backend/services/player_poses/`
+- `tests/generation/{conftest,test_animation_assets,animation_live}.py`, [live artifacts](tests/generation/artifacts/phase-34a/), `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-animation-assets` — 14 passed. `make verify-offline` — 576 passed,
+  1 live PostgreSQL test skipped, 11/11 agent contracts with IP sockets blocked and Godot off PATH.
+- `make test-animation-assets-live` — 1 passed through `POST /api/v1/generation/start`
+  with ComfyUI 0.3.50 and SD 1.5 on CPU. [All 12 poses](tests/generation/artifacts/phase-34a/frames.png)
+  show the same hood and scarf. [Settings and hashes](tests/generation/artifacts/phase-34a/comfyui.log).
+
+### Adjacent bugs noticed (NOT fixed)
+
+The integrator's sprite count omits manifest textures already in the project.
+Phase 34 remains open. Next is **34b — Проигрывание idle, walk и attack**.

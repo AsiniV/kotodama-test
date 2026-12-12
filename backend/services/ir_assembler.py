@@ -494,13 +494,10 @@ def _build_asset_manifest(assets: list[Any], slot_owners: dict[str, str]) -> lis
             "music": "music",
             "ui": "ui",
         }.get(str(getattr(asset, "asset_type", "sprite")), "other")
-        path = str(asset.path)
-        if path.startswith("minio://"):
-            # ArtPipelineService downloads image objects to the slot's project path.
-            path = f"res://assets/{asset.slot}.png"
-        elif path.startswith("assets/"):
+        path = asset.project_path
+        if path.startswith("assets/"):
             path = f"res://{path}"
-        entry: dict[str, Any] = {"id": aid, "path": path, "kind": kind}
+        entry: dict[str, Any] = {"id": aid, "path": path, "kind": kind, "slot": asset.slot, "clips": asset.clips}
         if kind == "sprite":
             entry["entity_id"] = slot_owners[str(asset.slot)]
         entries.append(entry)

@@ -43,6 +43,7 @@ from typing import Any, Iterable, Optional, Union
 from pydantic import ValidationError
 
 from backend.schemas.agent_schemas import GAME_IR_SCHEMA_VERSION, GameIR
+from backend.services.animation_assets import check_atlas
 
 __all__ = [
     "IRError",
@@ -423,8 +424,22 @@ def validate_game_ir(
     # ------------------------------------------------------------------ #
     # Asset manifest: path syntax + on-disk existence
     # ------------------------------------------------------------------ #
+    animated_player = None
     for i, entry in enumerate(model.asset_manifest):
         base = f"asset_manifest[{i}]"
+        if entry.clips:
+            owner = model.entities[entity_ids[entry.entity_id]] if entry.entity_id in entity_ids else None
+            if (entry.kind != "sprite" or entry.slot != "player" or not owner or owner.type != "player"
+                    or not owner.components.sprite or owner.components.sprite.asset_id != entry.id
+                    or animated_player is not None):
+                err("manifest.bad_player", base, "Animation clips must belong to the player's bound sprite")
+            animated_player = entry.id
+            if check_files and project_root is not None:
+                for name, clip in entry.clips.items():
+                    try:
+                        check_atlas(Path(project_root) / clip.atlas.removeprefix("res://"), clip)
+                    except (OSError, ValueError) as exc:
+                        err("manifest.bad_atlas", f"{base}.clips.{name}", str(exc))
         if entry.entity_id is not None and entry.entity_id not in entity_ids:
             err(
                 "refs.missing_entity",
