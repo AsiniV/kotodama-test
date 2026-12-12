@@ -12,8 +12,9 @@ With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skip
 Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
 runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
 Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**,
-Phase 32 reached **540 passed / 1 skipped** and Phase 33a reached **558 passed / 1 skipped**
-with **11/11** mocked contracts under the same no-Godot, network-blocked conditions.
+Phase 32 reached **540 passed / 1 skipped**, Phase 33a reached **558 passed / 1 skipped**
+and Phase 33b reached **562 passed / 1 skipped** with **11/11** mocked contracts under
+the same no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -68,7 +69,9 @@ separate background endpoint share the ACE-Step and Stable Audio clients and FFm
 The graph waits for all required OGG/WAV files and checks the project copies before
 playtest. The [Phase 33a CPU run](tests/generation/artifacts/phase-33a-audio.log#L26)
 on Fedora 45 verified 60 s of Vorbis and 5 s of PCM from the assembled project.
-In-game playback remains open in 33b. Optional VLM review uses captured frames.
+Phase 33b verified zone music and interaction SFX with distinct test tracks in Godot
+and [recorded Chromium playback](tests/live/artifacts/phase-33b-browser.wav) after a click.
+Optional VLM review uses captured frames.
 The retry decision uses bot metrics. Phases 26–28 tested these adapters
 with mocked inference. A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
 and a pass rate over ten prompts remain **unverified**. See `backend/services/{art_pipeline,audio_generator}.py`,
@@ -100,8 +103,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–32, 33a, 39a and 39b are DONE. Phase 39c remains open.
-Phase 33 is IN PROGRESS. Next is **33b — Воспроизведение звука в игре**.
+Phases 1–33, 39a and 39b are DONE. Phase 39c remains open.
+Next is **34a — Кадры анимации одного героя**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -130,8 +133,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 39b — Ремонт l10n.missing_key (DONE)
 [x] 32 — Видимый управляемый герой (DONE)
 [x] 33a — Готовые аудиофайлы до сборки (DONE)
-[ ] 33b — Воспроизведение звука в игре (NEXT)
-[ ] 34a — Кадры анимации одного героя
+[x] 33b — Воспроизведение звука в игре (DONE)
+[ ] 34a — Кадры анимации одного героя (NEXT)
 [ ] 34b — Проигрывание idle, walk и attack
 [ ] 35a — Свободный текст в WizardInput
 [ ] 35b — Одно текстовое поле на сайте
@@ -1785,3 +1788,34 @@ files before assembly. The project copies matched the staging files byte for byt
 
 Godot 4.7.2 still reported two resources in use at exit in the earlier bot run.
 Phase 33 remains open. Next is **33b — Воспроизведение звука в игре**.
+
+## Phase 33b — In-game audio playback (2026-12-12)
+
+### What landed
+
+**33b and Phase 33 DONE.** Rooms and audio zones share one conversion from cells to
+pixels (32 px per cell). The integrator reads IR rectangles as pixels. Rooms cycle
+through tracks in request order. Entering a zone selects its music. `module_interacted`
+plays its SFX once per interaction. Empty maps keep the legacy audio API. The bot
+unloads the scene before quitting so the mixer can release active streams.
+
+### Files touched
+
+- `backend/services/{ir_assembler,godot_integrator}.py`, `godot_core/scripts/{modules/audio_map,bot_player/bot_player}.gd`
+- `tests/{conftest,test_integrator_data}.py`, `tests/live/runtime_audio_map.{py,gd}`, [log](tests/live/artifacts/phase-33b.log), [WAV](tests/live/artifacts/phase-33b-browser.wav), `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-runtime-audio-map` — 4 passed. `make verify-offline` — 562 passed, 1 live
+  PostgreSQL test skipped, 11/11 mocked contracts with Godot off PATH and IP sockets blocked.
+- `make test-runtime-audio-map-live` — 1 passed on Godot 4.7.2. Both streams advanced
+  without restarting. E rang the bell once. Leaving both zones restored ambient music.
+- `make test-runtime-audio-map-web` — 1 passed. Chromium 156 output contained 220 Hz
+  after a click, 920 Hz on E and 330 Hz after moving right.
+- `make test-generation-integration-live` — 2 passed, 900 frames each, zero engine or module errors.
+
+### Adjacent bugs noticed (NOT fixed)
+
+`ir_validator.py` checks that zone SFX IDs exist but accepts a BGM ID in that list.
+The frozen pre-Phase 14 golden IR still stores cell values in pixel rectangles.
+Next is **34a — Кадры анимации одного героя**.

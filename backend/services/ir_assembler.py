@@ -45,7 +45,7 @@ from backend.schemas.agent_schemas import (
     QuestGiverComponent,
     SpriteComponent,
 )
-from backend.services.godot_integrator import TILE_SIZE, primary_player
+from backend.services.godot_integrator import primary_player, room_rect_pixels
 from backend.services.ir_validator import (
     IRError,
     ValidationReport,
@@ -507,22 +507,20 @@ def _build_asset_manifest(assets: list[Any], slot_owners: dict[str, str]) -> lis
     return entries
 
 
-def _build_audio_map(layout: Any, audio_requests: list[AudioRequest]) -> AudioMap:
+def _build_audio_map(layout: LevelLayout | None, audio_requests: list[AudioRequest]) -> AudioMap:
+    """Assign tracks in request order, reusing them when there are more rooms."""
     bgm_ids = [a.id for a in audio_requests if a.type == "bgm"]
     sfx_ids = [a.id for a in audio_requests if a.type == "sfx"]
-    zones: list[AudioMapZone] = []
-    if layout is not None:
-        for idx, room in enumerate(layout.rooms):
-            zone: dict[str, Any] = {
-                "id": f"zone_{_room_id(room, idx)}",
-                "rect": tuple(n * TILE_SIZE for n in (room.x, room.y, room.width, room.height)),
-            }
-            if idx == 0 and bgm_ids:
-                zone["bgm_id"] = bgm_ids[0]
-            if sfx_ids:
-                zone["sfx_ids"] = [sfx_ids[0]]
-            zones.append(AudioMapZone.model_validate(zone))
-    return AudioMap(zones=zones, ambient=list(bgm_ids[:1]))
+    zones = [
+        AudioMapZone(
+            id=f"zone_{_room_id(room, idx)}",
+            rect=room_rect_pixels(room),
+            bgm_id=bgm_ids[idx % len(bgm_ids)] if bgm_ids else None,
+            sfx_ids=[sfx_ids[idx % len(sfx_ids)]] if sfx_ids else [],
+        )
+        for idx, room in enumerate(layout.rooms if layout and audio_requests else [])
+    ]
+    return AudioMap(zones=zones, ambient=bgm_ids[:1])
 
 
 # --------------------------------------------------------------------------- #

@@ -146,6 +146,61 @@ def test_audio_zones_sharing_ambient_tracks_and_buses(build, golden):
     assert {'bus/1/name = &"Music"', 'bus/2/name = &"SFX"'}.issubset((project / layout).read_text().splitlines())
 
 
+class TestRuntimeAudioMap:
+    def test_cells_to_pixels_once_and_staged_streams(self, build, runtime_audio_ir):
+        ir = runtime_audio_ir
+        staged = ["audio/grove.ogg", "audio/chime.wav", "audio/tower.ogg"]
+        project = build(ir.model_dump(mode="json"), staged)
+        scene = main_scene(project)
+        assert ir.audio_map.ambient == ["grove"]
+        assert [zone.bgm_id for zone in ir.audio_map.zones] == ["grove", "tower"]
+        assert "position = Vector2(2368.0, 1632.0)" in node(scene, "Player", "World")
+        for i, zone in enumerate(ir.audio_map.zones):
+            room = ir.level_layout.rooms[i]
+            x, y, w, h = (n * 32 for n in (room.x, room.y, room.width, room.height))
+            assert zone.rect == (x, y, w, h)
+            assert f"position = Vector2({x}, {y})" in node(scene, f"Room{i}", "World/Rooms")
+            area = node(scene, f"Zone{i}", "AudioMap/Zones")
+            assert f"position = Vector2({x + w / 2}, {y + h / 2})" in area
+            collider = node(scene, "Collider", f"AudioMap/Zones/Zone{i}")
+            shape = re.search(r'shape = SubResource\("([^"]+)"\)', collider)[1]
+            bounds = re.search(
+                rf'\[sub_resource type="RectangleShape2D" id="{shape}"\]\nsize = Vector2\(([^)]+)\)', scene,
+            )
+            assert tuple(map(float, bounds[1].split(","))) == (w, h)
+            assert f'metadata/bgm_id = "{zone.bgm_id}"' in area
+            assert 'metadata/sfx_ids = ["chime"]' in area
+        for source in staged:
+            track, = (b for b in scene.split("\n\n") if f'metadata/audio_id = "{Path(source).stem}"' in b)
+            path = resource(scene, track, "stream")
+            expected = source.replace("audio/", "music/") if source.endswith(".ogg") else source
+            assert path == f"res://assets/{expected}"
+            assert (project / path.removeprefix("res://")).read_bytes() == source.encode()
+            assert ('bus = &"Music"' if source.endswith(".ogg") else 'bus = &"SFX"') in track
+
+    def test_interaction_is_wired_separately_from_music(self, build, runtime_audio_ir):
+        project = build(runtime_audio_ir)
+        scene = main_scene(project)
+        area = node(scene, "Interaction", "World/bell")
+        emitter = (project / resource(scene, area, "script").removeprefix("res://")).read_text()
+        assert "module_interacted.emit(" in emitter
+        script = resource(scene, node(scene, "AudioMap", "."), "script")
+        player = (project / script.removeprefix("res://")).read_text()
+        assert 'bus.connect(&"module_interacted", _on_interacted, CONNECT_DEFERRED)' in player
+        event = player.split("func _on_interacted(", 1)[1].split("\nfunc ", 1)[0]
+        assert 'get_meta("sfx_ids")' in event and ".play()" in event
+        update = player.split("func _update_tracks()", 1)[1].split("\nfunc ", 1)[0]
+        assert "sfx_ids" not in update and "id not in _active" in update
+        assert "func _process(" not in player and "func _physics_process(" not in player
+
+    @pytest.mark.parametrize("legacy", [{}, {"audio_map": {"zones": [], "ambient": []}}])
+    def test_empty_map_keeps_legacy_audio_api(self, build, legacy):
+        project = build(legacy, ["audio/theme.ogg"])
+        assert "AudioMap" not in main_scene(project)
+        assert 'AudioSystem="*res://scripts/systems/audio_manager.gd"' in (project / "project.godot").read_text()
+        assert "res://assets/music/theme.ogg" in (project / "scripts/systems/audio_manager.gd").read_text()
+
+
 def test_localization_available_to_tr_at_startup(build, golden):
     table = golden["localization_table"]
     table["default_locale"] = "ru"
