@@ -79,8 +79,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   test supplies `LevelLayout` where the agent requests `LevelGenerationProposal`
   (`backend/validators/__init__.py`, `tests/test_agents_contracts.py`).
 - **11 and 15.** The assembler attributes `l10n.missing_key` to localization. The graph
-  has no repair edge to that agent and supplies no repair feedback. The locale sidecar writer
-  uses the agent's locale as a filename without validation. See `attribute_ir_errors` in
+  has no repair edge to that agent and supplies no repair feedback. Phase 39a fixed locale
+  filename validation. See `attribute_ir_errors` in
   `backend/services/ir_assembler.py` and `IR_REPAIR_ROUTES` / `_run_localization` in
   `backend/services/orchestration.py`. The same graph omits the integration step described above.
 - **20.** Older projects can lack a genre. The library displays “Жанр не указан”.
@@ -100,7 +100,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–29 are complete. Phase 30 is DONE. Next is **39a — Безопасные имена локалей**.
+Phases 1–30 and 39a are DONE. Next is **31 — Сборка GameIR в основном графе**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -124,8 +124,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 
 ```text
 [x] 30 — Актуальная шапка HANDOFF (DONE)
-[ ] 39a — Безопасные имена локалей (NEXT)
-[ ] 31 — Сборка GameIR в основном графе
+[x] 39a — Безопасные имена локалей (DONE)
+[ ] 31 — Сборка GameIR в основном графе (NEXT)
 [ ] 39b — Ремонт l10n.missing_key
 [ ] 32 — Видимый управляемый герой
 [ ] 33a — Готовые аудиофайлы до сборки
@@ -1617,3 +1617,29 @@ outstanding provider and GPU checks. Added the execution queue through 42b. Next
 The open defects are indexed by phase under Current truth. Git also tracks two files in
 `frontend/.next/cache/` and shows local `frontend/node_modules/` as untracked (Phase 25,
 queued as 40a).
+
+## Phase 39a — Safe locale filenames (2026-12-12)
+
+### What landed
+
+The graph and integrator accept two lowercase ASCII letters with an optional two-letter
+uppercase region after `-` or `_`. They preserve names and UTF-8 JSON. Both check paths
+before writing. The graph stages the whole sidecar batch and routes errors to rollback.
+The integrator checks `data/localization.json` before project setup.
+
+### Files touched
+
+- `backend/schemas/agent_schemas.py`, `backend/services/{locale_output,orchestration,godot_integrator}.py`
+- `tests/{test_orchestration_dryrun,test_integrator_data}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-locale-output` — 25 passed. `make test-l10n-merge` — 6 passed.
+- `make verify-offline` — 519 passed, 1 live PostgreSQL test skipped, 11/11 mocked
+  agent contracts. Godot was off PATH and IPv4/IPv6 sockets were blocked.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The generic coder file writer checks bare paths before anchoring them under
+`godot_project` and omits the final containment check. Graph integration (31) and
+localization repair (39b) remain queued. Next is Phase 31.

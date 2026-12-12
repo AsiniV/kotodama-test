@@ -15,6 +15,7 @@ fakes. These tests assert the Phase-5 invariants:
 from __future__ import annotations
 
 import inspect
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -580,6 +581,117 @@ async def test_localization_missing_keys_do_not_trigger_retry(orchestrator, stub
     assert len(stub_agents["coder"].calls) == 1
     assert len(stub_agents["localization_manager"].calls) == 1
     assert any("missing keys" in m for m in contents(result["messages"]))
+
+
+@pytest.mark.asyncio
+class TestLocaleOutput:
+    """Run the graph with the real localizer and a scripted, offline LLM response."""
+
+    @pytest.fixture
+    def sidecars(self, fake_wm):
+        return fake_wm.root / "proj-test" / "godot_project" / "assets" / "localization"
+
+    @pytest.fixture
+    def translations(self, orchestrator, install_fake_llm):
+        orchestrator.localization_manager = orchestration.LocalizationManagerAgent()
+        files = [
+            {"locale": "en", "strings": {"greet": "Hello"}},
+            {"locale": "pt_BR", "strings": {"greet": "Olá!"}},
+            {"locale": "ru-RU", "strings": {"greet": "Привет!"}},
+        ]
+        install_fake_llm([{"entries": [], "localization_files": files, "missing_keys": []}])
+        return files
+
+    async def test_regional_names_and_utf8_json(self, orchestrator, translations, sidecars, tmp_path):
+        sidecars.mkdir(parents=True)
+        outside = tmp_path / "previous.json"
+        outside.write_bytes(b"previous")
+        (sidecars / "en.json").hardlink_to(outside)
+
+        result = await run(orchestrator)
+
+        assert result["success"], result["error_message"]
+        assert outside.read_bytes() == b"previous"
+        assert {file.name for file in sidecars.iterdir()} == {"en.json", "pt_BR.json", "ru-RU.json"}
+        for expected in translations:
+            locale = expected["locale"]
+            assert (sidecars / f"{locale}.json").read_text(encoding="utf-8") == json.dumps(
+                expected, indent=2, ensure_ascii=False
+            )
+            assert result["game_ir"]["localization_table"]["entries"][locale] == expected["strings"]
+
+    @pytest.mark.parametrize("bad", [
+        "", "..", "english", "en.json", "en\n", "en US", "en__US", "en/US", r"en\US", r"C:\temp\en",
+        "../../../../outside", "absolute",
+    ])
+    async def test_invalid_last_locale_rejects_batch(
+        self, orchestrator, translations, sidecars, tmp_path, bad
+    ):
+        sidecars.mkdir(parents=True)
+        (sidecars / "en.json").write_bytes(b"previous")
+        outside = tmp_path / "workspaces" / "outside.json"
+        translations[-1]["locale"] = str(outside.with_suffix("")) if bad == "absolute" else bad
+
+        result = await run(orchestrator)
+
+        assert not outside.exists()
+        assert (sidecars / "en.json").read_bytes() == b"previous"
+        assert list(sidecars.iterdir()) == [sidecars / "en.json"]
+        assert not result["success"]
+        assert "localization" in result["error_message"].lower()
+        assert "invalid locale" in result["error_message"].lower()
+        assert "rollback" in fake_events(orchestrator) and "commit" not in fake_events(orchestrator)
+
+    async def test_staging_error_preserves_old_batch(self, orchestrator, translations, sidecars, monkeypatch):
+        sidecars.mkdir(parents=True)
+        (sidecars / "en.json").write_bytes(b"previous")
+        dump = json.dump
+
+        def fail_last_write(payload, *args, **kwargs):
+            if payload == translations[-1]:
+                raise OSError("disk full")
+            return dump(payload, *args, **kwargs)
+
+        monkeypatch.setattr(json, "dump", fail_last_write)
+        result = await run(orchestrator)
+
+        assert not result["success"]
+        assert "Localization failed: disk full" in result["error_message"]
+        assert (sidecars / "en.json").read_bytes() == b"previous"
+        assert list(sidecars.iterdir()) == [sidecars / "en.json"]
+
+    @pytest.mark.parametrize("target", ["assets", "localization", "file", "dangling", "directory"])
+    async def test_unsafe_destination_stops_before_writing(
+        self, orchestrator, translations, sidecars, tmp_path, target
+    ):
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        sentinel = outside / "original.json"
+        sentinel.write_bytes(b"original")
+        if target in ("assets", "localization"):
+            link = sidecars.parent if target == "assets" else sidecars
+            link.parent.mkdir(parents=True)
+            link.symlink_to(outside, target_is_directory=True)
+        else:
+            sidecars.mkdir(parents=True)
+            (sidecars / "en.json").write_bytes(b"previous")
+            last = sidecars / "ru-RU.json"
+            if target == "directory":
+                last.mkdir()
+            else:
+                last.symlink_to(sentinel if target == "file" else outside / "missing.json")
+
+        result = await run(orchestrator)
+
+        assert list(outside.iterdir()) == [sentinel]
+        assert sentinel.read_bytes() == b"original"
+        if target not in ("assets", "localization"):
+            assert (sidecars / "en.json").read_bytes() == b"previous"
+            assert not (sidecars / "pt_BR.json").exists()
+        assert not result["success"]
+        assert "localization" in result["error_message"].lower()
+        assert "path" in result["error_message"].lower()
+        assert "rollback" in fake_events(orchestrator) and "commit" not in fake_events(orchestrator)
 
 
 # ---------------------------------------------------------------------------

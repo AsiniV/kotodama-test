@@ -160,6 +160,51 @@ def test_localization_available_to_tr_at_startup(build, golden):
     assert json.loads((project / data).read_text()) == table
 
 
+class TestLocaleOutput:
+    def test_regional_table_keeps_names_and_fallback(self, build):
+        table = {
+            "default_locale": "pt_BR",
+            "entries": {"pt_BR": {"greet": "Olá!"}, "ru-RU": {"greet": "Привет!"}},
+        }
+        project = build({"localization_table": table})
+        assert json.loads((project / "data/localization.json").read_bytes()) == table
+        assert 'locale/fallback="pt_BR"' in (project / "project.godot").read_text()
+
+    @pytest.mark.parametrize("field", ["default_locale", "entries"])
+    def test_bad_locale_leaves_previous_bundle_intact(self, build, field):
+        project = build({})
+        bundle = project / "data/localization.json"
+        previous = bundle.read_bytes()
+        table = {"default_locale": "en", "entries": {"en": {"greet": "New"}}}
+        if field == "default_locale":
+            table[field] = "../other"
+        else:
+            table[field]["../other"] = {}
+        with pytest.raises(ValueError, match="(?i)invalid locale"):
+            build({"localization_table": table})
+        assert bundle.read_bytes() == previous
+
+    @pytest.mark.parametrize("target", ["godot_project", "data", "localization.json"])
+    def test_symlink_rejected_before_project_setup(self, build, tmp_path, target):
+        project = paths.godot_project_path("data")
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        sentinel = outside / "original.json"
+        sentinel.write_bytes(b"original")
+        link = {"godot_project": project, "data": project / "data",
+                "localization.json": project / "data/localization.json"}[target]
+        link.parent.mkdir(parents=True)
+        link.symlink_to(sentinel if target == "localization.json" else outside,
+                        target_is_directory=target != "localization.json")
+
+        with pytest.raises(ValueError, match="(?i)localization.*path"):
+            build({"localization_table": {"entries": {"en": {"greet": "New"}}}})
+
+        assert list(outside.iterdir()) == [sentinel]
+        assert sentinel.read_bytes() == b"original"
+        assert not (project / "project.godot").exists()
+
+
 def test_unstaged_audio_preserves_zone_ids_without_dangling_streams(build, golden):
     project = build(golden)
     scene = main_scene(project)

@@ -27,6 +27,7 @@ from typing import Dict, List, Optional
 
 from backend.core import paths
 from backend.schemas.agent_schemas import EntityRequest, GameIR
+from backend.services.locale_output import check_runtime_table, write_runtime_table
 
 # LevelLayout rooms, spawn points and entity positions share the same tile grid.
 TILE_SIZE = 32
@@ -81,8 +82,6 @@ class GodotIntegrator:
             used.add(name)
             self._entity_names[entity.id] = name
 
-        self._create_directory_structure()
-
     @staticmethod
     def _resolve_godot_core_path() -> Path:
         """Immutable шаблон godot_core — единый источник пути (Phase 4).
@@ -120,6 +119,8 @@ class GodotIntegrator:
         Возвращает путь к готовому проекту Godot.
         """
         print(f"🔧 Starting Godot integration for game: {self.game_id}")
+        check_runtime_table(self.output_path, self.ir.localization_table)
+        self._create_directory_structure()
 
         # 1. Копируем immutable core
         self._copy_godot_core()
@@ -255,7 +256,7 @@ class GodotIntegrator:
         for kind, records in (("quests", self.ir.quests), ("dialogues", self.ir.dialogues)):
             self._write_json(data_dir / kind / "generated.json",
                              {kind: [record.model_dump(mode="json") for record in records]})
-        self._write_json(data_dir / "localization.json", self.ir.localization_table.model_dump())
+        write_runtime_table(self.output_path, self.ir.localization_table)
 
         if self.ir.entities:
             entities_data = {

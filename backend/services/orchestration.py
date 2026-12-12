@@ -63,6 +63,7 @@ from backend.services.ir_assembler import (
     assemble_game_ir,
     finalize_localization,
 )
+from backend.services.locale_output import validate_locale_table, write_sidecars
 from backend.services.progress_service import (
     STATUS_COMPLETED,
     STATUS_FAILED,
@@ -1357,6 +1358,13 @@ class OrchestratorService:
             loc_output = None
 
         result = finalize_localization(ir, loc_output, state.get("localization_output"))
+        # Check the merged table, including translations from a saved checkpoint.
+        # Keep invalid output separate from the optional agent failure above.
+        if result.ir is not None:
+            try:
+                validate_locale_table(result.ir.localization_table)
+            except ValueError as e:
+                return {"error_message": f"Localization failed: {e}"}
         payload = self._ir_payload(result, state)
         update = {
             "localization_output": loc_output,
@@ -1370,22 +1378,16 @@ class OrchestratorService:
         if loc_output is None:
             return update
 
-        # The integrator reads the IR. Sidecar files remain best effort.
-        written = 0
-        workspace_path = state.get("workspace_path")
-        if workspace_path and loc_output.localization_files:
+        written = len(loc_output.localization_files)
+        if written:
+            workspace_path = state.get("workspace_path")
+            if not workspace_path:
+                return {"error_message": "Localization failed: missing workspace path"}
             try:
-                loc_dir = Path(workspace_path) / "godot_project" / "assets" / "localization"
-                loc_dir.mkdir(parents=True, exist_ok=True)
-                for loc_file in loc_output.localization_files:
-                    file_path = loc_dir / f"{loc_file.locale}.json"
-                    file_path.write_text(
-                        json.dumps({"locale": loc_file.locale, "strings": loc_file.strings}, indent=2, ensure_ascii=False),
-                        encoding="utf-8",
-                    )
-                    written += 1
+                project = Path(workspace_path) / paths.GODOT_PROJECT_DIR_NAME
+                write_sidecars(project, loc_output.localization_files)
             except (OSError, ValueError) as e:
-                logger.warning("Could not write localization files: %s", e)
+                return {"error_message": f"Localization failed: {e}"}
         warning = f" ⚠ {len(loc_output.missing_keys)} missing keys" if loc_output.missing_keys else ""
         messages.append(f"✓ Localization: {len(loc_output.entries)} entries, {written} files{warning}")
         return update
