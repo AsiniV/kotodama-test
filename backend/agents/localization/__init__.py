@@ -4,7 +4,7 @@ Localization Manager Agent - Extracts text strings, generates localization files
 
 import logging
 from backend.agents.base import BaseAgent
-from backend.schemas.agent_schemas import LocalizationInput, LocalizationOutput, DialogueTree
+from backend.schemas.agent_schemas import LocalizationInput, LocalizationOutput
 
 logger = logging.getLogger("kotodama.agents.localization")
 
@@ -91,7 +91,12 @@ REQUIRED IR KEYS: {input_data.required_keys}
 Write player-facing text for every required IR key, keeping each key verbatim.
 Extract any additional user-facing strings and generate localization keys for them.
 Follow all rules in the system prompt."""
-        
+
+        if input_data.missing_keys:
+            prompt += f"\nMISSING IR KEYS: {input_data.missing_keys}\n"
+            prompt += "Supply non-blank translations for these exact keys in en.json. Preserve their spelling."
+        if input_data.extra_context:
+            prompt += f"\nVALIDATION FEEDBACK:\n{input_data.extra_context}"
         return prompt
 
 

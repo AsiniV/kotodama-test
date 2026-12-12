@@ -85,6 +85,7 @@ from backend.schemas.agent_schemas import (
     GeneratedFile,
     LevelGeneratorInput,
     LevelLayout,
+    LocalizationFile,
     LocalizationInput,
     LocalizationOutput,
     PlaytestConfig,
@@ -149,7 +150,7 @@ class GenerationState(TypedDict):
     level_layout: LevelLayout | dict | None
     entities: list[EntityRequest]
     game_ir: GameIR | dict | None
-    #: Phase 11: structured outcome of the last ir_assembler validation run.
+    #: Latest validation, including the final localization check.
     game_ir_validation: dict[str, Any] | None
     #: Phase 11: IR-repair retries consumed so far (bounded by MAX_IR_RETRIES).
     ir_repair_attempts: int
@@ -270,19 +271,20 @@ IR_REPAIR_ROUTES: tuple[str, ...] = (
     "level_generator",
     "art_director",
     "coder",
+    "localization",
 )
 
 #: Phase 11: agents whose single pydantic input model carries an ``extra_context``
 #: field — validation feedback is injected there so the LLM sees it on retry.
 _FEEDBACK_CONTEXT_AGENTS: frozenset[str] = frozenset(
-    {"designer", "quest_designer", "dialogue_writer", "coder"}
+    {"designer", "quest_designer", "dialogue_writer", "coder", "localization"}
 )
 
 
 def _ir_repair_context(state: GenerationState) -> str:
     """Feedback text for the agent currently being repaired (empty when none).
 
-    The ir_assembler node stores per-agent actionable error text under
+    Both validation passes store per-agent actionable error text under
     ``game_ir_validation['agent_feedback']``; each production node calls this
     helper right before building its agent input so a retry attempt receives
     the exact GameIR problems it has to fix.
@@ -298,7 +300,7 @@ def _ir_repair_context(state: GenerationState) -> str:
 def _with_extra_context(model: Any, context: str) -> Any:
     """Return a copy of an agent-input model with ``extra_context`` filled in.
 
-    ``extra_context`` is an optional prompt addendum on the four LLM authoring
+    ``extra_context`` is an optional prompt addendum on the LLM authoring
     inputs (Phase 11); models without the field are returned unchanged.
     """
     if not context or model is None:
@@ -638,7 +640,6 @@ class OrchestratorService:
             ("art_director", "coder"),
             ("coder", "persist_files"),
             ("qa", "localization"),
-            ("localization", "integrate_godot"),
             ("integrate_godot", "playtest"),
         ):
             builder.add_conditional_edges(
@@ -647,9 +648,7 @@ class OrchestratorService:
                 {"continue": nxt, "fail": "fail", "rollback": "rollback"},
             )
 
-        # Phase 11: the IR assembler validates the assembled GameIR; a failure
-        # routes back to the *responsible* agent (bounded by MAX_IR_RETRIES),
-        # otherwise the run fails/rolls back before QA ever sees broken data.
+        # Both validation passes draw from the same IR repair budget.
         builder.add_conditional_edges(
             "persist_files",
             self._failure_router,
@@ -657,8 +656,20 @@ class OrchestratorService:
         )
         ir_route_targets: dict[str, str] = {"continue": "qa", "fail": "fail", "rollback": "rollback"}
         for route in IR_REPAIR_ROUTES:
-            ir_route_targets[f"repair:{route}"] = route
+            # QA checks coder output independently of translations. Keep it once
+            # per build, even if a key is already missing in the draft IR.
+            ir_route_targets[f"repair:{route}"] = "qa" if route == "localization" else route
         builder.add_conditional_edges("ir_assembler", self._after_ir_router, ir_route_targets)
+        builder.add_conditional_edges(
+            "localization",
+            self._after_ir_router,
+            {
+                "continue": "integrate_godot",
+                "repair:localization": "localization",
+                "fail": "fail",
+                "rollback": "rollback",
+            },
+        )
 
         # Only the accepted build can be committed.
         builder.add_conditional_edges(
@@ -750,14 +761,7 @@ class OrchestratorService:
     def _after_ir_router(
         self, state: GenerationState
     ) -> Literal["continue", "fail", "rollback"] | str:
-        """Route a validated GameIR to QA, or back to the responsible agent.
-
-        On validation failure the ir_assembler records ``ir_repair_target``
-        (the agent owning the offending IR section) and per-agent feedback;
-        while retries remain the run loops back through that agent's pipeline
-        segment so its fresh output is re-assembled.  Once MAX_IR_RETRIES are
-        exhausted the run fails (nothing generated yet) or rolls back.
-        """
+        """Advance a validated IR, dispatch the scheduled repair or stop the run."""
         if state.get("error_message"):
             return self._failure_router(state)
 
@@ -1182,7 +1186,7 @@ class OrchestratorService:
 
         Delegates mapping + semantic validation to
         :func:`backend.services.ir_assembler.assemble_game_ir`; on failure the
-        first attributed agent node becomes ``ir_repair_target`` (with its
+        first upstream owner or localization becomes ``ir_repair_target`` (with its
         actionable feedback stored in ``game_ir_validation['agent_feedback']``)
         and :meth:`_after_ir_router` loops the run back through that agent —
         bounded by ``MAX_IR_RETRIES``, after which the run fails/rolls back.
@@ -1196,24 +1200,29 @@ class OrchestratorService:
             return {"error_message": f"IR assembly failed: {e}"}
 
         payload = self._ir_payload(result, state)
-        attempts = int(state.get("ir_repair_attempts") or 0)
+        update = {"game_ir": payload, "game_ir_validation": payload["validation"]}
         if result.ok:
             warnings = len(result.report.warnings)
-            return {
-                "game_ir": payload,
-                "game_ir_validation": payload["validation"],
-                "ir_repair_target": None,
-                "messages": [
-                    f"✓ IR assembled: schema v{payload['schema_version']}, "
-                    f"{len(payload['entities'])} entities, {warnings} warnings"
-                ],
-            }
+            update["ir_repair_target"] = None
+            update["messages"] = [
+                f"✓ IR assembled: schema v{payload['schema_version']}, "
+                f"{len(payload['entities'])} entities, {warnings} warnings"
+            ]
+            return update
 
-        target = next(iter(payload["validation"]["attributed_to"]), None)
+        # Repair upstream references first. Their replacement may change the key set.
+        owners = payload["validation"]["attributed_to"]
+        target = next((node for node in owners if node != "localization"), "localization")
+        return {**update, **self._ir_repair_update(state, result, target)}
+
+    @staticmethod
+    def _ir_repair_update(state: GenerationState, result: AssemblyResult, target: str) -> dict:
+        """Schedule one bounded retry. Only a missing translation can retry localization."""
+        if target == "localization" and (result.ir is None or result.report.error_codes != {"l10n.missing_key"}):
+            return {"ir_repair_target": None, "error_message": result.error_summary}
+        attempts = int(state.get("ir_repair_attempts") or 0)
         if target in IR_REPAIR_ROUTES and attempts < MAX_IR_RETRIES:
             return {
-                "game_ir": payload,
-                "game_ir_validation": payload["validation"],
                 "ir_repair_attempts": attempts + 1,
                 "ir_repair_target": target,
                 "messages": [
@@ -1224,8 +1233,6 @@ class OrchestratorService:
 
         reason = "repairs exhausted" if target in IR_REPAIR_ROUTES else f"no repair route for {target}"
         return {
-            "game_ir": payload,
-            "game_ir_validation": payload["validation"],
             "ir_repair_target": None,
             "error_message": (
                 f"GameIR validation failed after {attempts} repair attempt(s):\n"
@@ -1251,6 +1258,7 @@ class OrchestratorService:
         report = result.report
         payload["validation"] = {
             "ok": report.ok,
+            "missing_keys": sorted(report.missing_keys),
             "errors": [{"code": e.code, "path": e.path, "message": e.message} for e in report.errors],
             "warnings": [{"code": w.code, "path": w.path, "message": w.message} for w in report.warnings],
             "attributed_to": {
@@ -1357,40 +1365,58 @@ class OrchestratorService:
         try:
             ir = GameIR.model_validate(state.get("game_ir"))
         except ValueError as e:
-            return {"error_message": f"Invalid GameIR before localization: {e}"}
+            return {"ir_repair_target": None, "error_message": f"Invalid GameIR before localization: {e}"}
 
         table = ir.localization_table
+        repairing = state.get("ir_repair_target") == "localization"
+        validation = state.get("game_ir_validation") or {}
+        missing = validation.get("missing_keys", []) if repairing else []
         messages = []
         try:
             loc_output = await self.localization_manager.execute(LocalizationInput(
                 dialogue_trees=list(state.get("dialogue_trees") or []),
                 quest_graphs=list(state.get("quest_graphs") or []),
                 generated_file_paths=[f.path for f in state.get("generated_files", [])],
-                required_keys=sorted(table.keys_for(table.default_locale)),
+                required_keys=sorted(table.keys_for(table.default_locale).union(missing)),
+                missing_keys=missing,
+                extra_context=_ir_repair_context(state) if repairing else None,
             ))
         except Exception as e:
             logger.warning("Localization agent failed: %s", e)
             messages.append(f"⚠ Localization skipped: {e}")
             loc_output = None
 
-        result = finalize_localization(ir, loc_output, state.get("localization_output"))
+        previous = state.get("localization_output")
+        result = finalize_localization(ir, loc_output, previous)
         # Check the merged table, including translations from a saved checkpoint.
         # Keep invalid output separate from the optional agent failure above.
         if result.ir is not None:
             try:
                 validate_locale_table(result.ir.localization_table)
             except ValueError as e:
-                return {"error_message": f"Localization failed: {e}"}
+                return {"ir_repair_target": None, "error_message": f"Localization failed: {e}"}
+            if repairing and loc_output is None:
+                loc_output = previous
+            elif repairing and previous is not None:
+                # A repair can return just the missing strings. Carry the entire
+                # confirmed batch across retries and publish it only on success.
+                loc_output = loc_output.model_copy(update={
+                    "localization_files": [
+                        LocalizationFile(locale=locale, strings=strings)
+                        for locale, strings in result.ir.localization_table.entries.items()
+                    ],
+                })
         payload = self._ir_payload(result, state)
         update = {
             "localization_output": loc_output,
             "game_ir": payload,
             "game_ir_validation": payload["validation"],
+            "ir_repair_target": None,
             "messages": messages,
         }
         if not result.ok:
-            update["error_message"] = result.error_summary
-            return update
+            repair = self._ir_repair_update(state, result, "localization")
+            return {**update, **repair, "messages": messages + repair.get("messages", [])}
         if loc_output is None:
             return update
 
@@ -1398,12 +1424,12 @@ class OrchestratorService:
         if written:
             workspace_path = state.get("workspace_path")
             if not workspace_path:
-                return {"error_message": "Localization failed: missing workspace path"}
+                return {**update, "error_message": "Localization failed: missing workspace path"}
             try:
                 project = Path(workspace_path) / paths.GODOT_PROJECT_DIR_NAME
                 write_sidecars(project, loc_output.localization_files)
             except (OSError, ValueError) as e:
-                return {"error_message": f"Localization failed: {e}"}
+                return {**update, "error_message": f"Localization failed: {e}"}
         warning = f" ⚠ {len(loc_output.missing_keys)} missing keys" if loc_output.missing_keys else ""
         messages.append(f"✓ Localization: {len(loc_output.entries)} entries, {written} files{warning}")
         return update

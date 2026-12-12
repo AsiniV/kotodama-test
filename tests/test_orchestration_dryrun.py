@@ -748,7 +748,7 @@ def test_every_production_node_has_error_edges(orchestrator):
         assert "fail" in targets, f"{node} lacks an explicit error edge to fail"
 
     assert successors["qa"] == {"localization", "rollback", "fail"}
-    assert successors["localization"] == {"integrate_godot", "rollback", "fail"}
+    assert successors["localization"] == {"localization", "integrate_godot", "rollback", "fail"}
     assert successors["integrate_godot"] == {"playtest", "rollback", "fail"}
     assert successors["playtest"] == {"commit", "coder", "rollback"}
 

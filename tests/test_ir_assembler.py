@@ -25,6 +25,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
@@ -604,7 +605,10 @@ async def test_ir_assembler_node_present_between_persist_and_qa(orchestrator) ->
     assert "rollback" in successors.get("ir_assembler", set())
     # Repair routes loop back through the owning agents' pipeline segments.
     for route in orchestration.IR_REPAIR_ROUTES:
-        assert route in successors.get("ir_assembler", set()), f"missing repair route to {route}"
+        if route == "localization":
+            assert route in successors["qa"]
+        else:
+            assert route in successors["ir_assembler"], f"missing repair route to {route}"
 
 
 @pytest.mark.asyncio
@@ -666,29 +670,124 @@ async def test_repair_retry_injects_feedback_into_agent_input(orchestrator, stub
 
 
 @pytest.mark.asyncio
-async def test_unroutable_l10n_error_fails_immediately_without_retry(orchestrator, stub_agents, monkeypatch) -> None:
-    """Drop one seeded key before real validation to exercise the unroutable error."""
-    build_table = ir_assembler._build_localization_table
+class TestLocalizationRepair:
+    async def test_missing_draft_key_reaches_manager(self, orchestrator, stub_agents, monkeypatch):
+        # Simulate incomplete seeding. Both validation passes and the integrator are real.
+        build_table = ir_assembler._build_localization_table
 
-    def incomplete_table(*args, **kwargs):
-        table = build_table(*args, **kwargs)
-        del table["en"]["dlg_elder_n0"]
-        return table
+        def incomplete_table(*args, **kwargs):
+            table = build_table(*args, **kwargs)
+            del table["en"]["dlg_elder_n0"]
+            return table
 
-    monkeypatch.setattr(ir_assembler, "_build_localization_table", incomplete_table)
+        monkeypatch.setattr(ir_assembler, "_build_localization_table", incomplete_table)
+        result = await run(orchestrator)
 
-    result = await run(orchestrator)
+        assert result["success"], result["error_message"]
+        assert result["ir_repair_attempts"] == 1
+        assert result["ir_repair_target"] is None
+        request, = stub_agents["localization_manager"].calls
+        assert request.missing_keys == ["dlg_elder_n0"]
+        assert "dlg_elder_n0" in request.required_keys
+        assert "l10n.missing_key" in request.extra_context
+        assert "dialogues[0].nodes[0].text_key" in request.extra_context
+        assert result["game_ir_validation"]["ok"]
+        for name in ("dialogue_writer", "quest_designer", "coder", "qa", "playtester"):
+            assert len(stub_agents[name].calls) == 1
+        assert "commit" in orchestrator.workspace_manager.events
 
-    assert result["success"] is False
-    assert result["ir_repair_attempts"] == 0
-    assert result["ir_repair_target"] is None
-    assert "l10n.missing_key" in {e["code"] for e in result["game_ir_validation"]["errors"]}
-    assert "localization" in result["game_ir_validation"]["attributed_to"]
-    # No repair loop happened at all: single pass through the authors.
-    assert len(stub_agents["dialogue_writer"].calls) == 1
-    assert len(stub_agents["quest_designer"].calls) == 1
-    assert stub_agents["qa"].calls == []
-    assert "rollback" in orchestrator.workspace_manager.events
+    @pytest.mark.parametrize("missing", [["dlg_elder_prompt"], ["dlg_elder_prompt", "q1_s1"]])
+    async def test_only_missing_keys_reach_retry_and_prompt(self, orchestrator, stub_agents, install_fake_llm, missing):
+        first = make_localization_output()
+        strings = first.localization_files[0].strings
+        del strings["dlg_elder_prompt"]
+        if "q1_s1" in missing:
+            first.entries.pop()
+        # An agent's self-reported list is advisory. Only the validator knows what is absent.
+        first.missing_keys = ["unrelated"]
+        translations = {"dlg_elder_prompt": "Talk to the elder", "q1_s1": "Look inside the tree"}
+        patch = LocalizationFile(locale="en", strings={key: translations[key] for key in missing})
+        fake = install_fake_llm([first, LocalizationOutput(entries=[], localization_files=[patch], missing_keys=[])])
+        manager = orchestration.LocalizationManagerAgent()
+        manager.execute = AsyncMock(wraps=manager.execute)
+        orchestrator.localization_manager = manager
+
+        result = await run(orchestrator)
+
+        assert result["success"], result["error_message"]
+        initial, retry = [call.args[0] for call in manager.execute.await_args_list]
+        assert not initial.missing_keys and not initial.extra_context
+        assert retry.missing_keys == missing
+        assert retry.required_keys == initial.required_keys
+        assert retry.generated_file_paths == initial.generated_file_paths
+        assert retry.dialogue_trees == initial.dialogue_trees and retry.quest_graphs == initial.quest_graphs
+        assert "l10n.missing_key" in retry.extra_context
+        assert "unrelated" not in retry.extra_context
+        assert "l10n.missing_key" not in fake.calls[0]["prompt"]
+        assert retry.extra_context in fake.calls[1]["prompt"]
+        assert all(key in retry.extra_context for key in missing)
+        assert result["ir_repair_attempts"] == 1 and result["attempt_number"] == 1
+        assert result["ir_repair_target"] is None and result["game_ir_validation"]["ok"]
+        assert result["game_ir"]["validation"] == result["game_ir_validation"]
+        assert len(stub_agents["qa"].calls) == len(stub_agents["playtester"].calls) == 1
+        project = Path(result["godot_project_path"])
+        table = json.loads((project / "data/localization.json").read_bytes())
+        assert table == result["game_ir"]["localization_table"]
+        assert table["entries"]["en"] == {**strings, "q1_s1": "Search the hollow.", **patch.strings}
+        assert table["entries"]["fr"] == first.localization_files[1].strings
+        for locale, translated in table["entries"].items():
+            saved = json.loads((project / f"assets/localization/{locale}.json").read_bytes())
+            assert saved["strings"] == translated
+
+    async def test_last_retry_only_requests_unresolved_keys(self, orchestrator, stub_agents):
+        manager = stub_agents["localization_manager"]
+        first = make_localization_output()
+        strings = first.localization_files[0].strings
+        del strings["Find the lantern"], strings["dlg_elder_prompt"]
+        # A confirmed translation may be identical to its draft placeholder.
+        strings["dlg_elder_n0_yes"] = "Dlg Elder N0 Yes"
+        stub_agents["dialogue_writer"].output.dialogues[0].conditions = {"keys": ["dlg_elder_prompt"]}
+        patches = [
+            LocalizationOutput(entries=[], localization_files=[LocalizationFile(locale="en", strings=patch)],
+                               missing_keys=[])
+            for patch in ({"Find the lantern": "Find the light"}, {"dlg_elder_prompt": "Talk"})
+        ]
+        replies = iter([first, *patches])
+        manager.output = lambda: next(replies)
+
+        result = await run(orchestrator)
+
+        assert result["success"], result["error_message"]
+        assert [request.missing_keys for request in manager.calls] == [
+            [], ["Find the lantern", "dlg_elder_prompt"], ["dlg_elder_prompt"],
+        ]
+        assert "Find the lantern" not in manager.calls[-1].extra_context
+        assert result["ir_repair_attempts"] == MAX_IR_RETRIES
+        assert result["game_ir_validation"]["missing_keys"] == []
+        en = result["game_ir"]["localization_table"]["entries"]["en"]
+        assert en["Find the lantern"] == "Find the light" and en["dlg_elder_prompt"] == "Talk"
+        assert en["dlg_elder_n0_yes"] == "Dlg Elder N0 Yes"
+
+    async def test_repairs_share_budget_with_other_routes(self, orchestrator, stub_agents):
+        quests = stub_agents["quest_designer"]
+        broken = make_quest().model_copy(update={"dependencies": ["q_ghost"]})
+        outputs = iter([QuestGraphList(quests=[broken]), quests.output])
+        quests.output = lambda: next(outputs)
+        manager = stub_agents["localization_manager"]
+        del manager.output.localization_files[0].strings["dlg_elder_prompt"]
+
+        result = await run(orchestrator)
+
+        assert not result["success"] and result["ir_repair_attempts"] == MAX_IR_RETRIES
+        assert len(quests.calls) == 2 and "q_ghost" in quests.calls[1].extra_context
+        assert len(manager.calls) == 1 + (MAX_IR_RETRIES - 1)
+        assert not manager.calls[0].extra_context
+        assert manager.calls[-1].missing_keys == ["dlg_elder_prompt"]
+        assert "q_ghost" not in manager.calls[-1].extra_context
+        assert "l10n.missing_key" in result["error_message"]
+        assert not stub_agents["playtester"].calls
+        assert "rollback" in orchestrator.workspace_manager.events
+        assert "commit" not in orchestrator.workspace_manager.events
 
 
 @pytest.mark.asyncio
@@ -776,8 +875,12 @@ class TestLocalizationMerge:
         assert ir["validation"] == result["game_ir_validation"]
         assert not ir["validation"]["ok"]
         assert any(e["code"] == "l10n.missing_key" and key in e["message"] for e in ir["validation"]["errors"])
-        assert result["ir_repair_attempts"] == 0
-        assert len(manager.calls) == 1
+        assert result["ir_repair_attempts"] == MAX_IR_RETRIES
+        assert result["ir_repair_target"] is None
+        assert len(manager.calls) == 1 + MAX_IR_RETRIES
+        assert "localization" in ir["validation"]["attributed_to"]
+        assert all(key in request.missing_keys for request in manager.calls[1:])
+        assert "l10n.missing_key" in result["error_message"]
         assert not stub_agents["playtester"].calls
         assert not (Path(result["workspace_path"]) / "godot_project/scenes/levels/main_level.tscn").exists()
         assert "commit" not in orchestrator.workspace_manager.events
