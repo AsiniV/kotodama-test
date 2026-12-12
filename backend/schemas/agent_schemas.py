@@ -582,7 +582,7 @@ class LocalizationEntry(BaseModel):
 
 class LocalizationFile(BaseModel):
     """Complete localization file."""
-    locale: str
+    locale: str = Field(description="Language code with optional region, e.g. en, pt_BR or ru-RU. Omit .json.")
     strings: dict[str, str]  # key -> value mapping
 
 
