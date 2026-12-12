@@ -5,7 +5,7 @@ Pipeline:
 
 START → designer → architect → quest_designer → dialogue_writer → level_generator
       → art_director → coder → persist_files → ir_assembler → qa → localization
-      → integrate_godot → playtest → commit → END
+      → generate_audio → integrate_godot → playtest → commit → END
       IR validation may retry the responsible agent. Playtest may retry from coder.
       Failures route to fail or rollback.
 
@@ -57,6 +57,7 @@ from backend.agents.playtester import AIPlaytesterAgent
 from backend.agents.qa import QAAgent
 from backend.agents.quest_designer import QuestDesignerAgent
 from backend.core import paths
+from backend.services.audio_generator import check_project_audio, prepare_audio
 from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
 from backend.services.ir_assembler import (
     MAX_IR_RETRIES,
@@ -329,6 +330,7 @@ PIPELINE_STAGES: tuple[str, ...] = (
     "ir_assembler",
     "qa",
     "localization",
+    "generate_audio",
     "integrate_godot",
     "playtest",
     "commit",
@@ -355,6 +357,7 @@ STAGE_COMPLETION_PCT: dict[str, int] = {
     "coder": 65,
     "qa": 75,
     "localization": 80,
+    "generate_audio": 83,
     "integrate_godot": 85,
     "playtest": 95,
     "commit": 100,
@@ -611,6 +614,7 @@ class OrchestratorService:
         "ir_assembler",
         "qa",
         "localization",
+        "generate_audio",
         "integrate_godot",
         "playtest",
         "commit",
@@ -640,6 +644,7 @@ class OrchestratorService:
             ("art_director", "coder"),
             ("coder", "persist_files"),
             ("qa", "localization"),
+            ("generate_audio", "integrate_godot"),
             ("integrate_godot", "playtest"),
         ):
             builder.add_conditional_edges(
@@ -664,7 +669,7 @@ class OrchestratorService:
             "localization",
             self._after_ir_router,
             {
-                "continue": "integrate_godot",
+                "continue": "generate_audio",
                 "repair:localization": "localization",
                 "fail": "fail",
                 "rollback": "rollback",
@@ -1434,6 +1439,16 @@ class OrchestratorService:
         messages.append(f"✓ Localization: {len(loc_output.entries)} entries, {written} files{warning}")
         return update
 
+    async def _run_generate_audio(self, state: GenerationState) -> dict:
+        """Wait for the final IR's required files on every build attempt."""
+        try:
+            ir = GameIR.model_validate(state["game_ir"])
+            await prepare_audio(Path(state["workspace_path"]), ir.audio_requests)
+            return {"messages": [f"✓ Audio ready: {len(ir.audio_requests)} files"]}
+        except Exception as e:
+            logger.exception("Audio generation failed")
+            return {"error_message": f"Audio generation failed: {e}"}
+
     async def _run_integrate_godot(self, state: GenerationState) -> dict:
         """Build the localized IR in the same workspace that will be committed."""
         try:
@@ -1446,6 +1461,7 @@ class OrchestratorService:
                 raise ValueError(f"Unexpected Godot project path: {project}")
             if not (project / "project.godot").is_file() or not (project / MAIN_SCENE_PATH).is_file():
                 raise ValueError(f"Incomplete Godot project: {project}")
+            await asyncio.to_thread(check_project_audio, project, ir.audio_requests)
             return {"godot_project_path": str(project), "messages": ["✓ Godot project assembled"]}
         except Exception as e:
             logger.exception("Godot integration failed")

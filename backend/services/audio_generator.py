@@ -1,20 +1,24 @@
 """Generate Godot audio assets with ACE-Step 1.5, Stable Audio 3 Small-SFX and FFmpeg."""
 
 import asyncio
+import hashlib
 import json
 import logging
 import subprocess
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Optional
 
 import httpx
 
+from backend.core import paths
 from backend.core.config import get_settings
+from backend.schemas.agent_schemas import AudioRequest
 
 logger = logging.getLogger("kotodama.services.audio")
 _GENERATION_TIMEOUT = 300.0
+_SFX_SECONDS = 5
+_MANIFEST = ".generated-audio.json"
 
 
 def _ace_step_data(response: httpx.Response):
@@ -29,8 +33,8 @@ def _encode_audio(wav: bytes, final_path: Path, options: list[str]) -> str:
     with TemporaryDirectory(dir=final_path.parent) as temp_dir:
         encoded = Path(temp_dir) / f"audio{final_path.suffix}"
         subprocess.run(
-            ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", *options, str(encoded)],
-            input=wav, capture_output=True, check=True,
+            ["ffmpeg", "-v", "error", "-xerror", "-f", "wav", "-i", "pipe:0", *options, str(encoded)],
+            input=wav, capture_output=True, check=True, timeout=_GENERATION_TIMEOUT,
         )
         encoded.replace(final_path)
     return str(final_path)
@@ -85,13 +89,13 @@ class LocalAudioEngine:
             response = client.post(str(get_settings().stable_audio_sfx_url), json={
                 "model": "small-sfx",
                 "prompt": f"Sound effect, {desc}, isolated, clean, no background noise",
-                "duration": 5,
+                "duration": _SFX_SECONDS,
             })
             wav = response.raise_for_status().content
         return _encode_audio(wav, Path(workspace_path) / f"{req_id}.wav", ["-c:a", "pcm_s16le"])
 
 
-_audio_engine: Optional[LocalAudioEngine] = None
+_audio_engine: LocalAudioEngine | None = None
 
 
 def get_audio_engine() -> LocalAudioEngine:
@@ -103,14 +107,13 @@ def get_audio_engine() -> LocalAudioEngine:
 
 
 async def process_audio_task(
-    req: Any,
+    req: AudioRequest,
     engine: LocalAudioEngine,
     workspace_path: str,
     game_id: str,
-) -> Optional[str]:
-    """Фоновая обработка одного AudioRequest (вызывается из FastAPI BackgroundTasks).
+) -> str | None:
+    """Обработка одного AudioRequest из графа или FastAPI BackgroundTasks.
 
-    req — объект схемы backend.schemas.agent_schemas.AudioRequest.
     Возвращает путь к готовому файлу либо None при ошибке.
     """
     try:
@@ -149,3 +152,115 @@ async def process_audio_task(
     except Exception as e:  # noqa: BLE001
         print(f"❌ Audio generation failed for {req.id}: {e}")
         return None
+
+
+def valid_audio_id(value: str) -> bool:
+    return value not in ("", ".", "..") and Path(value).name == value and "\\" not in value and "\0" not in value
+
+
+def _filename(req: AudioRequest) -> str:
+    if not valid_audio_id(req.id):
+        raise ValueError(f"Invalid audio ID: {req.id!r}")
+    return req.id + (".ogg" if req.type == "bgm" else ".wav")
+
+
+def _stamp(req: AudioRequest, path: Path) -> str | None:
+    """Bind the entire normalized request to the exact bytes that passed decoding."""
+    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+        return None
+    digest = hashlib.sha256(req.model_dump_json().encode() + b"\0")
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, lambda: digest).hexdigest()
+
+
+def _manifest(staging: Path) -> dict[str, str]:
+    path = staging / _MANIFEST
+    if not path.is_symlink() and path.is_file():
+        try:
+            data = json.loads(path.read_bytes())
+            if isinstance(data, dict):
+                return data
+        except ValueError:
+            pass  # A damaged cache cannot establish readiness.
+    return {}
+
+
+def _check_duration(req: AudioRequest, path: Path) -> None:
+    # Force the requested container and decode the complete stream, including its
+    # end. FFmpeg can otherwise exit successfully on a short but valid input.
+    pcm = subprocess.run(
+        ["ffmpeg", "-v", "error", "-xerror", "-f", path.suffix[1:], "-i", str(path),
+         "-map", "0:a:0", "-ac", "1", "-ar", "8000", "-f", "s16le", "pipe:1"],
+        capture_output=True, check=True, timeout=_GENERATION_TIMEOUT,
+    ).stdout
+    seconds = req.duration_sec if req.type == "bgm" else _SFX_SECONDS
+    if len(pcm) < (seconds - 0.1) * 8000 * 2:  # allow for Vorbis packet rounding
+        raise ValueError(f"Incomplete audio for {req.id}")
+
+
+async def _generate_one(req: AudioRequest, directory: Path, game_id: str) -> str:
+    expected = directory / _filename(req)
+    async with asyncio.timeout(_GENERATION_TIMEOUT):
+        result = await process_audio_task(req, get_audio_engine(), str(directory), game_id)
+        if not result or Path(result) != expected:
+            raise RuntimeError("no output")
+        stamp = await asyncio.to_thread(_stamp, req, expected)
+        if not stamp:
+            raise RuntimeError("missing or empty output")
+        await asyncio.to_thread(_check_duration, req, expected)
+        return stamp
+
+
+async def prepare_audio(workspace: Path, requests: list[AudioRequest]) -> None:
+    """Publish a complete batch in the integrator's canonical staging directory."""
+    if not requests:
+        return
+    staging = workspace / paths.STAGING_ASSETS_DIR_NAME / "audio"
+    if staging.resolve() != staging:
+        raise ValueError("Unsafe audio staging directory")
+    staging.mkdir(parents=True, exist_ok=True)
+    previous = _manifest(staging)
+    ready: dict[str, str] = {}
+    pending: dict[str, AudioRequest] = {}
+    for req in requests:
+        name = _filename(req)
+        if (staging / name).is_symlink():
+            raise ValueError(f"Unsafe audio path for {req.id}")
+        stamp = previous.get(name)
+        if stamp and stamp == await asyncio.to_thread(_stamp, req, staging / name):
+            ready[name] = stamp
+        else:
+            pending[name] = req
+    if not pending:
+        return
+
+    # A timed-out worker thread must never be able to publish into staging
+    # after rollback. Only this coroutine moves files out of the private batch.
+    with TemporaryDirectory(dir=staging) as batch:
+        directory = Path(batch)
+        results = await asyncio.gather(
+            *(_generate_one(req, directory, workspace.name) for req in pending.values()),
+            return_exceptions=True,
+        )
+        for name, result in zip(pending, results, strict=True):
+            if isinstance(result, BaseException):
+                detail = str(result) or type(result).__name__
+                raise RuntimeError(f"{name}: {detail}") from result
+            ready[name] = result
+        (directory / _MANIFEST).write_text(json.dumps(ready, sort_keys=True), encoding="utf-8")
+        for name in pending:
+            (directory / name).replace(staging / name)
+        (directory / _MANIFEST).replace(staging / _MANIFEST)
+
+
+def check_project_audio(project: Path, requests: list[AudioRequest]) -> None:
+    """Refuse a missing or overwritten copy before playtest and settlement."""
+    if not requests:
+        return
+    manifest = _manifest(project.parent / paths.STAGING_ASSETS_DIR_NAME / "audio")
+    for req in requests:
+        name = _filename(req)
+        folder = "music" if req.type == "bgm" else "audio"
+        stamp = manifest.get(name)
+        if not stamp or stamp != _stamp(req, project / "assets" / folder / name):
+            raise ValueError(f"Missing or changed Godot audio: {name}")

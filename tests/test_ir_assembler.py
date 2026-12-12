@@ -312,7 +312,7 @@ def stub_agents() -> dict[str, RecordingAgent]:
 
 
 @pytest.fixture
-def orchestrator(tmp_path, stub_agents, memory_progress) -> orchestration.OrchestratorService:
+def orchestrator(tmp_path, stub_agents, memory_progress, offline_audio) -> orchestration.OrchestratorService:
     orch = orchestration.OrchestratorService(
         workspace_manager=FakeWorkspaceManager(tmp_path / "workspaces"),
         analyzer=object(),
@@ -428,6 +428,13 @@ def test_assemble_derives_audio_requests_and_audio_map() -> None:
     assert [z.id for z in ir.audio_map.zones] == ["zone_room_0", "zone_room_1"]
     assert ir.audio_map.zones[0].bgm_id == "bgm_main_theme"
     assert ir.audio_map.ambient == ["bgm_main_theme"]
+
+
+def test_explicit_empty_audio() -> None:
+    result = assemble_game_ir(happy_state(audio_requests=[]))
+    assert result.ok, result.error_summary
+    assert result.ir.audio_requests == [] and result.ir.audio_map.ambient == []
+    assert all(not zone.bgm_id and not zone.sfx_ids for zone in result.ir.audio_map.zones)
 
 
 def test_assemble_maps_art_slots_to_entities_and_manifest() -> None:

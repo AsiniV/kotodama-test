@@ -6,9 +6,13 @@ runs fully offline with no GPU / network / hardware requirements.
 from __future__ import annotations
 
 import json
+from functools import partial
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
+import httpx
 import pytest
 
 
@@ -31,6 +35,64 @@ def memory_progress(monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.setattr(progress_service, "_progress_service", service)
     return service
+
+
+@pytest.fixture
+def audio_storage(monkeypatch):
+    from backend.services import minio_service
+
+    upload = AsyncMock(return_value="stored")
+    monkeypatch.setattr(minio_service, "get_minio_service", lambda: SimpleNamespace(upload_asset=upload))
+    return upload
+
+
+@pytest.fixture
+def audio_http(monkeypatch, audio_storage):
+    """Keep both production clients. Only their HTTP transport is scripted."""
+    import io
+    import wave
+
+    from backend.services import audio_generator as audio
+
+    def respond(request):
+        if request.url.path.endswith("/release_task"):
+            return httpx.Response(200, json={"code": 200, "data": {"task_id": "track"}})
+        if request.url.path.endswith("/query_result"):
+            result = json.dumps([{"file": "/v1/audio?path=theme.wav"}])
+            return httpx.Response(200, json={"code": 200, "data": [{"status": 1, "result": result}]})
+        # Also usable by the Godot and FFmpeg checks with real encoding.
+        seconds = 60 if request.method == "GET" else 5
+        out = io.BytesIO()
+        with wave.open(out, "wb") as track:
+            track.setparams((1, 1, 8000, 0, "NONE", "not compressed"))
+            track.writeframes(bytes([128, 160, 192, 160, 128, 96, 64, 96]) * (1000 * seconds))
+        return httpx.Response(200, content=out.getvalue())
+
+    handler = Mock(side_effect=respond)
+    client = partial(httpx.Client, transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(audio, "httpx", SimpleNamespace(Client=client))
+    return handler
+
+
+@pytest.fixture
+def offline_audio(monkeypatch, audio_http):
+    """Mock FFmpeg only in offline graph runs, including the duration probe."""
+    from backend.services import audio_generator as audio
+
+    def ffmpeg(args, **kwargs):
+        assert args[0] == "ffmpeg" and kwargs["check"]
+        if args[-1] == "pipe:1":
+            path = Path(args[args.index("-i") + 1])
+            assert path.read_bytes().startswith((b"OggS", b"RIFF"))
+            seconds = 60 if path.suffix == ".ogg" else 5
+            return SimpleNamespace(stdout=bytes(seconds * 16000))
+        output = Path(args[-1])
+        header = b"OggS" if output.suffix == ".ogg" else b"RIFF"
+        output.write_bytes(header + kwargs["input"][:64] + str(args[1:-1]).encode())
+
+    run = Mock(side_effect=ffmpeg)
+    monkeypatch.setattr(audio, "subprocess", SimpleNamespace(run=run))
+    return run
 
 
 class ScriptedLLMClient:

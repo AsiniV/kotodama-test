@@ -22,9 +22,10 @@ have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_c
 
 **Generation and Godot.** From `POST /api/v1/generation/start`, the graph persists the
 coder's files, validates GameIR v2, runs code QA and finalizes translations. Missing
-keys go back to localization within the shared two-repair limit. The
-`integrate_godot` node builds the localized IR in the run's `godot_project/`. The bot
-plays a private copy of that project. A retry from coder rebuilds before the next
+keys go back to localization within the shared two-repair limit. After
+`generate_audio` verifies the final IR's files, `integrate_godot` builds the project
+in the run's `godot_project/`. The bot plays a private copy of that project.
+A retry from coder rebuilds before the next
 playtest. Only an accepted build reaches commit. See `backend/services/{orchestration,godot_integrator}.py`
 and `tests/generation/` for the HTTP regression and live Godot evidence.
 
@@ -62,9 +63,10 @@ source-export entitlement (Diamond by default). See `godot_core/export_presets.c
 `backend/{api/preview.py,api/generation.py,services/export_service.py}` and
 `frontend/app/preview/[projectId]/page.tsx`.
 
-**Media and hardware.** ComfyUI writes a PNG per requested asset slot. A separate background
-audio request uses ACE-Step for music and Stable Audio for SFX, with FFmpeg encoding.
-The graph does not wait for these audio files before playtest. Optional VLM review uses
+**Media and hardware.** ComfyUI writes a PNG per requested asset slot. The graph and the
+separate background endpoint share the ACE-Step and Stable Audio clients and FFmpeg.
+The graph waits for all required OGG/WAV files and checks the project copies before
+playtest. Phase 33a still needs live inference from both services. Optional VLM review uses
 captured frames. The retry decision uses bot metrics. Phases 26–28 tested these adapters
 with mocked inference. A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
 and a pass rate over ten prompts remain **unverified**. See `backend/services/{art_pipeline,audio_generator}.py`,
@@ -96,7 +98,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–32, 39a and 39b are DONE. Phase 39c remains open. Next is **33a — Готовые аудиофайлы до сборки**.
+Phases 1–32, 39a and 39b are DONE. Phase 39c remains open. Phase **33a** is IN PROGRESS
+pending local audio inference. Next after 33a is **33b — Воспроизведение звука в игре**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -124,8 +127,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 31 — Сборка GameIR в основном графе (DONE)
 [x] 39b — Ремонт l10n.missing_key (DONE)
 [x] 32 — Видимый управляемый герой (DONE)
-[ ] 33a — Готовые аудиофайлы до сборки (NEXT)
-[ ] 33b — Воспроизведение звука в игре
+[ ] 33a — Готовые аудиофайлы до сборки (IN PROGRESS, local inference pending)
+[ ] 33b — Воспроизведение звука в игре (NEXT after 33a)
 [ ] 34a — Кадры анимации одного героя
 [ ] 34b — Проигрывание idle, walk и attack
 [ ] 35a — Свободный текст в WizardInput
@@ -1726,3 +1729,32 @@ body while preserving saved IDs and node paths. Explicit actor bindings take pri
 
 `_asset_id` uses the filename stem. Two sprites in different folders named `idle.png`
 share one manifest ID. Next is **33a — Готовые аудиофайлы до сборки**.
+
+## Phase 33a — Audio files ready before assembly (2026-12-12)
+
+### What landed
+
+`generate_audio` awaits every final IR request before integration. An explicit empty
+list skips inference. FFmpeg checks each new file. A matching SHA-256 over the full
+request and verified bytes allows reuse. Failure, timeout or a missing project copy
+blocks playtest and rolls back. **IN PROGRESS** pending live local inference.
+
+### Files touched
+
+- `backend/api/generation.py`, `backend/services/{audio_generator,ir_assembler,orchestration}.py`
+- `tests/conftest.py`, `tests/test_{ir_assembler,orchestration_dryrun,orchestration_persistence}.py`
+- `tests/generation/{audio_live,live,test_audio,test_integration}.py`, [evidence](tests/generation/artifacts/phase-33a-audio.log), `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-generation-audio` — 18 passed. `make verify-offline` — 558 passed, 1 live
+  PostgreSQL test skipped, 11/11 agent contracts with Godot off PATH and IP sockets blocked.
+- `make test-generation-audio-live` — 1 passed with mock HTTP. FFmpeg decoded 60.000 s
+  of Vorbis and 5.000 s of PCM from the build. 1 skipped. Rerun with `ACE_STEP_BASE_URL`
+  and `STABLE_AUDIO_SFX_URL` pointing to both running local services.
+
+### Adjacent bugs noticed (NOT fixed)
+
+`GODOT_HEADLESS_PATH="$(command -v godot)" make test-generation-integration-live`
+failed twice on Godot 4.7.2 after 900 frames per case. The verbose bot log shows the
+OGG stream and packet sequence still in use at exit. Next after 33a is **33b — Воспроизведение звука в игре**.

@@ -31,6 +31,7 @@ from backend.api.preview import GAME_MEDIA, latest_build, metadata as preview_ro
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
 from backend.models.schemas import Project, ProjectTokenReservation
+from backend.services.audio_generator import valid_audio_id
 from backend.services.orchestration import get_orchestrator, settle_run
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
@@ -145,7 +146,7 @@ async def trigger_audio_generation(
 ):
     """Queue ACE-Step 1.5 music and Stable Audio 3 Small-SFX background tasks."""
     await project_owner_id(game_id, user, db)
-    if any(not req.id or Path(req.id).name != req.id or "\\" in req.id for req in audio_requests):
+    if any(not valid_audio_id(req.id) for req in audio_requests):
         raise HTTPException(422, "Audio IDs must be filenames")
     # Canonical layout (backend/core/paths.py): staging dir
     # {workspace_root}/{game_id}/assets/audio — the same directory
