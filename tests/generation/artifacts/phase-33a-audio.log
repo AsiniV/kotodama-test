@@ -22,3 +22,40 @@ BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk
 ERROR: 2 resources still in use at exit.
 Resource still in use: res://assets/music/bgm_main_theme.ogg::OggPacketSequence_ixvc2 (OggPacketSequence)
 Resource still in use: res://assets/music/bgm_main_theme.ogg (AudioStreamOggVorbis)
+
+Phase 33a | 2026-12-12 15:53 UTC | Local inference on the user's Fedora 45 host
+Source: phase-33a-evidence.tar.gz, sha256=a689acb80f96c191175d8334f69b9af51de3955f4c4de55551b13cb8f0b37f6f
+Kotodama c44b9508e697fd4ad8d3c9cd3d857e87d8d83054 | Python 3.12.16 | FFmpeg 9.0.3
+ACE-Step ca1e85fe9430179831e6bc6be790c332190a3866 | PyTorch 2.10.0+cpu
+Stable Audio API 84769de90f2705c00fe8512f6513c108292d9c44 | PyTorch 2.7.1+cpu
+ACE-Step /health: code=200 status=ok models_initialized=true loaded_model=acestep-v15-turbo
+Stable Audio /health: status=ok device=cpu loaded=true loaded_models=["small-sfx"]
+
+$ ACE_STEP_BASE_URL=http://127.0.0.1:18101 STABLE_AUDIO_SFX_URL=http://127.0.0.1:18102/v1/audio/generations make test-generation-audio-live
+JUnit: tests=2 failures=0 errors=0 skipped=0
+test_ffmpeg_with_mock_http           PASSED 0.596s
+test_local_services_and_ffmpeg       PASSED 64.182s
+
+Local case excerpt (UTC+05:00, paths and IDs removed, polling omitted)
+2026-12-12 20:53:36,570 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18101/release_task "HTTP/1.1 200 OK"
+2026-12-12 20:53:42,524 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18102/v1/audio/generations "HTTP/1.1 200 OK"
+2026-12-12 20:54:39,725 - httpx - INFO - HTTP Request: GET http://127.0.0.1:18101/v1/audio?path=<redacted> "HTTP/1.1 200 OK"
+2026-12-12 20:54:40,459 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start "HTTP/1.1 200 OK"
+Local ACE-Step and Stable Audio, real FFmpeg
+✅ Audio sfx_ui_select saved to <workspace>/assets/audio/tmprnhnjfva/sfx_ui_select.wav
+✅ Audio bgm_main_theme saved to <workspace>/assets/audio/tmprnhnjfva/bgm_main_theme.ogg
+🔧 Starting Godot integration
+📦 Assets copied: 0 sprites, 1 sfx, 1 bgm
+✅ Godot project assembled at: <workspace>/godot_project
+assets/music/bgm_main_theme.ogg: 1228371 bytes, decoded 60.000s, sha256=26f64b7a1fa6817f6548c0880c4fc4f93741f1e0e63fe4e0558ff0614e536fc1
+assets/audio/sfx_ui_select.wav: 882078 bytes, decoded 5.000s, sha256=12726edf3534b3338d53fedb5d4827ab4a9eed29083efa764f7ee579f0692413
+PASSED
+========================= 2 passed in 64.79s (0:01:04) =========================
+
+Independent check of both archived project copies with FFmpeg 7.1.5
+$ sha256sum -c SHA256SUMS
+bgm_main_theme.ogg: OK
+sfx_ui_select.wav: OK
+Both digests match the local case above. Both files decoded fully with -xerror.
+bgm_main_theme.ogg: Vorbis 48000 Hz stereo, 60.000s, 960000 mono samples at 16000 Hz, s16 range [-24703, 25265]
+sfx_ui_select.wav: PCM s16le 44100 Hz stereo, 5.000s, 80000 mono samples at 16000 Hz, s16 range [-8950, 9125]
