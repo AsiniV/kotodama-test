@@ -38,6 +38,10 @@ from datetime import datetime
 # Game Designer Agent Schemas
 # ============================================================================
 
+QuestLevel = Literal["none", "simple", "branching", "epic"]
+DialogueLevel = Literal["none", "linear", "branching", "full_rpg"]
+
+
 class WizardInput(BaseModel):
     """Input from the 14-step wizard (single source of truth for API + agents).
 
@@ -53,8 +57,8 @@ class WizardInput(BaseModel):
     controls: dict[str, str] = Field(default_factory=dict)
     has_saving: bool = False
     monetization: str = "none"
-    quest_complexity: Literal["none", "simple", "branching", "epic"] = "none"
-    dialogue_depth: Literal["none", "linear", "branching", "full_rpg"] = "none"
+    quest_complexity: QuestLevel = "none"
+    dialogue_depth: DialogueLevel = "none"
     lore_collection_id: Optional[int] = None
     text_description: str
     project_name: str
@@ -80,8 +84,8 @@ class GameDesignDocument(BaseModel):
     unique_selling_points: list[str]
     module_dependencies: list[str]  # Required modules
     estimated_modules: list[str]  # Modules to generate
-    quest_complexity: Literal["none", "simple", "branching", "epic"] = "none"
-    dialogue_depth: Literal["none", "linear", "branching", "full_rpg"] = "none"
+    quest_complexity: QuestLevel = "none"
+    dialogue_depth: DialogueLevel = "none"
     lore_context: Optional[str] = None
 
 

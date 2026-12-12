@@ -13,8 +13,9 @@ Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. B
 runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
 Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**,
 Phase 32 reached **540 passed / 1 skipped**, Phase 33a reached **558 passed / 1 skipped**,
-Phase 33b reached **562 passed / 1 skipped**, Phase 34a reached **576 passed / 1 skipped**
-and Phase 34b reached **586 passed / 1 skipped** with **11/11** mocked contracts under
+Phase 33b reached **562 passed / 1 skipped**, Phase 34a reached **576 passed / 1 skipped**,
+Phase 34b reached **586 passed / 1 skipped** and Phase 35a reached
+**606 passed / 1 skipped** with **11/11** mocked contracts under
 the same no-Godot, network-blocked conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
@@ -22,7 +23,9 @@ with schema repair. Seeded level generation, workspace Git rollback, progress an
 have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_client.py`,
 `tests/test_levelgen.py`, `tests/test_workspace_paths.py` and `tests/test_generation_status_health.py`).
 
-**Generation and Godot.** From `POST /api/v1/generation/start`, the graph persists the
+**Generation and Godot.** `POST /api/v1/generation/start-prompt` accepts one
+`text_description` and builds the same `WizardInput` as the structured
+`POST /api/v1/generation/start`. Both queue one run. The graph persists the
 coder's files, validates GameIR v2, runs code QA and finalizes translations. Missing
 keys go back to localization within the shared two-repair limit. After
 `generate_audio` verifies the final IR's files, `integrate_godot` builds the project
@@ -108,8 +111,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–34, 39a and 39b are DONE. Phase 39c remains open.
-Next is **35a — Свободный текст в WizardInput**.
+Phases 1–34, 35a, 39a and 39b are DONE. Phases 35 and 39 remain open.
+Next is **35b — Одно текстовое поле на сайте**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -141,8 +144,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 33b — Воспроизведение звука в игре (DONE)
 [x] 34a — Кадры анимации одного героя (DONE)
 [x] 34b — Проигрывание idle, walk и attack (DONE)
-[ ] 35a — Свободный текст в WizardInput (NEXT)
-[ ] 35b — Одно текстовое поле на сайте
+[x] 35a — Свободный текст в WizardInput (DONE)
+[ ] 35b — Одно текстовое поле на сайте (NEXT)
 [ ] 36a — Автоэкспорт и доступная кнопка «Играть»
 [ ] 36b — ETA по измеренным стадиям
 [ ] 37a — Долговечное задание генерации
@@ -1888,3 +1891,33 @@ Clips use `AnimatedSprite2D` with `SpriteFrames`. Older games keep `Sprite2D`.
 GameIR validation accepts `loop=true` on attack. Playback enforces one shot.
 Ruff still reports the same 16 findings in the existing Python files as at `8283f06`.
 Next is **35a — Свободный текст в WizardInput**.
+
+## Phase 35a — Free text to WizardInput (2026-12-12)
+
+### What landed
+
+`POST /api/v1/generation/start-prompt` accepts only `text_description` (1–4000 characters,
+nonblank). The configured design model extracts preferences. Explicit wizard genres take
+priority. Defaults are `adventure`, `top_down` (`side_scroller` for platformers), `pixel_art`,
+`fantasy`, `small`, empty controls, saving off and no monetization, quests, dialogue or Lore.
+The name defaults to the first 80 characters of the first nonblank line. `Project.description`
+keeps the original verbatim. Below ten characters the designer also receives genre and view.
+Invalid model output fails before reservation. Both starts share ownership checks and one
+`_queue_run` with a locked token check.
+
+### Files touched
+
+- `backend/api/generation.py`, `backend/schemas/{agent_schemas,api_schemas}.py`, `backend/services/prompt_start.py`
+- `tests/generation/{conftest,test_prompt_start}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-prompt-start` — 20 passed, including both HTTP starts through the graph.
+- `make verify-offline` — 606 passed, 1 live PostgreSQL test skipped, 11/11 mocked
+  contracts with IP sockets blocked and Godot off PATH.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Both the queue and the graph reset the progress start time. Docker SQL uses UUID Lore
+IDs where the ORM uses integers. OpenAPI reports a duplicate operation ID for preview
+GET and HEAD. Phase 35 remains open. Next is **35b — Одно текстовое поле на сайте**.
