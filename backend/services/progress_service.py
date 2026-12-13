@@ -25,6 +25,10 @@ from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.schemas.agent_schemas import WizardInput
+from backend.services.stage_eta import RunTiming, profile_key, recent_medians
 
 logger = logging.getLogger("kotodama.services.progress")
 
@@ -38,15 +42,12 @@ STATUS_COMPLETED = "completed"
 STATUS_FAILED = "failed"
 
 
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 def utcnow_iso() -> str:
-    """UTC timestamp as an ISO-8601 string (second precision)."""
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
-
-#: Default per-run wall-clock budget used to interpolate *live* progress
-#: between node completions (the pipeline takes minutes; the last recorded
-#: event alone would keep /status frozen until the next stage finishes).
-DEFAULT_STAGE_TIMEOUT_SECONDS = 180
+    return utcnow().isoformat()
 
 
 class ProgressEvent(BaseModel):
@@ -74,6 +75,7 @@ class GenerationProgress(BaseModel):
     updated_at: str = Field(default_factory=utcnow_iso)
     finished_at: str | None = None
     error_message: str | None = None
+    timing: RunTiming | None = None  # absent in pre-36b snapshots
     events: list[ProgressEvent] = Field(default_factory=list)
     #: Compact terminal outcome snapshot (success, attempt_number, scores...),
     #: filled by the orchestrator when the run finishes; surfaced as
@@ -97,7 +99,7 @@ class ProgressService:
         ttl_seconds: int = 24 * 3600,
         db_persist_hook: Callable[[GenerationProgress], Awaitable[None]] | None = None,
         db_load_hook: Callable[[str], Awaitable[dict[str, Any] | None]] | None = None,
-        live_stage_timeout_seconds: int = DEFAULT_STAGE_TIMEOUT_SECONDS,
+        clock: Callable[[], datetime] = utcnow,
     ):
         self._redis = redis_client
         self._redis_url = redis_url
@@ -108,9 +110,7 @@ class ProgressService:
         # offline tests hermetic.  Bounded to avoid unbounded growth.
         self._store: dict[str, GenerationProgress] = {}
         self._max_projects = 512
-        #: Wall-clock budget per stage used by :func:`live_progress_pct`
-        #: (tests shrink it; production default matches the 3-min estimate).
-        self.live_stage_timeout_seconds = max(int(live_stage_timeout_seconds), 1)
+        self.clock = clock
 
     # ------------------------------------------------------------------
     # Backend plumbing
@@ -215,6 +215,7 @@ class ProgressService:
             # local stub as long as this process has no live run for it.
             if local is None or (
                 local.status == STATUS_PENDING and remote.status != STATUS_PENDING
+                and (local.timing is None or (remote.timing and remote.timing.run_id == local.timing.run_id))
             ):
                 return remote
             return local
@@ -236,23 +237,76 @@ class ProgressService:
         progress.updated_at = event.timestamp
         if event.error_message:
             progress.error_message = event.error_message
+        if event.status == STATUS_COMPLETED and progress.timing and progress.timing.stage == "commit":
+            # The graph also emits a final summary. Close commit exactly once.
+            progress.timing.advance("prepare_export", self.clock())
         if event.status in (STATUS_COMPLETED, STATUS_FAILED):
             progress.finished_at = event.timestamp
 
         await self._write_backend(progress)
         return progress
 
-    async def start_run(self, project_id: str, *, user_id: str | None = None) -> GenerationProgress:
-        """Initialize (or reset) progress at the beginning of a generation run."""
+    async def queue_run(
+        self, db: AsyncSession, *, project_id: str, user_id: str, run_id: str, operation: str, wizard: WizardInput,
+    ) -> GenerationProgress:
+        profile = profile_key(wizard, operation)
+        estimates = await recent_medians(db, profile)
+        now = self.clock()
+        timing = RunTiming(run_id=run_id, profile=profile, since=now, estimates=estimates)
+        if wizard.quest_complexity == "none":
+            timing.skipped.add("quest_designer")
+        if wizard.dialogue_depth == "none":
+            timing.skipped.add("dialogue_writer")
         progress = GenerationProgress(
-            project_id=project_id,
-            user_id=user_id,
-            status=STATUS_RUNNING,
-            progress_pct=0,
-            started_at=utcnow_iso(),
+            project_id=project_id, user_id=user_id, status=STATUS_PENDING, timing=timing,
+            started_at=now.isoformat(), updated_at=now.isoformat(), current_stage="queue",
         )
         await self._write_backend(progress)
         return progress
+
+    async def start_run(self, project_id: str, *, user_id: str | None = None) -> GenerationProgress:
+        """Consume the HTTP admission once, or start a standalone graph run."""
+        now = self.clock()
+        progress = self._store.get(project_id)
+        if progress and progress.status == STATUS_PENDING and progress.timing and progress.user_id == user_id:
+            progress.timing.advance("setup", now)
+            progress.current_stage = "setup"
+            progress.status = STATUS_RUNNING
+            progress.updated_at = now.isoformat()
+        else:
+            progress = GenerationProgress(
+                project_id=project_id, user_id=user_id, status=STATUS_RUNNING,
+                started_at=now.isoformat(), updated_at=now.isoformat(),
+            )
+        await self._write_backend(progress)
+        return progress
+
+    async def begin_node(self, project_id: str, node: str, attempt: int, skipped: set[str]) -> None:
+        progress = self._store.get(project_id)
+        if progress is None or progress.timing is None:
+            return
+        now = self.clock()
+        progress.timing.advance(node, now)
+        progress.timing.skipped = skipped
+        progress.current_stage = node
+        progress.attempt_number = max(progress.attempt_number, attempt)
+        progress.updated_at = now.isoformat()
+        await self._write_backend(progress)
+
+    def export_timing(self, project_id: str, run_id: str, *, automatic: bool) -> RunTiming | None:
+        """Bind to the same worker and run. Late jobs must never update a newer edit."""
+        progress = self._store.get(project_id)
+        timing = progress.timing if progress and progress.status == STATUS_COMPLETED else None
+        if not timing or timing.run_id != run_id or timing.stage != "prepare_export":
+            return None
+        if automatic:
+            snapshot = timing.model_copy(deep=True)
+            snapshot.advance("export_queue", self.clock())
+            return snapshot
+        # Retrying the published source starts a new wait. Do not count user
+        # think time or replay a generation's measurements.
+        return RunTiming(run_id=run_id, profile=timing.profile, stage="export_queue",
+                         since=self.clock(), estimates=timing.estimates)
 
     async def finalize(
         self,
@@ -267,6 +321,7 @@ class ProgressService:
         existing = self._store.get(project_id)
         event = ProgressEvent(
             stage=stage,
+            timestamp=self.clock().isoformat(),
             progress_pct=100 if success else (existing.progress_pct if existing else 0),
             message=message
             or ("Generation completed successfully" if success else (error_message or "Generation failed")),
@@ -296,8 +351,6 @@ class ProgressService:
         swallowed so callers inside the hot event path never break.
         """
         try:
-            from sqlalchemy import select
-
             # Imported lazily: pulling in backend.db.session builds the DB
             # engine, which explodes in minimal envs without a PG driver —
             # exactly what save_to_db must tolerate offline.
@@ -308,7 +361,8 @@ class ProgressService:
             async with AsyncSessionLocal() as session:
                 existing = await session.get(GenerationProgressRecord, progress.project_id)
                 if existing is None:
-                    session.add(GenerationProgressRecord(progress_json=payload))
+                    existing = GenerationProgressRecord(project_id=progress.project_id, progress_json=payload)
+                    session.add(existing)
                 else:
                     # Reassign a fresh dict so SQLAlchemy detects JSON mutation.
                     existing.progress_json = payload
@@ -357,37 +411,6 @@ class ProgressService:
         if found is not None:
             return found
         return await self.load_from_db(project_id)
-
-
-def live_progress_pct(
-    progress: GenerationProgress, *, stage_timeout_seconds: int = DEFAULT_STAGE_TIMEOUT_SECONDS
-) -> int:
-    """Interpolated progress percentage including work in flight.
-
-    Terminal states report their recorded value verbatim. While running, the
-    fraction of the current stage's budget elapsed since the last event is
-    credited toward the next stage boundary — strictly capped below it, so the
-    number only ever reaches a boundary when the stage really completed.
-    """
-    if progress.status in (STATUS_COMPLETED, STATUS_FAILED):
-        return progress.progress_pct
-
-    base = progress.progress_pct
-    if base >= 100:
-        return base
-
-    try:
-        updated = datetime.fromisoformat(progress.updated_at)
-    except ValueError:  # pragma: no cover - defensive
-        return base
-    if updated.tzinfo is None:
-        updated = updated.replace(tzinfo=timezone.utc)
-    elapsed = max(0.0, (datetime.now(timezone.utc) - updated).total_seconds())
-
-    timeout = max(int(stage_timeout_seconds), 1)
-    window = 100 - base
-    increment = min(int(elapsed / timeout * window), max(window - 1, 0))
-    return base + increment
 
 
 # ----------------------------------------------------------------------

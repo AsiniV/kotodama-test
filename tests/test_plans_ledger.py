@@ -159,7 +159,7 @@ async def test_configurable_diamond_and_switch(ownership_db, clock, tmp_path):
     assert (await service.purchase_addon(1, "edit_addon", "extra")).amount_cents == 145
 
 
-async def test_generation_settles_only_success_and_reverses_failed_playtest(ownership_db, monkeypatch):
+async def test_generation_settles_only_success_and_reverses_failed_playtest(ownership_db, monkeypatch, memory_progress):
     from unittest.mock import AsyncMock, Mock
 
     from fastapi import BackgroundTasks
@@ -170,9 +170,9 @@ async def test_generation_settles_only_success_and_reverses_failed_playtest(owne
 
     service = BillingService()
     await service.change_plan(1, "premium", "first")
-    progress = AsyncMock()
+    progress = memory_progress
+    monkeypatch.setattr(progress, "finalize", AsyncMock(wraps=progress.finalize))
     monkeypatch.setattr(generation, "get_billing_service", lambda: service)
-    monkeypatch.setattr(generation, "get_progress_service", lambda: progress)
     wizard = WizardInput(
         project_name="game",
         text_description="A puzzle",

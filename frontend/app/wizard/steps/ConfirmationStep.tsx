@@ -27,7 +27,6 @@ export function ConfirmationStep() {
   ];
 
   const estimatedCredits = 10; // Base cost
-  const estimatedTime = '3-5 minutes';
 
   return (
     <div className="space-y-4">
@@ -67,10 +66,6 @@ export function ConfirmationStep() {
               {estimatedCredits} credits
             </Badge>
           </div>
-          <div className="flex justify-between items-center">
-            <span className="font-semibold">Estimated Time:</span>
-            <Badge variant="outline">{estimatedTime}</Badge>
-          </div>
         </div>
 
         <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg flex gap-3">
@@ -83,7 +78,6 @@ export function ConfirmationStep() {
               <li>First attempt is FREE if it fails (automatic rollback)</li>
               <li>Second attempt will be charged even if it fails</li>
               <li>Generated assets are preserved across retries</li>
-              <li>Live preview takes ~30 seconds to build and load</li>
             </ul>
           </div>
         </div>

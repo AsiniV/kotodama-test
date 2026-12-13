@@ -19,6 +19,7 @@ Phase 34b reached **586 passed / 1 skipped** and Phase 35a reached
 the same no-Godot, network-blocked conditions. Phase 35b repeated that result on
 2026-12-13 and passed all 14 frontend tests. Phase 36a reached **615 passed / 1 skipped**,
 **11/11** mocked contracts and **20/20** frontend tests under the same conditions.
+Phase 36b reached **622 passed / 1 skipped**, **11/11** mocked contracts and **21/21** frontend tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -67,6 +68,8 @@ payment-triggered rights are still open (42a–42b). See `backend/core/billing_p
 
 **Web export and preview.** After a successful playtest and settlement, generation and edit
 automatically export the accepted project. Status includes `web_export` with run and job IDs.
+Starts and status return `estimated_time_seconds` through Web publication. The estimate
+is null without comparable timings and zero only when the current bundle passes validation.
 “Играть” opens the current verified HTML, JS, WASM and PCK bundle from
 `exports/<owner>/<project>/<job>/` with a playback cookie. `POST /api/v1/export/request`
 can retry that run without another debit or build a legacy project manually.
@@ -112,15 +115,15 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   including after ledger settlement and before cleanup (`_queue_run` and `_run_and_settle`
   in `backend/api/generation.py`).
 - **24.** Progress has one snapshot per project. Starting an edit replaces the previous
-  run's status details (`ProgressService.start_run` in `backend/services/progress_service.py`).
+  run's status details (`ProgressService.queue_run` in `backend/services/progress_service.py`).
 - **29.** Compose defines a network-isolated, resource-limited `godot-headless` worker.
   Backend playtests and exports launch their own Godot subprocesses outside that worker
   (`docker-compose.yml`, `backend/agents/playtester.py`, `backend/services/export_service.py`).
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–35, 36a, 39a and 39b are DONE. Phases 36 and 39 remain open.
-Next is **36b — ETA по измеренным стадиям**.
+Phases 1–36, 39a and 39b are DONE. Phase 39 remains open.
+Next is **37a — Долговечное задание генерации**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -155,8 +158,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 35a — Свободный текст в WizardInput (DONE)
 [x] 35b — Одно текстовое поле на сайте (DONE)
 [x] 36a — Автоэкспорт и доступная кнопка «Играть» (DONE)
-[ ] 36b — ETA по измеренным стадиям (NEXT)
-[ ] 37a — Долговечное задание генерации
+[x] 36b — ETA по измеренным стадиям (DONE)
+[ ] 37a — Долговечное задание генерации (NEXT)
 [ ] 37b — Сверка токенов после сбоя
 [ ] 37c — История отдельных запусков и edit
 [ ] 38 — Godot выполняется в изолированном worker
@@ -1998,3 +2001,37 @@ Only the current run and job can publish. Status, preview and download recheck t
 The in-process queue can lose work on restart. Chromium blocked the cross-port iframe
 on numeric loopback under the existing same-site policy. Using localhost for both origins worked.
 Phase 36 remains open. Next is **36b — ETA по измеренным стадиям**.
+
+## Phase 36b — ETA from measured stages (2026-12-13)
+
+### What landed
+
+Generation, edit and status return nullable `estimated_time_seconds` through Web readiness.
+The latest 31 published automatic builds with the same workload, models and runtime
+supply per-stage medians. Queue waits, setup, graph visits and export are timed separately.
+Retries restart at the actual node. Missing evidence and legacy snapshots give no estimate.
+Only a verified bundle gives zero. The library shows when no estimate is available.
+
+### Files touched
+
+- `backend/{api/generation,models/schemas,schemas/api_schemas}.py`, `backend/services/{progress_service,stage_eta,orchestration,export_service,web_build}.py`
+- `frontend/app/{lib/api.ts,projects/GameCard.tsx,wizard/steps/ConfirmationStep.tsx}`, `frontend/tests/stage-eta.test.mjs`
+- `tests/test_plans_ledger.py`, `tests/generation/{test_stage_eta.py,stage_eta_live.py,artifacts/phase-36b/}`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-stage-eta` passed 7 HTTP tests, TypeScript and 1 UI test. The controlled
+  clock measured 104 s in total, 102 s left after 2 s queued and 5 s left after 4 s exporting.
+- `make verify-offline` with IP sockets blocked and Godot off PATH passed 622 Python tests,
+  11/11 mocked contracts and 21 UI tests. One live PostgreSQL checkpoint test skipped.
+- `npm run build` and `KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:3215 make test-stage-eta-live`
+  passed in Chromium with FastAPI, SQLite and LangGraph. Model, media, playtest and Web CLI
+  calls were scripted. [Log](tests/generation/artifacts/phase-36b/browser.log) ·
+  [Cold](tests/generation/artifacts/phase-36b/cold.png) · [6 s](tests/generation/artifacts/phase-36b/warm.png) ·
+  [3 s](tests/generation/artifacts/phase-36b/export.png) · [Ready](tests/generation/artifacts/phase-36b/ready.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+The export queue is process-local. Another worker cannot see its live job clock.
+Edits still replace the project's previous progress snapshot.
+Phase 36 is DONE. Next is **37a — Долговечное задание генерации**.

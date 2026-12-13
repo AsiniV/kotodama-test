@@ -44,7 +44,7 @@ from backend.services.progress_service import get_progress_service
 from backend.core import paths
 from backend.db.session import get_db_session
 from backend.schemas.api_schemas import (
-    GenerationResponse, ProjectStatusResponse, PromptStartRequest,
+    GenerationResponse, ProjectStatusResponse, PromptStartRequest, WebExportStatus,
 )
 # Canonical WizardInput lives in backend.schemas.agent_schemas (single source).
 from backend.schemas.agent_schemas import AudioRequest, WizardInput
@@ -140,13 +140,18 @@ async def _queue_run(
             project_id=project_id, user_id=user_id, operation_id=operation_id, token_type=token,
         ))
         await db.flush()
-        await get_progress_service().start_run(project_id, user_id=str(user_id))
+        service = get_progress_service()
+        progress = await service.queue_run(
+            db, project_id=project_id, user_id=str(user_id), run_id=operation_id, operation=token, wizard=request,
+        )
 
     wizard = request.model_copy(update={"project_name": project_id})
+    timing = progress.timing
     tasks.add_task(_run_and_settle, wizard, user_id, project_id, token, operation_id)
     return GenerationResponse(
         success=True, project_id=project_id, message="Generation started" if token == "generation" else "Edit started",
-        estimated_time_seconds=180, estimated_credits=1, run_id=operation_id,
+        estimated_time_seconds=timing.remaining(service.clock()) if timing else None,
+        estimated_credits=1, run_id=operation_id,
     )
 
 
@@ -184,7 +189,7 @@ async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, to
             await db.execute(delete(ProjectTokenReservation).where(ProjectTokenReservation.operation_id == operation_id))
     if job:
         service = get_export_service()
-        if await service.queue_web_job(job):
+        if await service.queue_web_job(job, automatic=True):
             await service.process_queue()
 
 
@@ -260,6 +265,21 @@ def _playtest_thumbnail(project_id: str) -> str | None:
     return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
 
 
+def _remaining_seconds(web: WebExportStatus, view: dict | None) -> int | None:
+    if web.status == "ready":
+        return 0
+    if web.status == "exporting" and web.job_id:
+        job = get_export_service().get_job_status(web.job_id)
+        timing = job.timing if job else None
+    elif web.status == "waiting" and view and view["status"] != "failed":
+        timing = view.get("timing")
+    else:
+        return None
+    if not timing or timing.run_id != web.run_id:
+        return None
+    return timing.remaining(get_progress_service().clock())
+
+
 @router.get("/status/{project_id}", response_model=ProjectStatusResponse, response_model_exclude_unset=True)
 async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Database, include_thumbnail: bool = False):
     """
@@ -273,8 +293,8 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
 
     Returns:
     - status: "pending" | "running" | "completed" | "failed"
-    - progress: 0-100 percentage (interpolated between stage boundaries
-      while running; exact stage-completion values otherwise)
+    - progress: 0-100 percentage at the last completed graph boundary
+    - estimated_time_seconds: measured time left through Web publication, or null
     - current_agent: which pipeline stage is currently running
     - logs: real messages produced by the agents so far
     - result: final outcome snapshot once the run finished
@@ -298,18 +318,20 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
                 "logs": [ev.message for ev in progress.events[-50:] if ev.message],
                 "error_message": progress.error_message,
                 "result": progress.result_snapshot,
+                "timing": progress.timing,
             }
 
     web_export, _ = await current_web_build(project_id, owner_id, db)
+    eta = _remaining_seconds(web_export, view)
     if view is None:
         # A published bundle can outlive the progress store, including on legacy projects.
         if web_export.status in {"ready", "exporting", "failed"}:
             return ProjectStatusResponse(project_id=project_id, status="completed", progress=100,
-                                         web_export=web_export)
+                                         web_export=web_export, estimated_time_seconds=eta)
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
 
     response = ProjectStatusResponse(
-        project_id=project_id, web_export=web_export,
+        project_id=project_id, web_export=web_export, estimated_time_seconds=eta,
         status=view["status"],
         progress=int(view["progress"]),
         current_agent=view["current_stage"],
