@@ -8,7 +8,7 @@ from sqlalchemy import select, update
 
 from backend.api.auth import Database, PublicUser, require_admin
 from backend.api.billing import TokenType
-from backend.api.generation import get_generation_status
+from backend.api.generation import RunDetail, RunSummary, get_generation_status, get_run, list_runs
 from backend.db.billing import PlanConfig
 from backend.models.schemas import Plan, Project, ProjectTokenReservation, Subscription, User
 from backend.schemas.api_schemas import ProjectStatusResponse
@@ -192,3 +192,5 @@ async def generation_queue(db: Database, limit: Limit = 50, offset: Offset = 0):
 
 router.add_api_route("/generations/{project_id}/status", get_generation_status, methods=["GET"],
                      response_model=ProjectStatusResponse, response_model_exclude_unset=True)
+router.add_api_route("/generations/{project_id}/runs", list_runs, methods=["GET"], response_model=list[RunSummary])
+router.add_api_route("/generations/{project_id}/runs/{run_id}", get_run, methods=["GET"], response_model=RunDetail)

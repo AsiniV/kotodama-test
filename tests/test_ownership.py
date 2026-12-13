@@ -253,7 +253,9 @@ async def test_anonymous_requires_bearer_on_every_route(client):
             continue
         if not route.path.startswith((GEN + "/", EXPORT + "/", LORE + "/")) and route.path != MARKET + "/{module_id}/download":
             continue
-        url = route.path_format.format(project_id=uuid4(), job_id=uuid4(), collection_id=1, entry_id=1, module_id="module")
+        url = route.path_format.format(
+            project_id=uuid4(), run_id=uuid4(), job_id=uuid4(), collection_id=1, entry_id=1, module_id="module",
+        )
         for method in route.methods:
             result = await client.request(method, url)
             assert result.status_code == 401, (method, url, result.text)

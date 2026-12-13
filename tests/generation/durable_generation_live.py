@@ -26,6 +26,13 @@ from tests.generation.test_reservation_recovery import (  # noqa: F401
     test_refund_wins_over_a_successful_checkpoint,
     test_startup_releases_legacy_hold_without_guessing_a_charge,
 )
+from tests.generation.test_run_history import (  # noqa: F401
+    test_aborted_edit_does_not_rotate_history,
+    test_generation_two_edits_and_late_event,
+    test_history_is_project_scoped_even_for_admin,
+    test_legacy_snapshot_survives_edit_without_invented_events,
+    test_reconciled_edit_remains_a_failure_without_synthetic_events,
+)
 
 pytestmark = pytest.mark.skipif(
     os.name != "posix" or os.geteuid() == 0 or find_spec("pgserver") is None,
@@ -51,8 +58,9 @@ async def ownership_db(monkeypatch, web_cli, postgres_dsn):
             await conn.execute(text("CREATE EXTENSION vector"))
             await conn.run_sync(initialize_schema, get_settings().billing_plans_path)
         async with factory.begin() as db:
-            for i, name in enumerate(("alice", "bob"), 1):
-                db.add(User(id=i, email=f"{name}@example.org", username=name, hashed_password="unused"))
+            for i, name in enumerate(("alice", "bob", "admin"), 1):
+                db.add(User(id=i, email=f"{name}@example.org", username=name, hashed_password="unused",
+                            is_superuser=name == "admin"))
         monkeypatch.setattr(session, "AsyncSessionLocal", factory)
         yield factory
     finally:
@@ -66,7 +74,7 @@ async def prepare_generation(prepare_generation, postgres_dsn):
 
     async with AsyncExitStack() as stack:
         connections = []
-        for _ in range(2):
+        for _ in range(3):  # Generation and two independent edits.
             saver = await stack.enter_async_context(AsyncPostgresSaver.from_conn_string(postgres_dsn))
             await saver.setup()
             connections.append(saver)

@@ -370,14 +370,7 @@ class GenerationTimingSample(Base):
 
 
 class GenerationProgressRecord(Base):
-    """Phase 7: durable per-project generation progress snapshot.
-
-    Redis holds the live event stream (fast, TTL'd); this table is the DB
-    fallback so ``GET /api/v1/generation/status/{id}`` still reports real
-    terminal state after a Redis flush or backend restart.  The payload is
-    the serialized ``progress_service.GenerationProgress`` blob keyed by the
-    string project id used by the API layer.
-    """
+    """The latest admitted run, including its run ID and events in progress_json."""
 
     __tablename__ = "generation_progress"
 
@@ -389,3 +382,18 @@ class GenerationProgressRecord(Base):
     error_message = Column(Text)
     progress_json = Column(JSON, nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class ArchivedGenerationRun(Base):
+    """Frozen when the next run is admitted. IDs order admissions even on a clock tie."""
+
+    __tablename__ = "archived_generation_runs"
+    __table_args__ = (
+        UniqueConstraint("project_id", "run_id"),
+        Index("ix_run_history", "project_id", "id"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    project_id = Column(ForeignKey("generation_progress.project_id", ondelete="CASCADE"), nullable=False)
+    run_id = Column(String(255), nullable=False)
+    progress_json = Column(JSON, nullable=False)

@@ -6,6 +6,7 @@ import { Gamepad2, ImageOff, Play, Trash2 } from 'lucide-react';
 import { Game, GameClient, GenerationStatus, messageOf } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
 import { DownloadButton, Modal, WebBuildAction } from '@/components/GameActions';
+import { RunHistory } from '@/components/RunHistory';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 
@@ -82,7 +83,8 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
         <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-4">
+      <div className="mt-auto"><RunHistory client={client} id={game.id} name={game.name} /></div>
+      <div className="flex flex-wrap items-center gap-2 border-t pt-4">
         {!ready ? <Button disabled><Play />Играть</Button> :
           <Button asChild><a href={'/preview/' + encodeURIComponent(game.id)}><Play />Играть</a></Button>}
         <DownloadButton id={game.id} client={client} disabled={!!status?.web_export?.run_id && !ready} />

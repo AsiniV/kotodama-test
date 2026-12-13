@@ -22,8 +22,9 @@ export type WebExport = {
 };
 // Older servers can omit the estimate. A null value means no comparable measurements yet.
 type Estimate = { estimated_time_seconds?: number | null };
-type GenerationStart = Estimate & { project_id: string };
+type GenerationStart = Estimate & { project_id: string; run_id: string };
 export type GenerationStatus = Estimate & {
+  run_id?: string | null;
   web_export: WebExport;
   status: 'pending' | 'running' | 'completed' | 'failed';
   progress: number;
@@ -38,6 +39,22 @@ export type Preview = { preview_url: string; artifact: string; download_action: 
 type Account = { id: number; is_superuser: boolean };
 export type AdminUser = Account & { email: string; username: string; is_active: boolean };
 export type TokenType = 'generation' | 'edit';
+export type RunSummary = Pick<GenerationStatus, 'status' | 'progress' | 'current_agent' | 'attempt_number'> & {
+  run_id: string;
+  operation: TokenType | null;
+  legacy: boolean;
+  started_at: string | null;
+  updated_at: string | null;
+  finished_at: string | null;
+};
+export type RunDetail = RunSummary & {
+  error_message: string | null;
+  result: { stability_score?: number | null } | null;
+  events: {
+    run_id: string | null; stage: string; message: string; error_message: string | null;
+    timestamp: string | null; progress_pct: number; attempt_number: number | null;
+  }[];
+};
 type PlanCode = 'premium' | 'diamond';
 export type AdminPlan = {
   code: PlanCode;
@@ -97,16 +114,24 @@ export function gameClient(token: string, expired: () => void) {
   function post(body: unknown) {
     return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   }
+  async function list<T>(path: string, page: number, signal: AbortSignal) {
+    const size = 25;
+    const rows = await json<T[]>(path + `?limit=${size + 1}&offset=${page * size}`, { signal });
+    return { rows: rows.slice(0, size), hasNext: rows.length > size };
+  }
+  function history(base: string) {
+    const runs = (id: string) => base + '/' + encodeURIComponent(id) + '/runs';
+    return {
+      runs: (id: string, page: number, signal: AbortSignal) => list<RunSummary>(runs(id), page, signal),
+      run: (id: string, runId: string, signal: AbortSignal) =>
+        json<RunDetail>(runs(id) + '/' + encodeURIComponent(runId), { signal }),
+    };
+  }
   async function openAdmin(signal?: AbortSignal) {
     const me = await json<Account>('/api/v1/auth/me', { signal });
     if (!me.is_superuser) throw new ApiError(403, 'Требуются права администратора.');
 
     const base = '/api/v1/admin';
-    async function list<T>(path: string, page: number, signal: AbortSignal) {
-      const size = 25;
-      const rows = await json<T[]>(base + path + `?limit=${size + 1}&offset=${page * size}`, { signal });
-      return { rows: rows.slice(0, size), hasNext: rows.length > size };
-    }
 
     // A lost response can follow a committed grant. Reuse its key until acknowledged.
     const pending = new Map<string, string>();
@@ -120,8 +145,9 @@ export function gameClient(token: string, expired: () => void) {
     }
 
     return {
-      users: (page: number, signal: AbortSignal) => list<AdminUser>('/users', page, signal),
-      generations: (page: number, signal: AbortSignal) => list<AdminGeneration>('/generations', page, signal),
+      ...history(base + '/generations'),
+      users: (page: number, signal: AbortSignal) => list<AdminUser>(base + '/users', page, signal),
+      generations: (page: number, signal: AbortSignal) => list<AdminGeneration>(base + '/generations', page, signal),
       plans: (signal: AbortSignal) => json<AdminPlan[]>(base + '/plans', { signal }),
       adjustCredits(id: number, token_type: TokenType, delta: number) {
         if (!Number.isInteger(delta) || delta === 0 || delta < -2147483648 || delta > 2147483647)
@@ -142,6 +168,7 @@ export function gameClient(token: string, expired: () => void) {
   const project = (id: string) => generation + '/' + encodeURIComponent(id);
   return {
     openAdmin,
+    ...history(generation),
     library: (signal?: AbortSignal) =>
       json<Account & { projects: Game[] }>('/api/v1/auth/me?include_projects=true', { signal }),
     start: (input: WizardInput) => json<GenerationStart>(generation + '/start', post(input)),
