@@ -1,4 +1,4 @@
-"""Offline checks for tracked credentials and local runtime files."""
+"""Offline checks for tracked credentials, runtime files and frontend build output."""
 
 import re
 import subprocess
@@ -9,6 +9,17 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACEHOLDER = "<CHANGE_ME>"
+FRONTEND_INPUTS = [
+    "frontend/app/page.tsx",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/next.config.js",
+    "frontend/tsconfig.json",
+    "frontend/next-env.d.ts",
+    "frontend/postcss.config.mjs",
+    "frontend/tailwind.config.ts",
+    "frontend/.eslintrc.json",
+]
 
 
 def test_local_env_and_runtime_directories_are_ignored():
@@ -20,6 +31,31 @@ def test_local_env_and_runtime_directories_are_ignored():
     )
     assert set(ignored.splitlines()) == set(paths)
     assert not subprocess.check_output(["git", "ls-files", "--", ".env"], cwd=ROOT)
+
+
+def test_frontend_inputs_are_tracked_and_build_outputs_are_not():
+    outputs = ["frontend/.next", "frontend/node_modules", "frontend/tsconfig.tsbuildinfo"]
+    tracked = subprocess.check_output(
+        ["git", "ls-files", "--", *outputs, *FRONTEND_INPUTS], cwd=ROOT, text=True
+    )
+    assert set(tracked.splitlines()) == set(FRONTEND_INPUTS)
+
+
+def test_frontend_ignore_rules_cover_generated_files_and_spare_inputs():
+    generated = [
+        "frontend/.next/cache/config.json",
+        "frontend/.next/cache/eslint/.cache_wjhkql",
+        "frontend/.next/standalone/server.js",
+        "frontend/.next/static/chunks/app.js",
+        "frontend/node_modules/next/package.json",
+        "frontend/tsconfig.tsbuildinfo",
+    ]
+    # Without --no-index, Git skips tracked inputs even if a rule would hide them.
+    ignored = subprocess.check_output(
+        ["git", "check-ignore", "--no-index", "--", *generated, *FRONTEND_INPUTS],
+        cwd=ROOT, text=True,
+    )
+    assert set(ignored.splitlines()) == set(generated)
 
 
 def test_example_credentials_are_placeholders():

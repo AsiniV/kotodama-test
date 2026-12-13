@@ -4,3 +4,8 @@ __pycache__/
 workspace/
 exports/
 .kotodama_preserved/
+
+# Next.js build output, installed dependencies and TypeScript cache
+/frontend/.next/
+/frontend/node_modules/
+/frontend/tsconfig.tsbuildinfo
