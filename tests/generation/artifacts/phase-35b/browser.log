@@ -1,0 +1,11 @@
+python -m pytest tests/generation/one_prompt_ui.py -q -s -rs -p no:libtmux
+2026-12-13 09:05:30,569 - httpx - INFO - HTTP Request: POST http://test/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-13 09:05:30,858 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 402 Payment Required"
+2026-12-13 09:05:30,965 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 502 Bad Gateway"
+2026-12-13 09:05:31,385 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-13 09:05:31,471 - httpx - INFO - HTTP Request: GET http://test/api/v1/auth/me?include_projects=true "HTTP/1.1 200 OK"
+2026-12-13 09:05:31,543 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/2538cbae-7a04-4581-933f-3c1dd997415d?include_thumbnail=true "HTTP/1.1 200 OK"
+Chromium 156.0.8078.79 | 402, 502 kept text | double click: one start, one token
+/projects?project=2538cbae-7a04-4581-933f-3c1dd997415d | GET /api/v1/generation/status/2538cbae-7a04-4581-933f-3c1dd997415d | Готова
+Расширенный режим | /wizard | Step 1 of 14
+1 passed in 3.62s

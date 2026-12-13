@@ -136,6 +136,8 @@ export function gameClient(token: string, expired: () => void) {
     library: (signal?: AbortSignal) =>
       json<Account & { projects: Game[] }>('/api/v1/auth/me?include_projects=true', { signal }),
     start: (input: WizardInput) => json<{ project_id: string }>(generation + '/start', post(input)),
+    startPrompt: (text: string) =>
+      json<{ project_id: string }>(generation + '/start-prompt', post({ text_description: text })),
     status: (id: string, signal?: AbortSignal) =>
       json<GenerationStatus>(generation + '/status/' + encodeURIComponent(id) + '?include_thumbnail=true', { signal }),
     preview: (id: string, signal?: AbortSignal) =>

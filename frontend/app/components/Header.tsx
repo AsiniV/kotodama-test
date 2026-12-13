@@ -6,7 +6,7 @@ import { AudioLines, LogOut, Moon, Sun } from 'lucide-react';
 import { Button } from './ui/button';
 import { useSession } from '@/store/session';
 
-const pages = [['/projects', 'Мои игры'], ['/wizard', 'Мастер'], ['/lore', 'Лор'], ['/profile', 'Профиль']];
+const pages = [['/', 'Новая игра'], ['/projects', 'Мои игры'], ['/lore', 'Лор'], ['/profile', 'Профиль']];
 
 export function Header() {
   const path = usePathname();
@@ -17,7 +17,7 @@ export function Header() {
   }
   return <header className="border-b bg-card">
     <div className="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
-      <Link href="/projects" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+      <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
         <span className="brand-mark"><AudioLines size={21} /></span>Kotodama
       </Link>
       <nav aria-label="Студия" className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">

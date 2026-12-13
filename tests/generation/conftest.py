@@ -38,16 +38,15 @@ def attempt(sign, translation, *, extra_locale=False):
 
 
 @pytest.fixture
-async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memory_progress, install_fake_llm):
+def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm):
+    """Configure the same graph for starts from either httpx or the browser."""
     root = tmp_path / "workspaces"
     monkeypatch.setattr(paths, "workspace_root", lambda: root)
     monkeypatch.setattr(paths, "template_path", lambda: paths.REPO_ROOT / "godot_core")
-    billing = BillingService()
-    await billing.change_plan(1, "premium", "signup")
     art = AsyncMock()
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
-    async def start(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None, prompt=None):
+    def prepare(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None, from_prompt=False):
         from backend.services.art_pipeline import ArtPipelineService
 
         graph = OrchestratorService(
@@ -74,20 +73,33 @@ async def start_generation(tmp_path, monkeypatch, ownership_db, bearer_for, memo
             responses.insert(3, {"prompts": [player_prompt], "assets": []})
         if retry:
             responses.extend(attempt("bridge", "Cross the bridge"))
-        route, body = "/api/v1/generation/start", WIZARD
-        if prompt is not None:
-            route, body = "/api/v1/generation/start-prompt", {"text_description": prompt}
+        if from_prompt:
             responses.insert(0, {})
         install_fake_llm(responses)
         if playtest is not None:
             monkeypatch.setattr(graph.playtester, "execute", playtest)
+        return graph
+
+    return prepare
+
+
+@pytest.fixture
+async def start_generation(tmp_path, ownership_db, bearer_for, prepare_generation):
+    billing = BillingService()
+    await billing.change_plan(1, "premium", "signup")
+
+    async def start(playtest=None, *, prompt=None, **options):
+        graph = prepare_generation(playtest, from_prompt=prompt is not None, **options)
+        route, body = "/api/v1/generation/start", WIZARD
+        if prompt is not None:
+            route, body = "/api/v1/generation/start-prompt", {"text_description": prompt}
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test",
                                      headers=bearer_for(1)) as http:
             response = await http.post(route, json=body)
         assert response.status_code == 200, response.text
         project_id = response.json()["project_id"]
         state = await graph.get_checkpoint_state("1", project_id)
-        assert state and state["workspace_path"] == str(root / project_id)
+        assert state and state["workspace_path"] == str(tmp_path / "workspaces" / project_id)
         async with ownership_db() as db:
             project = await db.get(Project, project_id)
             assert project.user_id == 1
