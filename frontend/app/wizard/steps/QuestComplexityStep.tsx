@@ -5,10 +5,10 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import { Button } from '@/components/ui/button';
 
 const complexityLevels = [
-  { id: 'none', name: 'None', description: 'No quests, pure exploration', credits: 0 },
-  { id: 'simple', name: 'Simple', description: '1-2 linear quests', credits: 5 },
-  { id: 'branching', name: 'Branching', description: '2-3 quests with choices', credits: 10 },
-  { id: 'epic', name: 'Epic', description: '4-6 quests with dependencies and multiple endings', credits: 20 },
+  { id: 'none', name: 'None', description: 'No quests, pure exploration' },
+  { id: 'simple', name: 'Simple', description: '1-2 linear quests' },
+  { id: 'branching', name: 'Branching', description: '2-3 quests with choices' },
+  { id: 'epic', name: 'Epic', description: '4-6 quests with dependencies and multiple endings' },
 ];
 
 export function QuestComplexityStep() {
@@ -34,14 +34,7 @@ export function QuestComplexityStep() {
               }`}
               onClick={() => setQuestComplexity(level.id as WizardState['questComplexity'])}
             >
-              <div className="flex items-center justify-between w-full">
-                <span className="font-semibold">{level.name}</span>
-                {level.credits > 0 && (
-                  <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">
-                    +{level.credits} credits
-                  </span>
-                )}
-              </div>
+              <span className="font-semibold">{level.name}</span>
               <span className="text-xs text-muted-foreground text-left">
                 {level.description}
               </span>

@@ -295,7 +295,7 @@ type-check-frontend:
 	cd frontend && npm run type-check -- --incremental false
 
 test-web-ui: type-check-frontend
-	cd frontend && node --test tests/game-client.test.mjs
+	cd frontend && node --test tests/game-client.test.mjs tests/billing-ui.test.mjs
 	python -m pytest tests/test_ownership.py tests/test_preview_serving.py -q -p no:libtmux -k "library or thumbnail or download_without_bundle"
 
 test-plans-ledger:

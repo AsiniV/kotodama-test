@@ -3,7 +3,7 @@
 import { useWizardStore } from '@/store/wizardStore';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { AlertTriangle } from 'lucide-react';
+import { TokenTerms } from '@/components/BillingTerms';
 
 export function ConfirmationStep() {
   const { 
@@ -25,8 +25,6 @@ export function ConfirmationStep() {
     { label: 'Dialogue Depth', value: dialogueDepth },
     { label: 'Lore', value: loreId || 'None' },
   ];
-
-  const estimatedCredits = 10; // Base cost
 
   return (
     <div className="space-y-4">
@@ -60,26 +58,8 @@ export function ConfirmationStep() {
         )}
 
         <div className="border-t pt-4 space-y-3">
-          <div className="flex justify-between items-center">
-            <span className="font-semibold">Estimated Cost:</span>
-            <Badge variant="default" className="text-lg px-3 py-1">
-              {estimatedCredits} credits
-            </Badge>
-          </div>
-        </div>
-
-        <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg flex gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-amber-800">
-              Important Notes:
-            </p>
-            <ul className="text-xs text-amber-700 space-y-1 list-disc list-inside">
-              <li>First attempt is FREE if it fails (automatic rollback)</li>
-              <li>Second attempt will be charged even if it fails</li>
-              <li>Generated assets are preserved across retries</li>
-            </ul>
-          </div>
+          <h4 className="font-semibold">Стоимость запуска</h4>
+          <TokenTerms />
         </div>
       </CardContent>
     </div>

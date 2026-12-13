@@ -22,7 +22,7 @@ export type WebExport = {
 };
 // Older servers can omit the estimate. A null value means no comparable measurements yet.
 type Estimate = { estimated_time_seconds?: number | null };
-type GenerationStart = Estimate & { project_id: string; run_id: string };
+type GenerationStart = Estimate & { project_id: string; run_id: string; estimated_credits: number };
 export type GenerationStatus = Estimate & {
   run_id?: string | null;
   web_export: WebExport;
@@ -67,12 +67,34 @@ export type AdminGeneration = {
   operation_id: string | null; token_type: TokenType | null;
 };
 
+type BillingDetail = {
+  code: string;
+  addon?: { kind: string; price_cents: number; currency: string };
+};
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public webExport?: WebExport) { super(message); }
+  constructor(public status: number, message: string, public webExport?: WebExport,
+    public billing?: BillingDetail) { super(message); }
+}
+
+function billingMessage(detail?: BillingDetail) {
+  const { code, addon } = detail ?? {};
+  if (code === 'SUBSCRIPTION_REQUIRED') return 'Для генерации нужна активная подписка.';
+  if (code !== 'NO_GENERATION_TOKEN' && code !== 'NO_EDIT_TOKEN') {
+    return 'Проверьте подписку и наличие токенов.';
+  }
+  const generation = code === 'NO_GENERATION_TOKEN';
+  const empty = generation ? 'Нет доступных токенов генерации.' : 'Нет доступных токенов редактирования.';
+  // The account's catalog quote can differ from the seed prices or be absent.
+  if (addon?.kind !== (generation ? 'generation_addon' : 'edit_addon') || addon.currency !== 'USD'
+      || !Number.isSafeInteger(addon.price_cents) || addon.price_cents <= 0) return empty;
+  const price = (addon.price_cents / 100).toLocaleString('ru-RU', { style: 'currency', currency: addon.currency });
+  return `${empty} Дополнительный токен стоит ${price}.`;
 }
 
 export function messageOf(error: unknown) {
-  return error instanceof ApiError ? error.message : 'Нет связи с сервером. Проверьте подключение и повторите попытку.';
+  if (!(error instanceof ApiError)) return 'Нет связи с сервером. Проверьте подключение и повторите попытку.';
+  return error.status === 402 ? billingMessage(error.billing) : error.message;
 }
 
 async function checked(response: Response) {
@@ -85,7 +107,8 @@ async function checked(response: Response) {
       422: 'Проверьте введённые данные.',
       501: 'Сборка ещё не готова.',
     };
-    throw new ApiError(response.status, fallback[response.status] ?? detail ?? `Ошибка сервера (${response.status}). Повторите попытку.`, body?.detail?.web_export);
+    const message = fallback[response.status] ?? detail ?? `Ошибка сервера (${response.status}). Повторите попытку.`;
+    throw new ApiError(response.status, message, body?.detail?.web_export, response.status === 402 ? body?.detail : undefined);
   }
   return response;
 }
@@ -172,6 +195,7 @@ export function gameClient(token: string, expired: () => void) {
     library: (signal?: AbortSignal) =>
       json<Account & { projects: Game[] }>('/api/v1/auth/me?include_projects=true', { signal }),
     start: (input: WizardInput) => json<GenerationStart>(generation + '/start', post(input)),
+    edit: (id: string, input: WizardInput) => json<GenerationStart>(project(id) + '/edit', post(input)),
     startPrompt: (text: string) =>
       json<GenerationStart>(generation + '/start-prompt', post({ text_description: text })),
     status: (id: string, signal?: AbortSignal) =>

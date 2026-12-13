@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Play } from 'lucide-react';
 import { AccountGate } from '@/components/AccountGate';
+import { BuildAccess } from '@/components/BillingTerms';
 import { Button } from '@/components/ui/button';
 import { GameClient, messageOf } from '@/lib/api';
 import { useWizardStore } from '@/store/wizardStore';
@@ -41,7 +42,10 @@ function StartGame({ client }: { client: GameClient }) {
   }
   return <form className="grid gap-5 p-4" onSubmit={submit}>
     <h2 className="text-xl font-semibold">Запуск генерации</h2>
-    <p className="text-muted-foreground">Ход генерации появится в «Моих играх». Когда игра будет готова, откройте её в плеере.</p>
+    <p>Нужна активная подписка. После успешного плейтеста спишется <strong>1 токен генерации</strong>.
+      Веб-экспорт не расходует токены.</p>
+    <p className="text-muted-foreground">Следите за ходом генерации в «Моих играх». Когда игра будет готова, нажмите «Играть».</p>
+    <BuildAccess />
     <label className="field">Название игры<input required maxLength={255} value={name} onChange={e => setName(e.target.value)} /></label>
     {error && <p className="error" role="alert">{error}</p>}
     <Button className="justify-self-start" disabled={busy}><Play />{busy ? 'Запускаем…' : 'Создать игру'}</Button>
