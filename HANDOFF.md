@@ -29,6 +29,7 @@ All 26 job, reservation and history checks and the separate checkpoint passed on
 Phase 38 reached **667 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
 Phase 39c reached **682 passed / 1 skipped** with the same contract and UI results.
 Phase 40a reached **684 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
+Phase 40b reached **684 passed / 1 skipped**, **11/11** mocked contracts and **27/27** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -79,6 +80,8 @@ owner can spend a remaining edit token after expiry. Each run reserves one token
 after either playtest attempt debits it once. Failure releases the reservation and can
 reverse a previous debit once. The worker checks for stranded reservations at startup
 and once a minute between runs. See `backend/services/reservation_recovery.py`.
+The wizard and profile explain both token types and owner access. The client
+uses the matching HTTP 402 `detail.addon` quote for the price of an extra token.
 `POST /api/v1/billing/addons` creates an idempotent
 `pending` order with no token grant. Provider checkout, verified payment callbacks and
 payment-triggered rights are still open (42a–42b). See `backend/core/billing_plans.json`,
@@ -132,13 +135,12 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   The wizard's custom Lore button has no handler. Named templates enter the description
   as text and have no collection IDs (`frontend/app/projects/GameCard.tsx`,
   `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
-- **22–23.** The wizard still quotes credits and says a failed second attempt is charged
-  (`frontend/app/wizard/steps/ConfirmationStep.tsx`). Add-on orders await external payment.
+- **22–23.** Add-on orders await external payment.
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–39 and 40a are DONE. Phase 40 remains open.
-Next is **40b — Терминология тарифов в мастере**.
+Phases 1–39, 40a and 40b are DONE. Phase 40 remains open.
+Next is **40c — Кнопка пользовательского Lore**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -180,8 +182,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 38 — Godot выполняется в изолированном worker (DONE)
 [x] 39c — Fastlane вне проекта (DONE)
 [x] 40a — Кэш Next.js в Git (DONE)
-[ ] 40b — Терминология тарифов в мастере (NEXT)
-[ ] 40c — Кнопка пользовательского Lore
+[x] 40b — Терминология тарифов в мастере (DONE)
+[ ] 40c — Кнопка пользовательского Lore (NEXT)
 [ ] 41a — Воспроизводимый набор из 10 промптов
 [ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395
 [ ] 41c — Одна подтверждённая причина отказа
@@ -2251,3 +2253,42 @@ The frontend Docker build has no matching `.dockerignore`. Its `COPY . .` can
 include local `.next/` and `node_modules/` directories.
 
 Phase 40 remains open. Next is **40b — Терминология тарифов в мастере**.
+
+## Phase 40b — Wizard billing terminology (2026-12-13)
+
+### What landed
+
+The wizard and profile distinguish one generation token from one edit token.
+They explain reservations, retries, expiry and owner access to previews, builds
+and source archives. Quest and dialogue choices carry no surcharge. HTTP 402
+shows a price only for a matching USD add-on with valid catalog cents.
+The client keeps `estimated_credits` on both start and edit.
+
+### Files touched
+
+- `frontend/app/{components/BillingTerms.tsx,lib/api.ts,profile/page.tsx}`
+- `frontend/app/wizard/steps/{Confirmation,PreviewWarning,QuestComplexity,DialogueDepth}Step.tsx`
+- `frontend/tests/{billing-ui,one-prompt-ui}.test.mjs`, `Makefile`, `HANDOFF.md`
+- `tests/generation/{one_prompt_ui.py,artifacts/phase-40b/}`
+
+### Verification commands
+
+- `make test-web-ui test-one-prompt-ui` passed TypeScript, 14 client tests and 4 API tests.
+- `make test-plan-enforcement test-billing-policy test-preview-serving` passed 32 tests.
+- `make verify-offline` — 684 passed, 1 live PostgreSQL test skipped, 11/11 mocked
+  contracts and 27/27 UI tests passed with IP sockets blocked and Godot off PATH.
+- `npm run build` in an isolated frontend copy and
+  `KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:3284 make test-one-prompt-ui-live` passed.
+  Chromium reached the wizard's 402 with four edit tokens left. FastAPI used
+  temporary SQLite and mocked model, media and Godot calls.
+  [Log](tests/generation/artifacts/phase-40b/browser.log) ·
+  [Confirmation](tests/generation/artifacts/phase-40b/confirmation.png) ·
+  [Empty balance](tests/generation/artifacts/phase-40b/exhausted.png) ·
+  [Profile](tests/generation/artifacts/phase-40b/profile.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+The admin adjustment form still says “Корректировка кредитов”.
+The custom Lore button still has no click handler.
+
+Phase 40 remains open. Next is **40c — Кнопка пользовательского Lore**.

@@ -70,7 +70,7 @@ async def test_one_prompt_in_chromium(ownership_db, install_fake_llm, prepare_ge
                 await page.screenshot(path=Path(artifacts) / "form.png")
 
             await submit.click()
-            await pw.expect(error).to_have_text("An active subscription is required.")
+            await pw.expect(error).to_have_text("Для генерации нужна активная подписка.")
             await pw.expect(field).to_have_value(text)
             billing = BillingService()
             await billing.change_plan(1, "premium", "signup")
@@ -108,5 +108,42 @@ async def test_one_prompt_in_chromium(ownership_db, install_fake_llm, prepare_ge
             await pw.expect(page).to_have_url(FRONTEND + "/wizard")
             await pw.expect(page.get_by_text("Step 1 of 14")).to_be_visible()
             print("Расширенный режим | /wizard | Step 1 of 14")
+
+            # Exhaust the remaining generation balance without touching edit tokens.
+            await billing.adjust_credits(1, "generation", -1, 3, "empty-generation")
+            await page.set_viewport_size({"width": 1280, "height": 900})
+            for choice in ("Puzzle", "Top Down", "Pixel Art", "Fantasy", "Small Scale", "Keyboard Only",
+                           None, None, "Epic", "Full RPG", None, None):
+                if choice:
+                    await page.get_by_text(choice, exact=True).click()
+                await page.get_by_role("button", name="Next", exact=True).click()
+            await pw.expect(page.get_by_text("1 токен генерации", exact=True)).to_be_visible()
+            await pw.expect(page.get_by_text("1 токен редактирования", exact=True)).to_be_visible()
+            if artifacts:
+                await page.screenshot(path=Path(artifacts) / "confirmation.png", full_page=True)
+            await page.get_by_role("button", name="Next", exact=True).click()
+            await page.get_by_label("Название игры").fill("Маяк")
+            async with page.expect_response("**/api/v1/generation/start") as denied:
+                await submit.click()
+            response = await denied.value
+            assert response.status == 402
+            assert starts[-1][1]["genre"] == "puzzle"
+            assert starts[-1][1]["quest_complexity"] == "epic"
+            assert starts[-1][1]["dialogue_depth"] == "full_rpg"
+            detail = (await response.json())["detail"]
+            assert detail["code"] == "NO_GENERATION_TOKEN"
+            dollars, cents = divmod(detail["addon"]["price_cents"], 100)
+            await pw.expect(error).to_have_text(
+                f"Нет доступных токенов генерации. Дополнительный токен стоит {dollars},{cents:02d} $."
+            )
+            await pw.expect(page.get_by_label("Название игры")).to_have_value("Маяк")
+            assert await billing.get_balance(1) == {"generation": 0, "edit": 4}
+            print(f"/wizard | POST /start 402 | {await error.inner_text()} | 4 edit tokens remain")
+            if artifacts:
+                await page.screenshot(path=Path(artifacts) / "exhausted.png", full_page=True)
+            await page.get_by_role("link", name="Профиль").click()
+            await pw.expect(page.get_by_text("Предпросмотр и скачивание", exact=True)).to_be_visible()
+            if artifacts:
+                await page.screenshot(path=Path(artifacts) / "profile.png", full_page=True)
         finally:
             await browser.close()

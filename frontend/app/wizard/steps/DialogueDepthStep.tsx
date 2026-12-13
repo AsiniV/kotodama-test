@@ -5,10 +5,10 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import { Button } from '@/components/ui/button';
 
 const depthLevels = [
-  { id: 'none', name: 'None', description: 'Silent game, no dialogues', credits: 0 },
-  { id: 'linear', name: 'Linear', description: 'Simple NPC interactions, text boxes only', credits: 5 },
-  { id: 'branching', name: 'Branching', description: 'Player choices affect dialogue flow (2-3 choices)', credits: 10 },
-  { id: 'full_rpg', name: 'Full RPG', description: 'Complex dialogues with conditions, flags, quest triggers', credits: 20 },
+  { id: 'none', name: 'None', description: 'Silent game, no dialogues' },
+  { id: 'linear', name: 'Linear', description: 'Simple NPC interactions, text boxes only' },
+  { id: 'branching', name: 'Branching', description: 'Player choices affect dialogue flow (2-3 choices)' },
+  { id: 'full_rpg', name: 'Full RPG', description: 'Complex dialogues with conditions, flags, quest triggers' },
 ];
 
 export function DialogueDepthStep() {
@@ -34,14 +34,7 @@ export function DialogueDepthStep() {
               }`}
               onClick={() => setDialogueDepth(level.id as WizardState['dialogueDepth'])}
             >
-              <div className="flex items-center justify-between w-full">
-                <span className="font-semibold">{level.name}</span>
-                {level.credits > 0 && (
-                  <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">
-                    +{level.credits} credits
-                  </span>
-                )}
-              </div>
+              <span className="font-semibold">{level.name}</span>
               <span className="text-xs text-muted-foreground text-left">
                 {level.description}
               </span>

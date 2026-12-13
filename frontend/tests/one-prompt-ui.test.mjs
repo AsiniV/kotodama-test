@@ -81,9 +81,12 @@ test('empty and whitespace-only input cannot start generation', async t => {
   assert.equal(router.push.mock.callCount(), 0);
 });
 
-const offer = 'No generation token available. An additional token costs $6.';
+const offer = {
+  code: 'NO_GENERATION_TOKEN', message: 'No generation token available. An additional token costs $6.',
+  addon: { kind: 'generation_addon', price_cents: 600, currency: 'USD' },
+};
 for (const [status, response, message] of [
-  [402, Response.json({ detail: { code: 'NO_GENERATION_TOKEN', message: offer } }, { status: 402 }), offer],
+  [402, Response.json({ detail: offer }, { status: 402 }), 'Нет доступных токенов генерации. Дополнительный токен стоит 6,00 $.'],
   [500, new Response('Internal Server Error', { status: 500 }), 'Ошибка сервера (500). Повторите попытку.'],
 ]) {
   test(status + ' shows the error, keeps the full text and allows a manual retry', async t => {

@@ -1,0 +1,9 @@
+python -m pytest tests/generation/one_prompt_ui.py -q -s -rs -p no:libtmux
+2026-12-13 19:40:46,621 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 402 Payment Required"
+2026-12-13 19:40:46,754 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 502 Bad Gateway"
+2026-12-13 19:40:47,770 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-13 19:40:49,521 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start "HTTP/1.1 402 Payment Required"
+Chromium 156.0.8078.79 | 402, 502 kept text | double click: one start, one token
+Расширенный режим | /wizard | Step 1 of 14
+/wizard | POST /start 402 | Нет доступных токенов генерации. Дополнительный токен стоит 6,00 $. | 4 edit tokens remain
+1 passed, 6 warnings in 6.02s
