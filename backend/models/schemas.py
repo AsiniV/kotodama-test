@@ -338,6 +338,17 @@ class LevelLayout(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class GenerationTimingSample(Base):
+    """Anonymous elapsed seconds for the successive visits to each stage."""
+
+    __tablename__ = "generation_timing_samples"
+    __table_args__ = (Index("ix_generation_timing_recent", "profile", "id"),)
+
+    id = Column(Integer, primary_key=True)
+    profile = Column(String(64), nullable=False)
+    seconds = Column(JSON, nullable=False)
+
+
 class GenerationProgressRecord(Base):
     """Phase 7: durable per-project generation progress snapshot.
 

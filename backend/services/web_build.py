@@ -63,12 +63,13 @@ def complete_bundle(html: Path, *, check_magic: bool = False) -> bool:
         return False
 
 
-async def finish_web_build(project_id: str, run_id: str, job_id: str, success: bool) -> None:
+async def finish_web_build(project_id: str, run_id: str, job_id: str, success: bool) -> bool:
     # A worker may finish after a retry, an edit or deletion, even on another API process.
     async with get_db_session() as db:
-        await db.execute(update(ProjectWebBuild).where(
+        changed = await db.execute(update(ProjectWebBuild).where(
             ProjectWebBuild.project_id == project_id,
             ProjectWebBuild.run_id == run_id,
             ProjectWebBuild.job_id == job_id,
             ProjectWebBuild.status == "exporting",
         ).values(status="ready" if success else "failed"))
+    return changed.rowcount == 1

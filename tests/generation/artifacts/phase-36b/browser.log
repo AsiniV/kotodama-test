@@ -1,0 +1,14 @@
+python -m pytest tests/generation/stage_eta_live.py -q -s -rs -p no:libtmux
+Chromium 156.0.8078.79 | real HTTP, SQLite, graph and UTC clock
+Scripted LLM, media, playtest and Web CLI. Playtest and export gated for observation.
+cold POST start-prompt None
+GET status running waiting None
+GET status completed exporting None
+GET status completed exporting None
+GET status completed ready 0
+Reference seconds {'queue': [0.004769], 'setup': [0.103072], 'designer': [0.00344], 'architect': [0.001589], 'level_generator': [0.003429], 'art_director': [0.003164], 'coder': [0.005357], 'persist_files': [0.004973], 'ir_assembler': [0.001914], 'qa': [0.043542], 'localization': [0.003254], 'generate_audio': [0.009616], 'integrate_godot': [0.007273], 'playtest': [0.16455], 'commit': [0.028464], 'prepare_export': [0.018547], 'export_queue': [7.2e-05], 'export': [4.898901]}
+warm POST start-prompt 6
+GET status running waiting 6
+GET status completed exporting 3
+GET status completed ready 0
+1 passed, 14 warnings in 16.48s

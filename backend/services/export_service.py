@@ -25,6 +25,8 @@ from pydantic import BaseModel, Field
 
 from backend.core import paths
 from backend.core.config import get_settings
+from backend.services.progress_service import get_progress_service
+from backend.services.stage_eta import RunTiming
 from backend.services.web_build import complete_bundle, copy_web_source, finish_web_build, source_root, web_entry
 
 logger = logging.getLogger(__name__)
@@ -71,6 +73,7 @@ class ExportJob(BaseModel):
     project_id: str
     config: ExportConfig
     run_id: str | None = None
+    timing: RunTiming | None = Field(default=None, exclude=True)
     status: Literal["pending", "running", "completed", "failed"] = "pending"
     result: ExportResult | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -280,7 +283,9 @@ class GodotExportService:
         job.status = "pending"
         return job.job_id
     
-    async def queue_web_job(self, job: ExportJob) -> bool:
+    async def queue_web_job(self, job: ExportJob, *, automatic: bool = False) -> bool:
+        if job.run_id and job.config.preset_name == "Web" and not job.config.debug:
+            job.timing = get_progress_service().export_timing(job.project_id, job.run_id, automatic=automatic)
         try:
             await self.queue_export(job)
             return True
@@ -302,6 +307,8 @@ class GodotExportService:
                 job = self.export_queue.pop(0)
                 job.status = "running"
                 job.started_at = datetime.utcnow()
+                if job.timing:
+                    job.timing.advance("export", get_progress_service().clock())
                 self.active_jobs[job.job_id] = job
                 batch.append(self._process_job(job))
             await asyncio.gather(*batch)
@@ -316,7 +323,9 @@ class GodotExportService:
             result = ExportResult(success=False, platform=job.config.platform, error_message="Exporter failed")
         try:
             if job.run_id:
-                await finish_web_build(job.project_id, job.run_id, job.job_id, result.success)
+                current = await finish_web_build(job.project_id, job.run_id, job.job_id, result.success)
+                if current and result.success and job.timing:
+                    await job.timing.published(get_progress_service().clock())
         finally:
             job.result = result
             job.status = "completed" if result.success else "failed"

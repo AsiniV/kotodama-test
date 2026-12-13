@@ -366,7 +366,7 @@ class GenerationResponse(BaseModel):
     success: bool
     project_id: str
     message: str
-    estimated_time_seconds: int
+    estimated_time_seconds: int | None = Field(default=None, ge=0)
     estimated_credits: int
     run_id: str
 
@@ -383,6 +383,9 @@ class ProjectStatusResponse(BaseModel):
     project_id: str
     status: str  # pending, running, completed, failed
     progress: int  # 0-100
+    estimated_time_seconds: int | None = Field(
+        default=None, ge=0, description="Seconds until playable. Null if unknown, zero only for a verified Web build.",
+    )
     current_agent: Optional[str] = None
     logs: list[str] = []
     attempt_number: int = 1

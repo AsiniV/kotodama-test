@@ -20,6 +20,14 @@ const generatingGame = (value: GenerationStatus) => value.status === 'pending' |
 const active = (value: GenerationStatus) => generatingGame(value)
   || value.web_export?.status === 'waiting' || value.web_export?.status === 'exporting';
 
+function remainingTime(seconds: GenerationStatus['estimated_time_seconds']) {
+  if (seconds == null || seconds <= 0) return 'Оценка времени пока недоступна';
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  const duration = [minutes && `${minutes} мин`, rest && `${rest} с`].filter(Boolean).join(' ');
+  return `До готовности примерно ${duration}`;
+}
+
 function Pipeline({ status }: { status: GenerationStatus }) {
   const step = stageIndex[status.current_agent ?? ''] ?? -1;
   return <div className="grid gap-2">
@@ -68,6 +76,8 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       {!status && !error && <div role="status" aria-label="Загружаем статус" className="skeleton h-6" />}
       {status && generating && <Pipeline status={status} />}
       {exporting && <p className="text-sm text-muted-foreground">Генерация завершена. Собираем игру для браузера…</p>}
+      {status && !error && active(status) &&
+        <p className="text-sm font-medium tabular-nums">{remainingTime(status.estimated_time_seconds)}</p>}
       {web && <WebBuildAction id={game.id} client={client} web={web} refresh={retry} />}
       {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>

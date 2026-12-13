@@ -73,8 +73,8 @@ from backend.services.progress_service import (
     STATUS_RUNNING,
     ProgressEvent,
     ProgressService,
-    live_progress_pct,
 )
+from backend.services.stage_eta import GRAPH_NODES
 from backend.schemas.agent_schemas import (
     ArchitectInput,
     CoderInput,
@@ -321,22 +321,7 @@ def _with_extra_context(model: Any, context: str) -> Any:
 # ----------------------------------------------------------------------
 #: Pipeline node order — the baseline for progress percentages.
 #: ``persist_files`` is a sub-step of the coder stage; ``commit`` finishes at 100%.
-PIPELINE_STAGES: tuple[str, ...] = (
-    "designer",
-    "architect",
-    "quest_designer",
-    "dialogue_writer",
-    "level_generator",
-    "art_director",
-    "coder",
-    "ir_assembler",
-    "qa",
-    "localization",
-    "generate_audio",
-    "integrate_godot",
-    "playtest",
-    "commit",
-)
+PIPELINE_STAGES = tuple(node for node in GRAPH_NODES if node != "persist_files")
 
 #: Node name -> canonical stage name (graph nodes vs. reported stages).
 NODE_TO_STAGE: dict[str, str] = {
@@ -411,6 +396,20 @@ def _build_game_ir(state: GenerationState) -> AssemblyResult:
     genre = _wizard_field(state, "genre") or getattr(state.get("gdd"), "genre", "")
     template_id = re.sub(r"[^\w]+", "_", genre.casefold()).strip("_") or "custom"
     return assemble_game_ir(state, genre_template_id=template_id)
+
+
+def _skipped_nodes(state: GenerationState) -> set[str]:
+    """Refine the initial wizard plan once the GDD and architecture are known."""
+    skipped = set(state.get("skip_agents") or [])
+    design = state.get("gdd") or state.get("wizard_input")
+    if getattr(design, "quest_complexity", "none") == "none":
+        skipped.add("quest_designer")
+    if getattr(design, "dialogue_depth", "none") == "none":
+        skipped.add("dialogue_writer")
+    plan = state.get("architecture_plan")
+    if plan is not None and _level_parameters(plan) is None:
+        skipped.add("level_generator")
+    return skipped
 
 
 def compute_progress_pct(node_name: str, state: GenerationState) -> int:
@@ -516,6 +515,7 @@ class OrchestratorService:
         attempt = max(1, int(merged.get("attempt_number") or 1))
         event = ProgressEvent(
             stage=NODE_TO_STAGE.get(node_name, node_name),
+            timestamp=self._progress.clock().isoformat(),
             progress_pct=compute_progress_pct(node_name, cast(GenerationState, merged)),
             message="; ".join(str(m) for m in (merged.get("messages") or []))[-500:],
             status=status,
@@ -604,25 +604,7 @@ class OrchestratorService:
     # Graph construction
     # ------------------------------------------------------------------
     #: Nodes wrapped with progress emission (Phase 7).
-    _PROGRESS_NODES: tuple[str, ...] = (
-        "designer",
-        "architect",
-        "quest_designer",
-        "dialogue_writer",
-        "level_generator",
-        "art_director",
-        "coder",
-        "persist_files",
-        "ir_assembler",
-        "qa",
-        "localization",
-        "generate_audio",
-        "integrate_godot",
-        "playtest",
-        "commit",
-        "rollback",
-        "fail",
-    )
+    _PROGRESS_NODES = (*GRAPH_NODES, "rollback", "fail")
 
     def _build_graph(self, checkpointer: Any | None = None) -> StateGraph:
         """Build the LangGraph workflow with explicit error edges."""
@@ -714,10 +696,15 @@ class OrchestratorService:
         inner = getattr(self, f"_run_{node_name}")
 
         async def wrapped(state: GenerationState, config: RunnableConfig) -> dict:
-            update = await inner(state)
             ctx = config["configurable"]
             project_id = ctx.get("project_id") or _wizard_field(state, "project_name")
             user_id = ctx.get("user_id") or "default_user"
+            try:
+                attempt = int(state.get("attempt_number") or 0) + int(node_name == "coder")
+                await self._progress.begin_node(project_id, node_name, attempt, _skipped_nodes(state))
+            except Exception:
+                logger.warning("Could not time %s for %s", node_name, project_id, exc_info=True)
+            update = await inner(state)
             if node_name == "commit":
                 status = STATUS_COMPLETED if update.get("success") else STATUS_FAILED
             elif node_name in ("rollback", "fail"):
@@ -786,6 +773,12 @@ class OrchestratorService:
     # ------------------------------------------------------------------
     async def run_generation(self, wizard_input: dict | WizardInput, user_id: str, project_id: str) -> GenerationState:
         """Run the full generation pipeline (checkpointed under a stable thread id)."""
+        # Queue wait ends when the worker takes the run, before workspace setup.
+        try:
+            await self._progress.start_run(project_id, user_id=user_id)
+        except Exception as e:  # pragma: no cover - defensive
+            logger.warning("Progress start_run failed for %s: %s", project_id, e)
+
         # Resolve the Postgres checkpointer (or MemorySaver fallback) before
         # invoking so state persists across restarts when the DB is up.
         await self.ensure_checkpointer()
@@ -826,14 +819,6 @@ class OrchestratorService:
         }
 
         config = self._run_config(user_id, project_id)
-
-        # Phase 7: publish the run context so the progress-wrapped nodes can
-        # tag their events with the real project/user ids, and open a fresh
-        # progress record (status "running", 0%) before the first node runs.
-        try:
-            await self._progress.start_run(project_id, user_id=user_id)
-        except Exception as e:  # pragma: no cover - defensive
-            logger.warning("Progress start_run failed for %s: %s", project_id, e)
 
         result: dict | None = None
         try:
@@ -878,8 +863,7 @@ class OrchestratorService:
         """Real status view of one generation run (Phase 7).
 
         Merge order: durable Redis/DB progress record first; a live checkpoint
-        read (same process, freshest) overrides it; the in-flight interpolation
-        only applies while the run is still going.  Returns ``None`` when the
+        read (same process, freshest) overrides it. Returns ``None`` when the
         project id is unknown to both stores — the API layer turns that into 404.
         """
         progress = await self._progress.get_progress_with_fallback(project_id)
@@ -898,7 +882,9 @@ class OrchestratorService:
             logger.debug("get_status checkpoint read failed for %s: %s", project_id, e)
             checkpoint = None
 
-        if checkpoint:
+        # Before the first event of an edit, the shared checkpoint can still
+        # describe the previous build.
+        if checkpoint and not (progress.timing and not progress.events):
             cp_success = bool(checkpoint.get("success"))
             cp_error = checkpoint.get("error_message")
             attempt_number = max(attempt_number, int(checkpoint.get("attempt_number") or 1))
@@ -927,16 +913,10 @@ class OrchestratorService:
                     "workspace_path": checkpoint.get("workspace_path"),
                 }
 
-        if status == STATUS_RUNNING:
-            progress_pct = live_progress_pct(progress)
-        elif status == STATUS_COMPLETED:
-            progress_pct = 100
-        else:
-            progress_pct = progress.progress_pct
-
         return {
             "status": status,
-            "progress": progress_pct,
+            "progress": 100 if status == STATUS_COMPLETED else progress.progress_pct,
+            "timing": progress.timing,
             "current_stage": progress.current_stage,
             "attempt_number": attempt_number,
             "logs": logs,
