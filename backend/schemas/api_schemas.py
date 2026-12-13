@@ -3,7 +3,7 @@ Pydantic schemas for API request/response validation.
 """
 
 from pydantic import AliasChoices, BaseModel, Field, ConfigDict, field_validator
-from typing import Optional
+from typing import Literal, Optional
 from datetime import datetime
 from enum import Enum
 
@@ -368,6 +368,13 @@ class GenerationResponse(BaseModel):
     message: str
     estimated_time_seconds: int
     estimated_credits: int
+    run_id: str
+
+
+class WebExportStatus(BaseModel):
+    status: Literal["waiting", "blocked", "exporting", "ready", "failed", "missing"]
+    run_id: str | None = None
+    job_id: str | None = None
 
 
 class ProjectStatusResponse(BaseModel):
@@ -382,6 +389,7 @@ class ProjectStatusResponse(BaseModel):
     error_message: Optional[str] = None
     result: Optional[dict] = None
     thumbnail: Optional[str] = None
+    web_export: WebExportStatus | None = None
 
 
 class APIResponse(BaseModel):

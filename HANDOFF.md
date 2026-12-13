@@ -17,7 +17,8 @@ Phase 33b reached **562 passed / 1 skipped**, Phase 34a reached **576 passed / 1
 Phase 34b reached **586 passed / 1 skipped** and Phase 35a reached
 **606 passed / 1 skipped** with **11/11** mocked contracts under
 the same no-Godot, network-blocked conditions. Phase 35b repeated that result on
-2026-12-13 and passed all 14 frontend tests.
+2026-12-13 and passed all 14 frontend tests. Phase 36a reached **615 passed / 1 skipped**,
+**11/11** mocked contracts and **20/20** frontend tests under the same conditions.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -64,10 +65,12 @@ reverse a previous debit once. `POST /api/v1/billing/addons` creates an idempote
 payment-triggered rights are still open (42a–42b). See `backend/core/billing_plans.json`,
 `backend/api/{generation,billing}.py` and `backend/services/{billing_service,orchestration}.py`.
 
-**Web export and preview.** `POST /api/v1/export/request` queues a job that publishes HTML, JS, WASM and PCK
-under `exports/<owner>/<project>/<job>/`. Phase 18 exported Forest Lantern on Godot 4.3
-and 4.7.2. The Next.js player opens the owner's bundle with a playback cookie and offers
-a manual build when it is missing. Without an active plan, preview is watermarked and
+**Web export and preview.** After a successful playtest and settlement, generation and edit
+automatically export the accepted project. Status includes `web_export` with run and job IDs.
+“Играть” opens the current verified HTML, JS, WASM and PCK bundle from
+`exports/<owner>/<project>/<job>/` with a playback cookie. `POST /api/v1/export/request`
+can retry that run without another debit or build a legacy project manually.
+Without an active plan, preview is watermarked and
 the owner can still download an existing Web build or APK. Source ZIPs require the current
 source-export entitlement (Diamond by default). See `godot_core/export_presets.cfg`,
 `backend/{api/preview.py,api/generation.py,services/export_service.py}` and
@@ -116,8 +119,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–35, 39a and 39b are DONE. Phase 39 remains open.
-Next is **36a — Автоэкспорт и доступная кнопка «Играть»**.
+Phases 1–35, 36a, 39a and 39b are DONE. Phases 36 and 39 remain open.
+Next is **36b — ETA по измеренным стадиям**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -151,8 +154,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 34b — Проигрывание idle, walk и attack (DONE)
 [x] 35a — Свободный текст в WizardInput (DONE)
 [x] 35b — Одно текстовое поле на сайте (DONE)
-[ ] 36a — Автоэкспорт и доступная кнопка «Играть» (NEXT)
-[ ] 36b — ETA по измеренным стадиям
+[x] 36a — Автоэкспорт и доступная кнопка «Играть» (DONE)
+[ ] 36b — ETA по измеренным стадиям (NEXT)
 [ ] 37a — Долговечное задание генерации
 [ ] 37b — Сверка токенов после сбоя
 [ ] 37c — История отдельных запусков и edit
@@ -1959,3 +1962,39 @@ opens `/wizard`. Both paths use the existing session and token policy.
 The profile still shows placeholder credits and the wizard quotes a fixed credit cost.
 npm also flagged the pinned Next.js 15.0.1 for a security update.
 Phase 35 is DONE. Next is **36a — Автоэкспорт и доступная кнопка «Играть»**.
+
+## Phase 36a — Automatic Web export and Play (2026-12-13)
+
+### What landed
+
+Generation and edit freeze the accepted project and automatically queue a Web export.
+Only the current run and job can publish. Status, preview and download recheck the bundle.
+“Играть” waits for readiness. Retry uses the same run without another playtest or debit.
+
+### Files touched
+
+- `backend/api/{generation,export,preview}.py`, `backend/services/{orchestration,export_service,web_build}.py`
+- `backend/{models/schemas,schemas/api_schemas}.py`, `frontend/app/{page.tsx,lib/api.ts,components/GameActions.tsx,projects/GameCard.tsx,preview/[projectId]/page.tsx}`
+- `frontend/tests/auto-web-export.test.mjs`, `tests/{conftest,test_ownership,test_plan_enforcement}.py`
+- `tests/generation/{test_auto_web_export.py,auto_web_live.py,artifacts/phase-36a/}`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-auto-web-export` passed 9 API tests, TypeScript and 6 UI tests.
+- `make verify-offline` passed with IP sockets blocked and Godot off PATH.
+  615 passed, 1 live PostgreSQL test skipped, 11/11 mocked agent contracts, 20 frontend tests.
+- After `npm ci` and `npm run build` in a clean frontend copy, Next.js ran on port 3215.
+  `GODOT_HEADLESS_PATH="$(command -v godot)" KOTODAMA_PROMPT_UI_URL=http://localhost:3215 make test-auto-web-export-live`
+  passed in Chromium with FastAPI, SQLite, LangGraph and Godot 4.7.2 Web templates.
+  Model and media providers were scripted. The bot ran 900 frames without errors.
+  Holding D moved the room 78 px after one debit and no manual build.
+  [Log](tests/generation/artifacts/phase-36a/browser.log) · [Prompt](tests/generation/artifacts/phase-36a/prompt.png) ·
+  [Exporting](tests/generation/artifacts/phase-36a/exporting.png) · [Ready](tests/generation/artifacts/phase-36a/ready.png) ·
+  [Player](tests/generation/artifacts/phase-36a/player.png) · [Before](tests/generation/artifacts/phase-36a/before.png) ·
+  [After](tests/generation/artifacts/phase-36a/after.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+The in-process queue can lose work on restart. Chromium blocked the cross-port iframe
+on numeric loopback under the existing same-site policy. Using localhost for both origins worked.
+Phase 36 remains open. Next is **36b — ETA по измеренным стадиям**.

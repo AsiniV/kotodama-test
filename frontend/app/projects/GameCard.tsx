@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Gamepad2, ImageOff, Play, Trash2 } from 'lucide-react';
 import { Game, GameClient, GenerationStatus, messageOf } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
-import { DownloadButton, Modal } from '@/components/GameActions';
+import { DownloadButton, Modal, WebBuildAction } from '@/components/GameActions';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 
@@ -14,8 +14,11 @@ const stageIndex: Record<string, number> = {
   designer: 0, architect: 1, quest_designer: 1, dialogue_writer: 1, level_generator: 1, art_director: 1,
   coder: 2, persist_files: 2, ir_assembler: 2, qa: 3, playtest: 4, localization: 4, commit: 4,
 };
-const labels = { pending: 'В очереди', running: 'Генерация', completed: 'Готова', failed: 'Сбой генерации' };
-const active = (value: GenerationStatus) => value.status === 'pending' || value.status === 'running';
+const labels = { pending: 'В очереди', running: 'Генерация', completed: 'Генерация завершена', failed: 'Сбой генерации' };
+const generatingGame = (value: GenerationStatus) => value.status === 'pending' || value.status === 'running';
+
+const active = (value: GenerationStatus) => generatingGame(value)
+  || value.web_export?.status === 'waiting' || value.web_export?.status === 'exporting';
 
 function Pipeline({ status }: { status: GenerationStatus }) {
   const step = stageIndex[status.current_agent ?? ''] ?? -1;
@@ -38,7 +41,12 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const generating = status && active(status);
+  const generating = status && generatingGame(status);
+  const web = status?.status === 'completed' && !error ? status.web_export : null;
+  const ready = web?.status === 'ready';
+  const exporting = web?.status === 'exporting';
+  const badge = ready ? 'Готова к игре' : exporting ? 'Идёт веб-экспорт' : web?.status === 'failed' ? 'Сбой экспорта' : null;
+  const color = ready ? 'completed' : web?.status === 'failed' ? 'failed' : web ? 'running' : status?.status;
   async function remove() {
     setDeleting(true);
     try { await client.remove(game.id); removed(); }
@@ -50,7 +58,7 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       {status?.thumbnail
         ? <Image fill unoptimized sizes="(max-width: 640px) 100vw, 400px" className="object-cover" src={status.thumbnail} alt={`Кадр из игры «${game.name}»`} />
         : <div className="grid justify-items-center gap-2 text-sm"><Gamepad2 size={40} strokeWidth={1.4} /><span>{status ? 'Кадр playtest отсутствует' : 'Превью игры'}</span></div>}
-      {status && <span className={'status-pill ' + status.status}><i />{labels[status.status]}</span>}
+      {status && !error && <span role="status" className={'status-pill ' + color}><i />{badge ?? labels[status.status]}</span>}
     </div>
     <div className="flex flex-1 flex-col gap-4 p-5">
       <div><p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -59,15 +67,17 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       </div>
       {!status && !error && <div role="status" aria-label="Загружаем статус" className="skeleton h-6" />}
       {status && generating && <Pipeline status={status} />}
+      {exporting && <p className="text-sm text-muted-foreground">Генерация завершена. Собираем игру для браузера…</p>}
+      {web && <WebBuildAction id={game.id} client={client} web={web} refresh={retry} />}
       {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
         <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-4">
-        {generating ? <Button disabled><Play />Играть</Button> :
+        {!ready ? <Button disabled><Play />Играть</Button> :
           <Button asChild><a href={'/preview/' + encodeURIComponent(game.id)}><Play />Играть</a></Button>}
-        <DownloadButton id={game.id} client={client} />
+        <DownloadButton id={game.id} client={client} disabled={!!status?.web_export?.run_id && !ready} />
         <Button size="icon" variant="ghost" className="ml-auto" title="Удалить" aria-label={`Удалить «${game.name}»`}
-          disabled={!!generating} onClick={() => { setDeleteError(''); setConfirm(true); }}><Trash2 /></Button>
+          disabled={!!status && active(status)} onClick={() => { setDeleteError(''); setConfirm(true); }}><Trash2 /></Button>
       </div>
     </div>
     {confirm && <Modal title="Удалить игру?" close={() => { if (!deleting) setConfirm(false); }}>

@@ -7,7 +7,7 @@
 # =============================================================================
 
 .PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
-        test-one-prompt-ui test-one-prompt-ui-live \
+        test-one-prompt-ui test-one-prompt-ui-live test-auto-web-export test-auto-web-export-live \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
         test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-vlm-qa test-worker-sandbox type-check-frontend verify-offline
 
@@ -92,6 +92,8 @@ help:
 	@echo "  test-prompt-start    Check prompt and structured generation starts offline"
 	@echo "  test-one-prompt-ui   Check the single-description form and project status offline"
 	@echo "  test-one-prompt-ui-live  Exercise the form in Chromium (KOTODAMA_PROMPT_UI_URL)"
+	@echo "  test-auto-web-export  Check automatic Web builds, retry and Play offline"
+	@echo "  test-auto-web-export-live  Play a generated Web game in Chromium (Godot + KOTODAMA_PROMPT_UI_URL)"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -328,13 +330,20 @@ test-one-prompt-ui: type-check-frontend
 test-one-prompt-ui-live:
 	python -m pytest tests/generation/one_prompt_ui.py -q -s -rs -p no:libtmux
 
+test-auto-web-export: type-check-frontend
+	python -m pytest tests/generation/test_auto_web_export.py -q -p no:libtmux
+	cd frontend && node --test tests/auto-web-export.test.mjs
+
+test-auto-web-export-live:
+	python -m pytest tests/generation/auto_web_live.py -q -s -rs -p no:libtmux
+
 test-vlm-qa:
 	python -m pytest tests/test_playtest_runner.py::TestVisualQA -q -p no:libtmux
 
 test-worker-sandbox:
 	python -m pytest tests/test_worker_sandbox.py -q -p no:libtmux
 
-verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-vlm-qa test-worker-sandbox
+verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-auto-web-export test-vlm-qa test-worker-sandbox
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

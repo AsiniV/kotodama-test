@@ -17,7 +17,7 @@ from backend.models.schemas import LoreEntry, Project
 from backend.services import audio_generator, lore_rag_service
 from backend.schemas.agent_schemas import PlaytestReport
 from backend.services.billing_service import BillingService
-from backend.services.export_service import GodotExportService, get_fastlane_service
+from backend.services.export_service import ExportResult, get_fastlane_service
 from backend.services.progress_service import ProgressService
 
 GEN = "/api/v1/generation"
@@ -56,19 +56,6 @@ async def client(ownership_db, bearer_for, tmp_path, monkeypatch):
 
     monkeypatch.setattr(generation, "get_orchestrator", lambda: Mock(run_generation=generate, get_status=status))
     monkeypatch.setattr(audio_generator, "get_audio_engine", Mock(return_value=object()))
-    queue = GodotExportService()
-
-    async def process_queue(**kwargs):
-        job = queue.export_queue.pop()
-        job.config.output_path.parent.mkdir(parents=True, exist_ok=True)
-        job.config.output_path.write_text(f"Export requested by {job.user_id}")
-        if job.config.platform == "web":
-            for suffix in (".js", ".wasm", ".pck"):
-                job.config.output_path.with_suffix(suffix).write_bytes(b"game")
-        queue.completed_jobs[job.job_id] = job
-
-    monkeypatch.setattr(queue, "process_queue", process_queue)
-    monkeypatch.setattr(export, "get_export_service", lambda: queue)
     monkeypatch.setattr(lore_rag_service, "AsyncSessionLocal", ownership_db)
     monkeypatch.setattr(lore_rag_service.LoreRAGService, "generate_embedding", AsyncMock(return_value=[1.0]))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
@@ -82,7 +69,7 @@ async def new_project(client, bearer_for, owner):
 
 
 @pytest.mark.parametrize("actor", [2, 3], ids=["owner", "admin"])
-async def test_project_lifecycle(client, bearer_for, ownership_db, actor):
+async def test_project_lifecycle(client, bearer_for, ownership_db, actor, monkeypatch):
     pid = await new_project(client, bearer_for, 2)
     other = await new_project(client, bearer_for, 1)
     headers = bearer_for(actor)
@@ -90,6 +77,17 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor):
         assert (await db.get(Project, pid)).user_id == 2
 
     assert (await client.get(f"{GEN}/status/{pid}", headers=headers)).json()["logs"] == [pid]
+    queue = export.get_export_service()
+
+    async def export_project(config):
+        job = queue.active_jobs[config.output_path.parent.name]
+        config.output_path.parent.mkdir(parents=True, exist_ok=True)
+        config.output_path.write_text(f"Export requested by {job.user_id}")
+        for suffix, data in ((".js", b"game"), (".wasm", b"\0asm"), (".pck", b"GDPC")):
+            config.output_path.with_suffix(suffix).write_bytes(data)
+        return ExportResult(success=True, platform="web", output_file=config.output_path)
+
+    monkeypatch.setattr(queue, "export_project", export_project)
     response = await client.post(f"{EXPORT}/request", json={"project_id": pid, "platform": "web", "user_id": "1"},
                                  headers=headers)
     assert response.status_code == 200, response.text

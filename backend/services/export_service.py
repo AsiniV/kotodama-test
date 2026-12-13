@@ -11,6 +11,7 @@ Uses Godot headless CLI for automated builds.
 """
 
 import asyncio
+import logging
 import os
 import shutil
 from datetime import datetime
@@ -18,11 +19,15 @@ from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
 from backend.core import paths
 from backend.core.config import get_settings
+from backend.services.web_build import complete_bundle, copy_web_source, finish_web_build, source_root, web_entry
+
+logger = logging.getLogger(__name__)
 
 
 ExportPlatform = Literal["web", "android", "ios", "windows", "macos", "linux"]
@@ -65,11 +70,25 @@ class ExportJob(BaseModel):
     user_id: str
     project_id: str
     config: ExportConfig
+    run_id: str | None = None
     status: Literal["pending", "running", "completed", "failed"] = "pending"
     result: ExportResult | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     started_at: datetime | None = None
     completed_at: datetime | None = None
+
+
+def web_job(
+    project_id: str, owner: int | None, user_id: int, run_id: str | None,
+    *, preset_name: str = "Web", debug: bool = False, timeout_seconds: int = 300,
+) -> ExportJob:
+    job_id = str(uuid4())
+    source = source_root(project_id) / run_id if run_id else paths.godot_project_path(project_id)
+    return ExportJob(
+        job_id=job_id, project_id=project_id, user_id=str(user_id), run_id=run_id,
+        config=ExportConfig(project_path=source, output_path=web_entry(project_id, owner, job_id),
+                            platform="web", preset_name=preset_name, debug=debug, timeout_seconds=timeout_seconds),
+    )
 
 
 class GodotExportService:
@@ -196,12 +215,7 @@ class GodotExportService:
         with TemporaryDirectory(dir=root) as temporary:
             # Godot imports and rewrites metadata beside the sources. Work on a private copy.
             project = Path(temporary) / "project"
-            shutil.copytree(
-                config.project_path, project, symlinks=True,
-                ignore=shutil.ignore_patterns(".git", ".godot", "__pycache__"),
-            )
-            if any(path.is_symlink() for path in project.rglob("*")):
-                raise ValueError("Symlink in Web export project")
+            await asyncio.to_thread(copy_web_source, config.project_path, project)
             preset = project / "export_presets.cfg"
             if not preset.exists():  # Workspaces generated before phase 18.
                 shutil.copyfile(paths.template_path() / preset.name, preset)
@@ -266,31 +280,50 @@ class GodotExportService:
         job.status = "pending"
         return job.job_id
     
+    async def queue_web_job(self, job: ExportJob) -> bool:
+        try:
+            await self.queue_export(job)
+            return True
+        except Exception:
+            logger.exception("Web queue failed for job %s", job.job_id)
+            job.status = "failed"
+            job.result = ExportResult(success=False, platform="web", error_message="Web queue unavailable")
+            job.completed_at = datetime.utcnow()
+            self.completed_jobs[job.job_id] = job
+            if job.run_id:
+                await finish_web_build(job.project_id, job.run_id, job.job_id, False)
+            return False
+
     async def process_queue(self, max_concurrent: int = 2) -> None:
-        """Process export queue with concurrency limit."""
+        """Run in the HTTP background task and keep workers alive through publication."""
         while self.export_queue and len(self.active_jobs) < max_concurrent:
-            job = self.export_queue.pop(0)
-            job.status = "running"
-            job.started_at = datetime.utcnow()
-            self.active_jobs[job.job_id] = job
-            
-            # Start export task
-            asyncio.create_task(self._process_job(job))
-    
+            batch = []
+            while self.export_queue and len(self.active_jobs) < max_concurrent:
+                job = self.export_queue.pop(0)
+                job.status = "running"
+                job.started_at = datetime.utcnow()
+                self.active_jobs[job.job_id] = job
+                batch.append(self._process_job(job))
+            await asyncio.gather(*batch)
+
     async def _process_job(self, job: ExportJob) -> None:
-        """Process a single export job."""
-        result = await self.export_project(job.config)
-        job.result = result
-        job.status = "completed" if result.success else "failed"
-        job.completed_at = datetime.utcnow()
-        
-        # Move to completed jobs
-        del self.active_jobs[job.job_id]
-        self.completed_jobs[job.job_id] = job
-        
-        # Continue processing queue
-        await self.process_queue()
-    
+        try:
+            result = await self.export_project(job.config)
+            if job.run_id and result.success and not complete_bundle(job.config.output_path, check_magic=True):
+                result = ExportResult(success=False, platform="web", error_message="Invalid Web bundle")
+        except Exception:
+            logger.exception("Export failed for job %s", job.job_id)
+            result = ExportResult(success=False, platform=job.config.platform, error_message="Exporter failed")
+        try:
+            if job.run_id:
+                await finish_web_build(job.project_id, job.run_id, job.job_id, result.success)
+        finally:
+            job.result = result
+            job.status = "completed" if result.success else "failed"
+            job.completed_at = datetime.utcnow()
+            del self.active_jobs[job.job_id]
+            self.completed_jobs[job.job_id] = job
+
     def get_job_status(self, job_id: str) -> ExportJob | None:
         """Get status of an export job."""
         if job_id in self.active_jobs:

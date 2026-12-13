@@ -42,7 +42,7 @@ function PromptForm({ client }: { client: GameClient }) {
     </label>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="max-w-sm text-sm text-muted-foreground">Нужна активная подписка. Один токен генерации спишется только за готовую игру.</p>
+      <p className="max-w-sm text-sm text-muted-foreground">Нужна активная подписка. Один токен генерации спишется после успешного плейтеста. Веб-экспорт бесплатный.</p>
       <Button type="submit" size="lg" disabled={busy || !text.trim()}>
         <Play />{busy ? 'Запускаем…' : 'Создать игру'}
       </Button>

@@ -28,10 +28,12 @@ from typing import List
 from urllib.parse import quote
 
 from backend.api.billing import TokenType, require_available_token
-from backend.api.preview import GAME_MEDIA, latest_build, metadata as preview_routes, require_owner
+from backend.api.preview import GAME_MEDIA, current_web_build, metadata as preview_routes, require_owner
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
-from backend.models.schemas import Project, ProjectTokenReservation
+from backend.models.schemas import Project, ProjectTokenReservation, ProjectWebBuild
+from backend.services.export_service import get_export_service, web_job
+from backend.services.web_build import snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
@@ -132,6 +134,8 @@ async def _queue_run(
                 raise HTTPException(404, "Project not found")
             if status in {"failed", "generating"}:
                 raise HTTPException(409, "Generate the game successfully before editing it")
+        # Invalidate the previous publication in the very transaction that admits the edit.
+        await db.merge(ProjectWebBuild(project_id=project_id, run_id=operation_id, job_id=None, status="waiting"))
         db.add(ProjectTokenReservation(
             project_id=project_id, user_id=user_id, operation_id=operation_id, token_type=token,
         ))
@@ -142,12 +146,13 @@ async def _queue_run(
     tasks.add_task(_run_and_settle, wizard, user_id, project_id, token, operation_id)
     return GenerationResponse(
         success=True, project_id=project_id, message="Generation started" if token == "generation" else "Edit started",
-        estimated_time_seconds=180, estimated_credits=1,
+        estimated_time_seconds=180, estimated_credits=1, run_id=operation_id,
     )
 
 
 async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, token: TokenType, operation_id: str):
     charged = False
+    job = None
     try:
         result = await get_orchestrator().run_generation(
             wizard_input=wizard, user_id=str(user_id), project_id=project_id,
@@ -160,12 +165,27 @@ async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, to
         logger.exception("Run failed for %s", project_id)
         await get_progress_service().finalize(project_id, success=False, error_message=str(exc))
     finally:
+        # Settlement is final. Export failures must never refund or rerun the graph.
+        if charged:
+            try:
+                await asyncio.to_thread(snapshot_source, project_id, operation_id)
+                job = web_job(project_id, user_id, user_id, operation_id)
+            except Exception:
+                logger.exception("Could not stage Web export for %s", project_id)
         async with get_db_session() as db:
+            await db.execute(update(ProjectWebBuild).where(
+                ProjectWebBuild.project_id == project_id, ProjectWebBuild.run_id == operation_id,
+            ).values(status="exporting" if job else ("failed" if charged else "blocked"),
+                     job_id=job.job_id if job else None))
             if token == "generation":
                 # Older Postgres installations use a native project_status enum.
                 status = literal("ready" if charged else "failed", literal_execute=True)
                 await db.execute(update(Project).where(Project.id == project_id).values(status=status))
             await db.execute(delete(ProjectTokenReservation).where(ProjectTokenReservation.operation_id == operation_id))
+    if job:
+        service = get_export_service()
+        if await service.queue_web_job(job):
+            await service.process_queue()
 
 
 @router.post("/generate-audio")
@@ -241,7 +261,7 @@ def _playtest_thumbnail(project_id: str) -> str | None:
 
 
 @router.get("/status/{project_id}", response_model=ProjectStatusResponse, response_model_exclude_unset=True)
-async def get_generation_status(project_id: str, owner_id: ProjectOwner, include_thumbnail: bool = False):
+async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Database, include_thumbnail: bool = False):
     """
     Real generation status for a project (Phase 7 — no mocks).
 
@@ -280,11 +300,16 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, include
                 "result": progress.result_snapshot,
             }
 
+    web_export, _ = await current_web_build(project_id, owner_id, db)
     if view is None:
+        # A published bundle can outlive the progress store, including on legacy projects.
+        if web_export.status in {"ready", "exporting", "failed"}:
+            return ProjectStatusResponse(project_id=project_id, status="completed", progress=100,
+                                         web_export=web_export)
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
 
     response = ProjectStatusResponse(
-        project_id=project_id,
+        project_id=project_id, web_export=web_export,
         status=view["status"],
         progress=int(view["progress"]),
         current_agent=view["current_stage"],
@@ -335,14 +360,18 @@ async def download_project(
     safe_id = _validate_project_id(project_id, ws_root)
     workspace = ws_root / safe_id
 
-    web_build = latest_build(safe_id, owner_id) if format == "web" else None
+    html = None
+    if format == "web":
+        web, html = await current_web_build(safe_id, owner_id, db)
+        if web.run_id and html is None:
+            _raise_artifact_or_unknown(project_id, workspace, format)
     if format == "source":
         source_dir = workspace / paths.GODOT_PROJECT_DIR_NAME
         if not source_dir.is_dir() or source_dir.resolve() != source_dir:
             _raise_artifact_or_unknown(project_id, workspace, format)
         file_path = await _archive_download(tasks, f"{safe_id}_source.zip", source_dir, source_dir.rglob("*"))
-    elif web_build:
-        build, html = web_build
+    elif html:
+        build = web.job_id
         files = (
             p for p in html.parent.iterdir()
             if p.suffix in GAME_MEDIA and not p.name.startswith(".")
@@ -446,6 +475,9 @@ async def delete_project(project_id: str, owner_id: ProjectOwner, db: Database):
         raise HTTPException(status_code=400, detail="Refusing to delete protected path")
     if workspace.is_dir():
         await _remove_workspace(resolved, project_id)
+    sources = source_root(safe_id)
+    if sources.resolve() == sources and sources.is_dir():
+        await asyncio.to_thread(shutil.rmtree, sources)
     await db.execute(delete(Project).where(Project.id == project_id, Project.user_id == owner_id))
 
     # Drop durable progress so /status/{id} returns 404 afterwards.

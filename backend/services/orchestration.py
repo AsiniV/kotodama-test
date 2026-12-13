@@ -69,9 +69,11 @@ from backend.services.locale_output import discard_sidecars, validate_locale_tab
 from backend.services.progress_service import (
     STATUS_COMPLETED,
     STATUS_FAILED,
+    STATUS_PENDING,
     STATUS_RUNNING,
     ProgressEvent,
     ProgressService,
+    live_progress_pct,
 )
 from backend.schemas.agent_schemas import (
     ArchitectInput,

@@ -203,7 +203,26 @@ def install_fake_llm(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def ownership_db(tmp_path, monkeypatch):
+def web_cli(monkeypatch):
+    """Keep automatic exports offline in HTTP tests. Only fake Godot's CLI."""
+    from backend.services import export_service
+
+    async def run(project, mode, *args):
+        if mode == "--import":
+            return
+        html = Path(args[-1])
+        for ext, data in {".html": b"<html></html>", ".js": b"engine", ".wasm": b"\0asm", ".pck": b"GDPC"}.items():
+            html.with_suffix(ext).write_bytes(data)
+
+    worker = export_service.GodotExportService()
+    worker._get_godot_version = AsyncMock(return_value="4.3")
+    worker._run_godot = AsyncMock(side_effect=run)
+    monkeypatch.setattr(export_service, "_export_service", worker)
+    return worker._run_godot
+
+
+@pytest.fixture
+def ownership_db(tmp_path, monkeypatch, web_cli):
     """Temporary SQLite with real foreign keys and two users plus an administrator."""
     import anyio
     from sqlalchemy import event

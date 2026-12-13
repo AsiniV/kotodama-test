@@ -15,7 +15,13 @@ export interface WizardInput {
 }
 
 export type Game = { id: string; name: string; genre: string | null };
+export type WebExport = {
+  status: 'waiting' | 'blocked' | 'exporting' | 'ready' | 'failed' | 'missing';
+  run_id: string | null;
+  job_id: string | null;
+};
 export type GenerationStatus = {
+  web_export: WebExport;
   status: 'pending' | 'running' | 'completed' | 'failed';
   progress: number;
   current_agent: string | null;
@@ -42,7 +48,7 @@ export type AdminGeneration = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public webExport?: WebExport) { super(message); }
 }
 
 export function messageOf(error: unknown) {
@@ -59,7 +65,7 @@ async function checked(response: Response) {
       422: 'Проверьте введённые данные.',
       501: 'Сборка ещё не готова.',
     };
-    throw new ApiError(response.status, fallback[response.status] ?? detail ?? `Ошибка сервера (${response.status}). Повторите попытку.`);
+    throw new ApiError(response.status, fallback[response.status] ?? detail ?? `Ошибка сервера (${response.status}). Повторите попытку.`, body?.detail?.web_export);
   }
   return response;
 }
@@ -147,7 +153,8 @@ export function gameClient(token: string, expired: () => void) {
       const response = await request(project(id) + '/download?format=' + format);
       return { blob: await response.blob(), filename: id + '_' + format + '.zip' };
     },
-    exportWeb: (id: string) => json<{ job_id: string }>('/api/v1/export/request', post({ project_id: id, platform: 'web' })),
+    exportWeb: (id: string, runId?: string | null) =>
+      json<{ job_id: string }>('/api/v1/export/request', post({ project_id: id, platform: 'web', run_id: runId ?? undefined })),
     exportStatus: (job: string, signal?: AbortSignal) =>
       json<{ status: GenerationStatus['status']; error_message: string | null }>(
         '/api/v1/export/status/' + encodeURIComponent(job), { signal }),

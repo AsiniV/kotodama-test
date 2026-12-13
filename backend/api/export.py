@@ -8,16 +8,21 @@ Endpoints for game export operations:
 - Export job status
 """
 
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
-from pydantic import BaseModel
-from pathlib import Path
-from typing import Optional, Literal
+import asyncio
 import uuid
 from datetime import datetime
+from pathlib import Path
+from typing import Literal, Optional
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import update
 
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, project_owner_id
 from backend.core import paths
+from backend.models.schemas import ProjectWebBuild
+from backend.services.web_build import snapshot_source
 from backend.services.export_service import (
     get_export_service,
     get_fastlane_service,
@@ -25,6 +30,7 @@ from backend.services.export_service import (
     FastlaneExportService,
     ExportConfig,
     ExportJob,
+    web_job,
 )
 
 # Phase 8 fix: no prefix here -- main.py mounts this router under
@@ -48,11 +54,13 @@ class ExportRequest(BaseModel):
     preset_name: str = "Web"
     debug: bool = False
     timeout_seconds: int = 300
+    run_id: str | None = None
 
 
 class ExportResponse(BaseModel):
     """Response from export request."""
     job_id: str
+    run_id: str | None = None
     status: str
     message: str
 
@@ -60,6 +68,7 @@ class ExportResponse(BaseModel):
 class ExportStatusResponse(BaseModel):
     """Response with export job status."""
     job_id: str
+    run_id: str | None = None
     status: Literal["pending", "running", "completed", "failed"]
     progress_percent: float = 0.0
     result: dict | None = None
@@ -78,6 +87,34 @@ async def request_export(
 ):
     """Request a game export."""
     owner_id = await project_owner_id(request.project_id, user, db)
+    if request.platform == "web":
+        current = await db.get(ProjectWebBuild, request.project_id)
+        run_id = current.run_id if current else None
+        if request.run_id is not None and request.run_id != run_id:
+            raise HTTPException(409, "The project has a newer run")
+        job = web_job(request.project_id, owner_id, user.id, run_id, preset_name=request.preset_name,
+                      debug=request.debug, timeout_seconds=request.timeout_seconds)
+        if current:
+            needs_snapshot = current.job_id is None
+            # Compare both IDs so concurrent retries and delayed requests cannot take over.
+            claimed = await db.execute(update(ProjectWebBuild).where(
+                ProjectWebBuild.project_id == request.project_id, ProjectWebBuild.run_id == run_id,
+                ProjectWebBuild.job_id == current.job_id, ProjectWebBuild.status.in_(("failed", "ready")),
+            ).values(job_id=job.job_id, status="exporting"))
+            if not claimed.rowcount:
+                raise HTTPException(409, "No completed run available for export")
+            if needs_snapshot:
+                # A failed initial copy left no job. The row update excludes an edit until commit.
+                try:
+                    await asyncio.to_thread(snapshot_source, request.project_id, run_id)
+                except (OSError, ValueError) as exc:
+                    raise HTTPException(503, "Web export source unavailable") from exc
+            await db.commit()
+        if not await service.queue_web_job(job):
+            raise HTTPException(503, "Web queue unavailable")
+        background_tasks.add_task(service.process_queue)
+        return ExportResponse(job_id=job.job_id, run_id=run_id, status="pending", message="Web export queued")
+
     # Generate unique job ID
     job_id = str(uuid.uuid4())
     
@@ -85,9 +122,7 @@ async def request_export(
     output_dir = paths.project_exports(request.project_id, owner_id)
     output_file = output_dir / f"{request.project_id}_{request.platform}"
     
-    if request.platform == "web":
-        output_file = output_dir / job_id / f"{request.project_id}_web.html"
-    elif request.platform == "android":
+    if request.platform == "android":
         output_file = output_file.with_suffix(".apk")
     elif request.platform == "ios":
         output_file = output_file.with_suffix(".ipa")
@@ -173,6 +208,7 @@ async def get_export_status(
     
     return ExportStatusResponse(
         job_id=job_id,
+        run_id=job.run_id,
         status=job.status,  # type: ignore
         progress_percent=progress,
         result=result_dict,
