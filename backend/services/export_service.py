@@ -14,10 +14,12 @@ import asyncio
 import logging
 import os
 import shutil
+import signal
+from contextlib import suppress
 from datetime import datetime
 from functools import cache
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from typing import Literal
 from uuid import uuid4
 
@@ -384,6 +386,89 @@ class FastlaneExportService:
         self.apple_password = apple_password
         self.app_store_connect_api_key = app_store_connect_api_key
     
+    async def _run_fastlane(self, platform: str, project: Path, env: dict[str, str]) -> str | None:
+        process = await asyncio.create_subprocess_exec(
+            self.fastlane_path, platform, "build", cwd=str(project), env=env,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
+        )
+        communication = asyncio.create_task(process.communicate())
+        try:
+            _, stderr = await asyncio.shield(communication)
+        except asyncio.CancelledError:
+            # Stop Gradle/xcodebuild too, then drain the pipes before removing the copy.
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            await communication
+            raise
+        return stderr.decode("utf-8", errors="ignore") if process.returncode else None
+
+    async def _build_mobile(
+        self,
+        platform: Literal["android", "ios"],
+        project_path: Path,
+        output_path: Path,
+        fastfile: str,
+        settings: dict[str, str],
+        workspace: str | None = None,
+    ) -> tuple[bool, str]:
+        ext = "apk" if platform == "android" else "ipa"
+        source = project_path.absolute()
+        output = output_path.absolute()
+        try:
+            if (not output.is_relative_to(paths.exports_dir()) or output.resolve() != output
+                    or output.is_relative_to(source) or output.suffix != f".{ext}"):
+                raise ValueError(f"Invalid {ext.upper()} export path")
+
+            # A private sibling of the Git workspace, outside the served exports tree.
+            # Keeping it on the workspace volume lets us publish by atomic rename.
+            with TemporaryDirectory(prefix=".fastlane-", dir=paths.workspace_root()) as temporary:
+                project = Path(temporary) / "project"
+                copy = asyncio.create_task(asyncio.to_thread(godot_dispatch.copy_project, source, project))
+                try:
+                    await asyncio.shield(copy)
+                except asyncio.CancelledError:
+                    # Cancelling to_thread cannot stop copytree. Let it finish before cleanup.
+                    await asyncio.gather(copy, return_exceptions=True)
+                    raise
+
+                lane = project / "fastlane" / "Fastfile"
+                lane.parent.mkdir(exist_ok=True)
+                lane.unlink(missing_ok=True)
+                lane.write_text(fastfile, encoding="utf-8")
+                # A fresh directory prevents a copied APK/IPA from satisfying a failed build.
+                scratch = Path(mkdtemp(prefix=".build-", dir=project))
+                artifact = scratch / output.name
+                env = {
+                    **os.environ, **settings,
+                    "KOTODAMA_PROJECT_PATH": str(project),
+                    f"KOTODAMA_{ext.upper()}_PATH": str(artifact),
+                    "HOME": str(scratch),
+                    "TMPDIR": str(scratch),
+                    "XDG_CACHE_HOME": str(scratch / "cache"),
+                    "GRADLE_USER_HOME": str(scratch / "gradle"),
+                    "ANDROID_USER_HOME": str(scratch / "android"),
+                }
+                env.pop("KOTODAMA_IOS_WORKSPACE", None)
+                if workspace:
+                    relative = (source / workspace).resolve().relative_to(source)
+                    env["KOTODAMA_IOS_WORKSPACE"] = str(project / relative)
+
+                error = await self._run_fastlane(platform, project, env)
+                if error is not None:
+                    return False, f"Fastlane build failed: {error}"
+
+                if (artifact.resolve() != artifact or not artifact.is_file()
+                        or artifact.stat().st_size == 0 or artifact.stat().st_nlink != 1):
+                    raise ValueError(f"Missing or invalid {ext.upper()} artifact")
+                if output.resolve() != output:
+                    raise ValueError(f"Invalid {ext.upper()} export path")
+                output.parent.mkdir(parents=True, exist_ok=True)
+                artifact.replace(output)
+                return True, f"{ext.upper()} built successfully"
+        except Exception as exc:
+            return False, f"Build error: {exc}"
+
     async def build_android_apk(
         self,
         project_path: Path,
@@ -397,10 +482,9 @@ class FastlaneExportService:
         Returns:
             Tuple of (success, message)
         """
-        if not self.keystore_path:
+        if not self.keystore_path or self.keystore_password is None:
             return False, "Android keystore not configured"
         
-        # Create Fastfile
         fastfile_content = """
 default_platform 'android'
 
@@ -409,7 +493,9 @@ platform :android do
   lane :build do
     gradle(
       project_dir: ENV.fetch('KOTODAMA_PROJECT_PATH'),
-      task: 'assembleRelease',
+      tasks: ['clean', 'assembleRelease'],
+      flags: '--no-daemon',
+      print_command: false,
       properties: {
         'android.injected.signing.store.file' => ENV.fetch('KOTODAMA_KEYSTORE_PATH'),
         'android.injected.signing.store.password' => ENV.fetch('KOTODAMA_KEYSTORE_PASSWORD'),
@@ -417,44 +503,19 @@ platform :android do
         'android.injected.signing.key.password' => ENV.fetch('KOTODAMA_KEY_PASSWORD'),
       }
     )
+    apks = lane_context[SharedValues::GRADLE_ALL_APK_OUTPUT_PATHS]
+    UI.user_error!("Expected one release APK") unless apks && apks.length == 1
+    File.rename(apks.first, ENV.fetch('KOTODAMA_APK_PATH'))
   end
 end
 """
-        
-        fastfile_path = project_path / "fastlane" / "Fastfile"
-        fastfile_path.parent.mkdir(parents=True, exist_ok=True)
-        fastfile_path.write_text(fastfile_content)
-        
-        # Run fastlane
-        try:
-            process = await asyncio.create_subprocess_exec(
-                self.fastlane_path,
-                "android",
-                "build",
-                env={
-                    **os.environ,
-                    "KOTODAMA_PROJECT_PATH": str(project_path),
-                    "KOTODAMA_KEYSTORE_PATH": str(self.keystore_path),
-                    "KOTODAMA_KEYSTORE_PASSWORD": self.keystore_password,
-                    "KOTODAMA_KEY_ALIAS": self.key_alias,
-                    "KOTODAMA_KEY_PASSWORD": self.key_password,
-                },
-                cwd=str(project_path),
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            
-            stdout, stderr = await process.communicate()
-            
-            if process.returncode == 0:
-                return True, "APK built successfully"
-            else:
-                error_msg = stderr.decode("utf-8", errors="ignore")
-                return False, f"Fastlane build failed: {error_msg}"
-                
-        except Exception as e:
-            return False, f"Build error: {str(e)}"
-    
+        return await self._build_mobile("android", project_path, output_path, fastfile_content, {
+            "KOTODAMA_KEYSTORE_PATH": str(self.keystore_path),
+            "KOTODAMA_KEYSTORE_PASSWORD": self.keystore_password,
+            "KOTODAMA_KEY_ALIAS": self.key_alias,
+            "KOTODAMA_KEY_PASSWORD": self.key_password,
+        })
+
     async def build_ios_ipa(
         self,
         project_path: Path,
@@ -471,16 +532,22 @@ end
         if not self.apple_id:
             return False, "Apple ID not configured"
         
-        # Create Fastfile
         fastfile_content = """
 default_platform 'ios'
 
 platform :ios do
   desc "Build and sign IPA"
   lane :build do
+    ipa = ENV.fetch('KOTODAMA_IPA_PATH')
+    dir = File.dirname(ipa)
     build_app(
       scheme: ENV.fetch('KOTODAMA_IOS_SCHEME'),
-      workspace: ENV.fetch('KOTODAMA_IOS_WORKSPACE'),
+      workspace: ENV['KOTODAMA_IOS_WORKSPACE'],
+      output_directory: dir,
+      output_name: File.basename(ipa),
+      build_path: File.join(dir, 'archives'),
+      derived_data_path: File.join(dir, 'derived'),
+      buildlog_path: File.join(dir, 'logs'),
       export_method: 'app-store',
       export_options: {
         uploadBitcode: false,
@@ -499,40 +566,11 @@ platform :ios do
   end
 end
 """
-        
-        fastfile_path = project_path / "fastlane" / "Fastfile"
-        fastfile_path.parent.mkdir(parents=True, exist_ok=True)
-        fastfile_path.write_text(fastfile_content)
-        
-        # Run fastlane
-        try:
-            process = await asyncio.create_subprocess_exec(
-                self.fastlane_path,
-                "ios",
-                "build",
-                env={
-                    **os.environ,
-                    "KOTODAMA_IOS_SCHEME": scheme,
-                    "KOTODAMA_IOS_WORKSPACE": str(workspace),
-                    "KOTODAMA_APPLE_ID": self.apple_id,
-                    "KOTODAMA_IPA_PATH": str(output_path),
-                },
-                cwd=str(project_path),
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            
-            stdout, stderr = await process.communicate()
-            
-            if process.returncode == 0:
-                return True, "IPA built successfully"
-            else:
-                error_msg = stderr.decode("utf-8", errors="ignore")
-                return False, f"Fastlane build failed: {error_msg}"
-                
-        except Exception as e:
-            return False, f"Build error: {str(e)}"
-    
+        return await self._build_mobile("ios", project_path, output_path, fastfile_content, {
+            "KOTODAMA_IOS_SCHEME": scheme,
+            "KOTODAMA_APPLE_ID": self.apple_id,
+        }, workspace)
+
     async def upload_to_play_store(
         self,
         apk_path: Path,

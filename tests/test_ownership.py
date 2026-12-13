@@ -1,6 +1,7 @@
 """Exercise the mounted routes with real JWTs and persisted owner IDs, offline."""
 
 from io import BytesIO
+from pathlib import Path
 from zipfile import ZipFile
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
@@ -191,22 +192,26 @@ async def test_pending_export_visibility(client, bearer_for, monkeypatch):
 
 
 async def test_admin_build_keeps_signing_credentials_out_of_owner_download(client, bearer_for, monkeypatch):
-    import io
-    from zipfile import ZipFile
-
     pid = await new_project(client, bearer_for, 2)
     secret = "test-admin-credential"
     settings = dict(keystore_path="/keys/test", keystore_password=secret, key_alias="game", key_password=secret)
     assert (await client.post(f"{EXPORT}/configure/android", headers=bearer_for(3), params=settings)).status_code == 200
-    process = Mock(returncode=0, communicate=AsyncMock(return_value=(b"", b"")))
-    launch = AsyncMock(return_value=process)
+
+    async def build(*args, cwd, env, **kwargs):
+        assert secret.encode() not in (Path(cwd) / "fastlane/Fastfile").read_bytes()
+        Path(env["KOTODAMA_APK_PATH"]).write_bytes(b"signed")
+        return Mock(returncode=0, communicate=AsyncMock(return_value=(b"", b"")))
+
+    launch = AsyncMock(side_effect=build)
     monkeypatch.setattr("backend.services.export_service.asyncio.create_subprocess_exec", launch)
     result = await client.post(f"{EXPORT}/android/build", headers=bearer_for(3), params={"project_id": pid})
     assert result.status_code == 200, result.text
     assert launch.await_args.kwargs["env"]["KOTODAMA_KEY_PASSWORD"] == secret
     result = await client.get(f"{GEN}/{pid}/download?format=source", headers=bearer_for(2))
-    with ZipFile(io.BytesIO(result.content)) as source:
-        assert secret.encode() not in source.read("fastlane/Fastfile")
+    with ZipFile(BytesIO(result.content)) as source:
+        assert "fastlane/Fastfile" not in source.namelist()
+        assert source.read("game.txt") == b"2"
+        assert all(secret.encode() not in source.read(name) for name in source.namelist())
 
 
 async def test_lore_collection_and_entry_ownership(client, bearer_for, ownership_db):
