@@ -1,7 +1,7 @@
 """Subscription purchases, monthly grants and typed token accounting."""
 
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import UTC, datetime
 from typing import Literal, Optional
 from uuid import UUID, uuid4
@@ -170,6 +170,7 @@ class BillingService:
         success: bool,
         project_id: str | None = None,
         ref_id: str | None = None,
+        locked_db: AsyncSession | None = None,
     ) -> bool:
         """Charge one token. A replay succeeds only while its debit is outstanding."""
         if token_type not in TOKEN_TYPES:
@@ -180,7 +181,7 @@ class BillingService:
         project_id = str(UUID(str(project_id))) if project_id is not None else None
         key = operation_key("consume", user_id, idempotency_key)
         ref = str(ref_id) if ref_id is not None else idempotency_key
-        async with self.account_transaction(user_id) as db:
+        async with nullcontext(locked_db) if locked_db is not None else self.account_transaction(user_id) as db:
             previous = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == key))
             if previous:
                 if (previous.token_type, previous.project_id, previous.ref_id) != (token_type, project_id, ref):
@@ -194,11 +195,13 @@ class BillingService:
             self._entry(db, user_id, token_type, -1, "consume", ref, key, project_id)
             return True
 
-    async def refund_on_failed_playtest(self, user_id: int | str, consume_key: str) -> bool:
+    async def refund_on_failed_playtest(
+        self, user_id: int | str, consume_key: str, *, locked_db: AsyncSession | None = None,
+    ) -> bool:
         """Reverse only the referenced debit, once, including after a plan expires."""
         user_id = billing_user_id(user_id)
         key = operation_key("consume", user_id, consume_key)
-        async with self.account_transaction(user_id) as db:
+        async with nullcontext(locked_db) if locked_db is not None else self.account_transaction(user_id) as db:
             debit = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == key))
             if debit is None:
                 return False

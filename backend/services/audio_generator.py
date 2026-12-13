@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 import httpx
 
 from backend.core import paths
+from backend.db.generation import media_prefix
 from backend.core.config import get_settings
 from backend.schemas.agent_schemas import AudioRequest
 
@@ -137,7 +138,7 @@ async def process_audio_task(
             from backend.services.minio_service import get_minio_service
 
             content_type = "audio/ogg" if req.type == "bgm" else "audio/wav"
-            object_name = f"assets/{game_id}/audio/{Path(file_path).name}"
+            object_name = f"assets/{media_prefix(game_id)}/audio/{Path(file_path).name}"
             uri = await get_minio_service().upload_asset(
                 Path(file_path), object_name, content_type=content_type
             )

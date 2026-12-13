@@ -20,6 +20,8 @@ the same no-Godot, network-blocked conditions. Phase 35b repeated that result on
 2026-12-13 and passed all 14 frontend tests. Phase 36a reached **615 passed / 1 skipped**,
 **11/11** mocked contracts and **20/20** frontend tests under the same conditions.
 Phase 36b reached **622 passed / 1 skipped**, **11/11** mocked contracts and **21/21** frontend tests.
+Phase 37a reached **629 passed / 1 skipped**. All seven recovery scenarios and the
+separate checkpoint round trip also passed on PostgreSQL 16.2.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -28,7 +30,9 @@ have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_c
 
 **Generation and Godot.** `POST /api/v1/generation/start-prompt` accepts one
 `text_description` and builds the same `WizardInput` as the structured
-`POST /api/v1/generation/start`. Both queue one run. The graph persists the
+`POST /api/v1/generation/start`. Both starts and edit persist a job and reservation
+in one transaction. Each API process polls for queued work and expired leases.
+Recovery needs the same database and shared workspace volume. The graph persists the
 coder's files, validates GameIR v2, runs code QA and finalizes translations. Missing
 keys go back to localization within the shared two-repair limit. After
 `generate_audio` verifies the final IR's files, `integrate_godot` builds the project
@@ -111,9 +115,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
 - **22–23.** The wizard still quotes credits and says a failed second attempt is charged
   (`frontend/app/wizard/steps/ConfirmationStep.tsx`). Add-on orders await external payment.
-  FastAPI `BackgroundTasks` has no durable job runner. A process kill can strand a reservation,
-  including after ledger settlement and before cleanup (`_queue_run` and `_run_and_settle`
-  in `backend/api/generation.py`).
+  Reservations stranded before durable jobs were introduced still need reconciliation (37b).
 - **24.** Progress has one snapshot per project. Starting an edit replaces the previous
   run's status details (`ProgressService.queue_run` in `backend/services/progress_service.py`).
 - **29.** Compose defines a network-isolated, resource-limited `godot-headless` worker.
@@ -122,8 +124,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–36, 39a and 39b are DONE. Phase 39 remains open.
-Next is **37a — Долговечное задание генерации**.
+Phases 1–36, 37a, 39a and 39b are DONE. Phases 37 and 39 remain open.
+Next is **37b — Сверка токенов после сбоя**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -159,8 +161,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 35b — Одно текстовое поле на сайте (DONE)
 [x] 36a — Автоэкспорт и доступная кнопка «Играть» (DONE)
 [x] 36b — ETA по измеренным стадиям (DONE)
-[ ] 37a — Долговечное задание генерации (NEXT)
-[ ] 37b — Сверка токенов после сбоя
+[x] 37a — Долговечное задание генерации (DONE)
+[ ] 37b — Сверка токенов после сбоя (NEXT)
 [ ] 37c — История отдельных запусков и edit
 [ ] 38 — Godot выполняется в изолированном worker
 [ ] 39c — Fastlane вне проекта
@@ -2035,3 +2037,35 @@ Only a verified bundle gives zero. The library shows when no estimate is availab
 The export queue is process-local. Another worker cannot see its live job clock.
 Edits still replace the project's previous progress snapshot.
 Phase 36 is DONE. Next is **37a — Долговечное задание генерации**.
+
+## Phase 37a — Durable generation jobs (2026-12-13)
+
+### What landed
+
+Both starts and edit commit the wizard, job, progress and reservation together.
+The API poller recovers queued and expired work. Each claim lasts 90 seconds and
+renews every 30. A fresh worker resumes the same operation from its LangGraph
+checkpoint and private file snapshot. Only the current claim can publish the
+workspace, Web source, status and token result. Existing projects keep their IDs.
+
+### Files touched
+
+- `backend/{api/generation,db/generation,main,models/schemas}.py`
+- `backend/services/{generation_worker,generation_checkpoint,orchestration,progress_service,billing_service,workspace_manager,web_build,art_pipeline,audio_generator}.py`
+- `tests/generation/{test_durable_generation,durable_generation_live,test_integration}.py`, `tests/test_billing_policy.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-durable-generation` passed 7 SQLite tests with real HTTP routes, Git and LangGraph.
+- `make verify-offline` passed 629 Python tests, 11/11 mocked contracts and 21 UI tests.
+  One PostgreSQL test skipped. IP sockets were blocked and Godot was off PATH.
+- `make test-durable-generation-live` passed all 7 on private PostgreSQL 16.2 clusters
+  with optional `pgserver==0.1.4`. Model, media, playtest and Web CLI calls were scripted.
+- `python -m pytest tests/test_orchestration_persistence.py -k live_postgres` passed
+  the skipped checkpoint test separately with `KOTODAMA_TEST_POSTGRES_DSN` set.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Web export still has a process-local queue after generation settles. Reservations
+without a job need reconciliation. Phase 37 remains open.
+Next is **37b — Сверка токенов после сбоя**.

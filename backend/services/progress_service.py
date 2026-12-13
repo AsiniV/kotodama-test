@@ -1,20 +1,6 @@
-"""Phase 7 — real generation progress events (Redis primary, in-memory fallback).
-
-The orchestrator emits a structured :class:`ProgressEvent` on every node
-transition; this service persists them so ``GET /api/v1/generation/status/{id}``
-can report *real* progress instead of the old mock payload.
-
-Storage contract (one key per project):
-
-- Redis:    ``generation:progress:{project_id}`` → JSON blob
-            (:class:`GenerationProgress.model_dump_json`), TTL
-            ``PROGRESS_TTL_SECONDS`` (default 24 h).
-- Fallback: process-local dict (used automatically when Redis is unreachable
-            or ``redis_url`` is empty — offline tests/dev runs land here).
-
-Deliberately avoids importing ``backend.db.session`` at module level: engine
-creation there would try to connect during import and break offline test
-environments.  The DB-fallback hook receives injected async callables instead.
+"""Generation progress. Admitted jobs use fenced SQL snapshots, with Redis
+and process caches for published results. Standalone graphs and old projects
+retain the original Redis, memory and database fallback chain.
 """
 from __future__ import annotations
 
@@ -27,6 +13,7 @@ from typing import Any, Awaitable, Callable
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.db.generation import current_lease
 from backend.schemas.agent_schemas import WizardInput
 from backend.services.stage_eta import RunTiming, profile_key, recent_medians
 
@@ -76,6 +63,7 @@ class GenerationProgress(BaseModel):
     finished_at: str | None = None
     error_message: str | None = None
     timing: RunTiming | None = None  # absent in pre-36b snapshots
+    durable_job: bool = False
     events: list[ProgressEvent] = Field(default_factory=list)
     #: Compact terminal outcome snapshot (success, attempt_number, scores...),
     #: filled by the orchestrator when the run finishes; surfaced as
@@ -139,12 +127,13 @@ class ProgressService:
     def redis_key(project_id: str) -> str:
         return f"{REDIS_KEY_PREFIX}{project_id}"
 
-    async def _write_backend(self, progress: GenerationProgress) -> None:
-        """Persist one snapshot: Redis first, then the injected DB hook.
+    def current(self, project_id: str) -> GenerationProgress | None:
+        lease = current_lease.get()
+        if lease and lease.project_id == project_id:
+            return lease.progress
+        return self._store.get(project_id)
 
-        Failures in either backend are logged, never raised — the in-memory
-        copy always holds the authoritative latest state for this process.
-        """
+    async def cache(self, progress: GenerationProgress) -> None:
         payload = progress.model_dump_json()
         self._store[progress.project_id] = progress
         if len(self._store) > self._max_projects:  # prune oldest by update time
@@ -160,6 +149,29 @@ class ProgressService:
                 )
             except Exception as e:
                 logger.warning("ProgressService: Redis write failed for %s: %s", progress.project_id, e)
+
+    async def _write_backend(self, progress: GenerationProgress) -> None:
+        lease = current_lease.get()
+        if lease:
+            # Working copies are private to each claim. Only the settlement
+            # transaction may publish a terminal snapshot.
+            lease.progress = progress
+            if progress.status == STATUS_FAILED:
+                return
+            from backend.db.session import get_db_session
+
+            async with get_db_session() as db:
+                await lease.fence(db)
+                if progress.status == STATUS_COMPLETED:
+                    # Expose prepare_export timing while finalization is pending.
+                    progress = progress.model_copy(update={
+                        "status": STATUS_RUNNING, "result_snapshot": None, "finished_at": None,
+                        "events": [e for e in progress.events if e.status != STATUS_COMPLETED],
+                        "progress_pct": min(99, progress.progress_pct),
+                    })
+                await self.persist(db, progress)
+            return
+        await self.cache(progress)
 
         # DB mirror: only terminal snapshots hit Postgres by default (one row
         # per run, not one write per node event).  An injected hook keeps the
@@ -202,13 +214,12 @@ class ProgressService:
     # Public API
     # ------------------------------------------------------------------
     async def get_progress(self, project_id: str) -> GenerationProgress | None:
-        """Latest progress snapshot for a project; None when unknown.
-
-        The in-process copy wins when present (freshest, no round trip);
-        otherwise Redis / the DB hook are consulted so a status query served by
-        another worker still sees real progress.
-        """
+        """The fenced database row wins over stale process and Redis caches."""
         local = self._store.get(project_id)
+        durable = await self.load_from_db(project_id)
+        if durable and durable.durable_job:
+            if not local or local.durable_job or local.updated_at <= durable.updated_at:
+                return durable
         remote = await self._read_backend(project_id)
         if remote is not None:
             # A record written by another worker/process wins over a stale
@@ -223,7 +234,7 @@ class ProgressService:
 
     async def record_event(self, project_id: str, event: ProgressEvent, *, user_id: str | None = None) -> GenerationProgress:
         """Append one event, recomputing aggregate fields, and persist it."""
-        progress = self._store.get(project_id) or await self._read_backend(project_id)
+        progress = self.current(project_id) or await self._read_backend(project_id)
         if progress is None:
             progress = GenerationProgress(project_id=project_id, user_id=user_id)
         if user_id and not progress.user_id:
@@ -258,16 +269,16 @@ class ProgressService:
         if wizard.dialogue_depth == "none":
             timing.skipped.add("dialogue_writer")
         progress = GenerationProgress(
-            project_id=project_id, user_id=user_id, status=STATUS_PENDING, timing=timing,
+            project_id=project_id, user_id=user_id, status=STATUS_PENDING, timing=timing, durable_job=True,
             started_at=now.isoformat(), updated_at=now.isoformat(), current_stage="queue",
         )
-        await self._write_backend(progress)
+        await self.persist(db, progress)
         return progress
 
     async def start_run(self, project_id: str, *, user_id: str | None = None) -> GenerationProgress:
         """Consume the HTTP admission once, or start a standalone graph run."""
         now = self.clock()
-        progress = self._store.get(project_id)
+        progress = self.current(project_id)
         if progress and progress.status == STATUS_PENDING and progress.timing and progress.user_id == user_id:
             progress.timing.advance("setup", now)
             progress.current_stage = "setup"
@@ -282,7 +293,7 @@ class ProgressService:
         return progress
 
     async def begin_node(self, project_id: str, node: str, attempt: int, skipped: set[str]) -> None:
-        progress = self._store.get(project_id)
+        progress = self.current(project_id)
         if progress is None or progress.timing is None:
             return
         now = self.clock()
@@ -318,7 +329,7 @@ class ProgressService:
         message: str | None = None,
     ) -> GenerationProgress:
         """Record the terminal event (completed at 100% or failed as-is)."""
-        existing = self._store.get(project_id)
+        existing = self.current(project_id)
         event = ProgressEvent(
             stage=stage,
             timestamp=self.clock().isoformat(),
@@ -344,34 +355,24 @@ class ProgressService:
     # ------------------------------------------------------------------
     # DB-backed persistence (Phase 7: survives Redis loss / TTL expiry)
     # ------------------------------------------------------------------
+    @staticmethod
+    async def persist(db: AsyncSession, progress: GenerationProgress) -> None:
+        """Write using the caller's admission, checkpoint or settlement transaction."""
+        from backend.models.schemas import GenerationProgressRecord
+
+        await db.merge(GenerationProgressRecord(
+            project_id=progress.project_id, progress_json=progress.model_dump(mode="json"),
+            status=progress.status, progress_pct=progress.progress_pct, current_stage=progress.current_stage,
+            attempt_number=progress.attempt_number, error_message=progress.error_message,
+        ))
+
     async def save_to_db(self, progress: GenerationProgress) -> None:
-        """Upsert one snapshot into the Postgres ``generation_progress`` table.
-
-        Best-effort: any failure (DB offline, driver missing) is logged and
-        swallowed so callers inside the hot event path never break.
-        """
+        """Best-effort mirror for standalone runs."""
         try:
-            # Imported lazily: pulling in backend.db.session builds the DB
-            # engine, which explodes in minimal envs without a PG driver —
-            # exactly what save_to_db must tolerate offline.
-            from backend.db.session import AsyncSessionLocal
-            from backend.models.schemas import GenerationProgressRecord
+            from backend.db.session import get_db_session
 
-            payload = progress.model_dump(mode="json")
-            async with AsyncSessionLocal() as session:
-                existing = await session.get(GenerationProgressRecord, progress.project_id)
-                if existing is None:
-                    existing = GenerationProgressRecord(project_id=progress.project_id, progress_json=payload)
-                    session.add(existing)
-                else:
-                    # Reassign a fresh dict so SQLAlchemy detects JSON mutation.
-                    existing.progress_json = payload
-                existing.status = progress.status
-                existing.progress_pct = progress.progress_pct
-                existing.current_stage = progress.current_stage
-                existing.attempt_number = progress.attempt_number
-                existing.error_message = progress.error_message
-                await session.commit()
+            async with get_db_session() as db:
+                await self.persist(db, progress)
         except Exception as e:  # noqa: BLE001 - persistence must never raise
             logger.warning("ProgressService: DB save failed for %s: %s", progress.project_id, e)
 

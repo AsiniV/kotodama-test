@@ -5,7 +5,7 @@ SQLAlchemy models for Kotodama database.
 from uuid import uuid4
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, UniqueConstraint, Uuid, Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
+from sqlalchemy import CheckConstraint, UniqueConstraint, Uuid, Column, Integer, LargeBinary, String, Text, DateTime, Boolean, Float, ForeignKey, JSON, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import false, func
 from backend.db.session import Base
@@ -208,6 +208,26 @@ class ProjectTokenReservation(Base):
     user_id = Column(ForeignKey("users.id"), nullable=False, index=True)
     token_type = Column(String(16), nullable=False)
     operation_id = Column(Uuid(as_uuid=False), unique=True, nullable=False)
+
+
+class GenerationJob(Base):
+    """Durable generate/edit work. A claim ID is valid for exactly one lease."""
+
+    __tablename__ = "generation_jobs"
+    __table_args__ = (
+        Index("ix_generation_claim", "status", "lease_until", "created_at"),
+        CheckConstraint("status IN ('queued', 'running', 'completed', 'failed')"),
+    )
+
+    operation_id = Column(Uuid(as_uuid=False), primary_key=True)
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    wizard = Column(JSON, nullable=False)
+    status = Column(String(16), nullable=False, default="queued")
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    lease_id = Column(Uuid(as_uuid=False))
+    lease_until = Column(Float)  # database clock, UTC epoch seconds
+    attempts = Column(Integer, nullable=False, default=0)
+    checkpoint = Column(LargeBinary)  # latest LangGraph checkpoint while work is outstanding
 
 
 class ProjectWebBuild(Base):

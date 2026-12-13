@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict, cast
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.constants import CONFIG_KEY_CHECKPOINTER
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
@@ -57,6 +58,8 @@ from backend.agents.playtester import AIPlaytesterAgent
 from backend.agents.qa import QAAgent
 from backend.agents.quest_designer import QuestDesignerAgent
 from backend.core import paths
+from backend.db.generation import LeaseLost, current_lease
+from backend.services import generation_checkpoint as recovery
 from backend.services.audio_generator import check_project_audio, prepare_audio
 from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
 from backend.services.ir_assembler import (
@@ -100,6 +103,7 @@ from backend.schemas.agent_schemas import (
 )
 
 if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
     from backend.services.billing_service import BillingService
 
 # NOTE: heavy service modules (workspace_manager -> sqlalchemy stack via
@@ -170,6 +174,7 @@ class GenerationState(TypedDict):
     attempt_number: int
     success: bool
     error_message: str | None
+    workspace_snapshot: str | None
     workspace_path: str | None
     skip_agents: list[str]
 
@@ -191,15 +196,15 @@ def _after_playtest_router(state: GenerationState) -> Literal["retry", "continue
 
 async def settle_run(
     result: GenerationState, billing: "BillingService", *, user_id: int,
-    project_id: str, token: Literal["generation", "edit"], operation_id: str,
+    project_id: str, token: Literal["generation", "edit"], operation_id: str, locked_db: "AsyncSession | None" = None,
 ) -> bool:
     """Settle the terminal result using the reservation key shared by all attempts."""
     if result.get("success") and _after_playtest_router(result) == "continue":
-        if await billing.consume(user_id, token, operation_id, project_id=project_id, success=True):
+        if await billing.consume(user_id, token, operation_id, project_id=project_id, success=True, locked_db=locked_db):
             return True
         raise RuntimeError(f"Could not settle reserved {token} token")
 
-    await billing.refund_on_failed_playtest(user_id, operation_id)
+    await billing.refund_on_failed_playtest(user_id, operation_id, locked_db=locked_db)
     if result.get("success"):
         raise RuntimeError("Run completed before the playtest gate accepted it")
     return False
@@ -524,6 +529,8 @@ class OrchestratorService:
         )
         try:
             await self._progress.record_event(project_id, event, user_id=user_id)
+        except LeaseLost:
+            raise
         except Exception as e:  # pragma: no cover - defensive
             logger.warning("Progress emit failed for %s@%s: %s", project_id, node_name, e)
 
@@ -702,9 +709,22 @@ class OrchestratorService:
             try:
                 attempt = int(state.get("attempt_number") or 0) + int(node_name == "coder")
                 await self._progress.begin_node(project_id, node_name, attempt, _skipped_nodes(state))
+            except LeaseLost:
+                raise
             except Exception:
                 logger.warning("Could not time %s for %s", node_name, project_id, exc_info=True)
+
+            # Checkpoints contain stable public paths. Only this invocation
+            # sees the private working tree of the current attempt.
+            lease = current_lease.get()
+            if lease:
+                work = recovery.workspace(lease)
+                state = {**state, "workspace_path": str(work)}
+                if state.get("godot_project_path"):
+                    state["godot_project_path"] = str(work / paths.GODOT_PROJECT_DIR_NAME)
             update = await inner(state)
+            if lease and update.get("godot_project_path"):
+                update["godot_project_path"] = str(paths.godot_project_path(project_id))
             if node_name == "commit":
                 status = STATUS_COMPLETED if update.get("success") else STATUS_FAILED
             elif node_name in ("rollback", "fail"):
@@ -720,6 +740,11 @@ class OrchestratorService:
                 status=status,
                 error_message=update.get("error_message"),
             )
+            if lease and node_name in {
+                "art_director", "coder", "persist_files", "localization", "generate_audio",
+                "integrate_godot", "playtest", "commit", "rollback",
+            }:
+                update["workspace_snapshot"] = await asyncio.to_thread(recovery.freeze, lease)
             return update
 
         return wrapped
@@ -773,18 +798,29 @@ class OrchestratorService:
     # ------------------------------------------------------------------
     async def run_generation(self, wizard_input: dict | WizardInput, user_id: str, project_id: str) -> GenerationState:
         """Run the full generation pipeline (checkpointed under a stable thread id)."""
-        # Queue wait ends when the worker takes the run, before workspace setup.
-        try:
+        lease = current_lease.get()
+        config = self._run_config(user_id, project_id)
+        if not lease or not lease.progress or lease.progress.status == STATUS_PENDING:
             await self._progress.start_run(project_id, user_id=user_id)
-        except Exception as e:  # pragma: no cover - defensive
-            logger.warning("Progress start_run failed for %s: %s", project_id, e)
-
-        # Resolve the Postgres checkpointer (or MemorySaver fallback) before
-        # invoking so state persists across restarts when the DB is up.
-        await self.ensure_checkpointer()
-
-        # Create workspace
-        workspace_path = await self.workspace_manager.create_workspace(project_id, user_id)
+        guarded = recovery.GenerationSaver(await self.ensure_checkpointer(), lease)
+        config["configurable"][CONFIG_KEY_CHECKPOINTER] = guarded
+        snapshot = None
+        if lease:
+            config["configurable"].update(thread_id=self.thread_id(user_id, lease.operation_id), checkpoint_ns="")
+            await guarded.restore(config)
+            if lease.checkpoint and guarded.snapshot:
+                await asyncio.to_thread(recovery.prepare, lease, guarded.snapshot)
+                result = await self.resume_generation(user_id, project_id, config=config)
+                if result is None:
+                    raise RuntimeError("Missing generation checkpoint")
+                await self._finalize_progress(project_id, result)
+                return result
+            work = await asyncio.to_thread(recovery.prepare, lease)
+            await self.workspace_manager.create_workspace(project_id, user_id, workspace_path=work)
+            snapshot = await asyncio.to_thread(recovery.freeze, lease)
+            workspace_path = paths.project_workspace(project_id)
+        else:
+            workspace_path = await self.workspace_manager.create_workspace(project_id, user_id)
 
         initial_state: GenerationState = {
             "messages": [],
@@ -815,10 +851,14 @@ class OrchestratorService:
             "success": False,
             "error_message": None,
             "workspace_path": str(workspace_path),
+            "workspace_snapshot": snapshot,
             "skip_agents": [],
         }
 
-        config = self._run_config(user_id, project_id)
+        if lease:
+            result = await self.graph.ainvoke(initial_state, config)
+            await self._finalize_progress(project_id, result)
+            return result
 
         result: dict | None = None
         try:
@@ -846,7 +886,7 @@ class OrchestratorService:
             error_message=None if success else (error_message or "Generation failed"),
         )
         if result:
-            progress = self._progress._store.get(project_id)
+            progress = self._progress.current(project_id)
             if progress is not None:
                 progress.result_snapshot = {
                     "success": bool(result.get("success")),
@@ -877,13 +917,15 @@ class OrchestratorService:
         logs = [e.message for e in progress.events[-50:] if e.message]
 
         try:
-            checkpoint = await self.get_checkpoint_state(progress.user_id or "default_user", project_id)
+            # A leased graph can reach END before its result is accepted.
+            # Only the fenced progress row describes published job state.
+            checkpoint = None if progress.durable_job else await self.get_checkpoint_state(
+                progress.user_id or "default_user", project_id,
+            )
         except Exception as e:  # checkpointer offline → durable record wins
             logger.debug("get_status checkpoint read failed for %s: %s", project_id, e)
             checkpoint = None
 
-        # Before the first event of an edit, the shared checkpoint can still
-        # describe the previous build.
         if checkpoint and not (progress.timing and not progress.events):
             cp_success = bool(checkpoint.get("success"))
             cp_error = checkpoint.get("error_message")
@@ -949,15 +991,18 @@ class OrchestratorService:
             return None
         return cast(GenerationState, snapshot.values)
 
-    async def resume_generation(self, user_id: str, project_id: str) -> GenerationState | None:
+    async def resume_generation(
+        self, user_id: str, project_id: str, *, config: RunnableConfig | None = None,
+    ) -> GenerationState | None:
         """Resume the checkpointed run for this thread; None when nothing to resume.
 
         Passing ``None`` as input makes LangGraph continue from the last
         checkpoint (skipping already-completed nodes).  A thread that already
         reached END simply returns its final state without re-running nodes.
         """
-        await self.ensure_checkpointer()
-        config = self._run_config(user_id, project_id)
+        if config is None:
+            config = self._run_config(user_id, project_id)
+            config["configurable"][CONFIG_KEY_CHECKPOINTER] = recovery.GenerationSaver(await self.ensure_checkpointer())
         snapshot = await self.graph.aget_state(config)
         if not snapshot.values:
             return None
@@ -1079,6 +1124,7 @@ class OrchestratorService:
                 architecture_plan=state["architecture_plan"],
                 art_style=state["wizard_input"].art_style,
                 project_id=Path(state["workspace_path"]).name,
+                workspace_path=Path(state["workspace_path"]),
             )
             prompts = list(output.prompts)
             assets = list(output.assets)

@@ -17,6 +17,7 @@ from PIL import Image
 from backend.agents.art_director import ArtDirectorAgent, get_art_director_agent
 from backend.core import paths
 from backend.core.config import get_settings
+from backend.db.generation import media_prefix
 from backend.schemas.agent_schemas import (
     AnimationClip, ArchitecturePlan, ArtDirectorInput, AssetPrompt, AssetPromptsOutput,
     GeneratedAsset, PlayerAnimation,
@@ -137,6 +138,7 @@ class ArtPipelineService:
         lore_context: Optional[str] = None,
         art_style: str = "pixel-art",
         project_id: Optional[str] = None,
+        workspace_path: Path | None = None,
     ) -> AssetPromptsOutput:
         slots = architecture_plan.asset_slots_needed
         valid, errors = self.validate_asset_slots(slots)
@@ -156,7 +158,8 @@ class ArtPipelineService:
 
         # Only a successfully rendered PNG may appear in the generated asset list.
         output.assets = []
-        assets_dir = paths.project_assets_path(workspace_id)
+        assets_dir = (workspace_path / paths.GODOT_PROJECT_DIR_NAME / "assets"
+                      if workspace_path else paths.project_assets_path(workspace_id))
         async with httpx.AsyncClient(base_url=str(get_settings().comfyui_url), timeout=_JOB_TIMEOUT) as client:
             for prompt in output.prompts:
                 filename = f"{prompt.slot}.png"
@@ -170,7 +173,7 @@ class ArtPipelineService:
                 path = f"assets/{filename}" if project_id is not None else str(dest)
                 for file in [dest, *(assets_dir / Path(clip.atlas).name for clip in clips.values())]:
                     try:
-                        uri = await self.minio.upload_asset(file, f"assets/{workspace_id}/{file.name}")
+                        uri = await self.minio.upload_asset(file, f"assets/{media_prefix(workspace_id)}/{file.name}")
                         if file == dest and uri.startswith("minio://"):
                             path = uri
                     except Exception as exc:
