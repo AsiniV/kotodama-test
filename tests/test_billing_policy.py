@@ -88,10 +88,20 @@ async def test_edit_replay_uses_its_reservation_key(queued, ownership_db):
 
 async def test_late_playtest_refunds_once_even_if_old_success_is_replayed(queued, ownership_db):
     tasks, run, pid, _, billing = queued
-    for passed, remaining in [(True, 1), (False, 2), (False, 2), (True, 2)]:
+    # A previous debit can still exist when a reserved operation is recovered.
+    # A closed job, however, must never grant a new lease on redelivery.
+    key = dict(user_id=1, token="generation", project_id=pid, operation_id=pid)
+    assert await orchestration.settle_run(outcome(2), billing, **key)
+    assert (await billing.get_balance(1))["generation"] == 1
+    for passed in (False, False, True):
         run.return_value = outcome(2, passed)
         await tasks()
-        assert (await billing.get_balance(1))["generation"] == remaining
+        assert (await billing.get_balance(1))["generation"] == 2
+    run.assert_awaited_once()
+    assert not await orchestration.settle_run(outcome(2, False), billing, **key)
+    with pytest.raises(RuntimeError, match="Could not settle"):
+        await orchestration.settle_run(outcome(2), billing, **key)
+    assert (await billing.get_balance(1))["generation"] == 2
     async with ownership_db() as db:
         assert (await db.get(Project, pid)).status == "failed"
         ledger = (await db.execute(select(TokenLedger.reason, TokenLedger.delta)

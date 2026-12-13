@@ -24,9 +24,15 @@ def copy_web_source(source: Path, destination: Path) -> None:
         raise ValueError("Symlink in Web export source")
 
 
-def snapshot_source(project_id: str, run_id: str) -> None:
-    """Freeze the accepted project while the token reservation still excludes edits."""
+def snapshot_source(project_id: str, run_id: str, *, staging: Path | None = None) -> None:
+    """Stage generation privately. A manual retry already holds the Web row lock."""
     source = paths.godot_project_path(project_id)
+    if staging is not None:
+        work = staging.parent / project_id
+        if work.is_dir():
+            source = work / paths.GODOT_PROJECT_DIR_NAME
+        copy_web_source(source, staging / run_id)
+        return
     root = source_root(project_id)
     if root.resolve() != root or not source.is_dir():
         raise ValueError("Invalid Web export source")

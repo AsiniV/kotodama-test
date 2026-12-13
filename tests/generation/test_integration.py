@@ -79,14 +79,18 @@ async def test_start_builds_before_each_playtest(start_generation, memory_progre
             assert "gate" not in scene and not (project / "scripts/entities/gate.gd").exists()
             assert (project / "modules/gate.gd").read_text() == "extends Node\n# template\n"
             assert "fr" not in entries and not (project / "assets/localization/fr.json").exists()
-        played.append(workspace)
+        # Publication renames the private Git tree. Compare its filesystem
+        # identity so copying a different tree into place cannot pass.
+        played.append((workspace.name, workspace.stat().st_dev, workspace.stat().st_ino))
         return PlaytestReport(success=True, stability_score=20 if retry and len(played) == 1 else 95)
 
     state = await start_generation(play, retry=retry)
     assert state["success"], state["error_message"]
     workspace = Path(state["workspace_path"])
     attempts = 2 if retry else 1
-    assert state["attempt_number"] == attempts and played == [workspace] * attempts
+    assert state["attempt_number"] == attempts and played == [
+        (workspace.name, workspace.stat().st_dev, workspace.stat().st_ino)
+    ] * attempts
     assert state["qa_report"].passed and state["qa_report"].files_checked == 1
     assert state["game_ir_validation"]["ok"]
     progress = await memory_progress.get_progress(workspace.name)

@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
+import asyncio
 import logging
 
 from backend.core.config import get_settings
@@ -32,7 +33,15 @@ async def lifespan(app: FastAPI):
     await init_db()
     logger.info("Database initialized")
     
-    yield
+    from backend.api.generation import _run_and_settle
+    from backend.services.generation_worker import GenerationWorker
+
+    worker = asyncio.create_task(GenerationWorker(_run_and_settle).serve())
+    try:
+        yield
+    finally:
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
     
     # Shutdown
     logger.info("Shutting down...")

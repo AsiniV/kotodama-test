@@ -51,7 +51,9 @@ class WorkspaceManager:
     # ------------------------------------------------------------------
     # Workspace lifecycle
     # ------------------------------------------------------------------
-    async def create_workspace(self, project_id: str, user_id: str) -> Path:
+    async def create_workspace(
+        self, project_id: str, user_id: str, *, workspace_path: Path | None = None,
+    ) -> Path:
         """Create a new workspace from the godot_core template.
 
         ``user_id`` is accepted for API compatibility with the orchestrator;
@@ -59,7 +61,7 @@ class WorkspaceManager:
         flat canonical ``{workspace_root}/{project_id}`` (Phase 4 goal: one
         layout everywhere).
         """
-        workspace_path = self.base_path / project_id
+        workspace_path = workspace_path or self.base_path / project_id
         workspace_path.mkdir(parents=True, exist_ok=True)
 
         # Deterministic subdirectories of the canonical layout.

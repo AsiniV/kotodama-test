@@ -31,7 +31,11 @@ from backend.api.billing import TokenType, require_available_token
 from backend.api.preview import GAME_MEDIA, current_web_build, metadata as preview_routes, require_owner
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
-from backend.models.schemas import Project, ProjectTokenReservation, ProjectWebBuild
+from backend.models.schemas import (
+    GenerationJob, GenerationProgressRecord, Project, ProjectTokenReservation, ProjectWebBuild,
+)
+from backend.services import generation_checkpoint
+from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
@@ -42,6 +46,7 @@ from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
 from backend.services.progress_service import get_progress_service
 from backend.core import paths
+from backend.db.generation import Lease, LeaseLost, current_lease
 from backend.db.session import get_db_session
 from backend.schemas.api_schemas import (
     GenerationResponse, ProjectStatusResponse, PromptStartRequest, WebExportStatus,
@@ -136,6 +141,10 @@ async def _queue_run(
                 raise HTTPException(409, "Generate the game successfully before editing it")
         # Invalidate the previous publication in the very transaction that admits the edit.
         await db.merge(ProjectWebBuild(project_id=project_id, run_id=operation_id, job_id=None, status="waiting"))
+        wizard = request.model_copy(update={"project_name": project_id})
+        db.add(GenerationJob(
+            operation_id=operation_id, project_id=project_id, wizard=wizard.model_dump(mode="json"),
+        ))
         db.add(ProjectTokenReservation(
             project_id=project_id, user_id=user_id, operation_id=operation_id, token_type=token,
         ))
@@ -145,9 +154,10 @@ async def _queue_run(
             db, project_id=project_id, user_id=str(user_id), run_id=operation_id, operation=token, wizard=request,
         )
 
-    wizard = request.model_copy(update={"project_name": project_id})
     timing = progress.timing
-    tasks.add_task(_run_and_settle, wizard, user_id, project_id, token, operation_id)
+    # Low-latency hint only. The lifespan poller claims the same committed
+    # row after a crash, lost response or expired lease.
+    tasks.add_task(GenerationWorker(_run_and_settle).run_once, operation_id)
     return GenerationResponse(
         success=True, project_id=project_id, message="Generation started" if token == "generation" else "Edit started",
         estimated_time_seconds=timing.remaining(service.clock()) if timing else None,
@@ -155,29 +165,64 @@ async def _queue_run(
     )
 
 
-async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, token: TokenType, operation_id: str):
-    charged = False
+async def _run_and_settle(lease: Lease) -> None:
+    project_id, user_id = lease.project_id, lease.user_id
+    operation_id, token = lease.operation_id, lease.token_type
+    progress = get_progress_service()
+    lease.progress = await progress.load_from_db(project_id)
+    if not lease.progress or not lease.progress.timing or lease.progress.timing.run_id != operation_id:
+        raise LeaseLost(operation_id)
+
     job = None
+    context = current_lease.set(lease)
     try:
-        result = await get_orchestrator().run_generation(
-            wizard_input=wizard, user_id=str(user_id), project_id=project_id,
-        )
-        charged = await settle_run(
-            result, get_billing_service(), user_id=user_id, project_id=project_id,
-            token=token, operation_id=operation_id,
-        )
-    except Exception as exc:
-        logger.exception("Run failed for %s", project_id)
-        await get_progress_service().finalize(project_id, success=False, error_message=str(exc))
-    finally:
-        # Settlement is final. Export failures must never refund or rerun the graph.
-        if charged:
+        try:
+            result = await get_orchestrator().run_generation(
+                wizard_input=WizardInput.model_validate(lease.wizard), user_id=str(user_id), project_id=project_id,
+            )
+        except LeaseLost:
+            raise
+        except Exception as exc:
+            logger.exception("Run failed for %s", project_id)
+            await progress.finalize(project_id, success=False, error_message=str(exc))
+            result = {"success": False}
+
+        # A cancelled copy thread may outlive its lease. It can only write
+        # inside this claim's directory, never to the shared retry source.
+        work = generation_checkpoint.workspace(lease)
+        staged_web = work.parent / "web"
+        if result.get("success"):
+            async with get_db_session() as db:
+                await lease.fence(db)
             try:
-                await asyncio.to_thread(snapshot_source, project_id, operation_id)
+                await asyncio.to_thread(snapshot_source, project_id, operation_id, staging=staged_web)
                 job = web_job(project_id, user_id, user_id, operation_id)
             except Exception:
                 logger.exception("Could not stage Web export for %s", project_id)
-        async with get_db_session() as db:
+
+        billing = get_billing_service()
+        async with billing.account_transaction(user_id) as db:
+            await lease.fence(db)
+            try:
+                charged = await settle_run(
+                    result, billing, user_id=user_id, project_id=project_id,
+                    token=token, operation_id=operation_id, locked_db=db,
+                )
+            except RuntimeError as exc:
+                charged = False
+                await progress.finalize(project_id, success=False, error_message=str(exc))
+            await lease.fence(db, status="completed" if charged else "failed",
+                              lease_id=None, lease_until=None, checkpoint=None)
+            if charged or token == "generation":
+                generation_checkpoint.publish(work, paths.project_workspace(project_id))
+            if not charged:
+                job = None
+            if job:
+                try:
+                    generation_checkpoint.publish(staged_web, source_root(project_id))
+                except (OSError, ValueError):
+                    job = None
+                    logger.exception("Could not publish Web source for %s", project_id)
             await db.execute(update(ProjectWebBuild).where(
                 ProjectWebBuild.project_id == project_id, ProjectWebBuild.run_id == operation_id,
             ).values(status="exporting" if job else ("failed" if charged else "blocked"),
@@ -186,7 +231,13 @@ async def _run_and_settle(wizard: WizardInput, user_id: int, project_id: str, to
                 # Older Postgres installations use a native project_status enum.
                 status = literal("ready" if charged else "failed", literal_execute=True)
                 await db.execute(update(Project).where(Project.id == project_id).values(status=status))
+            await progress.persist(db, lease.progress)
             await db.execute(delete(ProjectTokenReservation).where(ProjectTokenReservation.operation_id == operation_id))
+    finally:
+        current_lease.reset(context)
+
+    await progress.cache(lease.progress)
+    await asyncio.to_thread(shutil.rmtree, generation_checkpoint.run_root(lease), ignore_errors=True)
     if job:
         service = get_export_service()
         if await service.queue_web_job(job, automatic=True):
@@ -503,6 +554,7 @@ async def delete_project(project_id: str, owner_id: ProjectOwner, db: Database):
     await db.execute(delete(Project).where(Project.id == project_id, Project.user_id == owner_id))
 
     # Drop durable progress so /status/{id} returns 404 afterwards.
+    await db.execute(delete(GenerationProgressRecord).where(GenerationProgressRecord.project_id == project_id))
     try:
         await get_progress_service().clear(project_id)
     except Exception as e:  # pragma: no cover - defensive cleanup
