@@ -210,6 +210,17 @@ class ProjectTokenReservation(Base):
     operation_id = Column(Uuid(as_uuid=False), unique=True, nullable=False)
 
 
+class ProjectWebBuild(Base):
+    """The only Web job eligible for the current run. Replaced on edit."""
+
+    __tablename__ = "project_web_builds"
+
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    run_id = Column(Uuid(as_uuid=False), nullable=False)
+    job_id = Column(Uuid(as_uuid=False))
+    status = Column(String(16), nullable=False)  # waiting, blocked, exporting, ready, failed
+
+
 class GenerationHistory(Base):
     """History of generation attempts for a project."""
 

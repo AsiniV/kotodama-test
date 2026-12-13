@@ -1,0 +1,15 @@
+python -m pytest tests/generation/auto_web_live.py -q -s -rs -p no:libtmux
+Chromium 156.0.8078.79 | Лесная тропа. Проведи героя к воротам.
+Scripted LLM, sprite and audio providers, local SQLite. Real Godot bot, Web export and iframe.
+GET status running {'status': 'waiting', 'run_id': 'eb70a5e1-fb77-4307-95c0-c79c0e0054bb', 'job_id': None}
+GET status completed {'status': 'exporting', 'run_id': 'eb70a5e1-fb77-4307-95c0-c79c0e0054bb', 'job_id': 'e0077a10-0c5a-4269-987e-ec6fadad8842'}
+GET status completed {'status': 'ready', 'run_id': 'eb70a5e1-fb77-4307-95c0-c79c0e0054bb', 'job_id': 'e0077a10-0c5a-4269-987e-ec6fadad8842'}
+Godot bot: 900 frames, score 100.0, zero errors
+POST preview 200 http://localhost:33843/games/eb70a5e1-fb77-4307-95c0-c79c0e0054bb/e0077a10-0c5a-4269-987e-ec6fadad8842/eb70a5e1-fb77-4307-95c0-c79c0e0054bb_web.html
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+GET /games/eb70a5e1-fb77-4307-95c0-c79c0e0054bb/e0077a10-0c5a-4269-987e-ec6fadad8842/eb70a5e1-fb77-4307-95c0-c79c0e0054bb_web.html 200
+GET /games/eb70a5e1-fb77-4307-95c0-c79c0e0054bb/e0077a10-0c5a-4269-987e-ec6fadad8842/eb70a5e1-fb77-4307-95c0-c79c0e0054bb_web.js 200
+GET /games/eb70a5e1-fb77-4307-95c0-c79c0e0054bb/e0077a10-0c5a-4269-987e-ec6fadad8842/eb70a5e1-fb77-4307-95c0-c79c0e0054bb_web.wasm 200
+GET /games/eb70a5e1-fb77-4307-95c0-c79c0e0054bb/e0077a10-0c5a-4269-987e-ec6fadad8842/eb70a5e1-fb77-4307-95c0-c79c0e0054bb_web.pck 200
+D held 1.4s | room edges moved 78px left | one token | no manual export
+1 passed, 8 warnings in 52.56s

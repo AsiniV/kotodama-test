@@ -14,7 +14,9 @@ from backend.api.auth import Database, authenticate_token, bearer
 from backend.api.ownership import CurrentUser, project_owner_id
 from backend.core import paths
 from backend.core.config import get_settings
-from backend.models.schemas import User
+from backend.models.schemas import ProjectWebBuild, User
+from backend.schemas.api_schemas import WebExportStatus
+from backend.services.web_build import complete_bundle, web_entry
 from backend.services.billing_service import get_billing_service
 
 metadata = APIRouter()
@@ -72,12 +74,11 @@ def published_entries(directory: Path) -> Iterator[Path]:
     if directory.resolve() != directory:
         return
     for html in directory.glob("*.html"):
-        required = (html.with_suffix(ext) for ext in (".html", ".js", ".wasm", ".pck"))
-        if all(not path.is_symlink() and path.is_file() and path.stat().st_size > 0 for path in required):
+        if complete_bundle(html):
             yield html
 
 
-def latest_build(project_id: str, owner: int | None) -> tuple[str, Path] | None:
+def legacy_build(project_id: str, owner: int | None) -> tuple[str, Path] | None:
     scoped = paths.project_exports(project_id, owner)
     candidates = []
     directories = [("flat", scoped), ("legacy", paths.exports_dir() / project_id)]
@@ -90,6 +91,23 @@ def latest_build(project_id: str, owner: int | None) -> tuple[str, Path] | None:
         return None
     _, build, html = max(candidates)
     return build, html
+
+
+async def current_web_build(project_id: str, owner: int | None, db: Database) -> tuple[WebExportStatus, Path | None]:
+    build = await db.get(ProjectWebBuild, project_id)
+    if build is None:
+        legacy = legacy_build(project_id, owner)
+        if legacy:
+            return WebExportStatus(status="ready", job_id=legacy[0]), legacy[1]
+        return WebExportStatus(status="missing"), None
+
+    state = WebExportStatus(status=build.status, run_id=build.run_id, job_id=build.job_id)
+    if state.status == "ready":
+        html = web_entry(project_id, owner, build.job_id)
+        if complete_bundle(html, check_magic=True):
+            return state, html
+        state.status = "failed"
+    return state, None
 
 
 @metadata.post("/{project_id}/preview")
@@ -108,10 +126,10 @@ async def open_preview(
     response.headers["Cache-Control"] = "private, no-store"
     if download_only:
         return actions
-    latest = latest_build(project_id, owner)
-    if latest is None:
-        raise HTTPException(501, "Web build unavailable. Request a Web export at POST /api/v1/export/request.")
-    build, html = latest
+    state, html = await current_web_build(project_id, owner, db)
+    if html is None:
+        raise HTTPException(501, {"message": "Web build unavailable", "web_export": state.model_dump()})
+    build = state.job_id
 
     # Iframe navigations, workers and asset fetches cannot attach a bearer header.
     # Exchange the validated bearer for a playback-only cookie with the same expiry.
@@ -122,7 +140,7 @@ async def open_preview(
     response.set_cookie("kotodama_preview", ticket, path="/games/", httponly=True,
                         secure=settings.preview_origin.scheme == "https", samesite="strict")
     return {
-        "success": True, "artifact": html.name,
+        "success": True, "artifact": html.name, "web_export": state,
         "preview_url": f"{origin}/games/{project_id}/{build}/{quote(html.name)}",
         "watermark": features["watermark"],
         **actions,
@@ -143,7 +161,14 @@ async def game_file(
         raise HTTPException(401, "Bearer token required", headers={"WWW-Authenticate": "Bearer"})
     owner = await require_owner(project_id, user, db)
     directory = bundle_directory(project_id, owner, build)
-    entries = list(published_entries(directory))
+    current = await db.get(ProjectWebBuild, project_id)
+    if current:
+        html = web_entry(project_id, owner, build)
+        if current.status != "ready" or build != current.job_id or not complete_bundle(html, check_magic=True):
+            raise HTTPException(404, "Build not found")
+        entries = [html]
+    else:
+        entries = list(published_entries(directory))
     path = directory / filename
     if not entries or path.suffix not in GAME_MEDIA or filename.startswith("."):
         raise HTTPException(404, "Game file not found")

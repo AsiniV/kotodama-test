@@ -2,7 +2,6 @@
 import asyncio
 from io import BytesIO
 from unittest.mock import AsyncMock, Mock
-from uuid import uuid4
 from zipfile import ZipFile
 
 import httpx
@@ -176,17 +175,19 @@ async def test_addon_requires_active_bearer_and_confirmed_payment(api, ownership
 
 
 async def test_built_game_included_and_sources_check_owner_then_feature(api, ownership_db, bearer_for):
-    http, _ = api
+    http, run = api
     billing = BillingService()
     await billing.change_plan(1, "premium", "signup")
+
+    async def generate(project_id, **kwargs):
+        game = paths.godot_project_path(project_id)
+        game.mkdir(parents=True)
+        (game / "project.godot").write_bytes(b"source")
+        return outcome(True)
+
+    run.side_effect = generate
     pid = (await http.post(GEN + "/start", json=WIZARD)).json()["project_id"]
-    game = paths.godot_project_path(pid)
-    game.mkdir(parents=True)
-    (game / "project.godot").write_bytes(b"source")
-    bundle = paths.project_exports(pid, 1) / str(uuid4())
-    bundle.mkdir(parents=True)
-    for name in ("index.html", "index.js", "index.wasm", "index.pck"):
-        (bundle / name).write_bytes(name.encode())
+    bundle, = paths.project_exports(pid, 1).iterdir()
     (bundle / "private.gd").write_bytes(b"source")
     url = f"{GEN}/{pid}/download"
     for meta in (False, True):
@@ -201,8 +202,8 @@ async def test_built_game_included_and_sources_check_owner_then_feature(api, own
         response = await http.get(url)
         assert response.status_code == 200
         with ZipFile(BytesIO(response.content)) as archive:
-            assert sorted(archive.namelist()) == ["index.html", "index.js", "index.pck", "index.wasm"]
-            assert archive.read("index.pck") == b"index.pck"
+            assert sorted(archive.namelist()) == [f"{pid}_web.{ext}" for ext in ("html", "js", "pck", "wasm")]
+            assert archive.read(f"{pid}_web.pck") == b"GDPC"
     assert await billing.get_balance(1) == {"generation": 1, "edit": 4}
     await billing.change_plan(1, "diamond", "upgrade")
     source = await http.get(url, params={"format": "source"})
