@@ -26,6 +26,7 @@ Phase 37b reached **645 passed / 1 skipped**. The private PostgreSQL suite passe
 all 20 job and reservation tests and the separate checkpoint check.
 Phase 37c reached **651 passed / 1 skipped** and **11/11** mocked contracts.
 All 26 job, reservation and history checks and the separate checkpoint passed on PostgreSQL.
+Phase 38 reached **667 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -40,7 +41,10 @@ Recovery needs the same database and shared workspace volume. The graph persists
 coder's files, validates GameIR v2, runs code QA and finalizes translations. Missing
 keys go back to localization within the shared two-repair limit. After
 `generate_audio` verifies the final IR's files, `integrate_godot` builds the project
-in the run's `godot_project/`. The bot plays a private copy of that project.
+in the run's `godot_project/`. For both playtest and export, the API sends a private
+snapshot over a Unix socket to the network-isolated `godot-headless` service.
+Only the worker runs Godot, including import. See `docker/godot_worker.py` and
+`backend/services/godot_dispatch.py`.
 A retry from coder rebuilds before the next
 playtest. Only an accepted build reaches commit. See `backend/services/{orchestration,godot_integrator}.py`
 and `tests/generation/` for the HTTP regression and live Godot evidence.
@@ -123,14 +127,11 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
 - **22–23.** The wizard still quotes credits and says a failed second attempt is charged
   (`frontend/app/wizard/steps/ConfirmationStep.tsx`). Add-on orders await external payment.
-- **29.** Compose defines a network-isolated, resource-limited `godot-headless` worker.
-  Backend playtests and exports launch their own Godot subprocesses outside that worker
-  (`docker-compose.yml`, `backend/agents/playtester.py`, `backend/services/export_service.py`).
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–37, 39a and 39b are DONE. Phase 39 remains open.
-Next is **38 — Godot выполняется в изолированном worker**.
+Phases 1–38, 39a and 39b are DONE. Phase 39 remains open.
+Next is **39c — Fastlane вне проекта**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -169,8 +170,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 37a — Долговечное задание генерации (DONE)
 [x] 37b — Сверка токенов после сбоя (DONE)
 [x] 37c — История отдельных запусков и edit (DONE)
-[ ] 38 — Godot выполняется в изолированном worker (NEXT)
-[ ] 39c — Fastlane вне проекта
+[x] 38 — Godot выполняется в изолированном worker (DONE)
+[ ] 39c — Fastlane вне проекта (NEXT)
 [ ] 40a — Кэш Next.js в Git
 [ ] 40b — Терминология тарифов в мастере
 [ ] 40c — Кнопка пользовательского Lore
@@ -2142,3 +2143,42 @@ Only recorded events appear.
 
 Project thumbnails still use the newest workspace capture, which can predate a failed edit.
 Phase 37 is DONE. Next is **38 — Godot выполняется в изолированном worker**.
+
+## Phase 38 — Isolated Godot worker (2026-12-13)
+
+### What landed
+
+Playtests and exports now send one project snapshot per Unix socket connection.
+Only `godot-headless` runs the editor, including version detection and import.
+Each job gets private input, output and XDG directories on tmpfs. The worker
+runs one job at a time with a 300-second ceiling. Disconnects cancel the
+process group. The API keeps report parsing, visual QA and bundle publication.
+Checkpoints reference the published logs and PNGs after the lease rename.
+
+Compose starts the worker with the backend. The backend mounts the socket
+directory read-only. Neither service needs the Docker socket. For a native
+Linux API, set `GODOT_IPC_BIND` to an empty dedicated directory writable by
+worker UID 10001 and `GODOT_WORKER_SOCKET` to its `godot.sock`. Start the
+worker with `docker compose up -d --build godot-headless`.
+
+### Files touched
+
+- `backend/agents/playtester.py`, `backend/core/{config,paths}.py`, `backend/services/{godot_dispatch,godot_protocol,export_service,web_build,orchestration,stage_eta}.py`
+- `docker-compose.yml`, `docker/{Dockerfile.backend,Dockerfile.godot,Dockerfile.godot.dockerignore,godot_worker.py}`, `.env.example`, `Makefile`, `HANDOFF.md`
+- `tests/conftest.py`, worker, playtest, export and Compose tests, `tests/{generation,golden,live}/` and `tests/generation/artifacts/phase-38/`
+
+### Verification commands
+
+- `make test-worker-dispatch test-worker-sandbox` passed 15 dispatch and 5 sandbox checks.
+- `make verify-offline` with IP sockets blocked and Godot off PATH passed 667 Python tests, 11/11 mocked contracts and 23 UI tests. The PostgreSQL checkpoint test skipped.
+- `docker compose config --quiet` passed. `make test-worker-dispatch-live` passed the HTTP start, real Godot 4.3 import, 900-frame Xvfb bot (100/100), automatic Web export and owner ZIP download. LLM, media and storage providers were scripted. [Report](tests/generation/artifacts/phase-38/report.json) · [First frame](tests/generation/artifacts/phase-38/frame-1.png) · [Final frame](tests/generation/artifacts/phase-38/frame-900.png) · [Worker and bundle](tests/generation/artifacts/phase-38/worker.log)
+- `make golden-games test-web-export test-playtest-live` passed all three checks on the worker. Forest Lantern crossed three rooms ([first](tests/generation/artifacts/phase-38/forest-lantern-1.png) · [last](tests/generation/artifacts/phase-38/forest-lantern-1600.png)). Both one-second jobs timed out, the next playtest ran and both routes failed closed after shutdown.
+- Docker recorded 2 CPUs and 2 GiB with swap disabled. This rootless daemon uses cgroup driver `none`. Its visible memory ceiling was the outer 8 GiB. Per-container enforcement requires a host with cgroup delegation.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI reports duplicate OpenAPI operation IDs for the preview file route
+that handles both GET and HEAD. Mobile Fastlane builds still write their
+Fastfile into the project.
+
+Next is **39c — Fastlane вне проекта**.

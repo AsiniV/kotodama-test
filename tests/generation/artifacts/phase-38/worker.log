@@ -1,0 +1,70 @@
+2026-12-13 UTC   make test-worker-dispatch-live   (selected output)
+FastAPI + SQLite + LangGraph + Compose Godot. Scripted LLM, audio, art and storage.
+The last column of each artifact line is its SHA-256 digest.
+
+2026-12-13 19:21:51,365 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start "HTTP/1.1 200 OK"
+2026-12-13 19:21:51,674 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/27a73c6c-dc04-4852-a7df-599c83aaa3f3 "HTTP/1.1 200 OK"
+2026-12-13 19:21:51,687 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/981c3bcd-0f12-4464-a310-3ff5bfac92f9 "HTTP/1.1 200 OK"
+2026-12-13 19:21:54,914 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/27a73c6c-dc04-4852-a7df-599c83aaa3f3/download "HTTP/1.1 200 OK"
+Compose godot-headless 6132893cb8f8 10001:10001 network=none, read-only
+Configured limits 2000000000 2147483648 2147483648 256
+Docker cgroup driver none
+Bot res://scenes/levels/main_level.tscn 900 frames, score 100.0 zero errors
+frame-1.png 3307 bytes 4dcdfbbfca6f18db18deddfff61803f933208ac6a3d0761328313f2ff9f4f999
+frame-900.png 3305 bytes 7ebef32b9a7d42ec7e5a41b1943269d8aa7514c7fab79ff810a873334331d6b3
+GET generation/status ready GET export/status completed
+GET download 200 Godot 4.3.stable.official.77dcf97d8
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.js 331495 bytes 8b649683883a8be172e229a0479503d50cd5245ebf87aa71fda70bf720824075
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.audio.worklet.js 7298 bytes 5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.icon.png 5678 bytes 44e7564ec837660c7e25b924d17a0375819ffad005927aeff47e310f2c727f45
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.png 21443 bytes 3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.pck 294544 bytes 355cccffdde4baafb8ceef9e933602e2c10466b828effaa142dcc500a7440f73
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.apple-touch-icon.png 12153 bytes 23da881fef0392ef6c3b417368502450ff17953a4b18d054beacb79433d4452a
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.html 5100 bytes 9367befd38a9b779bd18acc3832495c022eae35bb50945cc059e22b8eb120539
+27a73c6c-dc04-4852-a7df-599c83aaa3f3_web.wasm 35376909 bytes fe5cebc590758c10bc4469be5a591e28edbde5ec8f458f21baeb83db50d028b9
+1 passed, 6 warnings in 85.52s (0:01:25)
+
+Worker inspection during the bot run
+id, CapEff, CapBnd, NoNewPrivs, /sys/class/net, templates, mount checks, process names,
+cpu.max, memory.max and memory.swap.max, in this order
+uid=10001 gid=10001 groups=10001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+lo
+web_nothreads_debug.zip
+web_nothreads_release.zip
+workspace absent
+Docker socket absent
+Xvfb
+cat
+godot
+python
+python
+sh
+sort
+xvfb-run
+200000 100000
+8589934592
+max
+
+Additional live checks, worker 0bc598f88782
+make golden-games test-web-export test-playtest-live (selected output)
+Rooms visited ['room_0', 'room_1', 'room_2'], stability 65/100, report golden-games/run-5ao1b1v4/golden_ir/report.json
+Hero in viewport (480, 270) -> (504, 294), world travel 1507.4px, camera travel 1441.3px
+forest-lantern-1.png 3712 bytes 798c1dc5eb2dde367c55f7b83a5793ab8da1783d4010d148a241a809b18c48e6
+forest-lantern-1600.png 3643 bytes d5fc4a48f17fc6fcca916bb68d43194ee8f70cfac343101b1245624331a8c9da
+Golden games playtest pass rate: 1/1 (100%)
+1 passed in 52.59s
+Godot 4.3.stable.official.77dcf97d8 Web export: golden-web/exports/default_user/golden_ir/3f035e1c-5c89-4252-96f0-d83f06dcd86d/index.html
+1 passed, 3 warnings in 49.21s
+1 passed in 25.19s
+
+Direct AIPlaytesterAgent.execute and GodotExportService.export_project calls
+One-second deadlines, then a 60-frame playtest with normal timeout
+Real playtest timeout True Godot import timed out 1.38 seconds
+Real export timeout Export timed out after 1 seconds 1.65 seconds published False
+Next playtest 60 frames 2 PNGs 0 engine errors 0 module errors
+Worker stopped. Local executable available /usr/local/bin/godot
+Playtest failed: Godot worker unavailable: [Errno 111] Connection refused
+Export failed: Godot worker unavailable: [Errno 111] Connection refused

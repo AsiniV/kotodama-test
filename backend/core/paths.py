@@ -11,9 +11,7 @@ and only layout is::
 
 ``workspace_root`` comes from ``Settings.workspace_root`` (env:
 ``WORKSPACE_ROOT``); inside the backend container it is pinned to
-``/app/workspace`` by docker-compose, which is the same volume mounted into
-the godot-headless worker at ``/godot/workspace`` — so both containers see
-identical paths.
+``/app/workspace`` by Compose. Godot receives an isolated snapshot over a Unix socket.
 
 The old ``game_project/`` directory name and the scattered hard-coded
 ``/workspace/*`` roots are removed; use the helpers here instead.

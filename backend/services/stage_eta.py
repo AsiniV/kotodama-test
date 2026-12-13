@@ -52,7 +52,7 @@ def profile_key(wizard: WizardInput, operation: str) -> str:
             "openai_model", "llm_context_window", "llm_max_tokens", "llm_code_max_tokens",
             "llm_vlm_model", "llm_vlm_base_url",
             "comfyui_url", "stable_diffusion_checkpoint", "sd_default_steps", "sd_default_width",
-            "sd_default_height", "ace_step_base_url", "stable_audio_sfx_url", "godot_headless_path",
+            "sd_default_height", "ace_step_base_url", "stable_audio_sfx_url", "godot_worker_socket",
         }),
     }
     return hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest()

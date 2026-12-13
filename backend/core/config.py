@@ -218,7 +218,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
 
-    # Godot Headless
+    # Production runs always dispatch over this socket. The CLI path is for standalone tools.
+    godot_worker_socket: str = "/run/kotodama/godot.sock"
     godot_headless_path: str = Field(
         default="/usr/local/bin/godot",
         validation_alias=AliasChoices("godot_headless_path", "GODOT_HEADLESS_PATH"),
@@ -228,9 +229,7 @@ class Settings(BaseSettings):
     # Workspace (see backend/core/paths.py for the canonical layout:
     # {workspace_root}/{project_id}/godot_project/ (+ assets/, data/))
     workspace_root: str = Field(
-        # Absolute /app/workspace is bind-mounted by docker-compose for both
-        # the backend and the godot-headless worker; locally (WSL2) override
-        # via WORKSPACE_ROOT env var.
+        # Compose mounts the workspace only in the backend. Override for native development.
         default="/app/workspace",
         validation_alias=AliasChoices("workspace_root", "WORKSPACE_ROOT"),
     )

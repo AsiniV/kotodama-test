@@ -20,16 +20,23 @@ from backend.core.config import get_settings
 from backend.main import app
 from backend.models.schemas import User
 from backend.schemas.agent_schemas import AssetPromptsOutput, GeneratedAsset
-from backend.services import export_service
 from backend.services.billing_service import BillingService
 
 FRONTEND = os.getenv("KOTODAMA_PROMPT_UI_URL", "").rstrip("/")
 CHROMIUM = shutil.which("chromium")
-GODOT = shutil.which(os.getenv("GODOT_HEADLESS_PATH", ""))
+WORKER = Path(get_settings().godot_worker_socket).is_socket()
 pytestmark = pytest.mark.skipif(
-    not (FRONTEND and GODOT and CHROMIUM and shutil.which("ffmpeg")),
-    reason="Set KOTODAMA_PROMPT_UI_URL and GODOT_HEADLESS_PATH with Web templates, install Chromium and FFmpeg",
+    not (FRONTEND and WORKER and CHROMIUM and shutil.which("ffmpeg")),
+    reason="Set KOTODAMA_PROMPT_UI_URL and GODOT_WORKER_SOCKET, install Chromium and FFmpeg",
 )
+
+
+@pytest.fixture
+def web_cli(monkeypatch):
+    """Override the ownership fixture's offline CLI. Use the actual Compose worker."""
+    from backend.services import export_service
+
+    monkeypatch.setattr(export_service, "_export_service", export_service.GodotExportService())
 
 
 async def player_art(*, project_id, **kwargs):
@@ -54,9 +61,7 @@ async def test_play_auto_web(ownership_db, prepare_generation, monkeypatch, tmp_
     billing = BillingService()
     await billing.change_plan(1, "premium", "signup")
     settings = get_settings()
-    monkeypatch.setattr(settings, "godot_headless_path", GODOT)
     monkeypatch.setattr(settings, "llm_vlm_base_url", "")
-    monkeypatch.setattr(export_service, "_export_service", export_service.GodotExportService(GODOT))
     graph = prepare_generation(from_prompt=True)
     graph.art_pipeline.generate_project_assets.side_effect = player_art
 

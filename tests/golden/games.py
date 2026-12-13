@@ -1,7 +1,6 @@
 """Run explicitly with make golden-games. Each parameter is one IR in the pass rate."""
 
 import os
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -11,10 +10,7 @@ from PIL import Image, ImageChops
 
 from backend.agents.playtester import AIPlaytesterAgent
 from backend.core import paths
-
-
-GODOT = (shutil.which(os.environ["GODOT_HEADLESS_PATH"]) if "GODOT_HEADLESS_PATH" in os.environ
-         else shutil.which("godot") or shutil.which("godot4"))
+from backend.core.config import get_settings
 
 
 @pytest.fixture
@@ -44,12 +40,11 @@ def _hero_position(frame):
     return center
 
 
-@pytest.mark.skipif(GODOT is None, reason="Set GODOT_HEADLESS_PATH to a Godot 4 executable")
-@pytest.mark.skipif(not all(shutil.which(tool) for tool in ("Xvfb", "xvfb-run", "xauth")),
-                    reason="Viewport PNGs require Xvfb, xvfb-run and xauth")
+@pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(),
+                    reason="Set GODOT_WORKER_SOCKET to a running Compose worker")
 async def test_bot_finishes_golden_level(golden_game):
     _, project, config = golden_game
-    report = await AIPlaytesterAgent(godot_headless_path=GODOT).execute(config)
+    report = await AIPlaytesterAgent().execute(config)
     result = project.parent / "report.json"
     result.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     print(f"Rooms visited {report.rooms_visited}, stability {report.stability_score:g}/100, report {result}")

@@ -1,7 +1,6 @@
 """Phase 18 offline Web export contract. Only the Godot subprocess is faked."""
 from configparser import ConfigParser
 from pathlib import Path
-from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -35,7 +34,7 @@ def export_config(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("outcome", ["release", "debug", "missing-wasm", "empty-pck", "failed-cli"])
-async def test_worker_publishes_only_complete_builds(export_config, outcome, monkeypatch):
+async def test_worker_publishes_only_complete_builds(export_config, outcome, worker_socket):
     config = export_config
     config.debug = outcome == "debug"
     mode = "--export-debug" if config.debug else "--export-release"
@@ -46,34 +45,33 @@ async def test_worker_publishes_only_complete_builds(export_config, outcome, mon
     output = config.output_path
     calls = []
 
-    async def launch(binary, *args, **kwargs):
-        assert binary == "fake-godot"
-        code, stdout = 0, b"4.3.stable"
-        if args != ("--version",):
-            headless, flag, directory, action, *rest = args
-            assert (headless, flag) == ("--headless", "--path")
-            staged = Path(directory)
-            assert staged.is_relative_to(paths.exports_dir()) and staged != source
-            assert (staged / "export_presets.cfg").is_file()  # Legacy project got the preset.
-            calls.append(action)
-            if action == "--import":
-                (staged / ".godot").mkdir()
-            else:
-                assert (staged / ".godot").is_dir() and action == mode
-                name, target = rest
-                html = Path(target)
-                assert name == "Web" and html.name == output.name
-                assert html.is_relative_to(paths.exports_dir()) and not html.exists()
-                for suffix in (".html", ".js", ".pck", ".wasm", ".png"):
-                    if suffix == ".wasm" and outcome == "missing-wasm":
-                        continue
-                    data = b"" if suffix == ".pck" and outcome == "empty-pck" else b"exported"
-                    html.with_suffix(suffix).write_bytes(data)
-                if outcome == "failed-cli":
-                    code, stdout = 1, b"template missing"
-        return Mock(returncode=code, communicate=AsyncMock(return_value=(stdout, None)))
+    async def launch(command, staged, env, log):
+        binary, headless, flag, directory, action, *rest = command
+        assert binary == "/usr/local/bin/godot"
+        assert (headless, flag) == ("--headless", "--path")
+        assert staged == Path(directory) and not staged.is_relative_to(paths.exports_dir()) and staged != source
+        assert (staged / "export_presets.cfg").is_file()  # Legacy project got the preset.
+        calls.append(action)
+        log.touch()
+        if action == "--import":
+            (staged / ".godot").mkdir()
+        else:
+            assert (staged / ".godot").is_dir() and action == mode
+            name, target = rest
+            html = Path(target)
+            assert name == "Web" and html.name == output.name
+            assert html.parent == staged.parent / "output" and not html.exists()
+            for suffix in (".html", ".js", ".pck", ".wasm", ".png"):
+                if suffix == ".wasm" and outcome == "missing-wasm":
+                    continue
+                data = b"" if suffix == ".pck" and outcome == "empty-pck" else b"exported"
+                html.with_suffix(suffix).write_bytes(data)
+            if outcome == "failed-cli":
+                log.write_bytes(b"template missing")
+                return 1
+        return 0
 
-    monkeypatch.setattr("asyncio.create_subprocess_exec", launch)
+    worker_socket.side_effect = launch
     result = await GodotExportService("fake-godot").export_project(config)
     assert calls == ["--import", mode]
     assert {p.name for p in source.iterdir()} == {"project.godot"}
@@ -87,9 +85,9 @@ async def test_worker_publishes_only_complete_builds(export_config, outcome, mon
         assert not output.parent.exists()
 
 
-async def test_worker_rejects_output_in_tracked_project(export_config, monkeypatch):
+async def test_worker_rejects_output_in_tracked_project(export_config, worker_socket):
     worker = GodotExportService("fake-godot")
-    monkeypatch.setattr(worker, "_get_godot_version", AsyncMock(return_value="4.3"))
     export_config.output_path = export_config.project_path / "build" / "index.html"
     result = await worker.export_project(export_config)
     assert not result.success and not export_config.output_path.parent.exists()
+    worker_socket.assert_not_awaited()

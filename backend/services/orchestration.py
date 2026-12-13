@@ -727,6 +727,14 @@ class OrchestratorService:
             update = await inner(state)
             if lease and update.get("godot_project_path"):
                 update["godot_project_path"] = str(paths.godot_project_path(project_id))
+            if lease and (report := update.get("playtest_report")):
+                # The worker returned artifacts to this lease. Checkpoint their paths
+                # after the same publication rename as the project above.
+                public = paths.project_workspace(project_id)
+                update["playtest_report"] = report.model_copy(update={
+                    field: [str(public / Path(path).relative_to(work)) for path in getattr(report, field)]
+                    for field in ("log_paths", "screenshots")
+                })
             if node_name == "commit":
                 status = STATUS_COMPLETED if update.get("success") else STATUS_FAILED
             elif node_name in ("rollback", "fail"):

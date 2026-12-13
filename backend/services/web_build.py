@@ -8,20 +8,12 @@ from sqlalchemy import update
 from backend.core import paths
 from backend.db.session import get_db_session
 from backend.models.schemas import ProjectWebBuild
+from backend.services.godot_dispatch import copy_project
 
 
 def source_root(project_id: str) -> Path:
     # Private, outside the mutable workspace Git tree and the nginx exports mount.
     return paths.workspace_root() / ".web-sources" / project_id
-
-
-def copy_web_source(source: Path, destination: Path) -> None:
-    if source.resolve() != source or not source.is_dir():
-        raise ValueError("Invalid Web export source")
-    shutil.copytree(source, destination, symlinks=True,
-                    ignore=shutil.ignore_patterns(".git", ".godot", "__pycache__"))
-    if any(path.is_symlink() for path in destination.rglob("*")):
-        raise ValueError("Symlink in Web export source")
 
 
 def snapshot_source(project_id: str, run_id: str, *, staging: Path | None = None) -> None:
@@ -31,7 +23,7 @@ def snapshot_source(project_id: str, run_id: str, *, staging: Path | None = None
         work = staging.parent / project_id
         if work.is_dir():
             source = work / paths.GODOT_PROJECT_DIR_NAME
-        copy_web_source(source, staging / run_id)
+        copy_project(source, staging / run_id)
         return
     root = source_root(project_id)
     if root.resolve() != root or not source.is_dir():
@@ -40,7 +32,7 @@ def snapshot_source(project_id: str, run_id: str, *, staging: Path | None = None
     root.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=root.parent) as temp:
         staged = Path(temp) / run_id
-        copy_web_source(source, staged)
+        copy_project(source, staged)
         if root.exists():
             shutil.rmtree(root)
         root.mkdir()

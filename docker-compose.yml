@@ -163,12 +163,8 @@ services:
       DEBUG: "true"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:8000,http://nginx:80"
-      # Phase 4: canonical workspace layout (see backend/core/paths.py).
-      # WORKSPACE_ROOT is pinned to the ONE shared workspace bind mount
-      # (./workspace on the host, mounted at /app/workspace in both the
-      # backend and the godot-headless worker — Phase 8; override the host
-      # dir via WORKSPACE_BIND for exotic setups). GIT_AUTHOR_* set the local
-      # git identity used by WorkspaceManager for baseline/result commits.
+      # Only the API has the workspace. The worker sees one snapshot over a Unix socket.
+      GODOT_WORKER_SOCKET: /run/kotodama/godot.sock
       WORKSPACE_ROOT: ${WORKSPACE_ROOT:-/app/workspace}
       GODOT_CORE_PATH: /app/godot_core
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-Kotodama Bot}
@@ -181,16 +177,13 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app/backend:ro
-      # Phase 8: ONE shared workspace bind mount for backend + godot worker.
-      # The host directory (./workspace, override via WORKSPACE_BIND on exotic
-      # setups) is mounted at the SAME container path in both containers, so
-      # the backend can invoke Godot directly (docker/Dockerfile.backend bakes
-      # the headless binary into /usr/local/bin/godot) AND still hand work to
-      # the godot-headless worker with zero path translation between them.
+      - ${GODOT_IPC_BIND:-godot_ipc}:/run/kotodama:ro
       - ${WORKSPACE_BIND:-./workspace}:/app/workspace
       - ./godot_core:/app/godot_core:ro
       - ./configs:/app/configs:ro
     depends_on:
+      godot-headless:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       minio:
@@ -215,30 +208,30 @@ services:
   # Godot Headless Worker - Testing and Builds
   # ---------------------------------------------------------------------------
   godot-headless:
-    image: barichello/godot-ci:4.3
-    # One container per job: docker compose run --rm godot-headless --path /app/workspace/...
-    profiles: ["worker"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.godot
+      args:
+        GODOT_VERSION: ${GODOT_VERSION:-4.3}
     restart: "no"
     network_mode: none
+    user: "10001:10001"
+    read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     cpus: 2.0
     mem_limit: 2g
     memswap_limit: 2g
-    # Keep the wall-clock deadline in the entrypoint so it also covers caller-supplied arguments.
-    entrypoint: ["timeout", "--signal=KILL", "300s", "godot", "--headless"]
-    command: ["--version"]
-    environment:
-      # Phase 8: the worker sees the SAME bind mount as the backend at the
-      # SAME container path (/app/workspace), so generated projects need no
-      # path translation between the two containers. WORKSPACE_ROOT matches
-      # the backend's default; the host dir is shared, not a named volume.
-      WORKSPACE_ROOT: /app/workspace
-      GODOT_CORE_PATH: /godot/core
+    pids_limit: 256
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1536m,mode=1777
     volumes:
-      - ./godot_core:/godot/core:ro
-      - ${WORKSPACE_BIND:-./workspace}:/app/workspace
-      - godot_cache:/root/.local/share/godot
+      - ${GODOT_IPC_BIND:-godot_ipc}:/run/kotodama
+    healthcheck:
+      test: ["CMD", "test", "-S", "/run/kotodama/godot.sock"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
 
   # ---------------------------------------------------------------------------
   # Next.js Frontend Service
@@ -312,9 +305,7 @@ volumes:
   # ollama_data больше не используется — Ollama работает нативно в WSL2 (ЭТАП 1.3)
   # ollama_data:
   #   driver: local
-  # Phase 8: workspace_data удалён — единый bind-mount ./workspace:/app/workspace
-  # для backend и godot-headless (см. сервисы выше; хост-каталог через WORKSPACE_BIND).
-  godot_cache:
+  godot_ipc:
     driver: local
   nginx_logs:
     driver: local

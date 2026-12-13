@@ -1,5 +1,6 @@
 """Authenticated HTTP starts through the graph, export queue, preview and download."""
 import asyncio
+import json
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
@@ -42,6 +43,46 @@ async def unavailable(http, pid):
     assert (await http.post(f"{GEN}/{pid}/preview")).status_code == 501
     for meta in (False, True):
         assert (await http.get(f"{GEN}/{pid}/download", params={"meta": meta})).status_code == 501
+
+
+async def test_worker_dispatch_through_start_and_manual_export(api, prepare_generation, worker_socket, web_cli):
+    """Keep the real graph, agent, export queue and IPC. Script only the worker's CLI."""
+    graph = prepare_generation(from_prompt=True)
+    export = worker_socket.side_effect
+    stages = []
+
+    async def simulate(command, project, env, log):
+        assert (project / "modules/gate.gd").is_file()
+        if "--script" in command:
+            stages.append("bot")
+            scenario = json.loads(Path(command[-2]).read_bytes())
+            observation = {
+                "scene": "res://scenes/levels/main_level.tscn", "frames_rendered": scenario["max_frames"],
+                "actions_executed": [step["action"] for step in scenario["steps"]],
+                "player_displacement": 32, "fps_avg": 60, "fps_min": 60, "has_start_point": True,
+                "has_end_point": True, "has_line_of_sight": True, "has_items": False,
+                "has_dialogues": False, "has_quests": False,
+            }
+            (Path(command[-1]) / "frame-1.png").write_bytes(b"first frame")
+            log.write_text("BotPlayer:report " + json.dumps(observation))
+            return 0
+        stages.append(command[4])
+        return await export(command, project, env, log)
+
+    worker_socket.side_effect = simulate
+    run = (await api.post(GEN + "/start-prompt", json=PROMPT)).json()
+    pid = run["project_id"]
+    state = await graph.get_checkpoint_state("1", pid)
+    report = state["playtest_report"]
+    assert report.success and "BotPlayer:report " in Path(report.log_paths[-1]).read_text()
+    assert Path(report.screenshots[0]).read_bytes() == b"first frame"
+    automatic = (await status(api, pid))["web_export"]
+    assert automatic["status"] == "ready"
+    response = await api.post(EXPORT + "/request", json={"project_id": pid, "platform": "web", "debug": True})
+    assert response.status_code == 200 and response.json()["job_id"] != automatic["job_id"]
+    job = (await api.get(f"{EXPORT}/status/{response.json()['job_id']}")).json()
+    assert job["status"] == "completed" and job["result"]["godot_version"] == "4.3.stable"
+    assert stages == ["--import", "bot", "--import", "--export-release", "--import", "--export-debug"]
 
 
 async def test_auto_export_only_after_accepted_attempt(api, prepare_generation, web_cli, bearer_for):

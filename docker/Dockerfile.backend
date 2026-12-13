@@ -6,30 +6,10 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y \
     git \
     curl \
-    unzip \
     ffmpeg \
     gcc \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
-
-# Phase 8: Godot headless baked into the backend image so the API can invoke
-# Godot directly (playtest / export) without shelling over to the worker
-# container. Matches GODOT_HEADLESS_PATH default (/usr/local/bin/godot) and
-# the barichello/godot-ci:4.3 worker version. Override GODOT_VERSION at build
-# time to upgrade both images together.
-ARG GODOT_VERSION=4.3
-RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o /tmp/godot.zip \
-    && unzip -q /tmp/godot.zip -d /tmp/godot \
-    && mv "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot \
-    && chmod +x /usr/local/bin/godot \
-    && rm -rf /tmp/godot /tmp/godot.zip \
-    && godot --version
-
-# The API runs exports in this image. Install its matching single-thread Web templates.
-RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz \
-    && mkdir -p "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
-    && unzip -j /tmp/templates.tpz 'templates/web_nothreads_*.zip' -d "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
-    && rm /tmp/templates.tpz
 
 # Copy requirements first for better caching
 # Примечание: pyproject.toml в репозитории битый — ставим зависимости из requirements.txt

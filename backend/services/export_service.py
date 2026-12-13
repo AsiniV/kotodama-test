@@ -7,7 +7,7 @@ Handles game export to various platforms:
 - iOS (IPA)
 - Desktop (Windows, macOS, Linux)
 
-Uses Godot headless CLI for automated builds.
+Dispatches automated builds to the isolated Godot worker.
 """
 
 import asyncio
@@ -24,10 +24,10 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from backend.core import paths
-from backend.core.config import get_settings
+from backend.services import godot_dispatch
 from backend.services.progress_service import get_progress_service
 from backend.services.stage_eta import RunTiming
-from backend.services.web_build import complete_bundle, copy_web_source, finish_web_build, source_root, web_entry
+from backend.services.web_build import complete_bundle, finish_web_build, source_root, web_entry
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +99,7 @@ class GodotExportService:
     Service for exporting Godot projects to various platforms.
     
     Features:
-    - Headless Godot CLI integration
+    - Isolated Godot worker integration
     - Multi-platform support
     - Export queue management
     - Progress tracking
@@ -118,7 +118,7 @@ class GodotExportService:
     }
     
     def __init__(self, godot_headless_path: str | None = None):
-        self.godot_headless_path = godot_headless_path or get_settings().godot_headless_path
+        # Legacy constructor argument retained. No caller-supplied executable is run.
         self.export_queue: list[ExportJob] = []
         self.active_jobs: dict[str, ExportJob] = {}
         self.completed_jobs: dict[str, ExportJob] = {}
@@ -134,15 +134,6 @@ class GodotExportService:
             ExportResult with success status and output file path
         """
         start_time = datetime.utcnow()
-        
-        # Verify Godot is available
-        godot_version = await self._get_godot_version()
-        if godot_version is None:
-            return ExportResult(
-                success=False,
-                platform=config.platform,
-                error_message="Godot headless binary not found or not executable",
-            )
         
         # Verify project exists
         if not config.project_path.exists():
@@ -160,16 +151,8 @@ class GodotExportService:
                 error_message="project.godot not found in project path",
             )
         
-        mode = "--export-debug" if config.debug else "--export-release"
         try:
-            async with asyncio.timeout(config.timeout_seconds):
-                if config.platform == "web":
-                    await self._export_web(config, mode)
-                else:
-                    config.output_path.parent.mkdir(parents=True, exist_ok=True)
-                    await self._run_godot(
-                        config.project_path, mode, config.preset_name, str(config.output_path.resolve())
-                    )
+            godot_version = await self._build(config)
 
             duration = (datetime.utcnow() - start_time).total_seconds()
             # Verify output file exists
@@ -208,75 +191,55 @@ class GodotExportService:
                 duration_seconds=(datetime.utcnow() - start_time).total_seconds(),
             )
     
-    async def _export_web(self, config: ExportConfig, mode: str) -> None:
+    async def _build(self, config: ExportConfig) -> str:
         root = paths.exports_dir().resolve()
-        output = config.output_path.resolve()
-        if not output.is_relative_to(root) or output.suffix != ".html":
+        output = config.output_path.absolute()
+        web = config.platform == "web"
+        if web and (not output.is_relative_to(root) or output.resolve() != output or output.suffix != ".html"):
             raise ValueError(f"Web export requires an HTML output under {root}")
 
-        root.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=root) as temporary:
-            # Godot imports and rewrites metadata beside the sources. Work on a private copy.
-            project = Path(temporary) / "project"
-            await asyncio.to_thread(copy_web_source, config.project_path, project)
+        staging = root if web else output.parent
+        staging.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory() as source, TemporaryDirectory(dir=staging) as temporary:
+            project = Path(source) / "project"
+            await asyncio.to_thread(godot_dispatch.copy_project, config.project_path.absolute(), project)
             preset = project / "export_presets.cfg"
-            if not preset.exists():  # Workspaces generated before phase 18.
+            if web and not preset.exists():  # Workspaces generated before phase 18.
                 shutil.copyfile(paths.template_path() / preset.name, preset)
 
             build = Path(temporary) / "build"
-            build.mkdir()
-            html = build / output.name
-            await self._run_godot(project, "--import")
-            await self._run_godot(project, mode, config.preset_name, str(html))
-            for suffix in (".html", ".js", ".wasm", ".pck"):
-                artifact = html.with_suffix(suffix)
-                if not artifact.is_file() or artifact.stat().st_size == 0:
-                    raise ValueError(f"Missing or empty Web artifact: {artifact.name}")
+            result = await godot_dispatch.dispatch(
+                project, build, config.timeout_seconds, kind="export",
+                name=output.name, preset=config.preset_name, debug=config.debug,
+            )
+            if result["status"] == "timeout":
+                raise TimeoutError
+            if result["status"] != "ok":
+                raise RuntimeError(result.get("error") or "Godot worker failed")
+            entry = build / output.name
+            if web:
+                for suffix in (".html", ".js", ".wasm", ".pck"):
+                    artifact = entry.with_suffix(suffix)
+                    if not artifact.is_file() or artifact.stat().st_size == 0:
+                        raise ValueError(f"Missing or empty Web artifact: {artifact.name}")
+            elif not entry.is_file():
+                raise ValueError("Export completed but output file not found")
 
-            # Each queued job owns its directory. Publish all siblings in one rename.
+            # A queued Web job owns its directory. Direct callers may supply an
+            # existing directory, so only install this build's siblings, HTML last.
+            for sibling in build.iterdir():
+                if sibling != entry and not sibling.name.startswith(entry.stem + "."):
+                    raise ValueError(f"Unexpected export artifact: {sibling.name}")
             output.parent.parent.mkdir(parents=True, exist_ok=True)
             if not output.parent.exists():
                 build.rename(output.parent)
-                return
+            else:
+                for sibling in build.iterdir():
+                    if sibling != entry:
+                        sibling.replace(output.parent / sibling.name)
+                entry.replace(output)
+            return result["version"]
 
-            # Direct service callers may supply an existing export directory.
-            # Install the HTML entry point after all its dependencies.
-            for sibling in build.iterdir():
-                if sibling != html:
-                    sibling.replace(output.parent / sibling.name)
-            html.replace(output)
-
-    async def _run_godot(self, project: Path, *args: str) -> None:
-        process = await asyncio.create_subprocess_exec(
-            self.godot_headless_path, "--headless", "--path", str(project), *args,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-        )
-        try:
-            log, _ = await process.communicate()
-        except asyncio.CancelledError:
-            if process.returncode is None:
-                process.kill()
-            await process.wait()
-            raise
-        if process.returncode:
-            raise RuntimeError(f"Godot {args[0]} failed: {log.decode(errors='replace')}")
-
-    async def _get_godot_version(self) -> str | None:
-        """Get Godot version string."""
-        try:
-            process = await asyncio.create_subprocess_exec(
-                self.godot_headless_path,
-                "--version",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, _ = await process.communicate()
-            if process.returncode == 0:
-                return stdout.decode("utf-8").strip()
-        except Exception:
-            pass
-        return None
-    
     async def queue_export(self, job: ExportJob) -> str:
         """Add an export job to the queue."""
         self.export_queue.append(job)

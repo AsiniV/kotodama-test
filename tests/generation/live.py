@@ -1,20 +1,24 @@
 """Opt-in runtime evidence from the same HTTP route, using the real Godot bot."""
 import json
-import os
-import shutil
 from pathlib import Path
 
 import pytest
 
 from backend.core.config import get_settings
 
-GODOT = shutil.which(os.environ.get("GODOT_HEADLESS_PATH", "godot"))
+
+@pytest.fixture
+def web_cli(monkeypatch):
+    """Override the ownership fixture's offline CLI. Use the actual Compose worker."""
+    from backend.services import export_service
+
+    monkeypatch.setattr(export_service, "_export_service", export_service.GodotExportService())
 
 
-@pytest.mark.skipif(GODOT is None, reason="Set GODOT_HEADLESS_PATH to a Godot 4 executable")
+@pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(),
+                    reason="Set GODOT_WORKER_SOCKET to a running Compose worker")
 @pytest.mark.parametrize("omissions", [0, 1], ids=["first-pass", "l10n-repair"])
 async def test_start_opens_generated_main_scene(start_generation, monkeypatch, omissions, audio_http):
-    monkeypatch.setattr(get_settings(), "godot_headless_path", GODOT)
     monkeypatch.setattr(get_settings(), "llm_vlm_base_url", "")
     state = await start_generation(omissions=omissions)
     assert state["ir_repair_attempts"] == omissions

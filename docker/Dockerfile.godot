@@ -1,0 +1,25 @@
+FROM python:3.12-slim
+
+# The editor, single-thread Web templates and X11 software renderer live here only.
+ARG GODOT_VERSION=4.3
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl unzip xvfb xauth libgl1 libgl1-mesa-dri libx11-6 libxcursor1 libxinerama1 \
+    libxrandr2 libxi6 libxrender1 libxkbcommon0 libfontconfig1 fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt \
+    base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable" \
+    && curl -fsSL "${base}_linux.x86_64.zip" -o /tmp/godot.zip \
+    && unzip -p /tmp/godot.zip "Godot_v${GODOT_VERSION}-stable_linux.x86_64" > /usr/local/bin/godot \
+    && chmod +x /usr/local/bin/godot \
+    && godot --version | grep -F "${GODOT_VERSION}.stable" \
+    && curl -fsSL "${base}_export_templates.tpz" -o /tmp/templates.tpz \
+    && mkdir -p /opt/templates \
+    && unzip -j /tmp/templates.tpz 'templates/web_nothreads_*.zip' -d "/opt/templates/${GODOT_VERSION}.stable" \
+    && rm /tmp/godot.zip /tmp/templates.tpz
+
+WORKDIR /opt/worker
+RUN mkdir -p backend/services docker && install -d -o 10001 -g 10001 /run/kotodama
+COPY --chmod=644 backend/services/godot_protocol.py ./backend/services/
+COPY --chmod=644 docker/godot_worker.py ./docker/
+USER 10001:10001
+ENTRYPOINT ["python", "-Bum", "docker.godot_worker"]

@@ -1,7 +1,6 @@
 """Check the exact project and scenario that the live regression will consume."""
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -41,7 +40,7 @@ def test_integrated_golden_project(golden_game):
     (["room_0", "room_1", "room_2"], False, False),
     (["room_0", "room_1", "room_2"], True, True),
 ])
-async def test_report_requires_observed_route(tmp_path, monkeypatch, visited, reached, passes):
+async def test_report_requires_observed_route(tmp_path, worker_socket, visited, reached, passes):
     project = tmp_path / "godot_project"
     project.mkdir()
     (project / "project.godot").write_text("config_version=5\n")
@@ -62,7 +61,7 @@ async def test_report_requires_observed_route(tmp_path, monkeypatch, visited, re
             log.write_text("BotPlayer:report " + json.dumps(observation))
         return 0
 
-    monkeypatch.setattr(playtester, "_run_process", mock_process)
-    report = await playtester.AIPlaytesterAgent(sys.executable).execute(config)
+    worker_socket.side_effect = mock_process
+    report = await playtester.AIPlaytesterAgent().execute(config)
     assert report.success is passes
     assert report.rooms_visited == visited and report.reached_end_point is reached
