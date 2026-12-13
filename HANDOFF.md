@@ -3,7 +3,7 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-12)
+## Current truth (2026-12-13)
 
 **Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
 **492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
@@ -16,7 +16,8 @@ Phase 32 reached **540 passed / 1 skipped**, Phase 33a reached **558 passed / 1 
 Phase 33b reached **562 passed / 1 skipped**, Phase 34a reached **576 passed / 1 skipped**,
 Phase 34b reached **586 passed / 1 skipped** and Phase 35a reached
 **606 passed / 1 skipped** with **11/11** mocked contracts under
-the same no-Godot, network-blocked conditions.
+the same no-Godot, network-blocked conditions. Phase 35b repeated that result on
+2026-12-13 and passed all 14 frontend tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -42,6 +43,10 @@ gold hood and cyan scarf. The [bot](tests/golden/artifacts/phase-32-bot.log) cro
 `room_0 → room_1 → room_2` with zero deaths and zero engine or module errors. Stability
 was **65/100**. The movement-only route still omits item collection, dialogue and
 quest start (10, 10 and 15 points in `backend/agents/playtester.py`).
+
+**Studio.** Signed-in users can start from one description on `/`. The library shows
+the returned project's status at `/projects?project=<id>`. “Расширенный режим” opens
+the existing structured wizard at `/wizard`.
 
 **Accounts and administration.** Registration stores bcrypt password hashes. Login issues a bearer JWT
 and `/auth/me` resolves the active account. Project and Lore routes check ownership. Preview
@@ -111,8 +116,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–34, 35a, 39a and 39b are DONE. Phases 35 and 39 remain open.
-Next is **35b — Одно текстовое поле на сайте**.
+Phases 1–35, 39a and 39b are DONE. Phase 39 remains open.
+Next is **36a — Автоэкспорт и доступная кнопка «Играть»**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -145,8 +150,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 34a — Кадры анимации одного героя (DONE)
 [x] 34b — Проигрывание idle, walk и attack (DONE)
 [x] 35a — Свободный текст в WizardInput (DONE)
-[ ] 35b — Одно текстовое поле на сайте (NEXT)
-[ ] 36a — Автоэкспорт и доступная кнопка «Играть»
+[x] 35b — Одно текстовое поле на сайте (DONE)
+[ ] 36a — Автоэкспорт и доступная кнопка «Играть» (NEXT)
 [ ] 36b — ETA по измеренным стадиям
 [ ] 37a — Долговечное задание генерации
 [ ] 37b — Сверка токенов после сбоя
@@ -1921,3 +1926,36 @@ Invalid model output fails before reservation. Both starts share ownership check
 Both the queue and the graph reset the progress start time. Docker SQL uses UUID Lore
 IDs where the ORM uses integers. OpenAPI reports a duplicate operation ID for preview
 GET and HEAD. Phase 35 remains open. Next is **35b — Одно текстовое поле на сайте**.
+
+## Phase 35b — One text field on the website (2026-12-13)
+
+### What landed
+
+`/` sends only the original `text_description` to `/api/v1/generation/start-prompt`.
+Blank and duplicate submissions are blocked. HTTP 402 and 5xx keep the text for retry.
+`/projects?project=<id>` shows the returned project's status. “Расширенный режим”
+opens `/wizard`. Both paths use the existing session and token policy.
+
+### Files touched
+
+- `frontend/app/{page.tsx,components/Header.tsx,projects/page.tsx,lib/api.ts}`
+- `frontend/{package.json,package-lock.json,tests/one-prompt-ui.test.mjs}`
+- `tests/generation/{conftest.py,one_prompt_ui.py,artifacts/phase-35b/}`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-one-prompt-ui test-web-ui test-admin-ui` passed TypeScript, 5 form tests,
+  9 existing client contracts and 4 API tests.
+- `make verify-offline` passed with IP sockets blocked and Godot off PATH.
+  606 passed, 1 live PostgreSQL test skipped, 11/11 mocked agent contracts.
+- After `npm ci` and `npm run build` in a clean frontend copy, the standalone server
+  ran on port 3215. `KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:3215 make test-one-prompt-ui-live`
+  passed in Chromium with FastAPI, SQLite and the graph. Model, media and playtest
+  calls were mocked. [Browser log](tests/generation/artifacts/phase-35b/browser.log) ·
+  [Form](tests/generation/artifacts/phase-35b/form.png) · [Status](tests/generation/artifacts/phase-35b/status.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+The profile still shows placeholder credits and the wizard quotes a fixed credit cost.
+npm also flagged the pinned Next.js 15.0.1 for a security update.
+Phase 35 is DONE. Next is **36a — Автоэкспорт и доступная кнопка «Играть»**.

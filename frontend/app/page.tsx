@@ -1,5 +1,65 @@
-import { redirect } from 'next/navigation';
+'use client';
+
+import { FormEvent, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Play, SlidersHorizontal } from 'lucide-react';
+import { AccountGate } from '@/components/AccountGate';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { GameClient, messageOf } from '@/lib/api';
+
+function PromptForm({ client }: { client: GameClient }) {
+  const router = useRouter();
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current || !text.trim()) return;
+    // Lock before the next render and keep the lock until navigation on success.
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const { project_id } = await client.startPrompt(text);
+      router.push('/projects?project=' + encodeURIComponent(project_id));
+    } catch (reason) {
+      setError(messageOf(reason));
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <form className="grid gap-5 rounded-xl border bg-card p-5 shadow-sm sm:p-8" onSubmit={submit}>
+    <label className="field">Описание игры
+      <Textarea name="text_description" required maxLength={4000} rows={6} readOnly={busy}
+        className="resize-y p-4 text-base font-normal" value={text}
+        onChange={event => setText(event.target.value)}
+        placeholder="Например, лисёнок собирает светлячков в ночном лесу, чтобы зажечь маяк до рассвета." />
+    </label>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="max-w-sm text-sm text-muted-foreground">Нужна активная подписка. Один токен генерации спишется только за готовую игру.</p>
+      <Button type="submit" size="lg" disabled={busy || !text.trim()}>
+        <Play />{busy ? 'Запускаем…' : 'Создать игру'}
+      </Button>
+    </div>
+  </form>;
+}
 
 export default function Home() {
-  redirect('/projects');
+  return <main className="shell max-w-4xl pb-16">
+    <div className="page-heading">
+      <h1>Новая игра</h1>
+      <Link href="/wizard" className="flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+        <SlidersHorizontal size={16} />Расширенный режим
+      </Link>
+    </div>
+    <AccountGate signInHint="Войдите, чтобы создать игру по описанию.">
+      {client => <PromptForm client={client} />}
+    </AccountGate>
+  </main>;
 }
