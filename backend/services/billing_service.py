@@ -212,6 +212,42 @@ class BillingService:
                 )
             return True
 
+    async def reconcile_token(
+        self, db: AsyncSession, reservation: ProjectTokenReservation, job_status: str | None,
+    ) -> bool:
+        """Return whether this operation is paid. Caller holds the account lock.
+
+        Only a terminal job authorizes a new posting. With no job, preserve
+        whatever actually settled before the upgrade, including a refund.
+        """
+        uid, op = reservation.user_id, reservation.operation_id
+        token, pid = reservation.token_type, reservation.project_id
+        if token not in TOKEN_TYPES or job_status not in (None, "completed", "failed"):
+            raise ValueError("Invalid reservation or nonterminal job")
+        debit = await db.scalar(select(TokenLedger).where(
+            TokenLedger.idempotency_key == operation_key("consume", uid, op),
+        ))
+        if debit is None:
+            if job_status != "completed":
+                return False
+            return await self.consume(uid, token, op, success=True, project_id=pid, locked_db=db)
+
+        if (debit.user_id, debit.project_id, debit.token_type, debit.reason, debit.delta, debit.ref_id) != (
+            uid, pid, token, "consume", -1, op,
+        ):
+            raise ValueError("Debit does not match reservation")
+        refund = await db.scalar(select(TokenLedger).where(TokenLedger.idempotency_key == f"refund:{debit.id}"))
+        if refund:
+            if (refund.user_id, refund.project_id, refund.token_type, refund.reason, refund.delta, refund.ref_id) != (
+                uid, pid, token, "refund", 1, str(debit.id),
+            ):
+                raise ValueError("Refund does not match debit")
+            return False
+        if job_status == "failed":
+            await self.refund_on_failed_playtest(uid, op, locked_db=db)
+            return False
+        return True
+
     async def _record_purchase(self, db, user_id, plan, kind, amount, grants, key, external_id, period_start=None):
         receipt = Purchase(
             user_id=user_id,

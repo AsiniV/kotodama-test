@@ -18,6 +18,14 @@ from tests.generation.test_durable_generation import (  # noqa: F401
     test_new_app_recovers_accepted_prompt_without_another_request, test_old_success_cannot_publish_after_new_owner_finishes,
     test_one_of_two_workers_wins_and_renews, test_restart_after_graph_end_does_not_repeat_playtest,
 )
+from tests.generation.test_reservation_recovery import (  # noqa: F401
+    test_conflicting_posting_is_retained_and_does_not_block_other_runs,
+    test_edit_refund_only_reverses_the_current_operation,
+    test_parallel_recovery_of_terminal_run,
+    test_queued_live_and_expired_holds_remain_claimable,
+    test_refund_wins_over_a_successful_checkpoint,
+    test_startup_releases_legacy_hold_without_guessing_a_charge,
+)
 
 pytestmark = pytest.mark.skipif(
     os.name != "posix" or os.geteuid() == 0 or find_spec("pgserver") is None,

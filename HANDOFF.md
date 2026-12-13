@@ -22,6 +22,8 @@ the same no-Godot, network-blocked conditions. Phase 35b repeated that result on
 Phase 36b reached **622 passed / 1 skipped**, **11/11** mocked contracts and **21/21** frontend tests.
 Phase 37a reached **629 passed / 1 skipped**. All seven recovery scenarios and the
 separate checkpoint round trip also passed on PostgreSQL 16.2.
+Phase 37b reached **645 passed / 1 skipped**. The private PostgreSQL suite passed
+all 20 job and reservation tests and the separate checkpoint check.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -65,7 +67,9 @@ See `backend/api/{auth,ownership,preview,generation,admin}.py` and `frontend/app
 Starting a generation requires an active plan and an available generation token. An
 owner can spend a remaining edit token after expiry. Each run reserves one token. Success
 after either playtest attempt debits it once. Failure releases the reservation and can
-reverse a previous debit once. `POST /api/v1/billing/addons` creates an idempotent
+reverse a previous debit once. The worker checks for stranded reservations at startup
+and once a minute between runs. See `backend/services/reservation_recovery.py`.
+`POST /api/v1/billing/addons` creates an idempotent
 `pending` order with no token grant. Provider checkout, verified payment callbacks and
 payment-triggered rights are still open (42a–42b). See `backend/core/billing_plans.json`,
 `backend/api/{generation,billing}.py` and `backend/services/{billing_service,orchestration}.py`.
@@ -115,7 +119,6 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
 - **22–23.** The wizard still quotes credits and says a failed second attempt is charged
   (`frontend/app/wizard/steps/ConfirmationStep.tsx`). Add-on orders await external payment.
-  Reservations stranded before durable jobs were introduced still need reconciliation (37b).
 - **24.** Progress has one snapshot per project. Starting an edit replaces the previous
   run's status details (`ProgressService.queue_run` in `backend/services/progress_service.py`).
 - **29.** Compose defines a network-isolated, resource-limited `godot-headless` worker.
@@ -124,8 +127,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–36, 37a, 39a and 39b are DONE. Phases 37 and 39 remain open.
-Next is **37b — Сверка токенов после сбоя**.
+Phases 1–36, 37a, 37b, 39a and 39b are DONE. Phases 37 and 39 remain open.
+Next is **37c — История отдельных запусков и edit**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -162,8 +165,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 36a — Автоэкспорт и доступная кнопка «Играть» (DONE)
 [x] 36b — ETA по измеренным стадиям (DONE)
 [x] 37a — Долговечное задание генерации (DONE)
-[ ] 37b — Сверка токенов после сбоя (NEXT)
-[ ] 37c — История отдельных запусков и edit
+[x] 37b — Сверка токенов после сбоя (DONE)
+[ ] 37c — История отдельных запусков и edit (NEXT)
 [ ] 38 — Godot выполняется в изолированном worker
 [ ] 39c — Fastlane вне проекта
 [ ] 40a — Кэш Next.js в Git
@@ -2069,3 +2072,35 @@ workspace, Web source, status and token result. Existing projects keep their IDs
 Web export still has a process-local queue after generation settles. Reservations
 without a job need reconciliation. Phase 37 remains open.
 Next is **37b — Сверка токенов после сбоя**.
+
+## Phase 37b — Token reservation recovery (2026-12-13)
+
+### What landed
+
+The poller reconciles terminal jobs and legacy holds by `operation_id` under the account
+lock. Success costs one token. Failure reverses a debit once. Refunds are final.
+Queued and running jobs keep their holds through lease renewal or takeover.
+Without a job, log the operation, keep existing postings and release the hold.
+Only an unreversed debit counts as paid. Conflicting records stay reserved for review.
+
+### Files touched
+
+- `backend/api/generation.py`, `backend/services/{billing_service,generation_worker,reservation_recovery}.py`
+- `tests/generation/{test_reservation_recovery,reservation_worker,durable_generation_live}.py`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-reservation-recovery` passed 16 tests on temporary SQLite databases. Three
+  SIGKILL restarts covered the moments before and after the debit insert and after the
+  refund insert. Each checked HTTP and project status, ledger, balance and hold.
+- `make verify-offline` passed 645 Python tests, 11/11 mocked contracts and 21 UI tests.
+  IP sockets were blocked and Godot was off PATH. One live PostgreSQL test skipped.
+- `make test-durable-generation-live` passed 20 tests on private PostgreSQL 16.2 clusters.
+  `python -m pytest tests/test_orchestration_persistence.py -k live_postgres` passed
+  the skipped checkpoint test separately with a temporary DSN.
+
+### Adjacent bugs noticed (NOT fixed)
+
+`docker/postgres/init.sql` still creates the older `generation_jobs` table without
+`operation_id` or lease columns. The schema initializer does not migrate that table.
+Phase 37 remains open. Next is **37c — История отдельных запусков и edit**.
