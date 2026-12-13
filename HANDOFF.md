@@ -27,6 +27,7 @@ all 20 job and reservation tests and the separate checkpoint check.
 Phase 37c reached **651 passed / 1 skipped** and **11/11** mocked contracts.
 All 26 job, reservation and history checks and the separate checkpoint passed on PostgreSQL.
 Phase 38 reached **667 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
+Phase 39c reached **682 passed / 1 skipped** with the same contract and UI results.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -95,6 +96,12 @@ source-export entitlement (Diamond by default). See `godot_core/export_presets.c
 `backend/{api/preview.py,api/generation.py,services/export_service.py}` and
 `frontend/app/preview/[projectId]/page.tsx`.
 
+**Mobile export.** The Android and iOS Fastlane build routes run in private project
+copies. They publish one APK or IPA under `exports/<owner>/<project>/`. The offline
+tests exercise the HTTP routes with a mocked Fastlane process. Signed builds on
+mobile SDKs remain unverified. See `backend/services/export_service.py` and
+`tests/test_fastlane_workdir.py`.
+
 **Media and hardware.** ComfyUI writes a PNG per requested asset slot. The player
 can also carry [three animation strips](tests/generation/artifacts/phase-34a/frames.png).
 Godot [plays them on the controlled body](tests/live/artifacts/phase-34b/playback.log)
@@ -114,8 +121,7 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ### Open defects from earlier phases
 
-- **4.** Android and iOS Fastlane write `fastlane/Fastfile` inside the project
-  (`backend/services/export_service.py`). Marketplace submission expects a pre-staged directory
+- **4.** Marketplace submission expects a pre-staged directory
   and download only increments a counter (`backend/api/marketplace.py`, `backend/services/marketplace_service.py`).
   The default workspace is the Compose path `/app/workspace` (`backend/core/config.py`).
   The level validator accepts any corridor as evidence of connectivity. Its agent contract
@@ -130,8 +136,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–38, 39a and 39b are DONE. Phase 39 remains open.
-Next is **39c — Fastlane вне проекта**.
+Phases 1–39 are DONE.
+Next is **40a — Кэш Next.js в Git**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -171,8 +177,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 37b — Сверка токенов после сбоя (DONE)
 [x] 37c — История отдельных запусков и edit (DONE)
 [x] 38 — Godot выполняется в изолированном worker (DONE)
-[ ] 39c — Fastlane вне проекта (NEXT)
-[ ] 40a — Кэш Next.js в Git
+[x] 39c — Fastlane вне проекта (DONE)
+[ ] 40a — Кэш Next.js в Git (NEXT)
 [ ] 40b — Терминология тарифов в мастере
 [ ] 40c — Кнопка пользовательского Lore
 [ ] 41a — Воспроизводимый набор из 10 промптов
@@ -2182,3 +2188,34 @@ that handles both GET and HEAD. Mobile Fastlane builds still write their
 Fastfile into the project.
 
 Next is **39c — Fastlane вне проекта**.
+
+## Phase 39c — Fastlane outside the project (2026-12-13)
+
+### What landed
+
+Each Android or iOS build gets a private project copy with its own Fastfile,
+build data and output path. The service maps Xcode workspaces into the copy.
+After Fastlane succeeds, it atomically replaces only the expected nonempty
+APK or IPA in `exports/<owner>/<project>/`. Cancellation waits for copying
+or stops the build process group before cleanup. Phase 39 is complete.
+
+### Files touched
+
+- `backend/services/export_service.py`, `tests/test_fastlane_workdir.py`, `tests/test_ownership.py`
+- `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-fastlane-workdir` — 15 passed. HTTP tests compare workspace paths and bytes,
+  including a user Fastfile, on success, failure, parallel builds and cancellation.
+  The mock process requires no signing keys or mobile SDK.
+- `make test-ownership` — 12 passed, including the owner's source ZIP after an admin build.
+- `make verify-offline` — 682 passed, 1 live PostgreSQL test skipped, 11/11 mocked contracts
+  and 23/23 UI tests passed with IP sockets blocked and Godot off PATH.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The Android build accepts `version_code` and `version_name` but never passes
+them to Gradle. Google Play upload still returns a placeholder response.
+
+Next is **40a — Кэш Next.js в Git**.
