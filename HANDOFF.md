@@ -28,6 +28,7 @@ Phase 37c reached **651 passed / 1 skipped** and **11/11** mocked contracts.
 All 26 job, reservation and history checks and the separate checkpoint passed on PostgreSQL.
 Phase 38 reached **667 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
 Phase 39c reached **682 passed / 1 skipped** with the same contract and UI results.
+Phase 40a reached **684 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -136,8 +137,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–39 are DONE.
-Next is **40a — Кэш Next.js в Git**.
+Phases 1–39 and 40a are DONE. Phase 40 remains open.
+Next is **40b — Терминология тарифов в мастере**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -178,8 +179,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 37c — История отдельных запусков и edit (DONE)
 [x] 38 — Godot выполняется в изолированном worker (DONE)
 [x] 39c — Fastlane вне проекта (DONE)
-[ ] 40a — Кэш Next.js в Git (NEXT)
-[ ] 40b — Терминология тарифов в мастере
+[x] 40a — Кэш Next.js в Git (DONE)
+[ ] 40b — Терминология тарифов в мастере (NEXT)
 [ ] 40c — Кнопка пользовательского Lore
 [ ] 41a — Воспроизводимый набор из 10 промптов
 [ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395
@@ -2219,3 +2220,34 @@ The Android build accepts `version_code` and `version_name` but never passes
 them to Gradle. Google Play upload still returns a placeholder response.
 
 Next is **40a — Кэш Next.js в Git**.
+
+## Phase 40a — Next.js cache in Git (2026-12-13)
+
+### What landed
+
+Removed only the two tracked Next.js cache files with `git rm --cached`.
+SHA-256 checks confirmed both local copies and all 58 other frontend files
+were unchanged. Git now ignores `.next/`, `node_modules/` and
+`tsconfig.tsbuildinfo` under `frontend/`.
+
+### Files touched
+
+- `.gitignore`, `tests/test_repo_hygiene.py`, `HANDOFF.md`
+- Index only — `frontend/.next/cache/config.json` and `frontend/.next/cache/eslint/.cache_wjhkql`
+
+### Verification commands
+
+- `make test-repo-hygiene` — 4 passed. `git ls-files` listed no build output.
+  `git check-ignore -v --no-index` matched both caches and left `frontend/app/page.tsx`,
+  the lockfile, configuration and `next-env.d.ts` visible.
+- `npm run type-check` and `npm run build` passed in an isolated frontend copy.
+  No tracked files changed or new unignored files appeared.
+- `make verify-offline` — 684 passed, 1 live PostgreSQL test skipped,
+  11/11 mocked contracts and 23/23 UI tests passed with IP sockets blocked and Godot off PATH.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The frontend Docker build has no matching `.dockerignore`. Its `COPY . .` can
+include local `.next/` and `node_modules/` directories.
+
+Phase 40 remains open. Next is **40b — Терминология тарифов в мастере**.
