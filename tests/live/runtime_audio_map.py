@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 
 from backend.core import paths
+from backend.core.config import get_settings
 from backend.services.godot_integrator import integrate_godot_project
 
 GODOT = shutil.which(os.getenv("GODOT_HEADLESS_PATH", "godot"))
 pytestmark = pytest.mark.skipif(
-    not GODOT or not shutil.which("ffmpeg"), reason="Requires Godot 4.3+ and FFmpeg for the audio fixtures",
+    not shutil.which("ffmpeg"), reason="Requires FFmpeg for the audio fixtures",
 )
 
 
@@ -31,6 +32,7 @@ def project(runtime_audio_ir, tmp_path, monkeypatch):
     return Path(integrate_godot_project("sound", runtime_audio_ir))
 
 
+@pytest.mark.skipif(not GODOT, reason="Requires Godot 4.3+ for the local audio probe")
 def test_godot_playback(project):
     shutil.copyfile(Path(__file__).with_suffix(".gd"), project / "observe.gd")
     for args in (["--import"], ["--script", "res://observe.gd", "--max-fps", "60", "--quit-after", "600"]):
@@ -48,6 +50,8 @@ CHROMIUM = shutil.which("chromium")
 @pytest.mark.skipif(
     not CHROMIUM or not MONITOR, reason="Requires Chromium and KOTODAMA_AUDIO_MONITOR set to its Pulse monitor",
 )
+@pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(),
+                    reason="Set GODOT_WORKER_SOCKET to a running Compose worker")
 async def test_browser_output(project, tmp_path):
     """Record the browser sink, leaving Web Audio, the game and its HTML untouched."""
     import asyncio
@@ -63,7 +67,7 @@ async def test_browser_output(project, tmp_path):
     pw = pytest.importorskip("playwright.async_api", reason="Playwright drives the exported game")
     html = paths.exports_dir() / "sound" / "index.html"
     config = ExportConfig(project_path=project, output_path=html, preset_name="Web", platform="web")
-    export = await GodotExportService(GODOT).export_project(config)
+    export = await GodotExportService().export_project(config)
     assert export.success, export.error_message
 
     async def record(page):

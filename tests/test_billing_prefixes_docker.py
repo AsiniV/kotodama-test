@@ -17,11 +17,8 @@ Covered invariants:
    ``/api/v1/export/*`` and ``/api/v1/marketplace/*`` — no doubled prefixes
    like ``/api/v1/export/api/v1/export/request`` (verified via route
    inspection AND the OpenAPI schema).
-4. ``docker-compose.yml`` gives backend and the godot-headless worker ONE
-   shared workspace bind mount at the same container path, and the backend
-   healthcheck probes ``/api/v1/health``; ``docker/Dockerfile.backend``
-   bakes the Godot headless binary into the image at GODOT_HEADLESS_PATH's
-   default location.
+4. Only the backend mounts the workspace and exposes the health endpoint.
+   Only the worker installs the Godot editor and matching Web templates.
 """
 from __future__ import annotations
 
@@ -293,16 +290,10 @@ def test_compose_is_valid_yaml_with_expected_services(compose: dict[str, Any]) -
     assert {"postgres", "minio", "redis", "backend", "godot-headless"} <= set(services)
 
 
-def test_backend_and_godot_worker_share_one_workspace_bind_mount(
-    compose: dict[str, Any],
-) -> None:
+def test_only_backend_has_workspace_bind_mount(compose: dict[str, Any]) -> None:
     backend_mounts = _workspace_mounts(compose["services"]["backend"])
-    worker_mounts = _workspace_mounts(compose["services"]["godot-headless"])
-    # Exactly one shared-workspace mount per container...
     assert len(backend_mounts) == 1, backend_mounts
-    assert len(worker_mounts) == 1, worker_mounts
-    # ...same host source and same container path (no path translation)...
-    assert backend_mounts == worker_mounts, (backend_mounts, worker_mounts)
+    assert not _workspace_mounts(compose["services"]["godot-headless"])
     src, target = backend_mounts[0]
     assert target == "/app/workspace"
     assert "workspace" in src  # ./workspace bind (WORKSPACE_BIND-overridable)
@@ -318,11 +309,10 @@ def _resolve_default(value: str) -> str:
     return m.group(1) if m else value
 
 
-def test_workspace_root_matches_shared_mount_target(compose: dict[str, Any]) -> None:
-    for svc in ("backend", "godot-headless"):
-        env = compose["services"][svc].get("environment") or {}
-        root = _resolve_default(str(env.get("WORKSPACE_ROOT", "")))
-        assert root == "/app/workspace", (svc, root)
+def test_workspace_root_matches_backend_mount_target(compose: dict[str, Any]) -> None:
+    env = compose["services"]["backend"]["environment"]
+    assert _resolve_default(env["WORKSPACE_ROOT"]) == "/app/workspace"
+    assert "WORKSPACE_ROOT" not in compose["services"]["godot-headless"].get("environment", {})
 
 
 def test_backend_healthcheck_uses_api_v1_health(compose: dict[str, Any]) -> None:
@@ -340,15 +330,18 @@ def test_billing_env_flag_plumbed_through_compose(compose: dict[str, Any]) -> No
 
 
 # ---------------------------------------------------------------------------
-# Task 3: static Dockerfile.backend validation (Godot binary baked in)
+# Task 3: Godot and its matching templates belong only in the worker.
 # ---------------------------------------------------------------------------
 
-def test_dockerfile_backend_installs_godot_headless_binary() -> None:
-    text = DOCKERFILE_BACKEND.read_text(encoding="utf-8")
-    assert "godotengine/godot/releases" in text, "Godot download step missing"
-    assert "/usr/local/bin/godot" in text, "Godot not installed at GODOT_HEADLESS_PATH default"
+def test_only_worker_installs_godot_headless_binary() -> None:
+    backend = DOCKERFILE_BACKEND.read_text(encoding="utf-8")
+    assert "/usr/local/bin/godot" not in backend and "godotengine/godot" not in backend
+    assert "export_templates" not in backend and "docker.io" not in backend
+    text = (REPO_ROOT / "docker/Dockerfile.godot").read_text(encoding="utf-8")
+    assert "godotengine/godot/releases" in text
     assert "chmod +x /usr/local/bin/godot" in text
-    # Version sanity check actually runs during the build.
     assert re.search(r"godot\s+--version", text)
-    # Default GODOT_HEADLESS_PATH in settings resolves inside the image.
-    assert make_settings().godot_headless_path == "/usr/local/bin/godot"
+    assert 'ARG GODOT_VERSION=4.3' in text
+    assert '${base}_linux.x86_64.zip' in text and '${base}_export_templates.tpz' in text
+    assert 'web_nothreads_*.zip' in text and '/opt/templates/${GODOT_VERSION}.stable' in text
+    assert all(tool in text for tool in ("xvfb", "xauth", "libgl1-mesa-dri"))

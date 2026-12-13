@@ -1,4 +1,4 @@
-"""Offline checks for the Compose service used by one-shot Godot jobs."""
+"""Offline checks for the Compose service used by Godot jobs."""
 from pathlib import Path
 
 import pytest
@@ -21,15 +21,22 @@ def test_worker_has_no_network_or_elevated_privileges(worker):
     assert "no-new-privileges:true" in worker["security_opt"]
 
 
-def test_worker_mounts_read_only_core_and_writable_workspace(worker):
-    # Check every mount so a second writable alias cannot expose the core.
-    assert worker["environment"]["GODOT_CORE_PATH"] == "/godot/core"
-    assert worker["environment"]["WORKSPACE_ROOT"] == "/app/workspace"
-    assert set(worker["volumes"]) == {
-        "./godot_core:/godot/core:ro",
-        "${WORKSPACE_BIND:-./workspace}:/app/workspace",
-        "godot_cache:/root/.local/share/godot",
-    }
+def test_worker_mounts_only_private_socket_directory(worker):
+    assert worker["volumes"] == ["${GODOT_IPC_BIND:-godot_ipc}:/run/kotodama"]
+    assert worker["read_only"] and worker["user"] == "10001:10001"
+    assert worker["tmpfs"] == ["/tmp:rw,nosuid,nodev,size=1536m,mode=1777"]
+    assert not worker.get("environment") and not worker.get("env_file")
+    assert not worker.get("profiles")  # Always available to a normal compose up.
+
+
+def test_backend_gets_only_read_only_worker_socket():
+    path = Path(__file__).resolve().parents[1] / "docker-compose.yml"
+    backend = yaml.safe_load(path.read_text())["services"]["backend"]
+    assert backend["depends_on"]["godot-headless"]["condition"] == "service_healthy"
+    assert backend["environment"]["GODOT_WORKER_SOCKET"] == "/run/kotodama/godot.sock"
+    assert "${GODOT_IPC_BIND:-godot_ipc}:/run/kotodama:ro" in backend["volumes"]
+    assert not any(key in backend for key in ("privileged", "cap_add", "devices", "pid"))
+    assert "docker.sock" not in str(backend) and "DOCKER_HOST" not in str(backend)
 
 
 def test_worker_has_cpu_and_memory_caps(worker):
@@ -38,7 +45,11 @@ def test_worker_has_cpu_and_memory_caps(worker):
 
 
 def test_every_worker_job_runs_with_a_wall_clock_deadline(worker):
-    # Compose run replaces command with the job arguments and retains entrypoint.
-    assert worker["entrypoint"] == ["timeout", "--signal=KILL", "300s", "godot", "--headless"]
-    assert worker["restart"] == "no"
-    assert worker["profiles"] == ["worker"]
+    from backend.services import godot_protocol
+
+    assert worker["restart"] == "no" and worker["pids_limit"] <= 256
+    assert godot_protocol.MAX_SECONDS == 300
+    assert worker["build"]["dockerfile"] == "docker/Dockerfile.godot"
+    root = Path(__file__).resolve().parents[1]
+    assert 'ENTRYPOINT ["python", "-Bum", "docker.godot_worker"]' in (root / "docker/Dockerfile.godot").read_text()
+    assert "timeout=wire.MAX_SECONDS" in (root / "docker/godot_worker.py").read_text()

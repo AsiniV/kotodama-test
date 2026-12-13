@@ -10,9 +10,13 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from docker import godot_worker
+
 from backend.agents import playtester
 from backend.core.config import get_settings
 from backend.schemas.agent_schemas import PlaytestConfig, PlaytestReport
+
+godot_worker_run = godot_worker.run_process
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNo+A8AAgIBgG5WixMAAAAASUVORK5CYII="
@@ -41,11 +45,11 @@ def bot_result(config):
 
 
 @pytest.fixture
-def launch(monkeypatch):
+def launch(monkeypatch, worker_socket):
     # No command is executed, including binary or display probes.
-    monkeypatch.setattr(playtester.shutil, "which", lambda name: "/bin/" + name)
     proc = AsyncMock()
-    monkeypatch.setattr(playtester.asyncio, "create_subprocess_exec", proc)
+    monkeypatch.setattr(godot_worker, "run_process", godot_worker_run)
+    monkeypatch.setattr(godot_worker.asyncio, "create_subprocess_exec", proc)
     return proc
 
 
@@ -149,7 +153,7 @@ async def test_timeout_keeps_diagnostics_and_reaps_bot(config, launch, monkeypat
     process = AsyncMock()
     process.pid = 42
     killed = []
-    monkeypatch.setattr(playtester.os, "killpg", lambda pid, sig: killed.append(pid), raising=False)
+    monkeypatch.setattr(godot_worker.os, "killpg", lambda pid, sig: killed.append(pid), raising=False)
 
     async def stalled():
         if process.wait.await_count == 1:
@@ -169,7 +173,7 @@ async def test_timeout_keeps_diagnostics_and_reaps_bot(config, launch, monkeypat
     assert not report.success and report.timed_out and not report.crashed
     assert "bot timed out" in report.error_message and "Started scenario" in report.log_output
     assert process.wait.await_count == 2
-    if playtester.os.name == "posix":
+    if godot_worker.os.name == "posix":
         assert killed == [42]
     else:
         process.kill.assert_called_once()
@@ -182,20 +186,19 @@ async def test_symlink_in_source_is_rejected(config, launch, tmp_path):
     launch.assert_not_awaited()
 
 
-async def test_missing_binary_on_existing_project(config, monkeypatch):
-    monkeypatch.setattr(playtester.shutil, "which", lambda name: None)
-    report = await playtester.AIPlaytesterAgent("missing-godot").execute(config)
-    assert not report.success and "Godot executable not found: missing-godot" in report.error_message
+async def test_missing_worker_on_existing_project(config, monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "godot_worker_socket", str(tmp_path / "missing.sock"))
+    report = await playtester.AIPlaytesterAgent("godot").execute(config)
+    assert not report.success and "Godot worker unavailable" in report.error_message
 
 
 class TestVisualQA:
     @pytest.fixture
-    def run_playtest(self, config, bot_result, monkeypatch):
+    def run_playtest(self, config, bot_result, monkeypatch, worker_socket):
         monkeypatch.setenv("LLM_VLM_BASE_URL", "https://vision.test/v1/")
         monkeypatch.setenv("LLM_VLM_MODEL", "test-vision")
         monkeypatch.setenv("LLM_VLM_API_KEY", "")
         monkeypatch.setenv("LLM_API_KEY", "text-service-only")
-        monkeypatch.setattr(playtester.shutil, "which", lambda name: "/bin/" + name)
 
         async def run(handler, *, captures=True, exit_code=0):
             async def simulate(command, project, env, log):
@@ -210,7 +213,7 @@ class TestVisualQA:
                 log.write_text(playtester.REPORT_PREFIX + json.dumps(bot_result))
                 return exit_code
 
-            monkeypatch.setattr(playtester, "_run_process", simulate)
+            worker_socket.side_effect = simulate
             client = partial(httpx.AsyncClient, transport=httpx.MockTransport(handler))
             monkeypatch.setattr(httpx, "AsyncClient", client)
             return await playtester.AIPlaytesterAgent("godot").execute(config)

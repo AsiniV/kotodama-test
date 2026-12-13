@@ -203,8 +203,39 @@ def install_fake_llm(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def web_cli(monkeypatch):
-    """Keep automatic exports offline in HTTP tests. Only fake Godot's CLI."""
+async def worker_socket(monkeypatch, tmp_path):
+    """Use the production protocol and worker on a private Unix socket, with a scripted CLI."""
+    import asyncio
+    import tempfile
+
+    from backend.core.config import get_settings
+    from docker import godot_worker
+
+    tasks = []
+    cli = AsyncMock()
+    monkeypatch.setattr(godot_worker, "run_process", cli)
+
+    async def accept(reader, writer):
+        tasks.append(asyncio.current_task())
+        try:
+            with tempfile.TemporaryDirectory(dir=tmp_path) as root:
+                await godot_worker.handle(reader, writer, Path(root), "4.3.stable")
+        finally:
+            writer.close()
+
+    with tempfile.TemporaryDirectory() as ipc:
+        path = str(Path(ipc) / "worker.sock")
+        monkeypatch.setenv("GODOT_WORKER_SOCKET", path)
+        get_settings.cache_clear()
+        async with await asyncio.start_unix_server(accept, path=path):
+            yield cli
+        get_settings.cache_clear()
+        await asyncio.gather(*tasks)
+
+
+@pytest.fixture
+def web_cli(monkeypatch, worker_socket):
+    """HTTP tests use real dispatch, with only the worker CLI scripted."""
     from backend.services import export_service
 
     async def run(project, mode, *args):
@@ -214,17 +245,26 @@ def web_cli(monkeypatch):
         for ext, data in {".html": b"<html></html>", ".js": b"engine", ".wasm": b"\0asm", ".pck": b"GDPC"}.items():
             html.with_suffix(ext).write_bytes(data)
 
-    worker = export_service.GodotExportService()
-    worker._get_godot_version = AsyncMock(return_value="4.3")
-    worker._run_godot = AsyncMock(side_effect=run)
-    monkeypatch.setattr(export_service, "_export_service", worker)
-    return worker._run_godot
+    cli = AsyncMock(side_effect=run)
+
+    async def simulate(command, project, env, log):
+        assert command[1:4] == ["--headless", "--path", str(project)]
+        log.touch()
+        try:
+            await cli(project, *command[4:])
+        except RuntimeError as exc:
+            log.write_text(str(exc))
+            return 1
+        return 0
+
+    worker_socket.side_effect = simulate
+    monkeypatch.setattr(export_service, "_export_service", export_service.GodotExportService())
+    return cli
 
 
 @pytest.fixture
-def ownership_db(tmp_path, monkeypatch, web_cli):
+async def ownership_db(tmp_path, monkeypatch, web_cli):
     """Temporary SQLite with real foreign keys and two users plus an administrator."""
-    import anyio
     from sqlalchemy import event
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import NullPool
@@ -251,10 +291,10 @@ def ownership_db(tmp_path, monkeypatch, web_cli):
                 db.add(User(id=i, email=f"{name}@example.org", username=name,
                             hashed_password="unused", is_superuser=name == "admin"))
 
-    anyio.run(setup)
+    await setup()
     monkeypatch.setattr(session, "AsyncSessionLocal", factory)
     yield factory
-    anyio.run(engine.dispose)
+    await engine.dispose()
 
 
 @pytest.fixture
