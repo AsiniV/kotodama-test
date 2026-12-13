@@ -211,6 +211,11 @@ async def _run_and_settle(lease: Lease) -> None:
             except RuntimeError as exc:
                 charged = False
                 await progress.finalize(project_id, success=False, error_message=str(exc))
+                if lease.progress.result_snapshot:
+                    lease.progress.result_snapshot.update(success=False, error_message=str(exc))
+            # Validate the ledger write before publishing files. A crash here
+            # rolls back the posting and leaves the original hold claimable.
+            await db.flush()
             await lease.fence(db, status="completed" if charged else "failed",
                               lease_id=None, lease_until=None, checkpoint=None)
             if charged or token == "generation":

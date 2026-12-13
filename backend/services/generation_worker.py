@@ -4,6 +4,7 @@ import logging
 from collections.abc import Awaitable, Callable
 
 from backend.db.generation import Lease, LeaseLost, claim
+from backend.services.reservation_recovery import reconcile_reservations
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,15 @@ class GenerationWorker:
         return True
 
     async def serve(self) -> None:
+        loop = asyncio.get_running_loop()
+        next_recovery = 0
         while True:
+            if loop.time() >= next_recovery:
+                try:
+                    await reconcile_reservations()
+                except Exception:
+                    logger.exception("Could not scan generation reservations")
+                next_recovery = loop.time() + 60
             try:
                 if await self.run_once():
                     continue
