@@ -518,7 +518,9 @@ class OrchestratorService:
         """Best-effort progress event write; never breaks the pipeline."""
         merged = {**state, **(update or {})}
         attempt = max(1, int(merged.get("attempt_number") or 1))
+        lease = current_lease.get()
         event = ProgressEvent(
+            run_id=lease.operation_id if lease else None,
             stage=NODE_TO_STAGE.get(node_name, node_name),
             timestamp=self._progress.clock().isoformat(),
             progress_pct=compute_progress_pct(node_name, cast(GenerationState, merged)),
@@ -957,6 +959,7 @@ class OrchestratorService:
 
         return {
             "status": status,
+            "run_id": progress.history_id,
             "progress": 100 if status == STATUS_COMPLETED else progress.progress_pct,
             "timing": progress.timing,
             "current_stage": progress.current_stage,

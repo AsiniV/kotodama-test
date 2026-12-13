@@ -1,6 +1,6 @@
-"""Generation progress. Admitted jobs use fenced SQL snapshots, with Redis
-and process caches for published results. Standalone graphs and old projects
-retain the original Redis, memory and database fallback chain.
+"""Generation progress. Each admission freezes the previous SQL snapshot.
+Only the current claim can update the latest run. Redis and process caches
+remain available to standalone graphs and older projects.
 """
 from __future__ import annotations
 
@@ -9,11 +9,14 @@ import json
 import logging
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.db.generation import current_lease
+from backend.db.generation import LeaseLost, current_lease
+from backend.models.schemas import ArchivedGenerationRun, GenerationProgressRecord
 from backend.schemas.agent_schemas import WizardInput
 from backend.services.stage_eta import RunTiming, profile_key, recent_medians
 
@@ -40,26 +43,29 @@ def utcnow_iso() -> str:
 class ProgressEvent(BaseModel):
     """One structured progress event emitted during a generation run."""
 
+    run_id: str | None = None
     stage: str  # pipeline node name: designer, architect, coder, ...
     progress_pct: int = Field(ge=0, le=100)
     message: str = ""
-    status: str = STATUS_RUNNING  # pending | running | completed | failed
-    timestamp: str = Field(default_factory=utcnow_iso)
-    attempt_number: int = 1
+    status: str | None = None  # pending | running | completed | failed
+    timestamp: str | None = None  # Only new events receive a clock reading.
+    attempt_number: int | None = None
     error_message: str | None = None
 
 
 class GenerationProgress(BaseModel):
-    """Aggregated progress state for one project (the persisted blob)."""
+    """Aggregated progress state for a single generation or edit."""
 
     project_id: str
+    run_id: str | None = None
+    operation: str | None = None
     user_id: str | None = None
     status: str = STATUS_PENDING
     progress_pct: int = Field(default=0, ge=0, le=100)
     current_stage: str | None = None
     attempt_number: int = 1
-    started_at: str = Field(default_factory=utcnow_iso)
-    updated_at: str = Field(default_factory=utcnow_iso)
+    started_at: str | None = None
+    updated_at: str | None = None
     finished_at: str | None = None
     error_message: str | None = None
     timing: RunTiming | None = None  # absent in pre-36b snapshots
@@ -69,6 +75,29 @@ class GenerationProgress(BaseModel):
     #: filled by the orchestrator when the run finishes; surfaced as
     #: ProjectStatusResponse.result.
     result_snapshot: dict[str, Any] | None = None
+
+    @classmethod
+    def from_record(cls, record: GenerationProgressRecord) -> GenerationProgress:
+        """Read pre-run snapshots without inferring an operation from an old job."""
+        data = {
+            "status": record.status, "progress_pct": record.progress_pct,
+            "current_stage": record.current_stage, "attempt_number": record.attempt_number,
+            "updated_at": record.updated_at.isoformat() if record.updated_at else None,
+            "project_id": record.project_id, "error_message": record.error_message, **(record.progress_json or {}),
+        }
+        progress = cls.model_validate(data)
+        if not progress.run_id and progress.timing:
+            progress.run_id = progress.timing.run_id
+        if progress.run_id:
+            for event in progress.events:
+                if event.run_id is None:
+                    event.run_id = progress.run_id
+        return progress
+
+    @property
+    def history_id(self) -> str:
+        # A project can have at most one snapshot predating run identifiers.
+        return self.run_id or "legacy"
 
 
 class ProgressService:
@@ -135,9 +164,10 @@ class ProgressService:
 
     async def cache(self, progress: GenerationProgress) -> None:
         payload = progress.model_dump_json()
-        self._store[progress.project_id] = progress
+        # A detached task may retain the expired lease and its private working copy.
+        self._store[progress.project_id] = progress.model_copy(deep=True) if progress.durable_job else progress
         if len(self._store) > self._max_projects:  # prune oldest by update time
-            oldest = sorted(self._store.values(), key=lambda p: p.updated_at)[: -self._max_projects // 2]
+            oldest = sorted(self._store.values(), key=lambda p: p.updated_at or "")[: -self._max_projects // 2]
             for stale in oldest:
                 self._store.pop(stale.project_id, None)
 
@@ -153,6 +183,8 @@ class ProgressService:
     async def _write_backend(self, progress: GenerationProgress) -> None:
         lease = current_lease.get()
         if lease:
+            if (lease.project_id, lease.operation_id) != (progress.project_id, progress.run_id):
+                raise LeaseLost(lease.operation_id)
             # Working copies are private to each claim. Only the settlement
             # transaction may publish a terminal snapshot.
             lease.progress = progress
@@ -218,7 +250,7 @@ class ProgressService:
         local = self._store.get(project_id)
         durable = await self.load_from_db(project_id)
         if durable and durable.durable_job:
-            if not local or local.durable_job or local.updated_at <= durable.updated_at:
+            if not local or local.durable_job or (local.updated_at or "") <= (durable.updated_at or ""):
                 return durable
         remote = await self._read_backend(project_id)
         if remote is not None:
@@ -232,11 +264,24 @@ class ProgressService:
             return local
         return local
 
-    async def record_event(self, project_id: str, event: ProgressEvent, *, user_id: str | None = None) -> GenerationProgress:
-        """Append one event, recomputing aggregate fields, and persist it."""
-        progress = self.current(project_id) or await self._read_backend(project_id)
+    async def record_event(
+        self, project_id: str, event: ProgressEvent, *, user_id: str | None = None,
+    ) -> GenerationProgress:
+        """Reject late or unfenced job events before touching even the cached snapshot."""
+        progress = self.current(project_id) or await self.get_progress(project_id)
+        lease = current_lease.get()
+        if lease and (lease.project_id != project_id or not progress or progress.run_id != lease.operation_id):
+            raise LeaseLost(lease.operation_id)
         if progress is None:
-            progress = GenerationProgress(project_id=project_id, user_id=user_id)
+            if event.run_id:
+                raise LeaseLost(event.run_id)
+            progress = GenerationProgress(project_id=project_id, user_id=user_id, run_id=str(uuid4()))
+        if (event.run_id and event.run_id != progress.run_id) or (progress.durable_job and not lease):
+            return progress
+        event = event.model_copy(update={
+            "run_id": progress.run_id, "timestamp": event.timestamp or self.clock().isoformat(),
+            "status": event.status or STATUS_RUNNING, "attempt_number": event.attempt_number or progress.attempt_number,
+        })
         if user_id and not progress.user_id:
             progress.user_id = user_id
 
@@ -270,9 +315,10 @@ class ProgressService:
             timing.skipped.add("dialogue_writer")
         progress = GenerationProgress(
             project_id=project_id, user_id=user_id, status=STATUS_PENDING, timing=timing, durable_job=True,
+            run_id=run_id, operation=operation,
             started_at=now.isoformat(), updated_at=now.isoformat(), current_stage="queue",
         )
-        await self.persist(db, progress)
+        await self.persist(db, progress, admission=True)
         return progress
 
     async def start_run(self, project_id: str, *, user_id: str | None = None) -> GenerationProgress:
@@ -286,7 +332,7 @@ class ProgressService:
             progress.updated_at = now.isoformat()
         else:
             progress = GenerationProgress(
-                project_id=project_id, user_id=user_id, status=STATUS_RUNNING,
+                project_id=project_id, user_id=user_id, run_id=str(uuid4()), status=STATUS_RUNNING,
                 started_at=now.isoformat(), updated_at=now.isoformat(),
             )
         await self._write_backend(progress)
@@ -331,6 +377,7 @@ class ProgressService:
         """Record the terminal event (completed at 100% or failed as-is)."""
         existing = self.current(project_id)
         event = ProgressEvent(
+            run_id=existing.run_id if existing else None,
             stage=stage,
             timestamp=self.clock().isoformat(),
             progress_pct=100 if success else (existing.progress_pct if existing else 0),
@@ -356,15 +403,45 @@ class ProgressService:
     # DB-backed persistence (Phase 7: survives Redis loss / TTL expiry)
     # ------------------------------------------------------------------
     @staticmethod
-    async def persist(db: AsyncSession, progress: GenerationProgress) -> None:
-        """Write using the caller's admission, checkpoint or settlement transaction."""
-        from backend.models.schemas import GenerationProgressRecord
-
+    async def persist(db: AsyncSession, progress: GenerationProgress, *, admission: bool = False) -> None:
+        """Rotate the current row only inside the admission transaction."""
+        record = await db.get(GenerationProgressRecord, progress.project_id, with_for_update=True)
+        if record:
+            previous = GenerationProgress.from_record(record)
+            if previous.run_id != progress.run_id:
+                if admission:
+                    db.add(ArchivedGenerationRun(
+                        project_id=progress.project_id, run_id=previous.history_id,
+                        progress_json=previous.model_dump(mode="json"),
+                    ))
+                elif previous.durable_job or progress.durable_job:
+                    raise LeaseLost(progress.run_id)
         await db.merge(GenerationProgressRecord(
             project_id=progress.project_id, progress_json=progress.model_dump(mode="json"),
             status=progress.status, progress_pct=progress.progress_pct, current_stage=progress.current_stage,
             attempt_number=progress.attempt_number, error_message=progress.error_message,
         ))
+
+    @staticmethod
+    async def history(
+        db: AsyncSession, project_id: str, *, run_id: str | None = None, limit: int = 50, offset: int = 0,
+    ) -> list[GenerationProgress]:
+        """Newest first. Never consult a project checkpoint or export for historical data."""
+        record = await db.get(GenerationProgressRecord, project_id)
+        if not record:
+            return []
+        latest = GenerationProgress.from_record(record)
+        if run_id == latest.history_id:
+            return [latest]
+        archive = ArchivedGenerationRun
+        query = select(archive.progress_json).where(
+            archive.project_id == project_id, archive.run_id != latest.history_id,
+        )
+        if run_id is not None:
+            query = query.where(archive.run_id == run_id)
+        head = [latest] if not offset and run_id is None else []
+        rows = await db.scalars(query.order_by(archive.id.desc()).offset(max(0, offset - 1)).limit(limit - len(head)))
+        return head + [GenerationProgress.model_validate(row) for row in rows]
 
     async def save_to_db(self, progress: GenerationProgress) -> None:
         """Best-effort mirror for standalone runs."""
@@ -380,13 +457,10 @@ class ProgressService:
         """Load one snapshot from Postgres; None when absent or DB offline."""
         try:
             from backend.db.session import AsyncSessionLocal
-            from backend.models.schemas import GenerationProgressRecord
 
             async with AsyncSessionLocal() as session:
                 record = await session.get(GenerationProgressRecord, project_id)
-            if record is None or not record.progress_json:
-                return None
-            return GenerationProgress.model_validate(record.progress_json)
+            return GenerationProgress.from_record(record) if record else None
         except Exception as e:  # noqa: BLE001 - read fallback must never raise
             logger.warning("ProgressService: DB load failed for %s: %s", project_id, e)
             return None
@@ -394,10 +468,7 @@ class ProgressService:
     async def list_project_ids_from_db(self) -> list[str]:
         """All project ids that have persisted progress (empty when DB offline)."""
         try:
-            from sqlalchemy import select
-
             from backend.db.session import AsyncSessionLocal
-            from backend.models.schemas import GenerationProgressRecord
 
             async with AsyncSessionLocal() as session:
                 result = await session.execute(select(GenerationProgressRecord.project_id))

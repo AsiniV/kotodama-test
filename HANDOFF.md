@@ -24,6 +24,8 @@ Phase 37a reached **629 passed / 1 skipped**. All seven recovery scenarios and t
 separate checkpoint round trip also passed on PostgreSQL 16.2.
 Phase 37b reached **645 passed / 1 skipped**. The private PostgreSQL suite passed
 all 20 job and reservation tests and the separate checkpoint check.
+Phase 37c reached **651 passed / 1 skipped** and **11/11** mocked contracts.
+All 26 job, reservation and history checks and the separate checkpoint passed on PostgreSQL.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -61,6 +63,8 @@ and `/auth/me` resolves the active account. Project and Lore routes check owners
 and download require the project owner, including for admins. The superuser API manages accounts, plans, subscriptions and ledger
 adjustments and exposes generation status and the queue. The Next.js `/admin` panel lets
 admins inspect users and runs, block accounts, assign plans and adjust balances.
+Owners in `/projects` and superusers in `/admin` can open a project's run history.
+Project status still follows the latest admission.
 See `backend/api/{auth,ownership,preview,generation,admin}.py` and `frontend/app/admin/`.
 
 **Tokens and payment.** Premium and Diamond grant separate generation and edit tokens.
@@ -119,16 +123,14 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
 - **22–23.** The wizard still quotes credits and says a failed second attempt is charged
   (`frontend/app/wizard/steps/ConfirmationStep.tsx`). Add-on orders await external payment.
-- **24.** Progress has one snapshot per project. Starting an edit replaces the previous
-  run's status details (`ProgressService.queue_run` in `backend/services/progress_service.py`).
 - **29.** Compose defines a network-isolated, resource-limited `godot-headless` worker.
   Backend playtests and exports launch their own Godot subprocesses outside that worker
   (`docker-compose.yml`, `backend/agents/playtester.py`, `backend/services/export_service.py`).
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–36, 37a, 37b, 39a and 39b are DONE. Phases 37 and 39 remain open.
-Next is **37c — История отдельных запусков и edit**.
+Phases 1–37, 39a and 39b are DONE. Phase 39 remains open.
+Next is **38 — Godot выполняется в изолированном worker**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -166,8 +168,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 36b — ETA по измеренным стадиям (DONE)
 [x] 37a — Долговечное задание генерации (DONE)
 [x] 37b — Сверка токенов после сбоя (DONE)
-[ ] 37c — История отдельных запусков и edit (NEXT)
-[ ] 38 — Godot выполняется в изолированном worker
+[x] 37c — История отдельных запусков и edit (DONE)
+[ ] 38 — Godot выполняется в изолированном worker (NEXT)
 [ ] 39c — Fastlane вне проекта
 [ ] 40a — Кэш Next.js в Git
 [ ] 40b — Терминология тарифов в мастере
@@ -2104,3 +2106,39 @@ Only an unreversed debit counts as paid. Conflicting records stay reserved for r
 `docker/postgres/init.sql` still creates the older `generation_jobs` table without
 `operation_id` or lease columns. The schema initializer does not migrate that table.
 Phase 37 remains open. Next is **37c — История отдельных запусков и edit**.
+
+## Phase 37c — Generation and edit run history (2026-12-13)
+
+### What landed
+
+Each admission archives the previous SQL snapshot atomically. New snapshots and
+events carry the job's operation ID as `run_id`. Late events cannot change another
+run. Status follows the latest admission. Owners and superusers can open
+`/{project_id}/runs` and `/{project_id}/runs/{run_id}` under `/api/v1/generation`
+and `/api/v1/admin/generations` respectively, or use the library and admin panel.
+Old snapshots retain their timing ID or use the project-local key `legacy`.
+Only recorded events appear.
+
+### Files touched
+
+- `backend/{api/{generation,admin},models/schemas,schemas/api_schemas}.py`
+- `backend/services/{progress_service,orchestration,reservation_recovery}.py`
+- `frontend/app/{admin/page.tsx,components/RunHistory.tsx,projects/GameCard.tsx,lib/api.ts}`, `frontend/tests/run-history.test.mjs`
+- `tests/{test_admin_api,test_ownership}.py`, `tests/generation/{test_run_history,run_history_live,durable_generation_live}.py`, `tests/generation/artifacts/phase-37c/`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-run-history` passed TypeScript, 13 Python tests and 2 UI tests.
+- `make verify-offline` with IP sockets blocked and Godot off PATH passed 651 Python
+  tests, 11/11 mocked agent contracts and 23 UI tests. One PostgreSQL test skipped.
+- `make test-durable-generation-live` passed 26 tests on private PostgreSQL clusters.
+  The skipped test passed separately with `python -m pytest tests/test_orchestration_persistence.py -k live_postgres` and a temporary DSN.
+- `npm run build` and `KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:3215 make test-run-history-live`
+  passed in Chromium with FastAPI, SQLite and LangGraph. Model, media, playtest and
+  Web CLI calls were scripted. [Log](tests/generation/artifacts/phase-37c/browser.log) ·
+  [Owner](tests/generation/artifacts/phase-37c/alice-history.png) · [Admin](tests/generation/artifacts/phase-37c/admin-edit.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+Project thumbnails still use the newest workspace capture, which can predate a failed edit.
+Phase 37 is DONE. Next is **38 — Godot выполняется в изолированном worker**.

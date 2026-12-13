@@ -44,7 +44,7 @@ from backend.services.orchestration import get_orchestrator, settle_run
 from backend.services.prompt_start import wizard_from_prompt
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
-from backend.services.progress_service import get_progress_service
+from backend.services.progress_service import GenerationProgress, ProgressEvent, get_progress_service
 from backend.core import paths
 from backend.db.generation import Lease, LeaseLost, current_lease
 from backend.db.session import get_db_session
@@ -170,8 +170,10 @@ async def _run_and_settle(lease: Lease) -> None:
     operation_id, token = lease.operation_id, lease.token_type
     progress = get_progress_service()
     lease.progress = await progress.load_from_db(project_id)
-    if not lease.progress or not lease.progress.timing or lease.progress.timing.run_id != operation_id:
+    if (not lease.progress or lease.progress.run_id != operation_id or not lease.progress.timing
+            or lease.progress.timing.run_id != operation_id):
         raise LeaseLost(operation_id)
+    lease.progress.operation = token  # A pre-upgrade queued job may only have timing.run_id.
 
     job = None
     context = current_lease.set(lease)
@@ -336,6 +338,57 @@ def _remaining_seconds(web: WebExportStatus, view: dict | None) -> int | None:
     return timing.remaining(get_progress_service().clock())
 
 
+class RunSummary(BaseModel):
+    project_id: str
+    run_id: str
+    operation: TokenType | None
+    legacy: bool
+    status: str
+    progress: int
+    current_agent: str | None
+    attempt_number: int
+    started_at: str | None
+    updated_at: str | None
+    finished_at: str | None
+
+    @classmethod
+    def from_progress(cls, p: GenerationProgress):
+        return cls(
+            project_id=p.project_id, run_id=p.history_id, operation=p.operation, legacy=p.operation is None,
+            status=p.status, progress=p.progress_pct, current_agent=p.current_stage,
+            attempt_number=p.attempt_number, started_at=p.started_at, updated_at=p.updated_at, finished_at=p.finished_at,
+        )
+
+
+class RunDetail(RunSummary):
+    events: list[ProgressEvent]
+    error_message: str | None
+    result: dict | None
+
+
+@router.get("/{project_id}/runs", response_model=list[RunSummary])
+async def list_runs(
+    project_id: str, owner_id: ProjectOwner, db: Database,
+    limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+):
+    """List saved snapshots in reverse admission order, including the latest."""
+    runs = await get_progress_service().history(db, project_id, limit=limit, offset=offset)
+    return [RunSummary.from_progress(run) for run in runs]
+
+
+@router.get("/{project_id}/runs/{run_id}", response_model=RunDetail)
+async def get_run(project_id: str, run_id: str, owner_id: ProjectOwner, db: Database):
+    """A snapshot and its recorded events, without the current project's live Web state."""
+    runs = await get_progress_service().history(db, project_id, run_id=run_id)
+    if not runs:
+        raise HTTPException(404, "Run not found")
+    run = runs[0]
+    return RunDetail(
+        **RunSummary.from_progress(run).model_dump(), events=run.events,
+        error_message=run.error_message, result=run.result_snapshot,
+    )
+
+
 @router.get("/status/{project_id}", response_model=ProjectStatusResponse, response_model_exclude_unset=True)
 async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Database, include_thumbnail: bool = False):
     """
@@ -367,6 +420,7 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
         progress = await get_progress_service().get_progress_with_fallback(project_id)
         if progress is not None:
             view = {
+                "run_id": progress.history_id,
                 "status": progress.status,
                 "progress": progress.progress_pct,
                 "current_stage": progress.current_stage,
@@ -382,12 +436,13 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
     if view is None:
         # A published bundle can outlive the progress store, including on legacy projects.
         if web_export.status in {"ready", "exporting", "failed"}:
-            return ProjectStatusResponse(project_id=project_id, status="completed", progress=100,
+            return ProjectStatusResponse(project_id=project_id, run_id=web_export.run_id, status="completed", progress=100,
                                          web_export=web_export, estimated_time_seconds=eta)
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")
 
     response = ProjectStatusResponse(
         project_id=project_id, web_export=web_export, estimated_time_seconds=eta,
+        run_id=view.get("run_id"),
         status=view["status"],
         progress=int(view["progress"]),
         current_agent=view["current_stage"],

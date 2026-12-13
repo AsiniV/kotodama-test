@@ -20,9 +20,10 @@ async def _repair_status(db: AsyncSession, hold: Reservation, paid: bool, error:
     pid, op = hold.project_id, hold.operation_id
     web = await db.get(ProjectWebBuild, pid)
     record = await db.get(GenerationProgressRecord, pid)
-    progress = GenerationProgress.model_validate(record.progress_json) if record else None
+    progress = GenerationProgress.from_record(record) if record else None
     if (web and web.run_id != op) or (
-        progress and (progress.project_id != pid or (progress.timing and progress.timing.run_id != op))
+        progress and (progress.project_id != pid or (progress.run_id and progress.run_id != op)
+                      or (progress.timing and progress.timing.run_id != op))
     ):
         logger.warning("Skipped unrelated project snapshot during reservation recovery operation_id=%s", op)
         return
@@ -37,8 +38,8 @@ async def _repair_status(db: AsyncSession, hold: Reservation, paid: bool, error:
         web.job_id = None
 
     if progress is None:
-        progress = GenerationProgress(project_id=pid, user_id=str(hold.user_id))
-    elif not progress.timing and hold.token_type == "edit":
+        progress = GenerationProgress(project_id=pid, user_id=str(hold.user_id), run_id=op, operation=hold.token_type)
+    elif not progress.run_id and hold.token_type == "edit":
         return  # Pre-run-ID snapshot may belong to a different edit.
     progress.durable_job = True  # SQL wins over stale caches and unfenced checkpoints.
     outcome = "completed" if paid else "failed"

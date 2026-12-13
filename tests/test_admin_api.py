@@ -33,6 +33,7 @@ async def test_every_admin_endpoint_checks_current_role(api, bearer_for):
         ("GET", "/subscriptions"), ("POST", "/users/1/subscription"), ("DELETE", "/subscriptions/1"),
         ("POST", "/users/1/credits/adjust"), ("GET", "/generations"), ("GET", "/queue"),
         ("GET", f"/generations/{uuid4()}/status"),
+        ("GET", f"/generations/{uuid4()}/runs"), ("GET", f"/generations/{uuid4()}/runs/{uuid4()}"),
     ]
     for method, path in routes:
         assert (await api.request(method, ADMIN + path)).status_code == 401, path

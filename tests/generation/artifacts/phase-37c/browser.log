@@ -1,0 +1,13 @@
+Chromium 156.0.8078.79 | Next.js, FastAPI ASGI, SQLite and LangGraph
+Scripted model, media, playtest and Web CLI. Generation and two edits: 24663e65-cf84-4f07-9d45-f36322aef2bb 4ec73b3a-200d-47bf-89d0-e15f811c5e5f 34286885-755d-462a-b447-7e9e10bc788e
+GET /api/v1/generation/24663e65-cf84-4f07-9d45-f36322aef2bb/runs 200
+GET /api/v1/generation/24663e65-cf84-4f07-9d45-f36322aef2bb/runs/4ec73b3a-200d-47bf-89d0-e15f811c5e5f 200
+GET /api/v1/generation/24663e65-cf84-4f07-9d45-f36322aef2bb/runs 200
+GET /api/v1/generation/24663e65-cf84-4f07-9d45-f36322aef2bb/runs/24663e65-cf84-4f07-9d45-f36322aef2bb 200
+alice newest first, opened the first edit (88/100) and generation (95/100)
+GET /api/v1/admin/generations/24663e65-cf84-4f07-9d45-f36322aef2bb/runs 200
+GET /api/v1/admin/generations/24663e65-cf84-4f07-9d45-f36322aef2bb/runs/4ec73b3a-200d-47bf-89d0-e15f811c5e5f 200
+GET /api/v1/admin/generations/24663e65-cf84-4f07-9d45-f36322aef2bb/runs 200
+GET /api/v1/admin/generations/24663e65-cf84-4f07-9d45-f36322aef2bb/runs/24663e65-cf84-4f07-9d45-f36322aef2bb 200
+admin newest first, opened the first edit (88/100) and generation (95/100)
+1 passed, 18 warnings in 8.18s

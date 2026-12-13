@@ -381,6 +381,7 @@ class ProjectStatusResponse(BaseModel):
     """Current project status."""
     
     project_id: str
+    run_id: str | None = None
     status: str  # pending, running, completed, failed
     progress: int  # 0-100
     estimated_time_seconds: int | None = Field(

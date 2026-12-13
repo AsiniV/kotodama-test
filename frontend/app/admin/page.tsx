@@ -2,6 +2,7 @@
 
 import { ReactNode, useCallback, useState } from 'react';
 import { AccountGate } from '@/components/AccountGate';
+import { RunHistory } from '@/components/RunHistory';
 import { Button } from '@/components/ui/button';
 import { AdminClient, AdminUser, GameClient } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
@@ -80,10 +81,11 @@ function Dashboard({ admin }: { admin: AdminClient }) {
       </tr>) : <tr><td colSpan={5}>Тарифов нет.</td></tr>}
     </Table> : <Feedback error={plans.error} retry={plans.retry} />)}
     {view === 'generations' && <PagedTable key={page} title={views.generations}
-      read={admin.generations} page={page} setPage={setPage} columns={['Проект', 'ID владельца', 'Статус', 'Операция']}
+      read={admin.generations} page={page} setPage={setPage} columns={['Проект', 'ID владельца', 'Статус', 'Операция', 'Запуски']}
       row={run => <tr key={run.project_id}>
         <td><strong>{run.name}</strong><br />{run.project_id}</td><td>{run.user_id ?? '—'}</td>
         <td>{run.project_status ?? '—'}</td><td>{run.token_type ?? '—'}{run.operation_id && <><br />{run.operation_id}</>}</td>
+        <td><RunHistory client={admin} id={run.project_id} name={run.name} /></td>
       </tr>} />}
     {editing && <UserActions admin={admin} user={editing} plans={plans.data ?? []}
       close={() => setEditing(null)} onDisabled={() => {
