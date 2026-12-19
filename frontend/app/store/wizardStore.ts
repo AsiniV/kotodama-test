@@ -1,4 +1,9 @@
 import { create } from 'zustand';
+import { useSession } from './session';
+
+type LoreChoice =
+  | { kind: 'template'; id: string; name: string }
+  | { kind: 'collection'; id: number; name: string };
 
 export interface WizardState {
   currentStep: number;
@@ -12,8 +17,9 @@ export interface WizardState {
   monetization: string | null;
   questComplexity: 'none' | 'simple' | 'branching' | 'epic';
   dialogueDepth: 'none' | 'linear' | 'branching' | 'full_rpg';
-  loreId: string | null;
+  lore: LoreChoice | null;
   description: string;
+  projectName: string;
   
   setStep: (step: number) => void;
   nextStep: () => void;
@@ -28,8 +34,9 @@ export interface WizardState {
   setMonetization: (monetization: string) => void;
   setQuestComplexity: (complexity: 'none' | 'simple' | 'branching' | 'epic') => void;
   setDialogueDepth: (depth: 'none' | 'linear' | 'branching' | 'full_rpg') => void;
-  setLoreId: (loreId: string | null) => void;
+  setLore: (lore: LoreChoice | null) => void;
   setDescription: (description: string) => void;
+  setProjectName: (projectName: string) => void;
   reset: () => void;
 }
 
@@ -48,8 +55,9 @@ type WizardSetters = Pick<
   | 'setMonetization'
   | 'setQuestComplexity'
   | 'setDialogueDepth'
-  | 'setLoreId'
+  | 'setLore'
   | 'setDescription'
+  | 'setProjectName'
   | 'reset'
 >;
 
@@ -65,8 +73,9 @@ const initialState: Omit<WizardState, keyof WizardSetters> = {
   monetization: null,
   questComplexity: 'none',
   dialogueDepth: 'none',
-  loreId: null,
+  lore: null,
   description: '',
+  projectName: '',
 };
 
 export const useWizardStore = create<WizardState>((set, get) => ({
@@ -98,8 +107,15 @@ export const useWizardStore = create<WizardState>((set, get) => ({
   setMonetization: (monetization) => set({ monetization }),
   setQuestComplexity: (complexity) => set({ questComplexity: complexity }),
   setDialogueDepth: (depth) => set({ dialogueDepth: depth }),
-  setLoreId: (loreId) => set({ loreId }),
+  setLore: (lore) => set({ lore }),
   setDescription: (description) => set({ description }),
+  setProjectName: (projectName) => set({ projectName }),
   
   reset: () => set(initialState),
 }));
+
+// Keep the draft, but never carry a private collection into another session.
+useSession.subscribe((session, previous) => {
+  const wizard = useWizardStore.getState();
+  if (session.token !== previous.token && wizard.lore?.kind === 'collection') wizard.setLore(null);
+});

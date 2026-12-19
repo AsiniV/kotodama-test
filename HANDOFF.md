@@ -3,7 +3,7 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-13)
+## Current truth (2026-12-19)
 
 **Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
 **492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
@@ -30,6 +30,7 @@ Phase 38 reached **667 passed / 1 skipped**, **11/11** mocked contracts and **23
 Phase 39c reached **682 passed / 1 skipped** with the same contract and UI results.
 Phase 40a reached **684 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
 Phase 40b reached **684 passed / 1 skipped**, **11/11** mocked contracts and **27/27** UI tests.
+Phase 40c reached **685 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -63,7 +64,9 @@ quest start (10, 10 and 15 points in `backend/agents/playtester.py`).
 
 **Studio.** Signed-in users can start from one description on `/`. The library shows
 the returned project's status at `/projects?project=<id>`. “Расширенный режим” opens
-the existing structured wizard at `/wizard`.
+the existing structured wizard at `/wizard`. Step 11 shares the collection library
+with `/lore`. Users can create or select a collection without leaving their draft.
+Generation receives the numeric ID. Named templates add text to the description.
 
 **Accounts and administration.** Registration stores bcrypt password hashes. Login issues a bearer JWT
 and `/auth/me` resolves the active account. Project and Lore routes check ownership. Preview
@@ -131,16 +134,14 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
   The level validator accepts any corridor as evidence of connectivity. Its agent contract
   test supplies `LevelLayout` where the agent requests `LevelGenerationProposal`
   (`backend/validators/__init__.py`, `tests/test_agents_contracts.py`).
-- **20.** Older projects can lack a genre. The library displays “Жанр не указан”.
-  The wizard's custom Lore button has no handler. Named templates enter the description
-  as text and have no collection IDs (`frontend/app/projects/GameCard.tsx`,
-  `frontend/app/wizard/steps/{LoreStep,PreviewWarningStep}.tsx`).
+- **20.** Older projects can lack a genre. The library displays “Жанр не указан”
+  (`frontend/app/projects/GameCard.tsx`).
 - **22–23.** Add-on orders await external payment.
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–39, 40a and 40b are DONE. Phase 40 remains open.
-Next is **40c — Кнопка пользовательского Lore**.
+Phases 1–40 are DONE.
+Next is **41a — Воспроизводимый набор из 10 промптов**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -183,8 +184,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 39c — Fastlane вне проекта (DONE)
 [x] 40a — Кэш Next.js в Git (DONE)
 [x] 40b — Терминология тарифов в мастере (DONE)
-[ ] 40c — Кнопка пользовательского Lore (NEXT)
-[ ] 41a — Воспроизводимый набор из 10 промптов
+[x] 40c — Кнопка пользовательского Lore (DONE)
+[ ] 41a — Воспроизводимый набор из 10 промптов (NEXT)
 [ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395
 [ ] 41c — Одна подтверждённая причина отказа
 [ ] 42a — Checkout в тестовом режиме
@@ -2292,3 +2293,40 @@ The admin adjustment form still says “Корректировка кредит�
 The custom Lore button still has no click handler.
 
 Phase 40 remains open. Next is **40c — Кнопка пользовательского Lore**.
+
+## Phase 40c — Custom Lore button (2026-12-19)
+
+### What landed
+
+Step 11 opens the same signed-in library as `/lore`. Create and select return
+to the draft. Cancel keeps the previous choice. Collection IDs go to
+`generation/start` as numbers. Templates stay in `text_description`.
+The existing list and start routes enforce ownership.
+
+### Files touched
+
+- `frontend/app/{lib/api.ts,lore/{page,LoreLibrary}.tsx,store/wizardStore.ts}`
+- `frontend/app/wizard/steps/{Lore,Confirmation,PreviewWarning}Step.tsx`
+- `frontend/tests/wizard-lore.test.mjs`, `Makefile`, `HANDOFF.md`
+- `tests/generation/{test_wizard_lore.py,wizard_lore_live.py,artifacts/phase-40c/}`
+
+### Verification commands
+
+- `make test-wizard-lore` passed TypeScript, 7 UI tests and 1 FastAPI graph test.
+- `make verify-offline` — 685 passed, 1 live PostgreSQL test skipped, 11/11 mocked
+  contracts and 34/34 UI tests passed with IP sockets blocked and Godot off PATH.
+- `npm run build` in an isolated frontend copy and
+  `KOTODAMA_WIZARD_UI_URL=http://127.0.0.1:3284 make test-wizard-lore-live` passed.
+  Chromium retried a dropped POST and sent ID 2. SQLite and the graph agreed.
+  The foreign ID returned 404. Model, media and Godot calls were mocked.
+  [Log](tests/generation/artifacts/phase-40c/browser.log) ·
+  [Retry](tests/generation/artifacts/phase-40c/retry.png) ·
+  [Library](tests/generation/artifacts/phase-40c/library.png) ·
+  [Review](tests/generation/artifacts/phase-40c/review.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+The graph passes the ID to the designer but does not retrieve the collection's
+entries for `lore_context`. The vectorization endpoint still queues no work.
+
+Phase 40 is DONE. Next is **41a — Воспроизводимый набор из 10 промптов**.

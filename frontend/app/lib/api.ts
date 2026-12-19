@@ -15,6 +15,7 @@ export interface WizardInput {
 }
 
 export type Game = { id: string; name: string; genre: string | null };
+export type LoreCollection = { id: number; name: string; description?: string | null };
 export type WebExport = {
   status: 'waiting' | 'blocked' | 'exporting' | 'ready' | 'failed' | 'missing';
   run_id: string | null;
@@ -187,6 +188,13 @@ export function gameClient(token: string, expired: () => void) {
       },
     };
   }
+  const collections = '/api/v1/lore/collections';
+  function collection(id: number, name: string, description?: string | null): LoreCollection {
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+      throw new ApiError(502, 'Сервер не вернул корректный номер коллекции.');
+    }
+    return { id, name, description };
+  }
   const generation = '/api/v1/generation';
   const project = (id: string) => generation + '/' + encodeURIComponent(id);
   return {
@@ -194,6 +202,17 @@ export function gameClient(token: string, expired: () => void) {
     ...history(generation),
     library: (signal?: AbortSignal) =>
       json<Account & { projects: Game[] }>('/api/v1/auth/me?include_projects=true', { signal }),
+    async loreCollections(signal: AbortSignal) {
+      const rows = await json<LoreCollection[]>(collections, { signal });
+      return rows.map(row => collection(row.id, row.name, row.description));
+    },
+    async createLoreCollection(name: string, description: string, signal: AbortSignal) {
+      const result = await json<{ success: boolean; collection_id: number }>(collections, {
+        ...post({ name, description }), signal,
+      });
+      if (!result.success) throw new ApiError(502, 'Не удалось создать коллекцию.');
+      return collection(result.collection_id, name, description);
+    },
     start: (input: WizardInput) => json<GenerationStart>(generation + '/start', post(input)),
     edit: (id: string, input: WizardInput) => json<GenerationStart>(project(id) + '/edit', post(input)),
     startPrompt: (text: string) =>

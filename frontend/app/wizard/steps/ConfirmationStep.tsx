@@ -9,7 +9,7 @@ export function ConfirmationStep() {
   const { 
     genre, perspective, artStyle, setting, scale, controls,
     savingEnabled, monetization, questComplexity, dialogueDepth,
-    loreId, description
+    lore, description
   } = useWizardStore();
 
   const summary = [
@@ -23,7 +23,7 @@ export function ConfirmationStep() {
     { label: 'Monetization', value: monetization },
     { label: 'Quest Complexity', value: questComplexity },
     { label: 'Dialogue Depth', value: dialogueDepth },
-    { label: 'Lore', value: loreId || 'None' },
+    { label: 'Lore', value: lore?.kind === 'collection' ? `${lore.name} (#${lore.id})` : lore?.name || 'None' },
   ];
 
   return (
@@ -42,7 +42,7 @@ export function ConfirmationStep() {
             {summary.map((item) => (
               <div key={item.label} className="flex justify-between items-center p-2 bg-muted rounded">
                 <span className="text-sm text-muted-foreground">{item.label}</span>
-                <Badge variant="secondary">{item.value || 'Not set'}</Badge>
+                <Badge className="min-w-0 break-all" variant="secondary">{item.value || 'Not set'}</Badge>
               </div>
             ))}
           </div>
