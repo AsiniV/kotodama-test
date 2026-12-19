@@ -144,7 +144,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
 Phases 1–40 and 41a are DONE. Phase 41 remains open.
-Next is **41b — Замер на Fedora 45 и Ryzen AI Max+ 395**.
+**41b is IN PROGRESS** pending the [target run](tests/generation/prompt_benchmark/phase-41b.md).
+Next after 41b is **41c — Одна подтверждённая причина отказа**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -189,8 +190,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40b — Терминология тарифов в мастере (DONE)
 [x] 40c — Кнопка пользовательского Lore (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
-[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (NEXT)
-[ ] 41c — Одна подтверждённая причина отказа
+[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS)
+[ ] 41c — Одна подтверждённая причина отказа (NEXT)
 [ ] 42a — Checkout в тестовом режиме
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2384,3 +2385,36 @@ Godot reported resources still in use on exit in the
 (stability 75) and the extra pickup run.
 
 Phase 41 remains open. Next is **41b — Замер на Fedora 45 и Ryzen AI Max+ 395**.
+
+## Phase 41b — Fedora 45 and Ryzen AI Max+ 395 benchmark (2026-12-20)
+
+### What landed
+
+**IN PROGRESS.** The available host runs Debian 13 on an Intel Xeon Platinum
+8370C without `/dev/dri` or `/dev/kfd`. No connection to the target was available.
+The [run instructions](tests/generation/prompt_benchmark/phase-41b.md) cover
+the four provider probes and the unchanged 41a runner. No target attempts
+were made. Versions, acceleration, peak memory, isolation, the ten rows,
+Web/win/media rates, timings, causes and browser input and sound remain unverified.
+
+### Files touched
+
+- `HANDOFF.md`, `tests/generation/prompt_benchmark/phase-41b.md`
+
+### Verification commands
+
+- `make test-prompt-benchmark` — 11 passed.
+- `make verify-offline` — 696 passed, 1 live PostgreSQL test skipped,
+  11/11 mocked contracts and 34/34 UI tests passed with IP sockets blocked
+  and Godot off PATH.
+- `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` — 2 skipped.
+  The live profile lacked a configured owner API, token, shared workspace
+  and worker socket. The scripted profile was disabled.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The runner reuses one token. The default 30-minute login can expire within
+the 3,600-second case timeout. A client timeout can leave the API job running
+when the next case starts. Neither risk is a measured failure.
+
+Phase 41 stays open. Next after 41b is **41c — Одна подтверждённая причина отказа**.
