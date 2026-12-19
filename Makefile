@@ -6,7 +6,7 @@
 # все recipe-строки начинаются с НАСТОЯЩИХ табов.
 # =============================================================================
 
-.PHONY: help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
+.PHONY: test-prompt-benchmark test-prompt-benchmark-live help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         test-one-prompt-ui test-one-prompt-ui-live test-wizard-lore test-wizard-lore-live test-auto-web-export test-auto-web-export-live test-stage-eta test-stage-eta-live test-durable-generation test-durable-generation-live test-reservation-recovery test-run-history test-run-history-live test-fastlane-workdir \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
         test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
@@ -106,6 +106,8 @@ help:
 	@echo "  test-run-history     Check per-run snapshots, isolation and history views offline"
 	@echo "  test-run-history-live  Inspect owner and admin history in Chromium (KOTODAMA_PROMPT_UI_URL)"
 	@echo "  test-fastlane-workdir  Check private Android and iOS builds and publication offline"
+	@echo "  test-prompt-benchmark  Check the ten prompt cases and evidence scoring offline"
+	@echo "  test-prompt-benchmark-live  Run all ten via the owner API and Godot worker (opt-in)"
 	@echo "  verify-offline       Full offline verification (tests + smoke + workspace)"
 
 # -----------------------------------------------------------------------------
@@ -395,7 +397,13 @@ test-worker-sandbox:
 test-fastlane-workdir:
 	python -m pytest tests/test_fastlane_workdir.py -q -p no:libtmux
 
-verify-offline: test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-wizard-lore test-auto-web-export test-vlm-qa test-worker-sandbox test-worker-dispatch test-stage-eta test-durable-generation test-reservation-recovery test-run-history test-fastlane-workdir
+test-prompt-benchmark:
+	python -m pytest tests/generation/prompt_benchmark/test_prompt_benchmark.py -q -p no:libtmux
+
+test-prompt-benchmark-live:
+	python -m pytest tests/generation/prompt_benchmark/live.py -q -s -rs -p no:libtmux
+
+verify-offline: test-prompt-benchmark test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-wizard-lore test-auto-web-export test-vlm-qa test-worker-sandbox test-worker-dispatch test-stage-eta test-durable-generation test-reservation-recovery test-run-history test-fastlane-workdir
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

@@ -421,14 +421,14 @@ def generate_layout(params: Optional[Dict[str, Any]] = None, *, seed: Optional[i
     last_error: Optional[Exception] = None
     base_seed = resolve_seed({**normalized, **({"seed": seed} if seed is not None else {})})
     for attempt in range(5):
+        attempt_seed = base_seed + attempt * 7919
         try:
-            layout: LevelLayout = generator(normalized, seed=base_seed + attempt * 7919)
+            layout: LevelLayout = generator(normalized, seed=attempt_seed)
         except Exception as exc:  # pragma: no cover - defensive against bad geometry
             last_error = exc
             continue
-        if layout.start_room == layout.end_room:
-            return layout
-        if _layout_reachable(layout):
+        if layout.start_room == layout.end_room or _layout_reachable(layout):
+            layout.seed = attempt_seed
             return layout
         last_error = ValueError("generated layout is not start->end reachable")
     raise ValueError(f"level generation failed after retries ({algorithm}): {last_error}")

@@ -1,0 +1,11 @@
+Phase 41a | adv-01 | scripted inference and storage | actual automatic export
+Project 98f4f60a-ecaf-47d3-a294-13c4241b74a1 job 1b826fda-0f33-4077-ab8b-9f29791f8244
+web.zip SHA256 7dc66d52711133755614dd1c1521767deeb7775b47d73da39fbb2c26d534a95a
+Chromium 156.0.8078.79
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+GET 98f4f60a-ecaf-47d3-a294-13c4241b74a1_web.html 200 5100 bytes
+GET 98f4f60a-ecaf-47d3-a294-13c4241b74a1_web.js 200 331495 bytes
+GET 98f4f60a-ecaf-47d3-a294-13c4241b74a1_web.wasm 200 35376909 bytes
+GET 98f4f60a-ecaf-47d3-a294-13c4241b74a1_web.pck 200 304544 bytes
+Detected room pixels 4001 4167
+D held 1s, room edges moved 36 px left. Mismatch fractions at 0 and measured shift 0.013827160493827161 0.0005123456790123457

@@ -898,11 +898,20 @@ class OrchestratorService:
         if result:
             progress = self._progress.current(project_id)
             if progress is not None:
+                report = result.get("playtest_report")
                 progress.result_snapshot = {
                     "success": bool(result.get("success")),
                     "attempt_number": int(result.get("attempt_number") or 1),
                     "error_message": result.get("error_message"),
-                    "stability_score": getattr(result.get("playtest_report"), "stability_score", None),
+                    "stability_score": getattr(report, "stability_score", None),
+                    "playtest_timed_out": getattr(report, "timed_out", None),
+                    "level_seed": getattr(result.get("level_layout"), "seed", None),
+                    "art_seeds": {
+                        asset.slot: str(asset.seed) for asset in result.get("generated_assets") or []
+                        if getattr(asset, "seed", None) is not None
+                    },
+                    "requested_slots": getattr(result.get("architecture_plan"), "asset_slots_needed", []),
+                    "stage_seconds": progress.timing.measured if progress.timing else {},
                     "qa_passed": getattr(result.get("qa_report"), "passed", None),
                     "generated_files": len(result.get("generated_files") or []),
                     "workspace_path": result.get("workspace_path"),

@@ -94,10 +94,9 @@ async def _render_png(
 
 
 async def _render_slot(
-    client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path,
+    client: httpx.AsyncClient, prompt: AssetPrompt, dest: Path, seed: int,
 ) -> tuple[tuple[int, int], dict[PlayerAnimation, AnimationClip]]:
     """Publish only complete clips. Fall back to the original single render if all fail."""
-    seed = secrets.randbits(63)
     clips = {}
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as temp_dir:
@@ -165,7 +164,8 @@ class ArtPipelineService:
                 filename = f"{prompt.slot}.png"
                 dest = assets_dir / filename
                 try:
-                    dimensions, clips = await _render_slot(client, prompt, dest)
+                    seed = secrets.randbits(63)
+                    dimensions, clips = await _render_slot(client, prompt, dest, seed)
                 except Exception as exc:
                     logger.warning("Failed to render ComfyUI slot %s: %s", prompt.slot, exc)
                     continue
@@ -179,7 +179,7 @@ class ArtPipelineService:
                     except Exception as exc:
                         logger.warning("Keeping local %s after MinIO upload failed: %s", file, exc)
                 output.assets.append(GeneratedAsset(
-                    slot=prompt.slot, path=path, clips=clips, provider="local",
+                    slot=prompt.slot, path=path, clips=clips, provider="local", seed=seed,
                     asset_type="sprite" if prompt.slot in ("player", "enemy", "npc", "item") else "texture",
                     tags=[prompt.style], dimensions=dimensions, used_in=[], prompt_used=prompt.prompt,
                     generated_at=datetime.now(UTC),
