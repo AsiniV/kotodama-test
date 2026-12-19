@@ -1,0 +1,13 @@
+python -m pytest tests/generation/wizard_lore_live.py -q -s -rs -p no:libtmux
+2026-12-19 20:42:54,781 - httpx - INFO - HTTP Request: POST http://test/api/v1/lore/collections "HTTP/1.1 200 OK"
+2026-12-19 20:42:59,732 - httpx - INFO - HTTP Request: GET http://test/api/v1/lore/collections "HTTP/1.1 200 OK"
+2026-12-19 20:43:00,309 - httpx - INFO - HTTP Request: POST http://test/api/v1/lore/collections "HTTP/1.1 200 OK"
+2026-12-19 20:43:00,429 - httpx - INFO - HTTP Request: GET http://test/api/v1/lore/collections "HTTP/1.1 200 OK"
+2026-12-19 20:43:00,949 - httpx - INFO - HTTP Request: GET http://test/api/v1/lore/collections "HTTP/1.1 200 OK"
+2026-12-19 20:43:03,757 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start "HTTP/1.1 200 OK"
+2026-12-19 20:43:03,934 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start "HTTP/1.1 404 Not Found"
+Chromium 156.0.8078.79 | /wizard | aborted POST showed error, retry created #2
+Cancel kept the selection | clear, select again, draft intact
+POST /api/v1/generation/start 200 | lore_collection_id=2 in request, project and graph | /projects
+Foreign #1 hidden | POST /api/v1/generation/start 404
+1 passed, 6 warnings in 11.13s

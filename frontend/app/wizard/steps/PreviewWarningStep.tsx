@@ -19,7 +19,7 @@ const bindings: Record<string, Record<string, string>> = {
 function StartGame({ client }: { client: GameClient }) {
   const wizard = useWizardStore();
   const router = useRouter();
-  const [name, setName] = useState('');
+  const { projectName: name, setProjectName: setName, lore } = wizard;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: FormEvent) {
@@ -31,9 +31,10 @@ function StartGame({ client }: { client: GameClient }) {
     }
     setBusy(true); setError('');
     try {
-      // The wizard offers named story templates, whereas collection IDs are numeric.
-      const description = [wizard.description, wizard.loreId && `Lore template: ${wizard.loreId}`].filter(Boolean).join('\n');
+      const description = [wizard.description, lore?.kind === 'template' && `Lore template: ${lore.id}`]
+        .filter(Boolean).join('\n');
       await client.start({ project_name: name.trim(), genre, perspective, art_style: artStyle, setting, scale,
+        lore_collection_id: lore?.kind === 'collection' ? lore.id : undefined,
         controls: bindings[controls], has_saving: wizard.savingEnabled, monetization: wizard.monetization || 'none',
         quest_complexity: wizard.questComplexity, dialogue_depth: wizard.dialogueDepth, text_description: description });
       router.push('/projects');
