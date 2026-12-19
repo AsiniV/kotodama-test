@@ -1,0 +1,52 @@
+[
+  {
+    "id": "adv-01", "goal": "Reach the lighthouse",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй героя-смотрителя на маленьком острове. Проведи его из стартовой комнаты к маяку в точке финиша другой комнаты.",
+    "route": ["end"], "expected": ["end"], "slots": ["player"]
+  },
+  {
+    "id": "adv-02", "goal": "Return to camp after reaching the summit",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй альпиниста. Он выходит из лагеря, доходит до вершины в точке финиша другой комнаты и возвращается к стартовой точке.",
+    "route": ["end", "start"], "expected": ["end", "return"], "slots": ["player"]
+  },
+  {
+    "id": "adv-03", "goal": "Operate the canal gate",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй героя-шлюзовщика. Цель — подойти к механизму шлюза (ID gate) в стартовой комнате и активировать его клавишей E.",
+    "route": ["gate"], "expected": ["interact:gate"], "slots": ["player"]
+  },
+  {
+    "id": "adv-04", "goal": "Ring the chapel bell",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй звонаря. В первой комнате он должен подойти к колоколу (ID bell), нажать E и услышать звуковой эффект удара.",
+    "route": ["bell"], "expected": ["interact:bell", "sfx"], "slots": ["player"]
+  },
+  {
+    "id": "adv-05", "goal": "Pick up the amber",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй собирателя и кусочек янтаря (ID amber). Цель — подобрать янтарь при касании на берегу. Повторно его подобрать нельзя.",
+    "route": ["amber"], "expected": ["pickup:amber"], "slots": ["player", "item"]
+  },
+  {
+    "id": "adv-06", "goal": "Carry the compass to the exit",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй полярника и компас (ID compass). Нужно подобрать компас при касании в первой комнате, затем дойти до финиша в другой комнате.",
+    "route": ["compass", "end"], "expected": ["pickup:compass", "end"], "slots": ["player", "item"]
+  },
+  {
+    "id": "adv-07", "goal": "Start a conversation with the ferryman",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй путника и перевозчика (ID ferryman). Цель — подойти к перевозчику на причале и начать короткий диалог по клавише E.",
+    "route": ["ferryman"], "expected": ["dialogue:ferryman"], "slots": ["player", "npc"]
+  },
+  {
+    "id": "adv-08", "goal": "Accept the mail quest during the conversation",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй курьера и почтмейстера (ID postmaster). Начни с ним диалог по E. Разговор должен запустить простой квест доставки (ID mail).",
+    "route": ["postmaster"], "expected": ["dialogue:postmaster", "quest:mail"], "slots": ["player", "npc"]
+  },
+  {
+    "id": "adv-09", "goal": "Activate the west and east beacons in order",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй пилота. На аэродроме он должен по очереди включить два разных сигнальных огня клавишей E. Сначала западный (ID west), потом восточный (ID east).",
+    "route": ["west", "east"], "expected": ["interact:west", "interact:east"], "slots": ["player"]
+  },
+  {
+    "id": "adv-10", "goal": "Walk to the observatory with music and a moving sprite",
+    "text": "Жанр: приключение, 2D с видом сверху. Нарисуй астронома с анимацией ходьбы. Из стартовой комнаты дойди под фоновую музыку до обсерватории на финише в другой комнате.",
+    "route": ["end"], "expected": ["musical_walk", "end"], "slots": ["player"]
+  }
+]

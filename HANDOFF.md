@@ -3,7 +3,7 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-19)
+## Current truth (2026-12-20)
 
 **Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
 **492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
@@ -31,6 +31,7 @@ Phase 39c reached **682 passed / 1 skipped** with the same contract and UI resul
 Phase 40a reached **684 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
 Phase 40b reached **684 passed / 1 skipped**, **11/11** mocked contracts and **27/27** UI tests.
 Phase 40c reached **685 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
+Phase 41a reached **696 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -122,7 +123,9 @@ Phase 33b verified zone music and interaction SFX with distinct test tracks in G
 and [recorded Chromium playback](tests/live/artifacts/phase-33b-browser.wav) after a click.
 Optional VLM review uses captured frames.
 The retry decision uses bot metrics. Phases 26–28 tested these adapters
-with mocked inference. A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
+with mocked inference. The [ten-prompt benchmark](tests/generation/prompt_benchmark/README.md)
+verified ten automatic Web downloads and Godot replays with scripted providers.
+A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
 and a pass rate over ten prompts remain **unverified**. See `backend/services/{art_pipeline,audio_generator}.py`,
 `backend/api/generation.py`, `backend/agents/playtester.py` and the Phase 26–28 verification records.
 
@@ -140,8 +143,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–40 are DONE.
-Next is **41a — Воспроизводимый набор из 10 промптов**.
+Phases 1–40 and 41a are DONE. Phase 41 remains open.
+Next is **41b — Замер на Fedora 45 и Ryzen AI Max+ 395**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -185,8 +188,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40a — Кэш Next.js в Git (DONE)
 [x] 40b — Терминология тарифов в мастере (DONE)
 [x] 40c — Кнопка пользовательского Lore (DONE)
-[ ] 41a — Воспроизводимый набор из 10 промптов (NEXT)
-[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395
+[x] 41a — Воспроизводимый набор из 10 промптов (DONE)
+[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (NEXT)
 [ ] 41c — Одна подтверждённая причина отказа
 [ ] 42a — Checkout в тестовом режиме
 [ ] 42b — Подтверждённая оплата и права
@@ -2330,3 +2333,54 @@ The graph passes the ID to the designer but does not retrieve the collection's
 entries for `lore_context`. The vectorization endpoint still queues no work.
 
 Phase 40 is DONE. Next is **41a — Воспроизводимый набор из 10 промптов**.
+
+## Phase 41a — Reproducible ten-prompt benchmark (2026-12-20)
+
+### What landed
+
+Ten top-down adventures have fixed goals independent of the input route. The runner
+posts only `text_description`, checks run and job IDs, verifies the owner's
+automatic Web ZIP and drives the same export snapshot in the isolated worker.
+It records actual seeds, times, PNG slots, playback, stability and ordered events.
+Errors and timeouts count toward the ten. Only a full live run with at
+least one admission gets a percentage. [Run instructions](tests/generation/prompt_benchmark/README.md)
+
+### Files touched
+
+- `backend/schemas/agent_schemas.py`, `backend/services/{art_pipeline,levelgen/base,orchestration}.py`
+- `tests/generation/{prompt_benchmark,artifacts/phase-41a}/`, `Makefile`, `HANDOFF.md`
+
+### Verification commands
+
+- `make test-prompt-benchmark` passed 11 tests.
+- `make verify-offline` with IP sockets blocked and Godot off PATH passed 696 tests,
+  11/11 mocked contracts and 34/34 UI tests. The live PostgreSQL test skipped.
+- `KOTODAMA_BENCHMARK_PROFILE=scripted make test-prompt-benchmark-live` with
+  `GODOT_WORKER_SOCKET` set ran ten FastAPI starts on temporary SQLite with
+  scripted providers. All ten downloads and Godot 4.3 replays were checked.
+  The external profile skipped. No provider percentage was measured.
+  [HTTP](tests/generation/artifacts/phase-41a/http.log) ·
+  [Rows](tests/generation/artifacts/phase-41a/results.jsonl) ·
+  [Gate](tests/generation/artifacts/phase-41a/gate.log) ·
+  [Summary](tests/generation/artifacts/phase-41a/summary.json)
+  The rows reference the local `scripted-5bomdsui/` output under
+  `workspace/prompt-benchmark/`. ZIPs stayed local. The run used changes on `5d8e0c4`.
+- A separate scripted adv-05 start placed amber at (10, 3).
+  Godot [recorded pickup](tests/generation/artifacts/phase-41a/pickup.log).
+  The missing item sprite and a shutdown error kept the run from passing.
+- Chromium 156 loaded the first downloaded ZIP. Holding D for one second
+  moved the room edges 36 px left.
+  [Log](tests/generation/artifacts/phase-41a/web.log) ·
+  [Before](tests/generation/artifacts/phase-41a/before.png) ·
+  [After](tests/generation/artifacts/phase-41a/after.png)
+
+### Adjacent bugs noticed (NOT fixed)
+
+The graph leaves `QuestDesignerInput.npc_registry` and
+`DialogueWriterInput.localization_keys` empty. Separate scripted starts
+rejected a named quest NPC and a dialogue text key before assembly.
+Godot reported resources still in use on exit in the
+[adv-09 pipeline playtest](tests/generation/artifacts/phase-41a/adv-09-playtest.log)
+(stability 75) and the extra pickup run.
+
+Phase 41 remains open. Next is **41b — Замер на Fedora 45 и Ryzen AI Max+ 395**.

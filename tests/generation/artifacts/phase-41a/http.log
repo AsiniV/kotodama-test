@@ -1,0 +1,64 @@
+python -m pytest tests/generation/prompt_benchmark/live.py -q -s -rs -p no:libtmux
+2026-12-20 00:18:50,430 - httpx - INFO - HTTP Request: GET http://test/health "HTTP/1.1 200 OK"
+2026-12-20 00:19:52,352 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:19:52,365 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/98f4f60a-ecaf-47d3-a294-13c4241b74a1 "HTTP/1.1 200 OK"
+2026-12-20 00:19:52,373 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/1b826fda-0f33-4077-ab8b-9f29791f8244 "HTTP/1.1 200 OK"
+2026-12-20 00:19:54,120 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/98f4f60a-ecaf-47d3-a294-13c4241b74a1/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:19:54,383 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/98f4f60a-ecaf-47d3-a294-13c4241b74a1 "HTTP/1.1 200 OK"
+adv-01 passed  93.7521
+2026-12-20 00:21:15,822 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:21:15,837 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/1abd44d1-66af-4169-ae3f-5a55836a8e32 "HTTP/1.1 200 OK"
+2026-12-20 00:21:15,845 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/1395622a-c4a0-4589-a94c-623fe9fab82a "HTTP/1.1 200 OK"
+2026-12-20 00:21:17,887 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/1abd44d1-66af-4169-ae3f-5a55836a8e32/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:21:18,088 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/1abd44d1-66af-4169-ae3f-5a55836a8e32 "HTTP/1.1 200 OK"
+adv-02 passed  105.506
+2026-12-20 00:22:56,482 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:22:56,508 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/31e34600-ded3-490a-97f0-64773f9c4010 "HTTP/1.1 200 OK"
+2026-12-20 00:22:56,518 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/73f713e6-9127-4f76-80bf-ff16ef27699c "HTTP/1.1 200 OK"
+2026-12-20 00:22:58,056 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/31e34600-ded3-490a-97f0-64773f9c4010/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:22:58,387 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/31e34600-ded3-490a-97f0-64773f9c4010 "HTTP/1.1 200 OK"
+adv-03 passed  65.0761
+2026-12-20 00:24:00,923 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:24:00,939 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/d3adc13c-65b4-4296-ab7b-592c7537ca54 "HTTP/1.1 200 OK"
+2026-12-20 00:24:00,945 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/c3ef84cc-b14d-4b1f-9066-6c974742e8ee "HTTP/1.1 200 OK"
+2026-12-20 00:24:02,416 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/d3adc13c-65b4-4296-ab7b-592c7537ca54/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:24:02,639 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/d3adc13c-65b4-4296-ab7b-592c7537ca54 "HTTP/1.1 200 OK"
+adv-04 goal  59.7865
+2026-12-20 00:25:09,625 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:25:09,667 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/f44ca479-8a1b-48ba-812f-9f3116a68f71 "HTTP/1.1 200 OK"
+2026-12-20 00:25:09,674 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/f735aa01-9058-4aff-bb84-68fcd9fe3c57 "HTTP/1.1 200 OK"
+2026-12-20 00:25:11,487 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/f44ca479-8a1b-48ba-812f-9f3116a68f71/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:25:11,777 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/f44ca479-8a1b-48ba-812f-9f3116a68f71 "HTTP/1.1 200 OK"
+adv-05 assets  71.8034
+2026-12-20 00:26:28,565 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:26:28,582 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/4b4bb75b-54d8-4e1d-af0b-cf338f0c368b "HTTP/1.1 200 OK"
+2026-12-20 00:26:28,590 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/07443fb6-c343-4cf6-a69c-39059a74a701 "HTTP/1.1 200 OK"
+2026-12-20 00:26:30,510 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/4b4bb75b-54d8-4e1d-af0b-cf338f0c368b/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:26:30,743 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/4b4bb75b-54d8-4e1d-af0b-cf338f0c368b "HTTP/1.1 200 OK"
+adv-06 assets  102.627
+2026-12-20 00:28:05,215 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:28:05,366 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/5d50789b-8b72-452c-9f4d-a7741c0b15b4 "HTTP/1.1 200 OK"
+2026-12-20 00:28:05,372 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/97dda8dc-7b6e-4016-9f68-ee509674c20a "HTTP/1.1 200 OK"
+2026-12-20 00:28:07,194 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/5d50789b-8b72-452c-9f4d-a7741c0b15b4/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:28:07,545 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/5d50789b-8b72-452c-9f4d-a7741c0b15b4 "HTTP/1.1 200 OK"
+adv-07 assets  73.5037
+2026-12-20 00:29:18,407 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:29:18,422 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/1c3f3a7b-62ae-4be8-8600-87580b8df444 "HTTP/1.1 200 OK"
+2026-12-20 00:29:18,431 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/69a37304-aa59-4975-b5d9-de41c9c0fc98 "HTTP/1.1 200 OK"
+2026-12-20 00:29:20,304 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/1c3f3a7b-62ae-4be8-8600-87580b8df444/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:29:20,522 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/1c3f3a7b-62ae-4be8-8600-87580b8df444 "HTTP/1.1 200 OK"
+adv-08 assets  72.5214
+2026-12-20 00:30:27,954 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:30:27,964 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/4adb11a9-5155-4d33-81ec-cd2ba497ca88 "HTTP/1.1 200 OK"
+2026-12-20 00:30:27,971 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/7d8f450b-953b-4fb1-8e26-846aa7d282e9 "HTTP/1.1 200 OK"
+2026-12-20 00:30:29,969 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/4adb11a9-5155-4d33-81ec-cd2ba497ca88/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:30:30,182 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/4adb11a9-5155-4d33-81ec-cd2ba497ca88 "HTTP/1.1 200 OK"
+adv-09 goal  72.0918
+2026-12-20 00:31:46,118 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-20 00:31:46,156 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/431c0912-40a9-4223-8233-abbf1ce2659d "HTTP/1.1 200 OK"
+2026-12-20 00:31:46,173 - httpx - INFO - HTTP Request: GET http://test/api/v1/export/status/6b674acc-59a2-42c2-b146-1cd11485fe77 "HTTP/1.1 200 OK"
+2026-12-20 00:31:48,313 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/431c0912-40a9-4223-8233-abbf1ce2659d/download?format=web "HTTP/1.1 200 OK"
+2026-12-20 00:31:48,583 - httpx - INFO - HTTP Request: GET http://test/api/v1/generation/status/431c0912-40a9-4223-8233-abbf1ce2659d "HTTP/1.1 200 OK"
+adv-10 passed  96.7664
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:61: Set live profile, KOTODAMA_BENCHMARK_URL, KOTODAMA_BENCHMARK_TOKEN and shared worker/workspace
+1 passed, 1 skipped, 60 warnings in 814.72s (0:13:34)

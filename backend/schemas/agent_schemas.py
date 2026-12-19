@@ -361,6 +361,7 @@ class _AnimatedSprite(BaseModel):
 
 class GeneratedAsset(_AnimatedSprite):
     """Metadata for a generated asset."""
+    seed: int | None = None
     path: str
     slot: AssetSlot
     asset_type: Literal["sprite", "texture", "sound", "music", "ui"]
@@ -596,6 +597,7 @@ class LevelLayout(BaseModel):
     reachability is verified with BFS before a layout is returned.
     """
     algorithm: str
+    seed: int | None = None
     width: int
     height: int
     rooms: list[Room]
