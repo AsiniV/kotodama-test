@@ -1,0 +1,45 @@
+Fedora 45 / Radeon 8060S. Diagnostic calls only, outside measured series.
+llama.cpp log timestamps are elapsed. Prose excerpts are limited to 150 characters.
+
+41b local server log. First line from each rejected output in time order.
+adv-02 12.09.800.057 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant.
+adv-04 18.05.909.763 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with valid JSON. Do not include any oth
+adv-05 18.53.846.458 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with a valid JSON object.
+adv-06 19.41.891.476 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with a valid JSON object. Do not includ
+adv-08 27.41.900.912 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with the requested JSON object. Do not
+adv-09 28.29.967.811 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with a valid JSON object.
+
+8de8df1 cold POST adv-02 (admitted after schema repair)
+200 62c32dfe-d452-4c06-bf47-e796e3a2957f 1.9894
+
+8de8df1 wizard_from_prompt, adv-04
+1.31.623.626 I slot print_timing: id  0 | task 1569 |        eval time =   48119.83 ms /  4096 tokens (   11.75 ms per token,    85.10 tokens per second)
+1.31.623.802 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with a valid JSON object. Do not include
+1.31.624.058 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+
+Patched LLMClient.generate with the 8de8df1 system instruction, adv-04
+6.40.374.843 I slot print_timing: id  0 | task 12046 |        eval time =   48651.32 ms /  4096 tokens (   11.88 ms per token,    84.17 tokens per second)
+6.40.375.003 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with valid JSON. Do not include any expl
+6.40.375.152 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+WARNING:kotodama.llm:Retrying PromptPreferences with inline schema after provider parse failure
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+
+Patched wizard_from_prompt, adv-09
+7.44.234.174 I slot print_timing: id  0 | task 23711 |        eval time =   56076.48 ms /  4096 tokens (   13.69 ms per token,    73.03 tokens per second)
+7.44.234.392 W common_chat_peg_parse: unparsed peg-native output: You are a helpful assistant. Always respond with the requested JSON object only. Do
+7.44.234.587 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+WARNING:kotodama.llm:Retrying PromptPreferences with inline schema after provider parse failure
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+
+Time in these stage checks includes other work in the single inference slot.
+
+New test suite with 8de8df1 implementation
+FAILED tests/generation/test_prompt_start.py::test_provider_format_failure_restarts_preferences_once
+FAILED tests/generation/test_prompt_start.py::test_provider_failure_never_bypasses_validation_or_budget[replies1-3-503]
+FAILED tests/generation/test_prompt_start.py::test_provider_failure_never_bypasses_validation_or_budget[replies3-1-502]
+3 failed, 22 passed, 18 warnings in 2.04s
+After patch
+25 passed, 18 warnings in 2.13s

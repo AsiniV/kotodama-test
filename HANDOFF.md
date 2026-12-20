@@ -3,7 +3,7 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-20)
+## Current truth (2026-12-21)
 
 **Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
 **492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
@@ -32,6 +32,7 @@ Phase 40a reached **684 passed / 1 skipped**, **11/11** mocked contracts and **2
 Phase 40b reached **684 passed / 1 skipped**, **11/11** mocked contracts and **27/27** UI tests.
 Phase 40c reached **685 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41a reached **696 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
+Phase 41c.1 reached **701 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -126,7 +127,9 @@ The retry decision uses bot metrics. Phases 26–28 tested these adapters
 with mocked inference. The [ten-prompt benchmark](tests/generation/prompt_benchmark/README.md)
 verified ten automatic Web downloads and Godot replays with scripted providers.
 The [Fedora 45 / Ryzen AI Max+ 395 run](tests/generation/prompt_benchmark/phase-41b.md)
-recorded 10 live attempts, 4 admissions, 0 Web releases and 0 wins. Final media,
+recorded 10 live attempts, 4 admissions, 0 Web releases and 0 wins. The
+[41c.1 replay](tests/generation/prompt_benchmark/phase-41c.1.md) admitted all six
+affected cases and then all ten. Web releases and wins stayed at 0/10. Final media,
 browser control and audible playback remain unverified for the live games.
 
 ### Open defects from earlier phases
@@ -146,7 +149,8 @@ browser control and audible playback remain unverified for the live games.
 Phases 1–40 and 41a are DONE. Phase 41 remains open.
 **41b is IN PROGRESS** after the [target run](tests/generation/prompt_benchmark/phase-41b.md).
 No sample build was available for browser input and sound checks.
-Next after 41b is **41c — Одна подтверждённая причина отказа**.
+**41c.1 is DONE** for preference parsing. Next is **41c.2 — Godot import failures**,
+the second observed cause in 41b. No third cause was recorded there.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -192,7 +196,9 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40c — Кнопка пользовательского Lore (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
 [ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, browser checks blocked)
-[ ] 41c — Одна подтверждённая причина отказа (NEXT)
+[ ] 41c — Одна подтверждённая причина отказа (IN PROGRESS)
+[x] 41c.1 — Повтор после ошибки peg-native в start-prompt (DONE)
+[ ] 41c.2 — Ошибки импорта сгенерированных скриптов Godot (NEXT)
 [ ] 42a — Checkout в тестовом режиме
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2453,3 +2459,36 @@ scripts also referenced an undeclared `GlobalSignalBus` and used incompatible
 `connect()` arguments. [Godot excerpts](tests/generation/artifacts/phase-41b/cases.log)
 
 Phase 41 remains open. Next after 41b is **41c — Одна подтверждённая причина отказа**.
+
+## Phase 41c.1 — Recover rejected preference completions (2026-12-21)
+
+### What landed
+
+The six 41b failures in adv-02, 04, 05, 06, 08 and 09 had no run IDs.
+Only prompt admission retries a llama.cpp `peg-native` rejection once with
+the schema in the system message, within the existing repair budget.
+The [hardware replay](tests/generation/prompt_benchmark/phase-41c.1.md)
+admitted 6/6 affected cases and then 10/10, up from 0/6 and 4/10.
+Web releases and unedited wins stayed at 0/10.
+
+### Files touched
+
+- `backend/services/{llm_client,prompt_start}.py`, `tests/generation/test_prompt_start.py`
+- `HANDOFF.md`, `tests/generation/prompt_benchmark/phase-41c.1.md`,
+  [measurement records](tests/generation/artifacts/phase-41c.1/)
+
+### Verification commands
+
+- `make test-prompt-start test-prompt-benchmark` — 25 and 11 passed.
+- `make verify-offline` — 701 passed, 1 live PostgreSQL test skipped,
+  11/11 agent contracts and 34/34 UI tests passed.
+- `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` —
+  1 passed, 1 scripted profile skipped. No manual edits or reposts.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Seven final playtests failed after script import errors. Localization,
+dialogue and quest validation stopped one run each. The affected replay
+also hit a coder read timeout. The image probe still omitted the keeper.
+Browser controls and sound remain unverified. Phase 41 stays open.
+Next is **41c.2 — Godot import failures**.

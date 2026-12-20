@@ -45,12 +45,29 @@ class LLMError(RuntimeError):
     """Raised when the LLM backend fails (transport/server error)."""
 
 
+class _ProviderFormatError(LLMError):
+    """The provider rejected the generated output before returning a message."""
+
+
 class LLMSchemaValidationError(LLMError):
     """Raised when the model output could not be validated after all retries."""
 
     def __init__(self, message: str, last_error: Optional[Exception] = None):
         super().__init__(message)
         self.last_error = last_error
+
+
+def _peg_parse_failed(response: httpx.Response) -> bool:
+    """Recognize llama.cpp's output parser failure, not arbitrary server errors."""
+    if response.status_code != 500:
+        return False
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    error = body.get("error") if isinstance(body, dict) else None
+    return (isinstance(error, dict) and error.get("type") == "server_error"
+            and error.get("message") == "The model produced output that does not match the expected peg-native format")
 
 
 def _strip_code_fences(text: str) -> str:
@@ -150,11 +167,14 @@ class LLMClient:
         temperature: float = 0.6,
         max_tokens: Optional[int] = None,
         role: Optional[str] = None,
+        retry_with_schema: bool = False,
     ) -> T:
         """Generate a validated instance of ``response_model`` from the LLM.
 
         Retries up to ``max_repair_retries`` times on invalid JSON / schema
         violations, feeding the validation error text back to the model.
+        With retry_with_schema, one repair can instead restart a provider-rejected
+        completion with the schema in the system message.
         """
         if not isinstance(response_model, type) or not issubclass(response_model, BaseModel):
             raise TypeError(
@@ -172,14 +192,28 @@ class LLMClient:
         last_error: Optional[Exception] = None
         attempts = self.max_repair_retries + 1
         for attempt in range(1, attempts + 1):
-            raw = await self._complete(
-                messages=messages,
-                model=model,
-                temperature=temperature,
-                max_tokens=budget,
-                schema=schema,
-                schema_name=response_model.__name__,
-            )
+            try:
+                raw = await self._complete(
+                    messages=messages,
+                    model=model,
+                    temperature=temperature,
+                    max_tokens=budget,
+                    schema=schema,
+                    schema_name=response_model.__name__,
+                )
+            except _ProviderFormatError:
+                if not retry_with_schema or attempt == attempts:
+                    raise
+                # There is no assistant message to repair. Drop any earlier invalid
+                # replies and give the model the schema directly, within the same budget.
+                retry_with_schema = False
+                logger.warning("Retrying %s with inline schema after provider parse failure", response_model.__name__)
+                instruction = f"Return only JSON matching this schema:\n{json.dumps(schema)}\n{system_prompt}"
+                messages = [
+                    {"role": "system", "content": instruction},
+                    {"role": "user", "content": prompt},
+                ]
+                continue
             try:
                 data = json.loads(_strip_code_fences(raw))
                 return response_model.model_validate(data)
@@ -308,6 +342,8 @@ class LLMClient:
         try:
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
                 resp = await client.post(url, json=payload, headers=headers)
+                if _peg_parse_failed(resp):
+                    raise _ProviderFormatError("Provider could not parse the generated response")
                 resp.raise_for_status()
                 data = resp.json()
         except httpx.HTTPError as e:

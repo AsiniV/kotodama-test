@@ -1,0 +1,12 @@
+2026-12-20T19:25:01.622596+00:00 Chromium 161.0.8219.4
+Owner GET /api/v1/generation/status/{run_id}, then /api/v1/generation/{run_id}/download?format=web&meta=true
+adv-01 4ca6d032-a06a-4a66-a379-001b4a8e6737 status 200 Web blocked metadata 501
+adv-02 8fb3bda6-fd77-420c-a65a-07b5f555268a status 200 Web blocked metadata 501
+adv-03 281e0e18-152c-4b36-b007-c6975b41e27a status 200 Web blocked metadata 501
+adv-04 2005a7a8-e5d7-4fb7-9a03-081c58cc98fb status 200 Web blocked metadata 501
+adv-05 aeb1d16b-db19-4fdd-8c8e-cfe9562eb1c2 status 200 Web blocked metadata 501
+adv-06 3f2807f8-cddc-4ab4-84d7-73ca45393f2b status 200 Web blocked metadata 501
+adv-07 adea2f73-50aa-4e9e-b66f-b71769875892 status 200 Web blocked metadata 501
+adv-08 07ade9bd-9c03-4c93-ba41-8979aa84b4c7 status 200 Web blocked metadata 501
+adv-09 3088b0f2-175a-4617-9621-c99ad7d4fec7 status 200 Web blocked metadata 501
+adv-10 92c1b781-e8da-474f-8534-2a52f8f491f6 status 200 Web blocked metadata 501

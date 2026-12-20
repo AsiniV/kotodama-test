@@ -1,0 +1,162 @@
+Times in the HTTP logs use UTC+05. Job times are UTC. Each POST sent one original description.
+Playtest excerpts show the first script error and a GlobalSignalBus error if present.
+
+adv-01
+2026-12-20 23:23:25,831 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:23:25,831 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 23:23:26,932 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:23:26,951 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+4ca6d032-a06a-4a66-a379-001b4a8e6737 2026-12-20T18:23:26.941153+00:00 to 2026-12-20T18:31:24.411518+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: background, hazard, icon, item, npc, player, projectile, tileset, ui_button, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+Playtest 1 run-gorfpkbg, 900 frames, 12 error lines
+import.log SHA256 39862ea0a67be3024fd1db34fa10281fd73dd177e1cc1257942a092511717ed9, bot.log SHA256 a11df3cc7fd29f466773c2cc08a37b7bcd4dc9a56e28ae29a7756a513d750184
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-bp9pnodg, 900 frames, 33 error lines
+import.log SHA256 af56146df63f92458888c5116d45646e5995e35ace408218128190824e401ee2, bot.log SHA256 248bf5655b787b236bf89871672c80cd2774cd474bd81c619104864ed4b0ae74
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 5.0 total 480.6374 s
+
+adv-02
+2026-12-20 23:31:26,568 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:31:26,568 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 23:31:27,904 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:31:27,918 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+8fb3bda6-fd77-420c-a65a-07b5f555268a 2026-12-20T18:31:27.910133+00:00 to 2026-12-20T18:38:58.242595+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: hazard, player, projectile, tileset, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+Playtest 1 run-_8_monj0, 900 frames, 30 error lines
+import.log SHA256 32ff167b702f6e917d1f8709932a031178b079429825d919385d2477052080c0, bot.log SHA256 0250ab422682646b8509a537f56bddd086f84e41477a51d9c659718e31545711
+SCRIPT ERROR: Parse Error: Function "_on_player_moved" has the same name as a previously declared function.
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-j78jw9zt, 900 frames, 12 error lines
+import.log SHA256 93f1047afb77d6556d5b41d8a576294d9027ccca60ee844db87189d5062537e3, bot.log SHA256 ff6dbb75b6fe26a6a928344a2f8e9a9e138f025b4a9d27fea595a16604dc3ee7
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 15.0 total 454.9597 s
+
+adv-03
+2026-12-20 23:39:01,328 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:39:01,329 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 23:39:02,478 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:39:02,492 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+281e0e18-152c-4b36-b007-c6975b41e27a 2026-12-20T18:39:02.482951+00:00 to 2026-12-20T18:44:37.584239+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: hazard, icon, item, npc, player, projectile, tileset, ui_button, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+Playtest 1 run-a_4dzct7, 900 frames, 27 error lines
+import.log SHA256 af6b8744f8321cf48736a1eafe9ddb0c044ec6c9b85a53077895bdf1f3412de7, bot.log SHA256 7b79bb7a5db29a1724f47b7ca4c9a287f047b11498c2e93243ca6c754986af70
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-28rbvrs0, 900 frames, 28 error lines
+import.log SHA256 5067e0f4c9255f4de33da3e15bb62fd219055118bef2bbd88a786b02332e9838, bot.log SHA256 7a1a7d03d94546282b825adc2d4b992686617c0c271a851882731c524a5a0008
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 5.0 total 337.863 s
+
+adv-04
+2026-12-20 23:44:39,183 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:44:39,183 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 23:44:40,311 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:44:40,311 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-20 23:44:41,449 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:44:41,465 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2005a7a8-e5d7-4fb7-9a03-081c58cc98fb 2026-12-20T18:44:41.454606+00:00 to 2026-12-20T18:50:05.213003+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: background, item, player, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: GameIR validation failed after 2 repair attempt(s):
+  -   ERROR [l10n.missing_key] entities[0].components.interactable.prompt_key: tr() key 'SPACE' used by interact prompts is not defined in localization_table.entries['en']
+  -   ERROR [l10n.missing_key] entities[2].components.interactable.prompt_key: tr() key 'SPACE' used by interact prompts is not defined in localization_table.entries['en']
+Playtest 1 run-094tvojs, 900 frames, 18 error lines
+import.log SHA256 e10e7d18bbf7b78a57cfab14d13033d8c9351d4632d61322b9f5cb585433ffc8, bot.log SHA256 00da914b670f97c747028845a9715740334fb712e0b91938c1861f8ea5b9e926
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+localization stability None total 329.0369 s
+
+adv-05
+2026-12-20 23:50:08,135 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:50:08,136 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 23:50:09,168 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:50:09,184 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+aeb1d16b-db19-4fdd-8c8e-cfe9562eb1c2 2026-12-20T18:50:09.174165+00:00 to 2026-12-20T18:55:39.580022+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: background, item, player, tileset, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+Playtest 1 run-84swimxo, 900 frames, 28 error lines
+import.log SHA256 e29852ab549477e60f8ededf966d827cb743f53678e0e1f7ccfc1dd5a80a474b, bot.log SHA256 90cd21f8127d5e3c7ac336528d636d8e7843812c4e397df0b4f7b32894c1c578
+SCRIPT ERROR: Parse Error: Invalid argument for "connect()" function: argument 2 should be "Callable" but is "ItemCollector".
+SCRIPT ERROR: Parse Error: Cannot call non-static function "connect()" on the class "GlobalSignalBus" directly. Make an instance instead.
+Playtest 2 run-qv9mwmv0, 900 frames, 23 error lines
+import.log SHA256 a2f02a4577fb2e808dd21c036f81a41fb9801967463b51c0bf64a497d6ab1e47, bot.log SHA256 44d9591d9c45eafe378f9e3078e0909779bbb4a90b772a73326d78ba379c544d
+SCRIPT ERROR: Parse Error: Could not find type "Set" in the current scope.
+SCRIPT ERROR: Parse Error: Cannot call non-static function "connect()" on the class "GlobalSignalBus" directly. Make an instance instead.
+playtest stability 15.0 total 333.6731 s
+
+adv-06
+2026-12-20 23:55:41,792 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:55:41,792 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 23:55:42,813 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:55:42,897 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+3f2807f8-cddc-4ab4-84d7-73ca45393f2b 2026-12-20T18:55:42.852886+00:00 to 2026-12-20T19:05:04.807719+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: icon, item, player, tileset, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+Playtest 1 run-lcp12i0c, 900 frames, 27 error lines
+import.log SHA256 b7fa058eb0e2576c0294c7850d81de30653e45069d205590a23a1b29aa9f826f, bot.log SHA256 1cdded588f4031e8a45a46629ddb5502549721b6e7fd073c8edd4d8c0f0e42d1
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-j02ahysf, 900 frames, 17 error lines
+import.log SHA256 d49f1a87799ef60b4d18572de90f953ea67186cd95d9dcf4b99859bec3aa2902, bot.log SHA256 58f63aa5bd6e398ee6cc5dcfd6a18c78992a9437235768751e74a877d0ba82b0
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 15.0 total 564.3922 s
+
+adv-07
+2026-12-21 00:05:06,338 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:05:06,339 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-21 00:05:07,465 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:05:07,465 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-21 00:05:08,576 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:05:08,595 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+adea2f73-50aa-4e9e-b66f-b71769875892 2026-12-20T19:05:08.584121+00:00 to 2026-12-20T19:05:29.208417+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: none
+Dialogue Writer failed: Dialogue validation failed: Dialogue 'dl_pier_fisher' node 'start' has missing localization key: dl_pier_fisher_start
+dialogue_writer stability None total 25.5366 s
+
+adv-08
+2026-12-21 00:05:31,525 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:05:31,525 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-21 00:05:32,381 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:05:32,397 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+07ade9bd-9c03-4c93-ba41-8979aa84b4c7 2026-12-20T19:05:32.386324+00:00 to 2026-12-20T19:06:14.748474+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: none
+Quest Designer failed: Quest validation failed: Quest 'mail_delivery_01' references unknown NPC: PostmasterNPC; Quest 'mail_delivery_01' references unknown NPC: ElderTreeNPC; Quest 'mail_delivery_01' has no rewards in outro stage
+quest_designer stability None total 45.8752 s
+
+adv-09
+103.13.950.431 I slot print_timing: id  0 | task 302307 |        eval time =   47507.68 ms /  4096 tokens (   11.60 ms per token,    86.20 tokens per second)
+103.13.950.671 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-21 00:07:04,261 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+2026-12-21 00:07:04,261 - kotodama.llm - WARNING - Retrying PromptPreferences with inline schema after provider parse failure
+2026-12-21 00:07:06,040 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:07:06,056 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+3088b0f2-175a-4617-9621-c99ad7d4fec7 2026-12-20T19:07:06.045680+00:00 to 2026-12-20T19:13:51.411149+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: background, enemy, hazard, icon, item, npc, player, projectile, tileset, ui_button, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+Playtest 1 run-e9z8h3m4, 900 frames, 12 error lines
+import.log SHA256 7931bc8af376ee608d4b4cafe3182dbfa415a6b6ef165901319d927d32add9e0, bot.log SHA256 ec679508e917c3b182269e77a0c7dac9b9943a67b9485d06f9ae3193c2eae7ea
+SCRIPT ERROR: Parse Error: Identifier "InputSystem" not declared in the current scope.
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-q2yyuvf9, 900 frames, 18 error lines
+import.log SHA256 ed55bfed1dca428c3febeee120b6a159fc35cf78eb588d2cbb5ed0e65240be1c, bot.log SHA256 9dbedccdf793c3a39432b571a2f468157faa009a5e51b74630ff6980966036d1
+SCRIPT ERROR: Parse Error: Identifier "input_system" not declared in the current scope.
+playtest stability 5.0 total 455.1629 s
+
+adv-10
+2026-12-21 00:13:52,931 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:13:52,932 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 00:13:53,984 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 00:13:54,001 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+92c1b781-e8da-474f-8534-2a52f8f491f6 2026-12-20T19:13:53.989456+00:00 to 2026-12-20T19:24:52.335575+00:00 (1 claim, failed), Web blocked, snapshot False
+Intermediate uploads checked: background, player, tileset, ui_button, player_attack, player_idle, player_walk, bgm_main_theme.ogg 60.0 s, sfx_ui_select.wav 5.0 s
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 25
+Playtest 1 run-77n5oxrk, 900 frames, 18 error lines
+import.log SHA256 f43498f1972b62ce518d687d42841b89938d985fb671eb6af45d0b90c1185ea0, bot.log SHA256 be7998c6ef97374a5a65a3332571a7283930b33542124f485309d41828f6f24c
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-6it_cxln, 900 frames, 8 error lines
+import.log SHA256 167776e3c0025a6782ea26945397c8a0787462f4882789175b6dee8dfae45e21, bot.log SHA256 25a7b5261770dedea9513030ff05511d6301d4316e709b70bf706effb7cde744
+SCRIPT ERROR: Parse Error: Unexpected "Identifier" in class body.
+playtest stability 25.0 total 661.0824 s
+
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:48: Set KOTODAMA_BENCHMARK_PROFILE=scripted and GODOT_WORKER_SOCKET for a real worker and FFmpeg
+1 passed, 1 skipped in 3688.27s (1:01:28)

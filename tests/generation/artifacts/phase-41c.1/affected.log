@@ -1,0 +1,89 @@
+Times in the HTTP logs use UTC+05. Job times are UTC. Each POST sent one original description.
+Playtest excerpts show the first script error and a GlobalSignalBus error if present.
+
+adv-02
+2026-12-20 22:35:39,390 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:35:39,391 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 22:35:40,725 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:35:40,749 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+fb5bf6e1-ac2a-4d32-9cfe-7c427385b77e 2026-12-20T17:35:40.735858+00:00 to 2026-12-20T17:42:43.255306+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+Playtest 1 run-unnndmlr, 900 frames, 45 error lines
+import.log SHA256 94addaf8fe0eb067ba6f81a5161d38d5ea083a7e41c8d4c433ceb1e60077f539, bot.log SHA256 0c5923d8a47bc30d634e17e96b5ed23bffc7c33727b78e051fbd4fec77a8a363
+SCRIPT ERROR: Parse Error: Invalid argument for "connect()" function: argument 2 should be "Callable" but is "CameraController".
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-tcl4lvqc, 900 frames, 21 error lines
+import.log SHA256 961b876c7b46a0b5769968273bc5383851f908bff2a812f4e446f732e72b8f5a, bot.log SHA256 939fb9d98d6ea86f48d914dc2de02dfc694fd83cda0a7f2eb315102134fb4a15
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 15.0 total 426.6761 s
+
+adv-04
+2026-12-20 22:42:45,875 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:42:45,876 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 22:42:46,993 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:42:47,011 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+374c52d5-4db0-463d-9fad-278816f87c9b 2026-12-20T17:42:46.999222+00:00 to 2026-12-20T17:50:40.949778+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+Playtest 1 run-15y9cybo, 900 frames, 26 error lines
+import.log SHA256 977b4f97c7e402d89330d25765c44aaaa2c623a906f80ca1c5555dfafec2bd08, bot.log SHA256 4d0e8befb0035e35b2701a9cd4067900bcaedd20d34b71e52b801edeb3e7ae60
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-9euzz3mu, 900 frames, 17 error lines
+import.log SHA256 8d4ebe1d3708252e99c0a0c721f811b00baefeb781c264e566c899da4882be51, bot.log SHA256 715894db56dc767a19f2323a3e8444ee1049020b9ef60d43e72ffe686058e2a0
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 5.0 total 476.4965 s
+
+adv-05
+2026-12-20 22:50:42,337 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:50:42,338 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-20 22:50:43,377 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:50:43,392 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+a86c7b7e-618f-40bb-ad48-de406323688c 2026-12-20T17:50:43.384400+00:00 to 2026-12-20T17:57:00.233513+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+Playtest 1 run-e8i8n4jg, 900 frames, 14 error lines
+import.log SHA256 42d8f81afd396dfbcbe2eec42ee2ae90e4d5fb5be2de783410f4d74258b15e60, bot.log SHA256 665ea94dfdd6491c1c3a970e996d12cea3e09912c3f4dce47ffe58d55b7b80f0
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-eerykrt0, 900 frames, 25 error lines
+import.log SHA256 b1cee2e783f7560edc37dce3e7165c090787509db5be22e6fbc5164c59bd25f2, bot.log SHA256 506504f4a2d6f8762f904c3efa12d1e66c7f6fbfc908644324adab99fe4b93fe
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 15.0 total 379.8936 s
+
+adv-06
+33.58.821.222 I slot print_timing: id  0 | task 96675 |        eval time =   47816.29 ms /  4096 tokens (   11.68 ms per token,    85.64 tokens per second)
+33.58.821.512 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 22:57:49,132 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+2026-12-20 22:57:49,132 - kotodama.llm - WARNING - Retrying PromptPreferences with inline schema after provider parse failure
+2026-12-20 22:57:50,475 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 22:57:50,491 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+66f6b6cd-043b-4361-914b-20cd13e5103a 2026-12-20T17:57:50.480588+00:00 to 2026-12-20T18:14:18.680314+00:00 (1 claim, failed), Web blocked, snapshot False
+Coder failed: OpenAI-compatible request failed (http://127.0.0.1:8080/v1/chat/completions, model=Qwen3-30B-A3B-Instruct-2507):
+2026-12-20 23:04:26,186 - kotodama.llm - WARNING - LLM output failed validation (CoderOutput, attempt 1/4): Unterminated string starting at: line 5 column 18 (char 84)
+2026-12-20 23:09:18,623 - kotodama.llm - WARNING - LLM output failed validation (CoderOutput, attempt 2/4): Unterminated string starting at: line 5 column 18 (char 84)
+2026-12-20 23:14:18,628 - kotodama.services.orchestration - ERROR - Coder failed
+httpx.ReadTimeout
+coder stability None total 1037.9364 s
+
+adv-08
+2026-12-20 23:14:20,751 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:14:20,752 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-20 23:14:21,631 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:14:21,648 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+b11a701b-9e15-41c5-845a-2657d1a25096 2026-12-20T18:14:21.637678+00:00 to 2026-12-20T18:14:58.065303+00:00 (1 claim, failed), Web blocked, snapshot False
+Quest Designer failed: Quest validation failed: Quest 'q001' references unknown NPC: village_elder; Quest 'q001' references unknown NPC: postmaster_npc
+quest_designer stability None total 40.7373 s
+
+adv-09
+51.57.777.554 I slot print_timing: id  0 | task 156468 |        eval time =   48087.14 ms /  4096 tokens (   11.74 ms per token,    85.16 tokens per second)
+51.57.777.806 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 23:15:48,088 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+2026-12-20 23:15:48,089 - kotodama.llm - WARNING - Retrying PromptPreferences with inline schema after provider parse failure
+2026-12-20 23:15:49,420 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 23:15:49,508 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+84b8d65c-91e7-4e85-a867-6191d3f70106 2026-12-20T18:15:49.426766+00:00 to 2026-12-20T18:23:20.412118+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+Playtest 1 run-n77_ru6k, 900 frames, 21 error lines
+import.log SHA256 3c49f27baaf65fe3003e7c7b132c4cd21617f29dfbf1ba097ace9744ffffcb84, bot.log SHA256 ae90b6bb9d9e9f970dba4015cfdd0992cb0ce4c6c394d5007e6b8142deaee06b
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+Playtest 2 run-4tqhh6cn, 900 frames, 30 error lines
+import.log SHA256 65219035010f3d15344af215cde547bbf3380a38ef16d67e6756a5dab0b73029, bot.log SHA256 67e10e5e6aea148cebb35741196b26d316aabc86ba30405d9437f412d4ee7e1d
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+playtest stability 15.0 total 501.7939 s

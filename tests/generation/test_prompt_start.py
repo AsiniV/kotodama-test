@@ -1,4 +1,6 @@
 """Both generation starts through FastAPI, with real ownership, billing and reservations."""
+import json
+from functools import partial
 from unittest.mock import AsyncMock, Mock
 
 import httpx
@@ -9,6 +11,7 @@ from backend.api import generation
 from backend.main import app
 from backend.models.schemas import Project, ProjectTokenReservation, TokenLedger
 from backend.schemas.agent_schemas import PlaytestReport, WizardInput
+from backend.services import llm_client
 from backend.services.billing_service import BillingService
 from backend.services.llm_client import LLMClient, LLMError
 
@@ -172,6 +175,72 @@ async def test_token_spent_during_inference_cannot_be_reserved_again(api, owners
     async with ownership_db() as db:
         assert await db.scalar(select(Project)) is None
         assert await db.scalar(select(ProjectTokenReservation)) is None
+
+
+PEG_ERROR = "The model produced output that does not match the expected peg-native format"
+
+
+@pytest.fixture
+def preferences_provider(monkeypatch, queue):
+    """Script only the OpenAI transport. Exercise the real validation and repair loop."""
+    def install(*replies, retries=3):
+        calls = []
+
+        def respond(request):
+            queue.assert_not_awaited()
+            calls.append(json.loads(request.content))
+            reply = replies[len(calls) - 1]
+            if isinstance(reply, str):
+                return httpx.Response(500, json={"error": {"code": 500, "type": "server_error", "message": reply}})
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(reply)}}]})
+
+        client = LLMClient(backend="openai", openai_base_url="http://provider/v1", max_repair_retries=retries)
+        monkeypatch.setattr(llm_client, "get_llm_client", AsyncMock(return_value=client))
+        monkeypatch.setattr(httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(respond)))
+        return calls
+
+    return install
+
+
+async def test_provider_format_failure_restarts_preferences_once(api, preferences_provider, queue):
+    http, run = api
+    # adv-02 also needed an ordinary schema repair before the provider failed.
+    calls = preferences_provider({"objective": "summit"}, PEG_ERROR, {"setting": "горы"})
+    body = {"text_description": "Вернуться с вершины в лагерь"}
+    response = await http.post(START, json=body)
+    assert response.status_code == 200
+    assert len(calls) == 3
+    first, repair, retry = calls
+    assert len(repair["messages"]) == 4
+    system, user = retry["messages"]
+    assert user == first["messages"][1] == {"role": "user", "content": body["text_description"]}
+    schema = first["response_format"]["json_schema"]["schema"]
+    assert all(key in first["messages"][0]["content"] for key in schema["properties"])
+    assert json.dumps(schema) in system["content"]
+    assert system != first["messages"][0] and PEG_ERROR not in system["content"]
+    assert retry == {**first, "messages": retry["messages"]}
+    queue.assert_awaited_once()
+    run.assert_awaited_once()
+    wizard = run.await_args.kwargs["wizard_input"]
+    assert wizard.setting == "горы" and wizard.text_description == body["text_description"]
+
+
+@pytest.mark.parametrize(("replies", "retries", "status"), [
+    (["private server error"], 3, 503),
+    ([PEG_ERROR, PEG_ERROR], 3, 503),
+    ([PEG_ERROR], 0, 503),
+    ([PEG_ERROR, {"user_id": 2}], 1, 502),
+])
+async def test_provider_failure_never_bypasses_validation_or_budget(
+    replies, retries, status, api, preferences_provider, queue,
+):
+    http, run = api
+    calls = preferences_provider(*replies, retries=retries)
+    response = await http.post(START, json=IDEA)
+    assert response.status_code == status and replies[0] not in response.text
+    assert len(calls) == len(replies)
+    queue.assert_not_awaited()
+    run.assert_not_awaited()
 
 
 async def test_model_unavailable(api, queue, monkeypatch):
