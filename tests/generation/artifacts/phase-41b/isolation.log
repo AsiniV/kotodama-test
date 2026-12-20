@@ -1,0 +1,59 @@
+probes
+2026-12-20T09:34:49+00:00
+net:[4026533604]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533604]
+comfy net:[4026533604]
+ace net:[4026533604]
+sfx net:[4026533604]
+s3 net:[4026533604]
+api net:[4026533604]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+before
+2026-12-20T09:35:30+00:00
+net:[4026533604]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533604]
+comfy net:[4026533604]
+ace net:[4026533604]
+sfx net:[4026533604]
+s3 net:[4026533604]
+api net:[4026533604]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+after
+2026-12-20T10:08:28+00:00
+net:[4026533604]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533604]
+comfy net:[4026533604]
+ace net:[4026533604]
+sfx net:[4026533604]
+s3 net:[4026533604]
+api net:[4026533604]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present

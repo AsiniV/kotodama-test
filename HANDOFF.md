@@ -125,9 +125,9 @@ Optional VLM review uses captured frames.
 The retry decision uses bot metrics. Phases 26–28 tested these adapters
 with mocked inference. The [ten-prompt benchmark](tests/generation/prompt_benchmark/README.md)
 verified ten automatic Web downloads and Godot replays with scripted providers.
-A local GPU run on Fedora 45 / Ryzen AI Max+ 395 (Radeon 8060S)
-and a pass rate over ten prompts remain **unverified**. See `backend/services/{art_pipeline,audio_generator}.py`,
-`backend/api/generation.py`, `backend/agents/playtester.py` and the Phase 26–28 verification records.
+The [Fedora 45 / Ryzen AI Max+ 395 run](tests/generation/prompt_benchmark/phase-41b.md)
+recorded 10 live attempts, 4 admissions, 0 Web releases and 0 wins. Final media,
+browser control and audible playback remain unverified for the live games.
 
 ### Open defects from earlier phases
 
@@ -144,7 +144,8 @@ and a pass rate over ten prompts remain **unverified**. See `backend/services/{a
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
 Phases 1–40 and 41a are DONE. Phase 41 remains open.
-**41b is IN PROGRESS** pending the [target run](tests/generation/prompt_benchmark/phase-41b.md).
+**41b is IN PROGRESS** after the [target run](tests/generation/prompt_benchmark/phase-41b.md).
+No sample build was available for browser input and sound checks.
 Next after 41b is **41c — Одна подтверждённая причина отказа**.
 
 ```text
@@ -190,7 +191,7 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40b — Терминология тарифов в мастере (DONE)
 [x] 40c — Кнопка пользовательского Lore (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
-[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS)
+[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, browser checks blocked)
 [ ] 41c — Одна подтверждённая причина отказа (NEXT)
 [ ] 42a — Checkout в тестовом режиме
 [ ] 42b — Подтверждённая оплата и права
@@ -2418,3 +2419,37 @@ the 3,600-second case timeout. A client timeout can leave the API job running
 when the next case starts. Neither risk is a measured failure.
 
 Phase 41 stays open. Next after 41b is **41c — Одна подтверждённая причина отказа**.
+
+## Phase 41b — Ten live attempts on the Radeon 8060S (2026-12-20)
+
+### What landed
+
+**IN PROGRESS.** The [hardware run](tests/generation/prompt_benchmark/phase-41b.md)
+on `5e95a27` recorded 10/10 serial attempts in 1,977 s. All four provider probes
+passed. Six descriptions failed at llama.cpp response parsing. Four projects
+rolled back after Godot import errors. Web releases, proven wins and confirmed
+media sets were each 0/10. No final media snapshot existed. Chromium confirmed
+that 01 and 10 had no Web artifact. Case 04 had no project. Controls and
+audibility remain unverified.
+
+### Files touched
+
+- `HANDOFF.md`, `tests/generation/prompt_benchmark/phase-41b.md`,
+  [measurement records](tests/generation/artifacts/phase-41b/)
+
+### Verification commands
+
+- `make test-prompt-benchmark` — 11 passed.
+- `make verify-offline` — 696 passed, 1 live PostgreSQL test skipped,
+  11/11 agent contracts and 34/34 frontend tests passed.
+- `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` —
+  1 passed, 1 scripted profile skipped. [Rows](tests/generation/artifacts/phase-41b/results.jsonl)
+  and [browser checks](tests/generation/artifacts/phase-41b/browser.log).
+
+### Adjacent bugs noticed (NOT fixed)
+
+The PNG probe depicted a lighthouse without its requested keeper. The generated
+scripts also referenced an undeclared `GlobalSignalBus` and used incompatible
+`connect()` arguments. [Godot excerpts](tests/generation/artifacts/phase-41b/cases.log)
+
+Phase 41 remains open. Next after 41b is **41c — Одна подтверждённая причина отказа**.

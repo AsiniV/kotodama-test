@@ -1,0 +1,103 @@
+2026-12-20T09:30:30+00:00
+5e95a27c2cb854e08557b7c6102a2fedd72ba693
+Fedora release 45 (Forty Five)
+7.3.8-300.fc45.x86_64
+CPU(s):                                  32
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Thread(s) per core:                      2
+Core(s) per socket:                      16
+Socket(s):                               1
+c6:00.0 Display controller: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] (rev c1)
+	Subsystem: Advanced Micro Devices, Inc. [AMD/ATI] Device 0124
+	Kernel driver in use: amdgpu
+	Kernel modules: amdgpu
+mesa-vulkan-drivers-26.2.8-1.fc45.x86_64
+mesa-vulkan-drivers-26.2.8-1.fc45.i686
+mesa-dri-drivers-26.2.8-1.fc45.x86_64
+mesa-dri-drivers-26.2.8-1.fc45.i686
+ffmpeg version 9.0.3 Copyright (c) 2000-2026 the FFmpeg developers
+MemTotal:       65450760 kB
+mem_info_vram_total bytes: 68719476736
+mem_info_gtt_total bytes: 67021578240
+/dev/dri/renderD128 read/write
+/dev/kfd read/write
+  Name:                    AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+  Marketing Name:          AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+  Name:                    gfx1151
+  Marketing Name:          AMD Radeon 8060S Graphics
+      Name:                    amdgcn-amd-amdhsa--gfx1151
+GPU0:
+	apiVersion         = 1.4.354
+	driverVersion      = 26.2.8
+	vendorID           = 0x1002
+	deviceID           = 0x1586
+	deviceType         = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+	deviceName         = AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+	driverID           = DRIVER_ID_MESA_RADV
+	driverName         = radv
+	driverInfo         = Mesa 26.2.8
+	conformanceVersion = 1.4.5.3
+version: 1.2.0-dev (build 13533, commit 1e74fb875)
+built with GNU 11.4.0 for Linux x86_64
+Available devices:
+  Vulkan0: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 128573 MiB free)
+Godot 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+6e100966e49c69a2d4c163673f606eec1bafe54b4c6170eec5a6a2ee50756ddd  godot
+5c54b5db14199571790576408940843b76e3e46884bf6c79d06b369334f512c1  templates/4.3.stable/web_nothreads_release.zip
+rustfs 1.1.0
+ComfyUI 3c786618c44d24ee483cc5a5ca9f943e10a8ee3a
+__version__ = "0.49.0"
+ace ca1e85fe9430179831e6bc6be790c332190a3866
+torch 2.10.0+cpu
+sfx 84769de90f2705c00fe8512f6513c108292d9c44
+torch 2.7.1+cpu
+Qwen3-Embedding-0.6B/model.safetensors {'BF16': 310}
+ sha256 0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd
+acestep-v15-turbo/model.safetensors {'BF16': 677}
+ sha256 3f6e0797fad420a39bd33979eb6e840e30989e34a3794e843d23b60ec6e422d7
+vae/diffusion_pytorch_model.safetensors {'BF16': 365}
+ sha256 da17edb604c40deaf09e9b24974e590d1ca83a374070e5d0884cfa4bed9a99b0
+05ca3857881c94a2b84026b1111c537d78f5f9f0/model.safetensors {'F32': 685}
+ sha256 ed9cf1b6172f1a8c2921a9560c21109ff3239524563ced9dce6dcdef41e2f515
+05ca3857881c94a2b84026b1111c537d78f5f9f0/t5gemma-b-b-ul2/model.safetensors {'BF16': 340}
+ sha256 9b05ea5a4f211d023832f706fb2c0e83e4fc721b6da35ab69ceb0b55eb7800d3
+sd_xl_base_1.0.safetensors {'F16': 2515}
+ sha256 31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b
+
+LLM checkpoint
+unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF eea7b2be5805a5f151f8847ede8e5f9a9284bf77 Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf 6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0
+sha256 verified
+
+SDXL checkpoint
+stabilityai/stable-diffusion-xl-base-1.0 462165984030d82259a11f4367a4eed129e94a7b sd_xl_base_1.0.safetensors 31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b
+sha256 verified
+
+llama.cpp
+0.00.164.274 I print_info: file type   = Q4_K - Medium
+0.00.164.382 I llama_prepare_model_devices: using device Vulkan0 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c6:00.0) - 128380 MiB free
+0.00.215.124 I print_info: model type            = 30B.A3B
+0.00.215.125 I print_info: model params          = 30.53 B
+0.00.222.721 I load_tensors: offloaded 49/49 layers to GPU
+0.00.222.728 I load_tensors:      Vulkan0 model buffer size = 17524.42 MiB
+0.01.706.904 I llama_context: flash_attn            = enabled
+0.02.002.612 I llama_kv_cache:    Vulkan0 KV buffer size =  4608.00 MiB
+0.02.028.287 I sched_reserve:    Vulkan0 compute buffer size =   132.01 MiB
+0.02.938.752 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 49152, kv_unified = 'false'
+
+ComfyUI
+[INFO] pytorch version: 2.14.1+rocm7.2
+[INFO] AMD arch: gfx1151
+[INFO] ROCm version: (7, 2)
+[INFO] Device: cuda:0 AMD Radeon 8060S Graphics : native
+[INFO] VAE load device: cuda:0, offload device: cpu, dtype: torch.float32
+[INFO] CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cuda:0, dtype: torch.float16
+[INFO] loaded diffusion model directly to GPU
+[INFO] Prompt executed in 10.87 seconds
+
+ACE-Step
+[API Server] No GPU detected, running on CPU
+[API Server] Skipping LLM initialization (disabled or not supported for this GPU)
+2026-12-20 14:35:04.060 | INFO     | acestep.models.common.dcw_loader:get:84 - [DCW] Built DWT1D for wavelet='haar' (low-pass filter taps=2, device=cpu, dtype=torch.float32).
+
+Stable Audio
+INFO:     127.0.0.1:38590 - "POST /v1/audio/generations HTTP/1.1" 200 OK

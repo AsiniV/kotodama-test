@@ -1,0 +1,167 @@
+UTC job times from the owner run history. HTTP log timestamps use UTC+05.
+llama.cpp prefixes are elapsed times. Only selected lines are included.
+
+adv-01
+2026-12-20 14:35:33,917 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+0094b09a-96fd-492c-bae4-b621f3ad366a 2026-12-20T09:35:33.908596+00:00 to 2026-12-20T09:45:58.875516+00:00 (1 claim, failed)
+Web source snapshot present = False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+
+Playtest 1 (run-kcjnzx5g)  20 error lines
+import.log SHA256 52782e5db4a9f300b3484285728e80871d6c0a0a4615501fc688cdbc4afa4dab
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/camera_manager/camera_manager.gd:12)
+bot.log SHA256 47fd3b5e811240ab6292d16a0d58375cb526e1b35123ac12a672e72b74ec7623
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":253.665588378906,"dialogues_opened":0,"fps_avg":60.2045509824179,"fps_min":59.2276711679697,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":301.665710449219,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+frame-1.png SHA256 cb009ea09f38d4ecd91a5663e4b7a314a91775eb0b295ced5dbad9c7247bf6ae
+frame-900.png SHA256 01c236888a0cb066f86f73c24d788a2beff7108bddf343156e1779db70a0fde4
+
+Playtest 2 (run-qk8ee8he)  12 error lines
+import.log SHA256 bf869844010f446d8782435e9bddeb8a3df9bf23334adb4081212d8ca05b4ef6
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/camera_manager/camera_manager.gd:9)
+bot.log SHA256 920c77f7d4081971f6ec2736139fa7a54c594a209cbbc78b3c5bc02af200d3d6
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":255.332275390625,"dialogues_opened":0,"fps_avg":60.2033669736369,"fps_min":58.4692743963047,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":303.332366943359,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":1}
+frame-1.png SHA256 cb009ea09f38d4ecd91a5663e4b7a314a91775eb0b295ced5dbad9c7247bf6ae
+frame-900.png SHA256 425f9964db97599e54a9c530d2f0e88656a66e93e55339845ebadef3d9c4f8f6
+adv-01 playtest GenerationFailed 629.4214
+
+adv-02
+2026-12-20 14:46:50,882 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 503 Service Unavailable"
+12.09.799.871 I slot print_timing: id  0 | task 30980 |        eval time =   48735.75 ms /  4096 tokens (   11.90 ms per token,    84.02 tokens per second)
+12.09.869.434 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 14:46:50,880 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+INFO:     127.0.0.1:48354 - "POST /api/v1/generation/start-prompt HTTP/1.1" 503 Service Unavailable
+adv-02 start-prompt HTTP 503 50.0089
+
+adv-03
+2026-12-20 14:46:51,545 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+fa028666-a0a1-4510-8120-4557fc3e90ad 2026-12-20T09:46:51.535228+00:00 to 2026-12-20T09:51:57.545489+00:00 (1 claim, failed)
+Web source snapshot present = False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+
+Playtest 1 (run-pevwcjvd)  25 error lines
+import.log SHA256 e34a511228061ed2206f4ef504eec8fd3fcf819fb50fbae20522af9fd5e15174
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/gate_mechanism/gate_mechanism.gd:8)
+bot.log SHA256 1e9cb197e178bace825aa128e59f5f07776d3cca62e53827d42031157d1f080a
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":255.332275390625,"dialogues_opened":0,"fps_avg":60.203044802437,"fps_min":59.3647966755714,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":303.332366943359,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":1}
+frame-1.png SHA256 f75c3cd4dc9e9bb9dcc9443c2b7fb5b58e3da90c526f52ee17dd797feed0c147
+frame-900.png SHA256 67c169695bc42b927bbae78917989a70009c444517f3fb8cfa0a537441a04323
+
+Playtest 2 (run-bf50hibw)  16 error lines
+import.log SHA256 46c0f725672024eea3e9b7169233991af2e9c9c91148dcf8979c91c805c0e37f
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/gate_mechanism/gate_mechanism.gd:25)
+bot.log SHA256 fd1e5e6b59eb6347e364bcbb8e52481d0d69be77aa15cb30aa7b33b770a07e7f
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":404.499755859375,"dialogues_opened":0,"fps_avg":60.2039468904862,"fps_min":59.3647966755714,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":452.5,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":2}
+frame-1.png SHA256 d4cd820a3dc97b4e5efe331699f06035e265c04b48245fbd95092d042224ee11
+frame-900.png SHA256 4805cc424c7e44ae52c2f1cf129cbecdbe9eb3d2432e1f49a342d1dba8079d65
+adv-03 playtest GenerationFailed 308.1904
+
+adv-04
+2026-12-20 14:52:46,922 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 503 Service Unavailable"
+18.05.909.618 I slot print_timing: id  0 | task 47106 |        eval time =   47706.42 ms /  4096 tokens (   11.65 ms per token,    85.84 tokens per second)
+18.05.909.907 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 14:52:46,921 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+INFO:     127.0.0.1:48354 - "POST /api/v1/generation/start-prompt HTTP/1.1" 503 Service Unavailable
+adv-04 start-prompt HTTP 503 47.8492
+
+adv-05
+2026-12-20 14:53:34,859 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 503 Service Unavailable"
+18.53.846.267 I slot print_timing: id  0 | task 51204 |        eval time =   47732.98 ms /  4096 tokens (   11.66 ms per token,    85.79 tokens per second)
+18.53.846.631 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 14:53:34,857 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+INFO:     127.0.0.1:48354 - "POST /api/v1/generation/start-prompt HTTP/1.1" 503 Service Unavailable
+adv-05 start-prompt HTTP 503 47.9365
+
+adv-06
+2026-12-20 14:54:22,904 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 503 Service Unavailable"
+19.41.891.299 I slot print_timing: id  0 | task 55302 |        eval time =   47857.94 ms /  4096 tokens (   11.69 ms per token,    85.57 tokens per second)
+19.41.891.612 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 14:54:22,902 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+INFO:     127.0.0.1:48354 - "POST /api/v1/generation/start-prompt HTTP/1.1" 503 Service Unavailable
+adv-06 start-prompt HTTP 503 48.0445
+
+adv-07
+2026-12-20 14:54:25,039 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+aae7eff4-283f-4785-bb05-8e27397774c7 2026-12-20T09:54:25.028140+00:00 to 2026-12-20T10:01:33.228444+00:00 (1 claim, failed)
+Web source snapshot present = False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+
+Playtest 1 (run-47det2y9)  31 error lines
+import.log SHA256 42ffda9447aefd7d66eb08ebed70bee8bc3fd3d85e126cc47e3d866751281205
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Builtin type cannot be used as a name on its own.
+          at: GDScript::reload (res://modules/dialogue_system.gd:12)
+SCRIPT ERROR: Parse Error: Identifier "String" not declared in the current scope.
+          at: GDScript::reload (res://modules/dialogue_system.gd:12)
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/dialogue_system.gd:21)
+bot.log SHA256 4352111899454974c9be6fb2556e1f1e20f20534a6e4d83fd5fc773967b6c1fe
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":251.998901367188,"dialogues_opened":0,"fps_avg":60.2040636806477,"fps_min":56.7343696811528,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":299.999053955078,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":2}
+frame-1.png SHA256 46944806997582cb738f9d5a8aeee7b5623f759b63a72e100aa0a7d65429f211
+frame-900.png SHA256 12a2286bc0610a74f4c8626cc27b20d46eff9035c6572f9057a4d15754f05e02
+
+Playtest 2 (run-9nrag7zz)  28 error lines
+import.log SHA256 4d5c00f2bb260dad47018e53fad8890f1169d719a2cb7e9fb5bd9d9158c4be2d
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/dialogue_system.gd:19)
+bot.log SHA256 a4abc8bd06a0ce1a6b2da122737090dcc7ed33fb5507d1745dfcdce179ac11c8
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":251.998901367188,"dialogues_opened":0,"fps_avg":60.2034716800193,"fps_min":56.9508514152287,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":299.999053955078,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":2}
+frame-1.png SHA256 46944806997582cb738f9d5a8aeee7b5623f759b63a72e100aa0a7d65429f211
+frame-900.png SHA256 12a2286bc0610a74f4c8626cc27b20d46eff9035c6572f9057a4d15754f05e02
+adv-07 playtest GenerationFailed 432.0967
+
+adv-08
+2026-12-20 15:02:22,913 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 503 Service Unavailable"
+27.41.900.775 I slot print_timing: id  0 | task 80350 |        eval time =   47741.53 ms /  4096 tokens (   11.66 ms per token,    85.77 tokens per second)
+27.41.901.054 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 15:02:22,912 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+INFO:     127.0.0.1:48354 - "POST /api/v1/generation/start-prompt HTTP/1.1" 503 Service Unavailable
+adv-08 start-prompt HTTP 503 47.9119
+
+adv-09
+2026-12-20 15:03:10,980 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 503 Service Unavailable"
+28.29.967.663 I slot print_timing: id  0 | task 84448 |        eval time =   47861.05 ms /  4096 tokens (   11.69 ms per token,    85.56 tokens per second)
+28.29.967.984 W srv    operator(): got exception: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-20 15:03:10,979 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 500 Internal Server Error"
+INFO:     127.0.0.1:48354 - "POST /api/v1/generation/start-prompt HTTP/1.1" 503 Service Unavailable
+adv-09 start-prompt HTTP 503 48.0664
+
+adv-10
+2026-12-20 15:03:14,842 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+cc657bb9-be39-4d42-9d27-2419e9cbb100 2026-12-20T10:03:14.801299+00:00 to 2026-12-20T10:08:27.793321+00:00 (1 claim, failed)
+Web source snapshot present = False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 25
+
+Playtest 1 (run-l9apnu78)  17 error lines
+import.log SHA256 02e7f3908cc6b4b734f2067658dbe2e6e0923cd75120b6c44b17a0ebbb167aec
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.
+          at: GDScript::reload (res://modules/AudioPlayer/AudioPlayer.gd:9)
+bot.log SHA256 fb77c33a3824defd3d28c72c91c95e296bd47aca234599b8e7a57087f9a222b9
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":251.998901367188,"dialogues_opened":0,"fps_avg":60.1288039151601,"fps_min":58.6063412061185,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":299.999053955078,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":1}
+frame-1.png SHA256 47d0ce409170fbff71c00e78a3e9d8eddbcafa2f672903eddf388844aa2f0ca2
+frame-900.png SHA256 8f3b82e3f3a42464bd144185d8042ddaa5cabb914734562b265ffaab65fc15be
+
+Playtest 2 (run-fa7cedc8)  59 error lines
+import.log SHA256 feb5f1ca61e01c852d635cf3c9d2954135fa562dc891131bbc4066ba9abd97c2
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+SCRIPT ERROR: Parse Error: Invalid argument for "connect()" function: argument 2 should be "Callable" but is "AudioPlayer".
+          at: GDScript::reload (res://modules/AudioPlayer/AudioPlayer.gd:15)
+SCRIPT ERROR: Parse Error: Cannot pass a value of type "String" as "int".
+          at: GDScript::reload (res://modules/AudioPlayer/AudioPlayer.gd:15)
+bot.log SHA256 ce1c661da0b713d3aabd2de8cd855d9159eb0b0f2d52efe06bb258b8ea71e576
+BotPlayer:report {"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":251.998901367188,"dialogues_opened":0,"fps_avg":60.1295591567965,"fps_min":59.4106463878327,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":299.999053955078,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+frame-1.png SHA256 3970f71a453adf76717a92ed8d3ba6738de2cfdae2ba08f393ffc8c14de66b85
+frame-900.png SHA256 83b775af6e21bb40c5e10b7699d9b788e6f13041065205868400459d19d2f191
+adv-10 playtest GenerationFailed 317.5005
+
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:48: Set KOTODAMA_BENCHMARK_PROFILE=scripted and GODOT_WORKER_SOCKET for a real worker and FFmpeg
+1 passed, 1 skipped in 1977.07s (0:32:57)

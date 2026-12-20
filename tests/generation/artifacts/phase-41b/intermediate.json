@@ -1,0 +1,315 @@
+{
+  "0094b09a-96fd-492c-bae4-b621f3ad366a": [
+    {
+      "name": "bgm_main_theme.ogg",
+      "sha256": "2efcc40f83682eaf0550b20dce34796019f22147b5e4b2af9a3553edd075391a",
+      "decoded_seconds": 60.0
+    },
+    {
+      "name": "sfx_ui_select.wav",
+      "sha256": "75d8d727f3589b7e2e878b27283c08d3cdbe62dae8f306c28579ae0ce1769f98",
+      "decoded_seconds": 5.0
+    },
+    {
+      "name": "background.png",
+      "sha256": "559c909208c1b4ae56f6aee047cd85140abc04772068a59712c64487b210eeb3",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "enemy.png",
+      "sha256": "1b0b6be84e83c4c2ef483dcd6c994e95457d36871b9d9946f9228a039a218e90",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "hazard.png",
+      "sha256": "cd8fe95ac05026ffc114b3ebbdfea54d8e68b2e511d6d4142a0dd303f57fe93a",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "icon.png",
+      "sha256": "c1a7f7c0c98a3954a8b259465cdf05e9d65e6bbd832853abbaa6f7217ce8934a",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "item.png",
+      "sha256": "2e6d23de1844a299432173e8c0016c225fe4c1e9c5eb338773f5bcb18b1116aa",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "npc.png",
+      "sha256": "6d1d0c7a260c5cf765cc7c83cb79f8bc20c19c04137a00b1a2201781ee6e123b",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "player.png",
+      "sha256": "a1e866ac1e1aea7682cf8d3208584025c4b12cf04cdc7222e831abc819da96b8",
+      "size": [
+        48,
+        48
+      ]
+    },
+    {
+      "name": "player_attack.png",
+      "sha256": "b90a3d490f83673bd5ae270ff1eb3584d02d2e425f92409866bdf7d13d8ae449",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "player_idle.png",
+      "sha256": "2aa90b20fcbf63929014bbbfdf3aec259f555a21be7465e295216000e9f7d9bb",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "player_walk.png",
+      "sha256": "f8df24b06c75e33b88f2c44af3b798745839a39e39ce3727aa52e17e839ed08b",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "projectile.png",
+      "sha256": "59731ee5ed7a4faa43ed01cca56d2b9f17b7b30998bda24a478256ee0da72ae1",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "tileset.png",
+      "sha256": "dcc54dc73ae60a09c8868a3d9f9db0998465cb28b7ff387a3a1a270eb1048b0d",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "ui_button.png",
+      "sha256": "c557ed7c7eb21f92f7b5caa7ba65adee836b605f41419e88337b1cba2d8753cf",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "fa028666-a0a1-4510-8120-4557fc3e90ad": [
+    {
+      "name": "bgm_main_theme.ogg",
+      "sha256": "4c26cd13fb00db6294c26509b05e1bb8f7388cfba21a2348f5ddb5b4e71c3056",
+      "decoded_seconds": 60.0
+    },
+    {
+      "name": "sfx_ui_select.wav",
+      "sha256": "151314711228b34eeb5600f61938f32ef1982cbc2bcd194c6eb4cef537b24678",
+      "decoded_seconds": 5.0
+    },
+    {
+      "name": "icon.png",
+      "sha256": "2ad3631e9bb446807d1891bf9d8a15f2f3241246f2a196780ff1aa10ee7beeb0",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "item.png",
+      "sha256": "53cf8e99aebd17d644a7837c0820954d50b12a2cebdca15962a4de1629218ff4",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "npc.png",
+      "sha256": "892ee736382344766fc99d9df9c81c11a62f218d6d7660ee97251f5263867375",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "player.png",
+      "sha256": "9526cbe00d7f8c0c9372912e3275fd72c203d449b16d28580ae9a7b8b083440f",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "tileset.png",
+      "sha256": "cf6ed196d95145dad8c5d28e544f167096b017af4462ceb050db664eea6a527b",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "ui_button.png",
+      "sha256": "42c44a6fc347b38d9348d8848016ee831a960f4c84597e89c406e52caeb730fb",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "aae7eff4-283f-4785-bb05-8e27397774c7": [
+    {
+      "name": "bgm_main_theme.ogg",
+      "sha256": "1b05af90a4e65786d90e1f12aedd12c8bdfe6b3cfd16512c47e56e3c99d5fc94",
+      "decoded_seconds": 60.0
+    },
+    {
+      "name": "sfx_ui_select.wav",
+      "sha256": "2c4162b35f81a3cce5ab09ddc8a14c23e964ac62d3d9db2e28b128737a10068a",
+      "decoded_seconds": 5.0
+    },
+    {
+      "name": "background.png",
+      "sha256": "c6d266fb416749451ac52560bf25ba43fda92483cca343bbf0ab8586ff7588e7",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "npc.png",
+      "sha256": "b5e3fc4e21bf206e07e2df675628bab8b99695067b21cd16a67eda0aed434616",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "player.png",
+      "sha256": "e99aec29d8460b97db044d2ddb821a0cbbb79a2ff213edbb81df1e6e9f407c90",
+      "size": [
+        48,
+        48
+      ]
+    },
+    {
+      "name": "player_attack.png",
+      "sha256": "ba79cde6f8f55fd2deb5f41e407b770b40a1fab90ac806740cf01e3321387dde",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "player_idle.png",
+      "sha256": "44544c6f246a5e5fa87cd676f43daeab739827327543d279dc7661b5588bac94",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "player_walk.png",
+      "sha256": "605f0738a9ac8dc115b3e8b2b879dd5f788f8530bb25c4acd20b253dc5e6197b",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "tileset.png",
+      "sha256": "c391821307b9164fb5f8d18bf472afaebcba2bdc406376d6958d008675ea58dc",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "ui_button.png",
+      "sha256": "54512711c8887824eb793d2d8b165945a9ee2b2c7b0d73ca6b89572193da58ac",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "cc657bb9-be39-4d42-9d27-2419e9cbb100": [
+    {
+      "name": "bgm_main_theme.ogg",
+      "sha256": "abf1c72128639ad7fe702ddaeebeeaf4eaa38f100205109b0c050aa739be988c",
+      "decoded_seconds": 60.0
+    },
+    {
+      "name": "sfx_ui_select.wav",
+      "sha256": "2ebd6ef655caeaa72695637d4df3860442e986342765e7fd0c1d551262d8df4d",
+      "decoded_seconds": 5.0
+    },
+    {
+      "name": "background.png",
+      "sha256": "1f118bbb1ac605e7c962497b01171453e1ee9236e128f6e97710722725e64ef6",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "player.png",
+      "sha256": "4687825dd05856b7b8aa3ada4d461744fd0eb30c3f34651b4998f340a9dbc57e",
+      "size": [
+        48,
+        48
+      ]
+    },
+    {
+      "name": "player_attack.png",
+      "sha256": "64b34f9ec757d7031be097665bcb890e4a1e097869bc8a4f4c9c6e3651b9d440",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "player_idle.png",
+      "sha256": "00a227d105231d1a4b37e53ac162f11c5945c674ad24f6885266a809eb30c535",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    },
+    {
+      "name": "player_walk.png",
+      "sha256": "004b89543b85316f3c1cc0bf0181041bc1116579b224f4fa8752d0c7992c1042",
+      "size": [
+        192,
+        48
+      ],
+      "validated_frames": 4
+    }
+  ]
+}

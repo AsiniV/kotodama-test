@@ -1,0 +1,10 @@
+2026-12-20T10:08:47.878104+00:00 Chromium 161.0.8219.4
+adv-01 GET status/0094b09a-96fd-492c-bae4-b621f3ad366a 200 {'status': 'blocked', 'run_id': '0094b09a-96fd-492c-bae4-b621f3ad366a', 'job_id': None}
+adv-01 GET 0094b09a-96fd-492c-bae4-b621f3ad366a/download?format=web&meta=true 501 {'detail': 'web artifact for 0094b09a-96fd-492c-bae4-b621f3ad366a has not been generated yet; run generation (or the export pipeline) first'}
+adv-03 GET status/fa028666-a0a1-4510-8120-4557fc3e90ad 200 {'status': 'blocked', 'run_id': 'fa028666-a0a1-4510-8120-4557fc3e90ad', 'job_id': None}
+adv-03 GET fa028666-a0a1-4510-8120-4557fc3e90ad/download?format=web&meta=true 501 {'detail': 'web artifact for fa028666-a0a1-4510-8120-4557fc3e90ad has not been generated yet; run generation (or the export pipeline) first'}
+adv-04  No project URL after HTTP 503 at start-prompt
+adv-07 GET status/aae7eff4-283f-4785-bb05-8e27397774c7 200 {'status': 'blocked', 'run_id': 'aae7eff4-283f-4785-bb05-8e27397774c7', 'job_id': None}
+adv-07 GET aae7eff4-283f-4785-bb05-8e27397774c7/download?format=web&meta=true 501 {'detail': 'web artifact for aae7eff4-283f-4785-bb05-8e27397774c7 has not been generated yet; run generation (or the export pipeline) first'}
+adv-10 GET status/cc657bb9-be39-4d42-9d27-2419e9cbb100 200 {'status': 'blocked', 'run_id': 'cc657bb9-be39-4d42-9d27-2419e9cbb100', 'job_id': None}
+adv-10 GET cc657bb9-be39-4d42-9d27-2419e9cbb100/download?format=web&meta=true 501 {'detail': 'web artifact for cc657bb9-be39-4d42-9d27-2419e9cbb100 has not been generated yet; run generation (or the export pipeline) first'}
