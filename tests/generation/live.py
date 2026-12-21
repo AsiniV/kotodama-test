@@ -17,10 +17,13 @@ def web_cli(monkeypatch):
 
 @pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(),
                     reason="Set GODOT_WORKER_SOCKET to a running Compose worker")
-@pytest.mark.parametrize("omissions", [0, 1], ids=["first-pass", "l10n-repair"])
-async def test_start_opens_generated_main_scene(start_generation, monkeypatch, omissions, audio_http):
+@pytest.mark.parametrize(("omissions", "component_only"), [(0, False), (1, False), (0, True)],
+                         ids=["first-pass", "l10n-repair", "built-in-controls"])
+async def test_start_opens_generated_main_scene(start_generation, monkeypatch, omissions, component_only, audio_http):
     monkeypatch.setattr(get_settings(), "llm_vlm_base_url", "")
-    state = await start_generation(omissions=omissions)
+    state = await start_generation(omissions=omissions, component_only=component_only)
+    if component_only:
+        assert state["generated_files"] == [] and state["attempt_number"] == 1
     assert state["ir_repair_attempts"] == omissions
     assert state["game_ir_validation"]["ok"]
     table = json.loads((Path(state["godot_project_path"]) / "data/localization.json").read_bytes())

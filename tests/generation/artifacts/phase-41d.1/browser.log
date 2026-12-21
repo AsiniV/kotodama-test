@@ -1,0 +1,114 @@
+2026-12-21T23:01:35.386603+00:00 Chromium 161.0.8219.4
+Owner GET /api/v1/generation/status/{run_id}, then /api/v1/generation/{run_id}/download?format=web&meta=true
+adv-01 f18744a1-5caa-47b2-91c8-37ba2a2e3cce status 200 Web ready metadata 200
+adv-02 194a9852-4191-405f-b629-1b361a7c1007 status 200 Web blocked metadata 501
+adv-03 77a0bb26-11bb-4eaf-bd54-e433054433e5 status 200 Web ready metadata 200
+adv-04 3f05009f-3e4b-46c2-9fc7-cefd3fd12bd5 status 200 Web ready metadata 200
+adv-05 9511bc13-bbdc-4d73-ab1c-ab9a06ab6b6e status 200 Web ready metadata 200
+adv-06 509861a4-0efc-4aac-ab72-a13f07a01f0e status 200 Web blocked metadata 501
+adv-07 876e4058-d0cc-46aa-8f3a-8ef85251bf02 status 200 Web blocked metadata 501
+adv-08 d9fefde1-4885-4191-9f1f-56b8c046db52 status 200 Web blocked metadata 501
+adv-09 e8ec0330-53ad-4c75-b3cf-7b68d063d550 status 200 Web ready metadata 200
+adv-10 919bfb9a-0cb4-486c-bb57-91fab2ad7e29 status 200 Web ready metadata 200
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+adv-01 d9577985405c6271ff23179dd04041538ff9d27a078e0360d02aa5c25dc9f32a
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down d 1.848
+up d 2.851
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=88000, comptype='NONE', compname='not compressed')
+before 960 540 bounds (448, 238, 560, 540)
+9577555f16ba0fff0e129a8abd866dae2afcff8506c12ca80b06799c116b5efe adv-01/before.png
+during 960 540 bounds (430, 238, 542, 540)
+pixels differing from first 4536
+best scene translation (x,y) px (-18, 0)
+b9b669c4ae9a522e6dd59bf1f7482fec5ca5fe5efbca65f307a97c055c901c3d adv-01/during.png
+after 960 540 bounds (413, 238, 960, 540)
+pixels differing from first 9012
+best scene translation (x,y) px (-35, 0)
+4a492501c2f832ca2700bfa94a143071639e618ac0de1a69fac9338e6952ca6e adv-01/after.png
+73ccc8020b83d045fc6d40a292d95c1c2636c79cb2f375bd2257e9e02c0ba09f adv-01/browser.wav
+Post-click capture 5.5 s, RMS dBFS -17.36 peak dBFS -2.9
+bgm_main_theme.ogg non-silent windows 22 NCC >= 0.50 22
+best three (NCC, recording seconds, source seconds) [(0.9998, 2.25, 3.6793), (0.9997, 4.5, 5.9293), (0.9997, 2.5, 3.9293)]
+sfx_ui_select.wav non-silent windows 22 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.1524, 2.5, 4.3436), (0.1462, 3.5, 3.3176), (0.142, 3.0, 3.6541)]
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+adv-04 c898e538ac2815bce65582975d1cc3c8798396d9db924903e46d1931545e0ed4
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down d 1.864
+up d 16.867
+down e 16.929
+up e 17.132
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=320800, comptype='NONE', compname='not compressed')
+before 960 540 bounds (288, 142, 960, 540)
+9001b4146cc31c139e4b15db40600f28b9306e41b8f82af3b4a751e99a539d93 adv-04/before.png
+during 960 540 bounds (64, 142, 672, 526)
+pixels differing from first 167127
+3338eeb8785f3948097c1eba12b8a8848f413100592d88618461b5a917a60e8f adv-04/during.png
+after 960 540 bounds (64, 142, 672, 526)
+pixels differing from first 167132
+e87dd733606371c1f8e1cb380408ffac6d01554ede3455f187d58afcf08fb529 adv-04/after.png
+cdd235e1ec97c4039d3ca8416ad85fa7035d6c62969cd71331e2706b275ec642 adv-04/browser.wav
+Post-click capture 20.05 s, RMS dBFS -20.12 peak dBFS -2.71
+bgm_main_theme.ogg non-silent windows 80 NCC >= 0.50 80
+best three (NCC, recording seconds, source seconds) [(0.9992, 7.25, 8.7219), (0.9991, 18.0, 19.4719), (0.9989, 19.25, 20.7219)]
+sfx_ui_select.wav non-silent windows 80 NCC >= 0.50 3
+best three (NCC, recording seconds, source seconds) [(0.7752, 16.75, 2.6186), (0.7212, 17.0, 0.1146), (0.5148, 13.5, 0.8838)]
+
+e0dc2bda88441d88e4ccfbf3901544bf09a3f616d38684d71480a770d818fba5 adv-04/at-target.png
+NPC frame comparison before and at target, x=816 to x=64, y=142. Equal RGB pixels 36864 / 36864.
+Music lag (samples, seconds) 23551 1.4719375
+Original best match for first 2 s of sfx_ui_select.wav in captured track at 16.8853125 s, normalized correlation 0.4224
+Residual after subtracting aligned music best match for first 2 s of sfx_ui_select.wav in captured track at 16.8853125 s, normalized correlation 0.9793
+Residual at 14.8853125 s, RMS (1s) -44.36 dBFS
+Residual at 16.8853125 s, RMS (1s) -22.83 dBFS
+Residual at 17.8853125 s, RMS (1s) -39.15 dBFS
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+adv-10 9fc62e1b366bae138eddc8073ac9e846d751033a1df72c1ecb0c0ba810b84cdd
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down d 1.847
+up d 3.848
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=104000, comptype='NONE', compname='not compressed')
+before 960 540 bounds (448, 238, 560, 540)
+45629d42b04ca38953f54216496d8694a96bb5662b8f4ab0a77a1721385c13f4 adv-10/before.png
+during 960 540 bounds (371, 142, 960, 540)
+pixels differing from first 28454
+best scene translation (x,y) px (-77, 0)
+dc2eee852efe91b765a62598c3c7f38aca673b5249a3f62cb045043e68552f82 adv-10/during.png
+after 960 540 bounds (354, 142, 960, 540)
+pixels differing from first 32991
+best scene translation (x,y) px (-94, 0)
+bcd202e4664c4c92393176751c4573c452c73dc92f2f10f2c5e12010c79c1a23 adv-10/after.png
+d41f78256749537b161c774adb2f95debbf30aa9cafd619cc21b2c42cdcd0eec adv-10/browser.wav
+Post-click capture 6.5 s, RMS dBFS -17.63 peak dBFS -2.43
+bgm_main_theme.ogg non-silent windows 26 NCC >= 0.50 26
+best three (NCC, recording seconds, source seconds) [(0.9999, 5.25, 6.6473), (0.9998, 1.5, 2.8973), (0.9997, 2.0, 3.3973)]
+sfx_ui_select.wav non-silent windows 26 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.2551, 1.0, 3.0575), (0.2504, 0.5, 0.1441), (0.2321, 1.5, 0.1531)]

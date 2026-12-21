@@ -1,0 +1,167 @@
+Times in the HTTP logs use UTC+05. Job times are UTC. Each POST sent one original description.
+Parse counts include every SCRIPT ERROR: Parse Error line during import. Excerpts omit duplicates and stop after 20 script errors.
+
+adv-01
+2026-12-22 03:39:56,460 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:39:56,461 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:39:57,578 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:39:57,618 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+f18744a1-5caa-47b2-91c8-37ba2a2e3cce 2026-12-21T22:39:57.587365+00:00 to 2026-12-21T22:41:42.314006+00:00 (1 claim, completed), Web ready, snapshot True
+Web job 32561f76-5f69-42cb-83ea-92263b629429, ZIP SHA256 d9577985405c6271ff23179dd04041538ff9d27a078e0360d02aa5c25dc9f32a
+Route complete True, deaths 0, runtime errors 0, missing targets []
+Events ['end'], audio ['Music:res://assets/music/bgm_main_theme.ogg'], animations []
+2026-12-22 03:40:05,676 - kotodama.agents.level_generator - INFO - Generated and validated 8 rooms using bsp
+2026-12-22 03:40:05,708 - kotodama.services.orchestration - WARNING - Art pipeline failed; continuing without assets: Invalid asset slot 'door'. Must be one of: ['player', 'enemy', 'background', 'ui_button', 'tileset', 'item', 'npc', 'projectile', 'hazard', 'icon'], Invalid asset slot 'room_end'. Must be one of: ['player', 'enemy', 'background', 'ui_button', 'tileset', 'item', 'npc', 'projectile', 'hazard', 'icon']
+2026-12-22 03:40:10,571 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+Playtest 1 run-8o7ei70g, 900 frames, 0 error lines
+Recomputed stability 90/100, engine errors 0, module errors 0, deaths 0, travel 360.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999755859375,"dialogues_opened":0,"fps_avg":60.1284062157539,"fps_min":55.7258289217052,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 63f286afed19b6b3b9bebb97e368122744e9191690916b802f900085d3845569
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+assets stability 90.0 total 134.4126 s
+
+adv-02
+2026-12-22 03:42:11,141 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:42:11,142 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:42:12,497 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:42:12,516 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+194a9852-4191-405f-b629-1b361a7c1007 2026-12-21T22:42:12.504574+00:00 to 2026-12-21T22:44:38.895123+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 1 attempts. Rollback successful. Last error: GameIR validation failed after 2 repair attempt(s):
+  -   ERROR [l10n.missing_key] quests[0].title: tr() key 'The Ascent to the Finish' used by quest titles and quest conditions is not defined in localization_table.entries['en']
+  -   WARN  [refs.orphan_quest] quests[0].quest_id: quest 'q1_ascent' is not offered by any quest_giver entity
+2026-12-22 03:42:27,086 - kotodama.agents.quest_designer - INFO - Generated and validated 1 quests for 194a9852-4191-405f-b629-1b361a7c1007
+2026-12-22 03:42:28,474 - kotodama.agents.level_generator - INFO - Generated and validated 16 rooms using bsp
+2026-12-22 03:42:43,084 - kotodama.agents.art_director - INFO - Generated 9 asset prompts
+2026-12-22 03:44:04,398 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+localization stability None total 149.4193 s
+
+adv-03
+2026-12-22 03:44:40,401 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:44:40,401 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:44:41,580 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:44:41,581 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-22 03:44:42,778 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:44:42,793 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+77a0bb26-11bb-4eaf-bd54-e433054433e5 2026-12-21T22:44:42.784475+00:00 to 2026-12-21T22:46:45.705504+00:00 (1 claim, completed), Web ready, snapshot True
+Web job f4e51a2e-ea09-4714-b8c4-5e7d3cda518c, ZIP SHA256 6b8b3fb0ef30a84f71a713d057f27409e5f64f9899ba883ff37e67d733d4abb5
+Route complete True, deaths 0, runtime errors 0, missing targets []
+Events ['interact:player', 'sfx'], audio ['Music:res://assets/music/bgm_main_theme.ogg', 'SFX:res://assets/audio/sfx_ui_select.wav'], animations []
+2026-12-22 03:44:51,212 - kotodama.agents.level_generator - INFO - Generated and validated 4 rooms using bsp
+2026-12-22 03:44:55,838 - kotodama.agents.art_director - INFO - Generated 2 asset prompts
+2026-12-22 03:45:13,086 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+Playtest 1 run-1z79hedh, 900 frames, 0 error lines
+Recomputed stability 90/100, engine errors 0, module errors 0, deaths 0, travel 360.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999877929688,"dialogues_opened":0,"fps_avg":60.17894812013,"fps_min":58.3737084816998,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":false,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 54ae9d6ea85902c79ad3073a0532d8e28d3a875db74792c37fef7694fe29b8ff
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+goal stability 90.0 total 156.7566 s
+
+adv-04
+2026-12-22 03:47:16,968 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:47:16,968 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:47:17,965 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:47:18,052 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+3f05009f-3e4b-46c2-9fc7-cefd3fd12bd5 2026-12-21T22:47:17.970980+00:00 to 2026-12-21T22:50:15.855365+00:00 (1 claim, completed), Web ready, snapshot True
+Web job 02f80a63-e9b1-47fe-a999-de32cf90af54, ZIP SHA256 c898e538ac2815bce65582975d1cc3c8798396d9db924903e46d1931545e0ed4
+Route complete True, deaths 0, runtime errors 0, missing targets []
+Events ['musical_walk', 'interact:player', 'sfx'], audio ['Music:res://assets/music/bgm_main_theme.ogg', 'SFX:res://assets/audio/sfx_ui_select.wav'], animations ['idle', 'walk']
+2026-12-22 03:47:26,145 - kotodama.agents.level_generator - INFO - Generated and validated 16 rooms using bsp
+2026-12-22 03:47:41,835 - kotodama.agents.art_director - INFO - Generated 7 asset prompts
+2026-12-22 03:48:46,260 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+Playtest 1 run-qyfjzvqp, 900 frames, 0 error lines
+Recomputed stability 80/100, engine errors 0, module errors 0, deaths 0, travel 360.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999877929688,"dialogues_opened":0,"fps_avg":60.2060572377648,"fps_min":57.7967864986707,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":1}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 d43d8f6b9d4d9dd9a6a4002885f8ed9be6f06e809d1bfa3f23cf24bbc1109d1d
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+goal stability 80.0 total 209.3965 s
+
+adv-05
+2026-12-22 03:50:46,421 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:50:46,421 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:50:47,452 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:50:47,470 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+9511bc13-bbdc-4d73-ab1c-ab9a06ab6b6e 2026-12-21T22:50:47.458463+00:00 to 2026-12-21T22:53:00.573076+00:00 (1 claim, completed), Web ready, snapshot True
+Web job 6d6d6b2e-d09e-4faa-85fa-113dce9fac20, ZIP SHA256 f00e3d266500e5ea138febf71395ecc9c150dc4f5c2754fa76e62c8e8e1fd11e
+Route complete False, deaths 0, runtime errors 0, missing targets ['amber']
+Events [], audio ['Music:res://assets/music/bgm_main_theme.ogg'], animations ['idle']
+2026-12-22 03:50:55,113 - kotodama.agents.level_generator - INFO - Generated and validated 8 rooms using bsp
+2026-12-22 03:51:00,468 - kotodama.agents.art_director - INFO - Generated 2 asset prompts
+2026-12-22 03:51:29,086 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+Playtest 1 run-2_n_sk25, 900 frames, 0 error lines
+Recomputed stability 90/100, engine errors 0, module errors 0, deaths 0, travel 360.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999755859375,"dialogues_opened":0,"fps_avg":60.134528959219,"fps_min":57.1689915389893,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 af8bcd87df86f480e5262bbec40f1be86e835d4a7a9ab612f32db119a8d398ba
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+goal stability 90.0 total 152.0197 s
+
+adv-06
+2026-12-22 03:53:18,640 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:18,641 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:53:19,915 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:19,932 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+509861a4-0efc-4aac-ab72-a13f07a01f0e 2026-12-21T22:53:19.921616+00:00 to 2026-12-21T22:53:31.763583+00:00 (1 claim, failed), Web blocked, snapshot False
+Quest Designer failed: Quest validation failed: Quest 'quest_compass_retrieval' has no rewards in outro stage
+quest_designer stability None total 14.663 s
+
+adv-07
+2026-12-22 03:53:33,150 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:33,150 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-22 03:53:34,302 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:34,302 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-22 03:53:35,430 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:35,448 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+876e4058-d0cc-46aa-8f3a-8ef85251bf02 2026-12-21T22:53:35.438235+00:00 to 2026-12-21T22:53:44.029697+00:00 (1 claim, failed), Web blocked, snapshot False
+Dialogue Writer failed: Dialogue validation failed: Dialogue 'dl_fisherman_dock' node 'start' has missing localization key: dl_fisherman_dock_start
+dialogue_writer stability None total 13.4446 s
+
+adv-08
+2026-12-22 03:53:46,344 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:46,345 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-22 03:53:47,220 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:53:47,319 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+d9fefde1-4885-4191-9f1f-56b8c046db52 2026-12-21T22:53:47.226009+00:00 to 2026-12-21T22:53:58.769484+00:00 (1 claim, failed), Web blocked, snapshot False
+Quest Designer failed: Quest validation failed: Quest 'quest_mail_delivery' references unknown NPC: postmaster; Quest 'quest_mail_delivery' references unknown NPC: village_elder; Quest 'quest_mail_delivery' has no rewards in outro stage
+quest_designer stability None total 13.8795 s
+
+adv-09
+2026-12-22 03:54:00,404 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:54:00,404 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:54:01,417 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:54:01,417 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-22 03:54:02,434 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:54:02,453 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+e8ec0330-53ad-4c75-b3cf-7b68d063d550 2026-12-21T22:54:02.442631+00:00 to 2026-12-21T22:57:17.587679+00:00 (1 claim, completed), Web ready, snapshot True
+Web job bf71d87f-85bb-43d3-a0fd-776670721eb0, ZIP SHA256 a8a85a89bbc4e6c5080ccc088f2a5c10ec922f979bb2e24e5814c66da319ee0b
+Route complete False, deaths 0, runtime errors 0, missing targets ['west', 'east']
+Events [], audio ['Music:res://assets/music/bgm_main_theme.ogg'], animations ['idle']
+2026-12-22 03:54:11,690 - kotodama.agents.level_generator - INFO - Generated and validated 8 rooms using bsp
+2026-12-22 03:54:26,280 - kotodama.agents.art_director - INFO - Generated 9 asset prompts
+2026-12-22 03:55:44,850 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+Playtest 1 run-zv7cop73, 900 frames, 0 error lines
+Recomputed stability 80/100, engine errors 0, module errors 0, deaths 0, travel 360.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999755859375,"dialogues_opened":0,"fps_avg":60.2038462096762,"fps_min":57.867021584399,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":1}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 1e84a4c4a9c8e94486b9ee3242ff9f823a8d8d2cadcf57a8d65a512cff5acf3f
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+goal stability 80.0 total 215.4303 s
+
+adv-10
+2026-12-22 03:57:35,886 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:57:35,887 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-22 03:57:36,951 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-22 03:57:36,967 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+919bfb9a-0cb4-486c-bb57-91fab2ad7e29 2026-12-21T22:57:36.957716+00:00 to 2026-12-21T23:00:49.336791+00:00 (1 claim, completed), Web ready, snapshot True
+Web job ad38893b-8e21-4e72-bc6e-876af417f928, ZIP SHA256 9fc62e1b366bae138eddc8073ac9e846d751033a1df72c1ecb0c0ba810b84cdd
+Route complete True, deaths 0, runtime errors 0, missing targets []
+Events ['musical_walk', 'end'], audio ['Music:res://assets/music/bgm_main_theme.ogg'], animations ['idle', 'walk']
+2026-12-22 03:57:45,438 - kotodama.agents.level_generator - INFO - Generated and validated 8 rooms using bsp
+2026-12-22 03:57:58,754 - kotodama.agents.art_director - INFO - Generated 9 asset prompts
+2026-12-22 03:59:16,726 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+Playtest 1 run-8jw6cq03, 900 frames, 0 error lines
+Recomputed stability 80/100, engine errors 0, module errors 0, deaths 0, travel 360.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":311.999755859375,"dialogues_opened":0,"fps_avg":60.1316924151687,"fps_min":30.7881773399015,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":360,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":0}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 2451dc5a19ac6a082332627716e5d816f6ef5e0a457d3d1129e7d8afc16c4329
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+None stability 80.0 total 222.5932 s
+
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:48: Set KOTODAMA_BENCHMARK_PROFILE=scripted and GODOT_WORKER_SOCKET for a real worker and FFmpeg
+1 passed, 1 skipped in 1282.06s (0:21:22)

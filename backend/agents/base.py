@@ -16,6 +16,7 @@ from backend.core.config import get_settings
 logger = logging.getLogger("kotodama.agents")
 
 T = TypeVar('T', bound=BaseModel)
+Response = TypeVar("Response", bound=BaseModel)
 
 # Repo root: backend/agents/base.py -> parents[2] == /workspace (repo root)
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -108,7 +109,7 @@ class BaseAgent(ABC, Generic[T]):
         """
         pass
 
-    async def _call_llm(self, prompt: str, response_model: type[T]) -> T:
+    async def _call_llm(self, prompt: str, response_model: type[Response]) -> Response:
         """
         Call the LLM through the unified structured-output client.
 

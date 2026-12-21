@@ -40,7 +40,15 @@ CRITICAL RULES:
 SCENE STRUCTURE:
 - Use Godot 4.3 node hierarchy (Node2D/Node3D, CharacterBody2D/3D, Area2D/3D, etc.)
 - Modules are isolated scenes that can be added/removed without breaking the game
-- Main scene should reference modules through the Global Signal Bus
+- Main scene should reference custom modules through SignalBus.
+- The integrator builds rooms and the camera, binds player movement and animation,
+  wires interactions, pickups, dialogues and quests, and plays music and interaction SFX.
+  Record these as scene_tree actors with IDs and components. Preserve requested IDs.
+  InputManager already maps movement and interaction. Never plan replacement controllers,
+  input handlers, scene loaders, signal buses or audio managers for these features.
+- Treat GDD module lists as suggestions. required_modules lists ONLY custom logic
+  beyond the built-ins. If all mechanics use the runtime, set required_modules and
+  signal_contracts to [] and still specify scene_tree, asset_slots_needed and level_parameters.
 
 SIGNAL CONTRACT FORMAT:
 Each signal contract must include:
@@ -104,15 +112,16 @@ MODULE DEPENDENCIES: {', '.join(gdd.module_dependencies)}
 ESTIMATED MODULES: {', '.join(gdd.estimated_modules)}
 LORE CONTEXT: {gdd.lore_context or 'None'}
 
-Generate a comprehensive Architecture Plan including:
-1. Scene tree structure (hierarchical Godot node layout)
-2. Required modules with specifications
-3. Signal contracts (all inter-module communications)
-4. Asset slots needed (from the 10-slot vocabulary)
-5. Level parameters if applicable (for procedural generation)
-6. Save system requirement flag
-
-Follow all rules in the system prompt."""
+Plan only the requested game. The existing runtime handles room traversal,
+WASD movement, animation, pickups, E interactions, music, SFX, dialogue and quests.
+For these features use the following shape, adapting actors and level parameters:
+{{"scene_tree":{{"actors":[{{"id":"player","type":"player","movement":"player"}}]}},
+ "required_modules":[], "signal_contracts":[], "asset_slots_needed":["player"],
+ "level_parameters":{{"algorithm":"bsp","width":64,"height":48}}, "save_system_required":false}}
+Put each requested actor and its trigger in scene_tree. Keep exact IDs.
+Add only the art slots needed by this game. Never use slot names as module requests.
+Leave both arrays required_modules and signal_contracts empty unless the GDD
+requires specific logic that cannot be represented by these components."""
         
         return prompt
 

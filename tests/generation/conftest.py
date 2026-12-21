@@ -65,7 +65,7 @@ def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm)
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
     def prepare(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None,
-                from_prompt=False, script_pair=None):
+                from_prompt=False, script_pair=None, component_only=False):
         from backend.services.art_pipeline import ArtPipelineService
 
         graph = OrchestratorService(
@@ -84,6 +84,10 @@ def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm)
         coder, translation = attempt("gate", "Open the gate", extra_locale=retry)
         if empty_files:
             coder["files"] = []
+        if component_only:
+            gdd.update(estimated_modules=[], core_mechanics=["Walk to the gate and use E"])
+            plan.update(required_modules=[], scene_tree={"actors": [{"id": "player"}, {"id": "gate"}]})
+            coder = {"entities": coder["entities"]}
         incomplete = {"entries": [], "localization_files": [], "missing_keys": []}
         responses = [gdd, plan, {"algorithm": "bsp"}, coder, *([incomplete] * omissions), translation]
         if player_prompt:

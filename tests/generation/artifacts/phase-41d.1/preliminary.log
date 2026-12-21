@@ -1,0 +1,46 @@
+Development run, not part of the final measurement. Collector stopped after the first admission. API finished the job.
+52c3c549-10bf-4e35-93df-95d208932a73 2026-12-21T22:31:36.408533+00:00 2026-12-21T22:39:44.756717+00:00 Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+run-5odhxcc6
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Preload file "res://core/signal_bus.gd" does not exist.
+          at: GDScript::reload (res://modules/interactive_objects/interactive_object.gd:8)
+ERROR: Failed to load script "res://modules/interactive_objects/interactive_object.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+SCRIPT ERROR: Parse Error: Unexpected "?" in source. If you want a ternary operator, use "truthy_value if true_condition else falsy_value".
+          at: GDScript::reload (res://modules/player/player.gd:101)
+ERROR: Failed to load script "res://modules/player/player.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+SCRIPT ERROR: Parse Error: Preload file "res://core/signal_bus.gd" does not exist.
+          at: GDScript::reload (res://modules/room_transition/room_manager.gd:7)
+ERROR: Failed to load script "res://modules/room_transition/room_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+SCRIPT ERROR: Parse Error: Class "UIManager" hides an autoload singleton.
+          at: GDScript::reload (res://modules/ui/ui_manager.gd:1)
+SCRIPT ERROR: Parse Error: Preload file "res://core/signal_bus.gd" does not exist.
+          at: GDScript::reload (res://modules/ui/ui_manager.gd:8)
+SCRIPT ERROR: Parse Error: Function "create_timer()" not found in base self.
+          at: GDScript::reload (res://modules/ui/ui_manager.gd:55)
+ERROR: Failed to load script "res://modules/ui/ui_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+run-wc5e2c57
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Unexpected "?" in source. If you want a ternary operator, use "truthy_value if true_condition else falsy_value".
+          at: GDScript::reload (res://modules/player/player.gd:79)
+ERROR: Failed to load script "res://modules/player/player.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+SCRIPT ERROR: Parse Error: Cannot return a value of type "null" as "Dictionary".
+          at: GDScript::reload (res://modules/room_transition/room_manager.gd:80)
+SCRIPT ERROR: Parse Error: Cannot return value of type "null" because the function return type is "Dictionary".
+          at: GDScript::reload (res://modules/room_transition/room_manager.gd:80)
+SCRIPT ERROR: Parse Error: Cannot return a value of type "null" as "Dictionary".
+          at: GDScript::reload (res://modules/room_transition/room_manager.gd:102)
+SCRIPT ERROR: Parse Error: Cannot return value of type "null" because the function return type is "Dictionary".
+          at: GDScript::reload (res://modules/room_transition/room_manager.gd:102)
+ERROR: Failed to load script "res://modules/room_transition/room_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+SCRIPT ERROR: Parse Error: Class "UIManager" hides an autoload singleton.
+          at: GDScript::reload (res://modules/ui/ui_manager.gd:1)
+ERROR: Failed to load script "res://modules/ui/ui_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)

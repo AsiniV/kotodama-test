@@ -1,0 +1,76 @@
+scenes/levels/main_level.tscn
+[node name="Player" type="CharacterBody2D" parent="World" groups=["player"]]
+script = ExtResource("4")
+position = Vector2(160.0, 96.0)
+metadata/entity_id = "player"
+metadata/entity_type = "player"
+
+[node name="Collider" type="CollisionShape2D" parent="World/Player"]
+shape = SubResource("ActorShape")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="World/Player"]
+sprite_frames = SubResource("PlayerFrames")
+animation = &"idle"
+autoplay = "idle"
+script = ExtResource("8")
+flip_h = false
+z_index = 0
+
+[node name="Interaction" type="Area2D" parent="World/Player"]
+script = ExtResource("9")
+
+[node name="npc" type="Sprite2D" parent="World"]
+script = ExtResource("10")
+position = Vector2(1088.0, 96.0)
+metadata/entity_id = "npc"
+metadata/entity_type = "npc"
+texture = ExtResource("11")
+flip_h = false
+z_index = 0
+
+[node name="item" type="Sprite2D" parent="World"]
+script = ExtResource("12")
+position = Vector2(32.0, 512.0)
+metadata/entity_id = "item"
+metadata/entity_type = "item"
+texture = ExtResource("13")
+flip_h = false
+z_index = 0
+
+[node name="bell" type="CharacterBody2D" parent="World"]
+script = ExtResource("14")
+position = Vector2(1728.0, 96.0)
+metadata/entity_id = "bell"
+metadata/entity_type = "npc"
+
+[node name="Collider" type="CollisionShape2D" parent="World/bell"]
+shape = SubResource("ActorShape")
+
+[node name="Sprite" type="Sprite2D" parent="World/bell"]
+
+[node name="Camera2D" type="Camera2D" parent="World/Player"]
+script = ExtResource("15")
+zoom = Vector2(1.0, 1.0)
+mode = "top_down"
+follow_smoothing = 0.1
+deadzone_px = 48
+
+data/audio.json
+{
+  "audio_requests": [
+    {
+      "id": "bgm_main_theme",
+      "type": "bgm",
+      "description": "Looping main theme for fantasy",
+      "duration_sec": 60,
+      "loop": true
+    },
+    {
+      "id": "sfx_ui_select",
+      "type": "sfx",
+      "description": "Short UI selection blip",
+      "duration_sec": 5,
+      "loop": false
+    }
+  ]
+}

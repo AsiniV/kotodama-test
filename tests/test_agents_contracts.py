@@ -20,7 +20,7 @@ import shutil
 from typing import Any, Callable
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from backend.agents.architect import ArchitectAgent
 from backend.agents.art_director import ArtDirectorAgent
@@ -324,6 +324,35 @@ async def test_coder_happy_path_code_role_tokens(install_fake_llm):
     assert isinstance(out, CoderOutput)
     assert out.modules_created == ["player_controller"]
     assert fake.calls[0]["role"] == "coder"
+
+
+@pytest.mark.parametrize("requirement", [
+    {"required_modules": [{"id": "boss_phase"}]},
+    {"signal_contracts": [{"name": "module_phase_changed"}]},
+    {"save_system_required": True},
+])
+async def test_coder_keeps_custom_code_contract(install_fake_llm, requirement):
+    arch = ArchitecturePlan.model_validate({
+        "scene_tree": {}, "asset_slots_needed": [], "required_modules": [], "signal_contracts": [], **requirement,
+    })
+    fake = install_fake_llm([CODER_OUT.model_dump()])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch))
+    assert fake.calls[0]["response_model"] is CoderOutput
+    assert result == CODER_OUT
+
+
+async def test_builtin_plan_rejects_unsolicited_controller(install_fake_llm):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"])
+    fake = install_fake_llm([{
+        "entities": [{"id": "player", "type": "player"}],
+        "files": [{"path": "modules/input_manager.gd", "file_type": "gdscript",
+                   "content": "class_name InputManager\nextends Node\n"}],
+    }])
+    with pytest.raises(ValidationError) as exc:
+        await CoderAgent().execute(CoderInput(architecture_plan=arch))
+    assert exc.value.errors()[0]["loc"] == ("files",)
+    assert exc.value.errors()[0]["type"] == "extra_forbidden"
+    assert "InputManager" in fake.calls[0]["system_prompt"]
 
 
 # --------------------------------------------------------------------- #

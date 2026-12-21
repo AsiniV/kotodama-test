@@ -37,16 +37,19 @@ CRITICAL RULES:
 
 MODULE ARCHITECTURE:
 - Core Engine is immutable (Scene Management, Input System, Global Signal Bus, State Machine, Physics, UI Framework)
-- Modules are isolated scenes/scripts (PlayerController, InventorySystem, BossMechanic, QuestManager, DialogueSystem)
+- The runtime already provides player controls, movement, camera, sprite animation,
+  interaction, pickups, dialogue, quests, background music and interaction sounds.
+  Describe these in core_mechanics, preserving explicit actor IDs and triggers.
+- Reserve module_dependencies and estimated_modules for custom logic beyond the runtime
+  (e.g. a boss mechanic). Use [] for both when built-in components suffice.
 - Adding/removing modules never breaks the rest of the game
 
 Generate a comprehensive GDD that includes:
 - Clear genre, perspective, art style, setting, scale
-- Core mechanics (3-5 key gameplay elements)
+- Core mechanics (only the requested actions, targets, IDs and outcome)
 - Target audience description
 - Unique selling points (what makes this game special)
-- Module dependencies (which modules are required)
-- Estimated modules to generate
+- Custom module dependencies and estimates, if any
 - quest_complexity and dialogue_depth echoed from the wizard input
 
 Output MUST be valid JSON matching the GameDesignDocument schema."""
@@ -111,7 +114,13 @@ DESCRIPTION: {wizard_input.text_description}
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{input_data.extra_context}\n"
 
         prompt += "\n\nThe GDD must echo quest_complexity and dialogue_depth from the wizard input."
-        prompt += "\n\nGenerate a comprehensive GDD following the rules in the system prompt."
+        prompt += """
+Keep the requested scope. Do not invent extra mechanics, actors, HUDs, controls or managers.
+Use empty module_dependencies and estimated_modules for games built from walking,
+room traversal, sprite animation, music, pickups, interaction, dialogue or quest components.
+Asset slots belong to the art plan. Never list them as code modules.
+For example, walking between rooms with an animated character needs
+"module_dependencies": [], "estimated_modules": []. Preserve explicit IDs in core_mechanics."""
 
         return prompt
 

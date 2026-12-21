@@ -1,0 +1,53 @@
+scenes/levels/main_level.tscn
+[node name="Player" type="CharacterBody2D" parent="World" groups=["player"]]
+script = ExtResource("4")
+position = Vector2(544.0, 96.0)
+metadata/entity_id = "player_start"
+metadata/entity_type = "player"
+
+[node name="Collider" type="CollisionShape2D" parent="World/Player"]
+shape = SubResource("ActorShape")
+
+[node name="Sprite" type="Sprite2D" parent="World/Player"]
+
+[node name="Interaction" type="Area2D" parent="World/Player"]
+script = ExtResource("5")
+
+[node name="door_to_lighthouse" type="Sprite2D" parent="World"]
+script = ExtResource("6")
+position = Vector2(1408.0, 1280.0)
+metadata/entity_id = "door_to_lighthouse"
+metadata/entity_type = "item"
+
+[node name="player_end" type="Sprite2D" parent="World"]
+script = ExtResource("7")
+position = Vector2(1408.0, 1280.0)
+metadata/entity_id = "player_end"
+metadata/entity_type = "item"
+
+[node name="Camera2D" type="Camera2D" parent="World/Player"]
+script = ExtResource("8")
+zoom = Vector2(1.0, 1.0)
+mode = "top_down"
+follow_smoothing = 0.1
+deadzone_px = 48
+
+data/audio.json
+{
+  "audio_requests": [
+    {
+      "id": "bgm_main_theme",
+      "type": "bgm",
+      "description": "Looping main theme for маленький остров",
+      "duration_sec": 60,
+      "loop": true
+    },
+    {
+      "id": "sfx_ui_select",
+      "type": "sfx",
+      "description": "Short UI selection blip",
+      "duration_sec": 5,
+      "loop": false
+    }
+  ]
+}

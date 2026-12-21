@@ -1,0 +1,12 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+Adventure:report {"animations":["idle","walk"],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"],"deaths":0,"events":["musical_walk","interact:player","sfx"],"frames":841,"missing_targets":[],"route_complete":true,"scene":"res://scenes/levels/main_level.tscn","travel":1544,"visible_hero":true}

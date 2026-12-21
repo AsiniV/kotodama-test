@@ -1,0 +1,36 @@
+Accepted snapshots. Fields from data/entities.json, sorted in file order. Coordinates are tiles.
+
+adv-01 f18744a1-5caa-47b2-91c8-37ba2a2e3cce data/entities.json SHA256 10e8dfae1ef0c67c669e715d0da134ee2b58aa516af6aef2102326426b6fd245
+player_start player 17.0 3.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+door_to_lighthouse item 44.0 40.0 interactable null
+player_end item 44.0 40.0 interactable null
+Route targets missing: [] Events: ['end']
+adv-03 77a0bb26-11bb-4eaf-bd54-e433054433e5 data/entities.json SHA256 e36a152f0d4ec109b9312f0b6497b438092a29926f58731d20a6d269b5efc2e7
+player player 4.0 16.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+npc npc 58.0 20.0 interactable null
+gate npc 49.0 37.0 interactable null
+Route targets missing: [] Events: ['interact:player', 'sfx']
+adv-04 3f05009f-3e4b-46c2-9fc7-cefd3fd12bd5 data/entities.json SHA256 c860da8c2fddddd72c9a2a52382b2b8f98eaaffae6f6b0124e1dea28ce1d37bb
+player player 5.0 3.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+npc npc 34.0 3.0 interactable null
+item item 1.0 16.0 interactable null
+bell npc 54.0 3.0 interactable null
+Route targets missing: [] Events: ['musical_walk', 'interact:player', 'sfx']
+adv-05 9511bc13-bbdc-4d73-ab1c-ab9a06ab6b6e data/entities.json SHA256 090e43878e9bedff8bb7df3a598db78a0d2481e4a71f71d82172c15f9d88c710
+player player 11.0 6.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+item item 28.0 33.0 interactable null
+amber_item item 28.0 33.0 interactable null
+Route targets missing: ['amber'] Events: []
+adv-09 e8ec0330-53ad-4c75-b3cf-7b68d063d550 data/entities.json SHA256 778b288d896fb299e038d3eb9d7a50ae0047e2fecea67e84827bd67f1bc125fb
+player player 19.0 7.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+item item 20.0 41.0 interactable null
+npc npc 31.0 7.0 interactable null
+signal_light_west npc 45.0 3.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+signal_light_east npc 56.0 7.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: ['west', 'east'] Events: []
+adv-10 919bfb9a-0cb4-486c-bb57-91fab2ad7e29 data/entities.json SHA256 c831f98c1289c0fceb2cfd36fe7d79a0241156788501f80bd9e82bfac89dbde7
+player player 17.0 3.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+item item 46.0 41.0 interactable null
+npc npc 57.0 3.0 interactable null
+door_exit npc 51.0 10.0 interactable null
+Route targets missing: [] Events: ['musical_walk', 'end']

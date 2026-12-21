@@ -3,7 +3,7 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-21)
+## Current truth (2026-12-22)
 
 **Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
 **492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
@@ -34,6 +34,7 @@ Phase 40c reached **685 passed / 1 skipped**, **11/11** mocked contracts and **3
 Phase 41a reached **696 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41c.1 reached **701 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41c.2 reached **704 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
+Phase 41d.1 reached **709 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -134,7 +135,10 @@ affected cases and then all ten. Web releases and wins stayed at 0/10.
 The [41c.2 replay](tests/generation/prompt_benchmark/phase-41c.2.md) admitted
 10/10 and verified 1/10 automatic Web downloads and 1/10 unedited wins.
 Chromium confirmed movement and music on adv-06. The compass lacked a texture.
-The three original 41b browser samples remain blocked.
+The [41d.1 replay](tests/generation/prompt_benchmark/phase-41d.1.md)
+admitted 10/10 and produced 6/10 verified ZIPs, 2/10 ordered goals and 1/10 wins.
+All six imports were clean. Chromium ran all three 41b samples. Adv-10 passed.
+Adv-01 lacked a visible hero and adv-04 activated the player instead of the bell.
 
 ### Open defects from earlier phases
 
@@ -152,10 +156,10 @@ The three original 41b browser samples remain blocked.
 
 Phases 1–40 and 41a are DONE. Phase 41 remains open.
 **41b is IN PROGRESS** after the [target run](tests/generation/prompt_benchmark/phase-41b.md).
-No sample build was available for browser input and sound checks.
-**41c is DONE** for the two causes in 41b. No third cause was recorded there.
-The original 41b browser checks remain open. The next new entry is
-**42a — Checkout в тестовом режиме**.
+The three browser checks ran in 41d.1. Acceptance remains incomplete for 01 and 04.
+**41c is DONE** for the two causes in 41b.
+**41d is IN PROGRESS** after the [41d.1 results](tests/generation/prompt_benchmark/phase-41d.1.md).
+Next is **41d.2 — Preserve interaction targets and triggers**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -200,10 +204,13 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40b — Терминология тарифов в мастере (DONE)
 [x] 40c — Кнопка пользовательского Lore (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
-[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, browser checks blocked)
+[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, 1/3 samples fully passed)
 [x] 41c — Одна подтверждённая причина отказа (DONE, 2/2 observed causes)
 [x] 41c.1 — Повтор после ошибки peg-native в start-prompt (DONE)
 [x] 41c.2 — Ошибки импорта сгенерированных скриптов Godot (DONE)
+[ ] 41d — Отказы Web-сборок и приёмки после 41c.2 (IN PROGRESS)
+[x] 41d.1 — Повторная генерация встроенных контроллеров (DONE)
+[ ] 41d.2 — Сохранение ID целей и привязка взаимодействий (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2529,3 +2536,50 @@ Adv-06 had music and movement in Chromium, but large sprites obscured the
 hero and the pickup lacked a texture. Other import, localization, dialogue
 and quest errors remain. Phase 41c closes with two observed causes.
 Phase 41 stays open for 41b browser checks on 01, 04 and 10. Next is **42a**.
+
+## Phase 41d.1 — Use built-in controls for component-based games (2026-12-22)
+
+### What landed
+
+Base `4770180c3345a3013319a0714c6beed21c6a3e62` on `main`.
+In the [41c.2 diagnostic breakdown](tests/generation/prompt_benchmark/phase-41d.1.md#frequency-in-41c2),
+duplicate player controllers and input handlers accounted for 54 of 102 parse
+lines, 11 of 14 imports and all six final playtest failures. Two minimal
+projects reproduced the Godot 4.3 movement and input errors.
+
+The designer and architect separate built-in features from custom modules.
+When a plan has no custom modules, signal contracts or save system, the
+coder requests only typed entities and returns the usual CoderOutput.
+Custom plans retain the full schema. The core and acceptance gates are unchanged.
+
+The [Fedora 45 replay](tests/generation/prompt_benchmark/phase-41d.1.md#hardware-replay)
+admitted 10/10. All six Godot imports passed on the first attempt.
+Verified Web ZIPs rose from 1/10 to 6/10. Two routes hit their ordered goals.
+Only adv-10 won without edits. [Chromium](tests/generation/prompt_benchmark/phase-41d.1.md#browser-acceptance)
+confirmed movement and music on 01 and 10. On 04 the E key played a UI sound
+and the worker observed `interact:player`. Phase 41 remains open.
+
+### Files touched
+
+- `backend/agents/base.py` and `backend/agents/{designer,architect,coder}/__init__.py`
+- `tests/test_agents_contracts.py`, `tests/generation/{conftest,test_integration,live}.py`
+- `HANDOFF.md`, [report](tests/generation/prompt_benchmark/phase-41d.1.md) and
+  [measurement records](tests/generation/artifacts/phase-41d.1/)
+
+### Verification commands
+
+- `python -m pytest -q tests/test_agents_contracts.py tests/generation/test_integration.py` — 58 passed.
+- `make test-generation-integration test-playtest-offline test-prompt-benchmark` — 13, 23 and 11 passed.
+- `make verify-offline` — 709 passed, one live PostgreSQL test skipped, 11/11 mocked contracts and 34/34 UI tests.
+- `make test-generation-integration-live` — 4 passed on Godot 4.3 with scripted providers.
+- `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` — 1 passed, scripted profile skipped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+[Actor records](tests/generation/artifacts/phase-41d.1/actors.log) show that
+03 and 04 put interaction on the player, while 05 and 09 changed the target
+IDs. The bell lacked a texture. Art rejected slot `door` on 01 and the
+player was invisible. The untextured compass from 41c.2 remains open.
+In this run 02 and 07 lacked localization keys. Missing quest rewards
+stopped 06 and 08, with unknown NPCs also reported on 08.
+Next is **41d.2 — Preserve interaction targets and triggers**.

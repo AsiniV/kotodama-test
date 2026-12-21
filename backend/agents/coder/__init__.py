@@ -4,10 +4,20 @@ Does NOT touch Core Engine. Integrates quests, dialogues, assets, and levels.
 """
 
 import logging
+
+from pydantic import BaseModel, ConfigDict
+
 from backend.agents.base import BaseAgent
-from backend.schemas.agent_schemas import CoderInput, CoderOutput
+from backend.schemas.agent_schemas import CoderInput, CoderOutput, EntityRequest
 
 logger = logging.getLogger("kotodama.agents.coder")
+
+
+class _EntityPlan(BaseModel):
+    """Provider response when the architecture needs only built-in components."""
+
+    model_config = ConfigDict(extra="forbid")
+    entities: list[EntityRequest]
 
 
 class CoderAgent(BaseAgent[CoderOutput]):
@@ -27,7 +37,7 @@ class CoderAgent(BaseAgent[CoderOutput]):
     
     def _get_system_prompt(self) -> str:
         return """You are an expert Godot 4.3 GDScript Developer AI.
-Your task is to write clean, production-ready GDScript code for game modules.
+Configure game actors and write GDScript only for custom modules requested by the plan.
 
 CRITICAL RULES:
 1. NEVER modify Core Engine files (scene_manager.gd, input_system.gd, signal_bus.gd, state_machine.gd, physics.gd, ui_framework.gd)
@@ -80,8 +90,13 @@ DIALOGUE INTEGRATION:
 LEVEL INTEGRATION:
 - The integrator builds rooms and spawns actors from LevelLayout and your entities.
 - Configure built-in movement, combat and interaction via entity components.
-- Keep module scripts focused on the game-specific logic. Do not duplicate the engine or generated scene.
-- Set up navigation meshes if required
+- Use one player entity with components.movement = {"behavior":"player","speed":120}.
+  InputManager and the movement script already handle move_left/right/up/down.
+  For E use components.interactable = {"trigger":"interact"} on the target.
+  For automatic pickup use type "item" and trigger "pickup". Preserve the target ID.
+- The runtime supplies the camera, animated player, music and interaction SFX.
+  Never generate duplicate controllers, input handlers, scene loaders, signal buses or audio managers.
+  Implement only additional game-specific logic in modules/.
 
 SAVE SYSTEM INTEGRATION:
 - If save_system_required is true, implement serialize()/deserialize() methods
@@ -89,19 +104,20 @@ SAVE SYSTEM INTEGRATION:
 - Load: restore all saved state gracefully
 
 OUTPUT FORMAT:
-Return a CoderOutput object with files, modules_created, signals_registered and entities.
+For a component-only plan return just entities. For custom code also return
+files, modules_created and signals_registered as specified by the response schema.
 Describe the planned actors as EntityRequests. Use the slot ID for its actor
 (e.g. player) and reuse NPC IDs from quests and dialogues. Include the movement,
 combat or interaction components each actor needs. With a layout, positions are
 tile coordinates inside a room; omit both coordinates to use automatic placement.
 
 Each GeneratedFile in files has:
-- path: relative path from project root (e.g., "modules/player_controller/player_controller.gd")
+- path: relative path from project root (e.g., "modules/boss/boss.gd")
 - content: complete file content
 - file_type: "gdscript", "tscn", "json", or "import"
 - module_id: which module this file belongs to
 
-Generate COMPLETE, WORKING CODE - no placeholders or TODOs."""
+Any requested custom code must be complete, without placeholders or TODOs."""
 
     async def execute(self, input_data: CoderInput) -> CoderOutput:
         """
@@ -114,7 +130,13 @@ Generate COMPLETE, WORKING CODE - no placeholders or TODOs."""
             CoderOutput with generated files
         """
         prompt = self._build_prompt(input_data)
-        result = await self._call_llm(prompt, CoderOutput)
+        arch = input_data.architecture_plan
+        if not (arch.required_modules or arch.signal_contracts or arch.save_system_required):
+            # Godot imports even unreferenced scripts. Request only the data the integrator needs.
+            plan = await self._call_llm(prompt + "\nComponent-only plan. Return only entities.", _EntityPlan)
+            return CoderOutput(entities=plan.entities, files=[], modules_created=[], signals_registered=[])
+
+        result = await self._call_llm(prompt + "\nImplement the requested custom code and entities.", CoderOutput)
         
         logger.info(f"Generated {len(result.files)} files for {len(result.modules_created)} modules")
         return result
@@ -123,10 +145,10 @@ Generate COMPLETE, WORKING CODE - no placeholders or TODOs."""
         """Build the prompt for the LLM."""
         arch = coder_input.architecture_plan
         
-        prompt = f"""Generate complete GDScript code based on the following Architecture Plan:
+        prompt = f"""Configure the actors in this Architecture Plan:
 
 SCENE TREE: {arch.scene_tree}
-REQUIRED MODULES: {arch.required_modules}
+CUSTOM MODULES: {arch.required_modules}
 SIGNAL CONTRACTS: {arch.signal_contracts}
 ASSET SLOTS NEEDED: {arch.asset_slots_needed}
 SAVE SYSTEM REQUIRED: {arch.save_system_required}
@@ -151,11 +173,6 @@ SAVE SYSTEM REQUIRED: {arch.save_system_required}
         # Validation feedback from the previous assembly or Godot import.
         if getattr(coder_input, "extra_context", None):
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{coder_input.extra_context}\n"
-        
-        prompt += """
-Generate COMPLETE, WORKING GDScript code for all required modules.
-Each file must be fully implemented with no placeholders.
-Follow all rules in the system prompt."""
         
         return prompt
 
