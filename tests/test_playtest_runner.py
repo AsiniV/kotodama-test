@@ -140,6 +140,29 @@ async def test_zero_exit_requires_a_complete_bot_report(config, launch, bot_resu
     assert message in report.error_message
 
 
+async def test_module_parse_feedback_is_bounded_without_discounting_errors(config, launch, bot_result):
+    def diagnostic(message, line):
+        return (f"SCRIPT ERROR: Parse Error: {message}\n"
+                f"          at: GDScript::reload (res://modules/gate/gate.gd:{line})\n")
+
+    async def simulate(*args, stdout, **kwargs):
+        if "--import" in args:
+            text = diagnostic("duplicate", 1) + diagnostic("duplicate", 2)
+            text += "".join(diagnostic(f"{i} " + "x" * 500, i) for i in range(3, 18))
+        else:
+            text = diagnostic("from bot", 1) + "BotPlayer:report " + json.dumps(bot_result)
+        stdout.write(text.encode())
+        return AsyncMock(wait=AsyncMock(return_value=0))
+
+    launch.side_effect = simulate
+    report = await playtester.AIPlaytesterAgent().execute(config)
+    assert not report.success and report.engine_errors == 18
+    assert len(report.import_errors) == 12
+    first, last = report.import_errors[0], report.import_errors[-1]
+    assert (first.file_path, first.line_number, first.message) == ("modules/gate/gate.gd", 1, "duplicate")
+    assert last.line_number == 13 and last.message == "13 " + "x" * 237
+
+
 async def test_failed_import_stops_before_bot(config, launch):
     launch.return_value = AsyncMock(wait=AsyncMock(return_value=3))
     report = await playtester.AIPlaytesterAgent("godot").execute(config)

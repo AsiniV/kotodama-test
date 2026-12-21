@@ -452,7 +452,7 @@ class CoderInput(BaseModel):
     dialogue_trees: Optional[list[DialogueTree]] = None
     asset_paths: Optional[list[str]] = None
     level_layout: Optional[dict] = None
-    extra_context: Optional[str] = None  # Phase 11: IR-repair feedback appended to the prompt
+    extra_context: Optional[str] = None  # GameIR or Godot import feedback
 
 
 class CoderOutput(BaseModel):
@@ -543,6 +543,7 @@ class PlaytestReport(PlaytestMetrics):
     screenshots: list[str] = Field(default_factory=list)
     visual_qa: VisualQAVerdict | None = None
     log_output: str = ""
+    import_errors: list[QAError] = Field(default_factory=list)
     error_message: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.now)
 

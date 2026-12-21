@@ -1,0 +1,240 @@
+Times in the HTTP logs use UTC+05. Job times are UTC. Each POST sent one original description.
+Parse counts include every SCRIPT ERROR: Parse Error line during import. Excerpts omit duplicates and stop after 20 script errors.
+
+adv-01
+2026-12-21 18:03:20,153 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:03:20,154 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:03:21,245 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:03:21,267 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+9b2e3457-69c5-415a-9d15-f9c8fd2632d7 2026-12-21T13:03:21.255511+00:00 to 2026-12-21T13:11:10.702821+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 1 attempts. Rollback successful. Last error: GameIR validation failed after 2 repair attempt(s):
+  -   ERROR [l10n.missing_key] entities[0].components.interactable.prompt_key: tr() key 'E' used by interact prompts is not defined in localization_table.entries['en']
+  -   ERROR [l10n.missing_key] entities[1].components.interactable.prompt_key: tr() key 'E' used by interact prompts is not defined in localization_table.entries['en']
+  -   ERROR [l10n.missing_key] entities[2].components.interactable.prompt_key: tr() key 'E' used by interact prompts is not defined in localization_table.entries['en']
+[1 more lines omitted]
+2026-12-21 18:07:38,225 - kotodama.agents.qa - INFO - QA Report: FAILED (6 files, 6 errors)
+localization stability None total 472.1268 s
+
+adv-02
+2026-12-21 18:11:12,517 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:11:12,518 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:11:13,842 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:11:13,857 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+7e3b43ba-612c-4105-97cf-b9ae21561110 2026-12-21T13:11:13.847649+00:00 to 2026-12-21T13:18:51.827882+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+2026-12-21 18:14:18,683 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 5 errors)
+2026-12-21 18:18:27,094 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 5 errors)
+Playtest 1 run-c9lz1r6v, 900 frames, 19 error lines
+Recomputed stability 5/100, engine errors 19, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 303af5ffe9807a07d6cf7c821755874982cd1b716b5e1cb3d7db29262c9ed42a, bot.log SHA256 cbcde63ee89762bfc4ee64f5a244389b820dc5272cb5524e3c07127f70e5d548
+Parse errors 13, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Function "move_and_slide()" not found in base self.
+SCRIPT ERROR: Parse Error: Cannot pass a value of type "Vector2" as "bool".
+SCRIPT ERROR: Parse Error: Invalid argument for "move_and_collide()" function: argument 2 should be "bool" but is "Vector2".
+SCRIPT ERROR: Parse Error: Too many arguments for "move_and_slide()" call. Expected at most 0 but received 2.
+SCRIPT ERROR: Compile Error:
+SCRIPT ERROR: Parse Error: Too many arguments for "move_and_slide()" call. Expected at most 0 but received 1.
+SCRIPT ERROR: Parse Error: Function "get_viewport_rect()" not found in base self.
+Playtest 2 run-cmxfnzfi, 900 frames, 6 error lines
+Recomputed stability 5/100, engine errors 6, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 49785aa6dcb77a224abc2d0ae7263a2e7a576c3c9d0fa9502231c7fba4071ef1, bot.log SHA256 7149532921459d92594de9f90723153e3695030cd46c16beebf6b314688698fd
+Parse errors 3, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Too many arguments for "move_and_slide()" call. Expected at most 0 but received 2.
+SCRIPT ERROR: Compile Error:
+SCRIPT ERROR: Parse Error: Cannot pass a value of type "String" as "Tween.EaseType".
+SCRIPT ERROR: Parse Error: Invalid argument for "set_ease()" function: argument 1 should be "Tween.EaseType" but is "String".
+playtest stability 5.0 total 460.9208 s
+
+adv-03
+2026-12-21 18:18:53,254 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:18:53,255 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:18:54,399 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:18:54,400 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-21 18:18:55,556 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:18:55,570 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+6910cbaf-ed6e-4c8f-bbf0-8795e6b262ca 2026-12-21T13:18:55.562520+00:00 to 2026-12-21T13:29:49.984805+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+2026-12-21 18:21:15,900 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 6 errors)
+2026-12-21 18:27:09,495 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 5 errors)
+Playtest 1 run-8pnpt042, 900 frames, 0 error lines
+Recomputed stability 90/100, engine errors 0, module errors 0, deaths 0, travel 450.00 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":401.999755859375,"dialogues_opened":0,"fps_avg":60.2041361713206,"fps_min":57.1363272768826,"frames_rendered":900,"has_dialogues":false,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":false,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":450,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":2}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 3aef76a750ddd0c079cf07f047e76efc07aab58118316ae903dba9abc98d20c8
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+Playtest 2 run-t4oymtqb, 900 frames, 18 error lines
+Recomputed stability 15/100, engine errors 18, module errors 0, deaths 0, travel 452.50 px
+import.log SHA256 e441463046be055d0b956b19f3800e9b336cd9c2f51a3ed43cf27670c65cb101, bot.log SHA256 a5a1de660ac71ab3ddc6551dccee066e0c8e8af8613f57c7f7f0a2644dd17029
+Parse errors 16, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Global enum "Key" cannot be used on its own.
+SCRIPT ERROR: Parse Error: The native enum "Key" does not behave like Dictionary and does not have methods of its own.
+SCRIPT ERROR: Parse Error: Static function "get_keycode()" not found in base "Key".
+SCRIPT ERROR: Parse Error: Static function "action_add_key()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Identifier "input" not declared in the current scope.
+playtest stability 15.0 total 658.5191 s
+
+adv-04
+2026-12-21 18:29:51,696 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:29:51,697 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:29:52,689 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:29:52,706 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+88f53cff-bf70-4770-b6c2-196487a65e2d 2026-12-21T13:29:52.696569+00:00 to 2026-12-21T13:36:13.375092+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+2026-12-21 18:32:43,206 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 6 errors)
+2026-12-21 18:35:31,577 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 5 errors)
+Playtest 1 run-5w9o_e0m, 900 frames, 13 error lines
+Recomputed stability 15/100, engine errors 13, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 847d7bdbb91f2a8852fe6d8304a8a558a8fce4d6dae85a8c31db82fb6599fc1b, bot.log SHA256 eec4ef0d244b5acf174732021051dd735ae042b73851c29c50c3712556b1e743
+Parse errors 10, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Identifier "Math" not declared in the current scope.
+SCRIPT ERROR: Parse Error: Class "InputManager" hides an autoload singleton.
+SCRIPT ERROR: Parse Error: Static function "add_action()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Invalid argument for "connect()" function: argument 3 should be "int" but is "Array".
+Playtest 2 run-55cf8kkk, 900 frames, 11 error lines
+Recomputed stability 15/100, engine errors 11, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 3da9c80d8096ec063abd2b1ff3c8f44fa69fbe5e2e855726eefbd3a5f79e3cc0, bot.log SHA256 669c19a337aa7676b11cd871bb98f5f0200e675cf7dff4a682a84ec27392072a
+Parse errors 8, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Identifier "Math" not declared in the current scope.
+SCRIPT ERROR: Parse Error: Class "InputManager" hides an autoload singleton.
+SCRIPT ERROR: Parse Error: Static function "add_action()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Invalid argument for "connect()" function: argument 3 should be "int" but is "Array".
+playtest stability 15.0 total 383.8648 s
+
+adv-05
+2026-12-21 18:36:15,590 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:36:15,591 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:36:16,618 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:36:16,703 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+1a28d594-5c2a-4d1f-89f1-37233ef42437 2026-12-21T13:36:16.622980+00:00 to 2026-12-21T13:43:17.792160+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+2026-12-21 18:38:59,931 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 10 errors)
+2026-12-21 18:42:24,141 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 14 errors)
+Playtest 1 run-eodfpr45, 900 frames, 8 error lines
+Recomputed stability 15/100, engine errors 8, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 3e34e30caaaf25c858d97f37e47a327e49f07466cb4797ed80c8205360101865, bot.log SHA256 ae6c3ffd9442fb9db33f2fa50889fa942b6828f33a763c6a578e247e36db55b2
+Parse errors 6, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Expected parameter name.
+SCRIPT ERROR: Parse Error: Cannot find property "linear_interpolate" on base "Vector2".
+SCRIPT ERROR: Parse Error: Function "linear_interpolate()" not found in base Vector2. Did you mean to use "lerp()"?
+SCRIPT ERROR: Parse Error: Too many arguments for "move_and_slide()" call. Expected at most 0 but received 1.
+SCRIPT ERROR: Parse Error: The method "get_position()" overrides a method from native class "Node2D". This won't be called by the engine and may not work as expected. (Warning treated as error.)
+SCRIPT ERROR: Parse Error: The method "set_position()" overrides a method from native class "Node2D". This won't be called by the engine and may not work as expected. (Warning treated as error.)
+Playtest 2 run-z_28jar8, 900 frames, 16 error lines
+Recomputed stability 15/100, engine errors 16, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 ab7f9630aee8fe3184132e10b4fcddf7dfc1fcaf7675d96f8ee44d9e06e9643a, bot.log SHA256 2b2a80e6828f5063078cf3eaa90d51440258f33b3463bbed7abbbf4a5a127eb3
+Parse errors 11, GlobalSignalBus 8, connect argument 2 0
+SCRIPT ERROR: Parse Error: Could not parse global class "GlobalSignalBus" from "res://modules/GlobalSignalBus/GlobalSignalBus.gd".
+SCRIPT ERROR: Parse Error: Could not resolve class "GlobalSignalBus", because of a parser error.
+SCRIPT ERROR: Parse Error: Expected parameter name.
+SCRIPT ERROR: Parse Error: The method "get_position()" overrides a method from native class "Node2D". This won't be called by the engine and may not work as expected. (Warning treated as error.)
+SCRIPT ERROR: Parse Error: The method "set_position()" overrides a method from native class "Node2D". This won't be called by the engine and may not work as expected. (Warning treated as error.)
+playtest stability 15.0 total 424.1257 s
+
+adv-06
+2026-12-21 18:43:19,924 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:43:19,925 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:43:21,193 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:43:21,209 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+32b92b11-53e6-4a7e-b072-0c5ddcd0ff27 2026-12-21T13:43:21.198044+00:00 to 2026-12-21T13:50:40.531104+00:00 (1 claim, completed), Web ready, snapshot True
+Web job b3ab092f-7eb5-406c-be59-3dfa22b17b7e, ZIP SHA256 ad7f81edaec9504a61984b296f9a353e9448ac187a3abf7b62994afe95b88323
+Route complete True, deaths 0, runtime errors 0, missing targets []
+Events ['musical_walk', 'pickup:compass', 'interact:player', 'end'], audio ['Music:res://assets/music/bgm_main_theme.ogg'], animations ['idle', 'walk']
+2026-12-21 18:46:45,935 - kotodama.agents.qa - INFO - QA Report: FAILED (7 files, 8 errors)
+2026-12-21 18:49:38,391 - kotodama.agents.qa - INFO - QA Report: FAILED (7 files, 7 errors)
+Playtest 1 run-xquyeowo, 900 frames, 11 error lines
+Recomputed stability 5/100, engine errors 11, module errors 0, deaths 0, travel 300.00 px
+import.log SHA256 a72e581e4fb82c3387448ece281ca009312cc3c6bb52ac4c6214580a3697a7ae, bot.log SHA256 a7eb53401cfc6767d2b4b82f9ac3b5354ef504997ab12819ee8cb4eeed729d0a
+Parse errors 8, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Function "hide()" not found in base self.
+SCRIPT ERROR: Parse Error: Function "show()" not found in base self.
+SCRIPT ERROR: Parse Error: Could not find type "Set" in the current scope.
+SCRIPT ERROR: Parse Error: Function "Set()" not found in base self.
+Playtest 2 run-sz3v76ls, 900 frames, 0 error lines
+Recomputed stability 65/100, engine errors 0, module errors 0, deaths 0, travel 303.33 px
+{"actions_executed":["move","interact","collect","attack","talk"],"camera_displacement":255.332641601562,"dialogues_opened":0,"fps_avg":60.2038985636554,"fps_min":54.2064180398959,"frames_rendered":900,"has_dialogues":true,"has_end_point":true,"has_items":true,"has_line_of_sight":true,"has_quests":true,"has_start_point":true,"items_collected":0,"npcs_interacted":0,"player_deaths":0,"player_displacement":303.332794189453,"quests_completed":0,"quests_started":0,"reached_end_point":false,"rooms_visited":[],"scene":"res://scenes/levels/main_level.tscn","stuck_frames":1}
+import.log SHA256 552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa, bot.log SHA256 153cc4229fd294067b42d45bab09c29f52e5fedb90fa7afb78576702eb55e86c
+Parse errors 0, GlobalSignalBus 0, connect argument 2 0
+None stability 65.0 total 463.3611 s
+
+adv-07
+2026-12-21 18:51:03,138 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:51:03,139 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-21 18:51:04,294 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:51:04,295 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-21 18:51:05,414 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:51:05,432 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+08ba060c-14c0-4f52-95b8-f6aafb4f2ceb 2026-12-21T13:51:05.421670+00:00 to 2026-12-21T13:51:27.058261+00:00 (1 claim, failed), Web blocked, snapshot False
+Dialogue Writer failed: Dialogue validation failed: Dialogue 'dl_fisherman_dock' node 'start' has missing localization key: dl_fisherman_dock_start
+dialogue_writer stability None total 25.5461 s
+
+adv-08
+2026-12-21 18:51:28,394 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:51:28,395 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-21 18:51:29,291 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:51:29,306 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+325c9890-e5f6-49aa-8153-f4dd0e929a26 2026-12-21T13:51:29.297647+00:00 to 2026-12-21T13:52:01.883275+00:00 (1 claim, failed), Web blocked, snapshot False
+Quest Designer failed: Quest validation failed: Quest 'deliver_first_letter' references unknown NPC: PostmasterNPC; Quest 'deliver_first_letter' references unknown NPC: DeliveryTarget
+quest_designer stability None total 35.9263 s
+
+adv-09
+2026-12-21 18:52:04,477 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:52:04,478 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:52:05,511 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:52:05,512 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-21 18:52:06,525 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:52:06,544 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+f4f853a2-7138-4bc4-84ae-db6af8716e70 2026-12-21T13:52:06.532814+00:00 to 2026-12-21T13:56:41.692648+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 15
+2026-12-21 18:53:38,051 - kotodama.agents.qa - INFO - QA Report: FAILED (4 files, 5 errors)
+2026-12-21 18:56:05,682 - kotodama.agents.qa - INFO - QA Report: FAILED (4 files, 7 errors)
+Playtest 1 run-ucqfgsq0, 900 frames, 3 error lines
+Recomputed stability 15/100, engine errors 3, module errors 0, deaths 0, travel 452.50 px
+import.log SHA256 e690d31840ee478868fdf6dea6b34d2d6dc1618880991a266f0d78b0a77fb60a, bot.log SHA256 dd9e77dae508b81ce5e0fae4f4e07da4e16c09783c2d7ae3a6b0152cefa699a5
+Parse errors 2, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Static function "add_action()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Static function "set_action_mapping()" not found in base "GDScriptNativeClass".
+Playtest 2 run-_uacve_l, 900 frames, 5 error lines
+Recomputed stability 15/100, engine errors 5, module errors 0, deaths 0, travel 301.67 px
+import.log SHA256 f316722abc3d4e49f3380b182c705bf611fce9f8966e1866fdf638dade29778f, bot.log SHA256 e98661f1fad9e7dd7839b873a21b737cf20dca13a959dd386b17dc111ba0019b
+Parse errors 3, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Static function "get_singleton()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Cannot find member "E" in base "Key".
+SCRIPT ERROR: Parse Error: "yield" was removed in Godot 4. Use "await" instead.
+playtest stability 15.0 total 278.4503 s
+
+adv-10
+2026-12-21 18:56:42,997 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:56:42,998 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 18:56:44,065 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 18:56:44,082 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+d91b762c-73c6-4c05-a6f9-f7711d2ef7be 2026-12-21T13:56:44.071783+00:00 to 2026-12-21T14:06:26.894667+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+2026-12-21 18:59:44,893 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 7 errors)
+2026-12-21 19:06:02,880 - kotodama.agents.qa - INFO - QA Report: FAILED (5 files, 5 errors)
+Playtest 1 run-u0qtjvfb, 900 frames, 13 error lines
+Recomputed stability 5/100, engine errors 13, module errors 0, deaths 0, travel 303.33 px
+import.log SHA256 95ee9c7a847d9d4f8a65b719b750a9c7d2aa299bb9900bed60d3a0879bcc8423, bot.log SHA256 98df6cd33906f8ee1e748c097f097b7418507c62a8d61b454e90d9bd50404148
+Parse errors 10, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Could not parse global class "SceneLoader" from "res://modules/scene_loader.gd".
+SCRIPT ERROR: Parse Error: Could not find type "AudioBus" in the current scope.
+SCRIPT ERROR: Parse Error: Static function "has_bus()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Cannot pass a value of type "String" as "int".
+SCRIPT ERROR: Parse Error: Invalid argument for "add_bus()" function: argument 1 should be "int" but is "String".
+SCRIPT ERROR: Parse Error: Expected expression for variable initial value after "=".
+SCRIPT ERROR: Parse Error: Expected identifier after "." for attribute access.
+Playtest 2 run-em5o35yh, 900 frames, 16 error lines
+Recomputed stability 5/100, engine errors 16, module errors 0, deaths 0, travel 603.33 px
+import.log SHA256 9807aba710238471767179bd8ac9747a27f4477a448f7db1bf923910c8e1d1bc, bot.log SHA256 2cb02652281dab8c162d9fa1f2ac3903bcd7aaf76ff93ad6cfdaae1d13646d99
+Parse errors 12, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Expected expression for variable initial value after "=".
+SCRIPT ERROR: Parse Error: Could not find type "AudioBus" in the current scope.
+SCRIPT ERROR: Parse Error: Static function "has_bus()" not found in base "GDScriptNativeClass".
+SCRIPT ERROR: Parse Error: Cannot pass a value of type "String" as "int".
+SCRIPT ERROR: Parse Error: Invalid argument for "add_bus()" function: argument 1 should be "int" but is "String".
+SCRIPT ERROR: Parse Error: Cannot get return value of call to "add_bus()" because it returns "void".
+SCRIPT ERROR: Parse Error: Value of type "null" cannot be assigned to a variable of type "int".
+SCRIPT ERROR: Parse Error: Cannot pass a value of type "String" as "Tween.EaseType".
+SCRIPT ERROR: Parse Error: Invalid argument for "set_ease()" function: argument 1 should be "Tween.EaseType" but is "String".
+playtest stability 5.0 total 586.5587 s
+
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:48: Set KOTODAMA_BENCHMARK_PROFILE=scripted and GODOT_WORKER_SOCKET for a real worker and FFmpeg
+1 passed, 1 skipped in 3789.44s (1:03:09)

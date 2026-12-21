@@ -148,3 +148,69 @@ async def test_retry_cannot_remove_translations_outside_project(start_generation
     state = await start_generation(play, retry=True)
     assert not state["success"] and "Unsafe localization path" in state["error_message"]
     assert original.read_bytes() == b"untouched" and list(outside.iterdir()) == [original]
+
+
+@pytest.mark.parametrize("repeat_error", [False, True])
+async def test_coder_retry_uses_godot_import_errors(
+    start_generation, worker_socket, web_cli, signal_scripts, repeat_error,
+):
+    """Godot can exit zero despite parse failures. Keep both playtests and the normal gate."""
+    from backend.services import llm_client
+
+    export = worker_socket.side_effect
+    broken, fixed = signal_scripts
+    scripts = [broken, broken if repeat_error else fixed]
+    attempts = []
+
+    async def simulate(command, project, env, log):
+        if "--import" in command:
+            if len(attempts) == 2:
+                return await export(command, project, env, log)
+            script = (project / "modules/gate.gd").read_text()
+            attempts.append(script)
+            if script == broken:
+                log.write_text(
+                    'SCRIPT ERROR: Parse Error: Identifier "GlobalSignalBus" not declared in the current scope.\n'
+                    '          at: GDScript::reload (res://modules/gate.gd:4)\n'
+                    'SCRIPT ERROR: Parse Error: Invalid argument for "connect()" function: argument 2 '
+                    'should be "Callable" but is "AudioPlayer".\n'
+                    '          at: GDScript::reload (res://modules/gate.gd:5)\n'
+                    'SCRIPT ERROR: Parse Error: unrelated core script\n'
+                    '          at: GDScript::reload (res://scripts/core/signal_bus.gd:1)\n'
+                    + "unrelated output\n" * 200  # The first errors are outside log_output's 2 KB tail.
+                )
+            else:
+                log.touch()
+            return 0
+        if "--script" not in command:
+            return await export(command, project, env, log)
+        scenario = json.loads(Path(command[-2]).read_bytes())
+        observation = {
+            "scene": "res://scenes/levels/main_level.tscn", "frames_rendered": scenario["max_frames"],
+            "actions_executed": [step["action"] for step in scenario["steps"]],
+            "player_displacement": 32, "fps_avg": 60, "fps_min": 60, "has_start_point": True,
+            "has_end_point": True, "has_line_of_sight": True, "has_items": False,
+            "has_dialogues": False, "has_quests": False,
+        }
+        noise = ("SCRIPT ERROR: Parse Error: unrelated bot log\n"
+                 "          at: GDScript::reload (res://modules/gate.gd:2)\n")
+        log.write_text((noise if len(attempts) == 1 else "") + "BotPlayer:report " + json.dumps(observation))
+        return 0
+
+    worker_socket.side_effect = simulate
+    state = await start_generation(prompt="Inspect the gate", script_pair=scripts)
+    client = await llm_client.get_llm_client()
+    first, retry = [call for call in client.calls if call["role"] == "coder"]
+    assert 'Identifier "GlobalSignalBus"' not in first["prompt"]
+    assert 'modules/gate.gd:4' in retry["prompt"] and 'Identifier "GlobalSignalBus"' in retry["prompt"]
+    assert 'modules/gate.gd:5' in retry["prompt"] and 'should be "Callable"' in retry["prompt"]
+    assert 'SignalBus.connect("module_level_loaded", self, "_on_loaded")' in retry["prompt"]
+    assert "unrelated" not in retry["prompt"]
+    assert 'SignalBus.connect(' in first["system_prompt"] and 'Callable(self,' in first["system_prompt"]
+    assert attempts == scripts and state["attempt_number"] == 2
+    assert state["success"] is not repeat_error
+    assert web_cli.await_count == (0 if repeat_error else 2)
+    if repeat_error:
+        assert "Rollback successful" in state["error_message"]
+    else:
+        assert not state["playtest_report"].import_errors

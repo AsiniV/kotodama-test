@@ -305,6 +305,27 @@ def _ir_repair_context(state: GenerationState) -> str:
     return str(feedback.get(target) or "")
 
 
+def _coder_repair_context(state: GenerationState) -> str:
+    """Pair Godot diagnostics with the previous coder output, never open paths from logs."""
+    feedback = _ir_repair_context(state)
+    report = state.get("playtest_report")
+    if not report or not report.import_errors:
+        return feedback
+
+    sources = {
+        file.path.removeprefix(f"{paths.GODOT_PROJECT_DIR_NAME}/"): file.content.splitlines()
+        for file in state.get("generated_files", []) if file.path.endswith(".gd")
+    }
+    notes = [feedback, "Godot 4.3 module import errors from the previous attempt:"]
+    for error in report.import_errors:
+        lines = sources.get(error.file_path, [])
+        number = error.line_number or 0
+        notes.append(f"{error.file_path}:{number}: {error.message}")
+        if 1 <= number <= len(lines):
+            notes.append(f"    Rejected line: {lines[number - 1].strip()[:240]}")
+    return "\n".join(notes).strip()
+
+
 def _with_extra_context(model: Any, context: str) -> Any:
     """Return a copy of an agent-input model with ``extra_context`` filled in.
 
@@ -1192,7 +1213,7 @@ class OrchestratorService:
                             else state.get("level_layout")
                         ),
                     ),
-                    _ir_repair_context(state),
+                    _coder_repair_context(state),
                 )
             )
             files = list(coder_output.files)

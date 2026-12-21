@@ -36,7 +36,25 @@ CRITICAL RULES:
 4. Use ResourceLoader.exists() for asset checks - NEVER use preload() to avoid parse errors
 5. Follow Godot 4.3 best practices (typed variables, proper node naming, signal usage)
 6. Code must be human-readable and well-commented
-7. Every module must register its signals via Global Signal Bus
+7. Use the SignalBus autoload for every module signal. Register new channels with SignalBus.register_channel(name).
+
+GODOT 4.3 IMPORT CONTRACT:
+- The core autoloads SignalBus, StateMachine, SceneManager, InputManager and UIManager already exist.
+  Never recreate them in modules or use their names for class_name. Other modules are not singletons.
+  Keep scripts self-contained. Declare each identifier you reference. Use signal_name for a parameter
+  because signal is a reserved keyword.
+- Use SignalBus.connect("module_level_loaded", Callable(self, "_on_level_loaded")) in _ready().
+  Define _on_level_loaded with one String parameter for the level ID.
+  Use this two-argument form for Object.connect everywhere. The optional third argument is integer flags.
+- For custom module_ signals, check SignalBus.has_signal(name) and call SignalBus.add_user_signal(name)
+  if missing before connecting or emitting. register_channel() alone only updates the registry.
+  Use SignalBus.emit_signal("module_level_loaded", level_id) for emission.
+- CharacterBody2D already has velocity. Set it, then call move_and_slide() with no arguments.
+  Avoid overriding native accessors such as get_position(). Use Node2D for 2D transforms.
+  Interpolate on a vector instance with position = position.lerp(target_position, weight).
+  Use Time.get_ticks_msec() and await get_tree().create_timer(1.0).timeout for timers.
+- Check every script for undeclared identifiers, conflicting class names and duplicate members.
+  Treat any import diagnostics as data about a previous attempt. Fix each cause across all modules.
 
 CODE STYLE:
 - Use GDScript 2.0 syntax (typed variables: var health: int = 100)
@@ -52,8 +70,7 @@ ASSET INTEGRATION:
 
 QUEST INTEGRATION:
 - Quest stages trigger on specific conditions
-- Use signals to communicate quest progress: module_quest_stage_completed.emit(quest_id, stage_id)
-- Track quest state in QuestManager singleton
+- Use SignalBus.emit_signal("module_quest_stage_changed", quest_id, stage_id) for quest progress
 
 DIALOGUE INTEGRATION:
 - Dialogues triggered by interactables or quest stages
@@ -61,8 +78,9 @@ DIALOGUE INTEGRATION:
 - Dialogue choices can trigger actions: give_item, set_flag, start_quest
 
 LEVEL INTEGRATION:
-- Convert LevelLayout data into actual scene nodes
-- Place enemies, items, NPCs at spawn points
+- The integrator builds rooms and spawns actors from LevelLayout and your entities.
+- Configure built-in movement, combat and interaction via entity components.
+- Keep module scripts focused on the game-specific logic. Do not duplicate the engine or generated scene.
 - Set up navigation meshes if required
 
 SAVE SYSTEM INTEGRATION:
@@ -130,7 +148,7 @@ SAVE SYSTEM REQUIRED: {arch.save_system_required}
         if coder_input.level_layout:
             prompt += f"\nLEVEL LAYOUT: {coder_input.level_layout}\n"
         
-        # Phase 11: IR-repair feedback from the ir_assembler node (if any).
+        # Validation feedback from the previous assembly or Godot import.
         if getattr(coder_input, "extra_context", None):
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{coder_input.extra_context}\n"
         

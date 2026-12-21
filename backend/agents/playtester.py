@@ -17,7 +17,7 @@ from backend.agents.base import BaseAgent
 from backend.core import paths
 from backend.core.config import get_settings
 from backend.schemas.agent_schemas import (
-    PlaytestAction, PlaytestConfig, PlaytestMetrics, PlaytestReport, VisualQAVerdict,
+    PlaytestAction, PlaytestConfig, PlaytestMetrics, PlaytestReport, QAError, VisualQAVerdict,
 )
 from backend.services import godot_dispatch
 from backend.services.llm_client import LLMClient, LLMError
@@ -25,6 +25,8 @@ from backend.services.llm_client import LLMClient, LLMError
 logger = logging.getLogger(__name__)
 BOT_SCRIPT = Path("scripts/bot_player/bot_player.gd")
 REPORT_PREFIX = "BotPlayer:report "
+PARSE_ERROR = "SCRIPT ERROR: Parse Error: "
+MODULE_LOCATION = re.compile(r"\s*at: GDScript::reload \(res://(modules/[\w./ -]{1,200}\.gd):(\d{1,8})\)")
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024  # A 960x540 RGBA viewport fits even without compression.
 
 
@@ -184,13 +186,24 @@ class AIPlaytesterAgent(BaseAgent[PlaytestReport]):
         engine_errors = module_errors = 0
         summary = None
         tails = []
+        # Keep the first location per distinct parser message, even outside the log tail.
+        import_errors: dict[str, QAError] = {}
         for log in logs:
             if not log.is_file():
                 continue
             tail = ""
+            pending = ""
             with log.open(encoding="utf-8", errors="replace") as stream:
                 for line in stream:
                     tail = (tail + line)[-2000:]
+                    if log.name == "import.log" and len(import_errors) < 12:
+                        if (pending and pending not in import_errors
+                                and (location := MODULE_LOCATION.fullmatch(line.rstrip()))):
+                            import_errors[pending] = QAError(
+                                file_path=location[1], line_number=int(location[2]),
+                                message=pending, error_type="syntax",
+                            )
+                        pending = line[len(PARSE_ERROR):].strip()[:240] if line.startswith(PARSE_ERROR) else ""
                     if re.search(r"module_\w+.*ERROR", line, re.I):
                         module_errors += 1
                     elif re.search(r"ERROR:|CRITICAL:|Unhandled Exception", line, re.I):
@@ -202,6 +215,7 @@ class AIPlaytesterAgent(BaseAgent[PlaytestReport]):
         report = PlaytestReport(
             stability_score=45 if timed_out else 0, engine_errors=engine_errors, module_errors=module_errors,
             crashed=crashed, timed_out=timed_out, error_message=error,
+            import_errors=list(import_errors.values()),
             log_output="\n".join(tails), log_paths=[str(log) for log in logs if log.is_file()],
             screenshots=screenshots,
         )

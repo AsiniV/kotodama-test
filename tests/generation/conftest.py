@@ -38,6 +38,24 @@ def attempt(sign, translation, *, extra_locale=False):
 
 
 @pytest.fixture
+def signal_scripts():
+    """Two import failures observed in 41b and a Godot 4 replacement for the same module."""
+    broken = '''extends Node
+
+func _ready() -> void:
+    GlobalSignalBus.connect("module_level_loaded", Callable(self, "_on_loaded"))
+    SignalBus.connect("module_level_loaded", self, "_on_loaded")
+
+func _on_loaded(level_id: String) -> void:
+    print(level_id)
+'''
+    fixed = broken.replace("GlobalSignalBus", "SignalBus").replace(
+        '    SignalBus.connect("module_level_loaded", self, "_on_loaded")\n', ""
+    )
+    return broken, fixed
+
+
+@pytest.fixture
 def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm):
     """Configure the same graph for starts from either httpx or the browser."""
     root = tmp_path / "workspaces"
@@ -46,7 +64,8 @@ def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm)
     art = AsyncMock()
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
-    def prepare(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None, from_prompt=False):
+    def prepare(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None,
+                from_prompt=False, script_pair=None):
         from backend.services.art_pipeline import ArtPipelineService
 
         graph = OrchestratorService(
@@ -71,7 +90,11 @@ def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm)
             plan["asset_slots_needed"] = ["player"]
             coder["entities"][0]["id"] = "sprout"
             responses.insert(3, {"prompts": [player_prompt], "assets": []})
-        if retry:
+        if script_pair:
+            replacement, messages = attempt("gate", "Open the gate")
+            coder["files"][0]["content"], replacement["files"][0]["content"] = script_pair
+            responses.extend((replacement, messages))
+        elif retry:
             responses.extend(attempt("bridge", "Cross the bridge"))
         if from_prompt:
             responses.insert(0, {})

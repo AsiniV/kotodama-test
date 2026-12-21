@@ -41,3 +41,27 @@ async def test_start_opens_generated_main_scene(start_generation, monkeypatch, o
     bot_log = Path(report.log_paths[-1]).read_text()
     assert "Godot Engine v4." in bot_log and "BotPlayer:report " in bot_log
     print(next(line for line in bot_log.splitlines() if "Godot Engine v4." in line))
+
+
+@pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(),
+                    reason="Set GODOT_WORKER_SOCKET to a running Godot 4 worker for both imports")
+async def test_retry_after_module_parse_failure(start_generation, signal_scripts, audio_http, monkeypatch):
+    """Script the provider responses but require actual Godot diagnostics, reimport and playtest."""
+    from backend.services import llm_client
+
+    monkeypatch.setattr(get_settings(), "llm_vlm_base_url", "")
+    state = await start_generation(prompt="Inspect the gate", script_pair=signal_scripts)
+    client = await llm_client.get_llm_client()
+    first, retry = [call["prompt"] for call in client.calls if call["role"] == "coder"]
+    assert "GlobalSignalBus" not in first
+    assert 'modules/gate.gd:4' in retry and 'Identifier "GlobalSignalBus"' in retry
+    assert 'modules/gate.gd:5' in retry and 'Callable' in retry
+    print(retry.split("VALIDATION FEEDBACK")[-1].split("Generate COMPLETE")[0])
+    report = state["playtest_report"]
+    assert state["success"] and state["attempt_number"] == 2, state["error_message"]
+    assert report.success and report.frames_rendered == 900 and report.player_displacement > 0
+    assert not report.import_errors and report.engine_errors == report.module_errors == 0
+    assert (Path(state["godot_project_path"]) / "modules/gate.gd").read_text() == signal_scripts[1]
+    print(Path(report.log_paths[0]).read_text())
+    print(report.model_dump_json(include={"frames_rendered", "player_displacement", "engine_errors",
+                                          "module_errors", "stability_score", "success"}))

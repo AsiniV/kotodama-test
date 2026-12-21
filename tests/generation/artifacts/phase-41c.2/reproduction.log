@@ -1,0 +1,19 @@
+make test-generation-integration-live
+Selected lines for test_retry_after_module_parse_failure. Scripted provider, isolated Godot 4.3 worker.
+2026-12-21 17:14:27,376 - kotodama.agents.coder - INFO - Generated 1 files for 1 modules
+2026-12-21 17:14:50,822 - kotodama.agents.coder - INFO - Generated 1 files for 1 modules
+2026-12-21 17:15:20,587 - httpx - INFO - HTTP Request: POST http://test/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+Godot 4.3 module import errors from the previous attempt:
+modules/gate.gd:4: Identifier "GlobalSignalBus" not declared in the current scope.
+    Rejected line: GlobalSignalBus.connect("module_level_loaded", Callable(self, "_on_loaded"))
+modules/gate.gd:5: Invalid argument for "connect()" function: argument 2 should be "Callable" but is "res://modules/gate.gd".
+    Rejected line: SignalBus.connect("module_level_loaded", self, "_on_loaded")
+modules/gate.gd:5: Cannot pass a value of type "String" as "int".
+    Rejected line: SignalBus.connect("module_level_loaded", self, "_on_loaded")
+modules/gate.gd:5: Invalid argument for "connect()" function: argument 3 should be "int" but is "String".
+    Rejected line: SignalBus.connect("module_level_loaded", self, "_on_loaded")
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+{"engine_errors":0,"module_errors":0,"success":true,"stability_score":100.0,"frames_rendered":900,"player_displacement":360.0}
+3 passed, 18 warnings in 113.19s (0:01:53)

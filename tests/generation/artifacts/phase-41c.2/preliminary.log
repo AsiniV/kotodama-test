@@ -1,0 +1,81 @@
+Times in the HTTP logs use UTC+05. Job times are UTC. Each POST sent one original description.
+Parse counts include every SCRIPT ERROR: Parse Error line during import. Each distinct example is shown once.
+
+adv-01
+2026-12-21 16:59:50,127 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 16:59:50,128 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 16:59:51,219 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 16:59:51,320 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+4f38d298-b15e-40e1-b2c4-ab950f5b26a5 2026-12-21T11:59:51.227166+00:00 to 2026-12-21T12:09:13.826257+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+Playtest 1 run-n3s4noat, 900 frames, 8 error lines
+import.log SHA256 a755656d5d37c96d7f808a7a4a73f0d08eae2bbccf1739db873b576b0a77dc1d, bot.log SHA256 853cd399ad3b163d42392f73a8e73838a8c3d6c388564301c55651e0f5add369
+Parse errors 4, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: "yield" was removed in Godot 4. Use "await" instead.
+SCRIPT ERROR: Parse Error: Expected closing ")" after grouping expression.
+SCRIPT ERROR: Parse Error: Expected parameter name.
+Playtest 2 run-0279ho6e, 900 frames, 12 error lines
+import.log SHA256 67de7df879d10e94206be5b6c50a2abf6910979a693acc154a5b9245eb81d19a, bot.log SHA256 99dd06b04b85df528c4cca5e1eec55a699e84e1dfe560b931c12769848d84ddc
+Parse errors 8, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Function "get_position()" not found in base self.
+SCRIPT ERROR: Parse Error: Too many arguments for "lerp()" call. Expected at most 2 but received 3.
+SCRIPT ERROR: Parse Error: Invalid argument for "lerp()" function: argument 2 should be "float" but is "Vector2".
+SCRIPT ERROR: Parse Error: Cannot call non-static function "lerp()" on the class "Vector2" directly. Make an instance instead.
+SCRIPT ERROR: Parse Error: Expected parameter name.
+playtest stability 5.0 total 564.9256 s
+
+adv-03
+2026-12-21 17:09:14,959 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:09:14,960 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 17:09:16,088 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:09:16,171 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+1ddee35d-e598-4662-b656-11270c5c168f 2026-12-21T12:09:16.093533+00:00 to 2026-12-21T12:15:42.561901+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 2 attempts. Rollback successful. Last error: playtest score 5
+Playtest 1 run-57w14uwo, 900 frames, 4 error lines
+import.log SHA256 8d4ab6f8b07fa4cca1283e1c22e29b885d1a58b43bb5f27b543cc84fab08ff8f, bot.log SHA256 1130c86b9452a42bf1196861c57ea30277b6bde52a2ce79a3006a00debd87860
+Parse errors 2, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: "yield" was removed in Godot 4. Use "await" instead.
+SCRIPT ERROR: Parse Error: Too many arguments for "move_and_slide()" call. Expected at most 0 but received 1.
+Playtest 2 run-566yyoml, 900 frames, 5 error lines
+import.log SHA256 2c367ba500e88067fbb500ceb722913948e01f5bfb90d0b796e57381dfb0893d, bot.log SHA256 0be5b036673c945101cbc032587eb13381bfafe3601c6772d6ce182bafb56088
+Parse errors 2, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: The method "get_position()" overrides a method from native class "Node2D". This won't be called by the engine and may not work as expected. (Warning treated as error.)
+SCRIPT ERROR: Parse Error: The method "set_position()" overrides a method from native class "Node2D". This won't be called by the engine and may not work as expected. (Warning treated as error.)
+SCRIPT ERROR: Compile Error:
+playtest stability 5.0 total 390.0576 s
+
+adv-07
+2026-12-21 17:15:45,026 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:15:45,026 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-21 17:15:46,186 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:15:46,187 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-21 17:15:47,327 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:15:47,344 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+9e54c3ab-816f-4dab-a920-c7f4a5b7981b 2026-12-21T12:15:47.333138+00:00 to 2026-12-21T12:16:15.504427+00:00 (1 claim, failed), Web blocked, snapshot False
+Dialogue Writer failed: Dialogue validation failed: Dialogue 'dl_boatman_pier' node 'start' has missing localization key: dl_boatman_pier_start
+dialogue_writer stability None total 33.5814 s
+
+adv-10
+2026-12-21 17:16:18,570 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:16:18,570 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-21 17:16:19,661 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-21 17:16:19,675 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+31858046-29ea-4e0a-8afd-99ba8d60518f 2026-12-21T12:16:19.668054+00:00 to 2026-12-21T12:39:01.517012+00:00 (1 claim, failed), Web blocked, snapshot False
+Generation failed after 1 attempts. Rollback successful. Last error: Coder failed: LLM output failed CoderOutput validation after 4 attempt(s): Unterminated string starting at: line 5 column 18 (char 102)
+2026-12-21 17:25:10,543 - kotodama.llm - WARNING - LLM output failed validation (CoderOutput, attempt 1/4): Unterminated string starting at: line 29 column 18 (char 15089)
+2026-12-21 17:29:39,367 - kotodama.llm - WARNING - LLM output failed validation (CoderOutput, attempt 2/4): Unterminated string starting at: line 29 column 18 (char 14243)
+2026-12-21 17:34:16,291 - kotodama.llm - WARNING - LLM output failed validation (CoderOutput, attempt 3/4): Unterminated string starting at: line 5 column 18 (char 102)
+2026-12-21 17:39:01,464 - kotodama.llm - WARNING - LLM output failed validation (CoderOutput, attempt 4/4): Unterminated string starting at: line 5 column 18 (char 102)
+2026-12-21 17:39:01,464 - kotodama.services.orchestration - ERROR - Coder failed
+backend.services.llm_client.LLMSchemaValidationError: LLM output failed CoderOutput validation after 4 attempt(s): Unterminated string starting at: line 5 column 18 (char 102)
+Playtest 1 run-qfl7u4t7, 900 frames, 18 error lines
+import.log SHA256 387251ce5fc7e75c83723d6b67034b981585b9b17c0a4db8b9d0da1416739c14, bot.log SHA256 2e990b74bb505e7faa6f06b1ed614084559baa393159e384091df023fa4e397c
+Parse errors 13, GlobalSignalBus 0, connect argument 2 0
+SCRIPT ERROR: Parse Error: Function "log10()" not found in base self.
+SCRIPT ERROR: Parse Error: Could not find type "Particles2D" in the current scope.
+SCRIPT ERROR: Parse Error: Native class "Light2D" cannot be constructed as it is abstract.
+SCRIPT ERROR: Parse Error: Name "new" is a Callable. You can call it with "new.call()" instead.
+SCRIPT ERROR: Parse Error: Invalid argument for "set_cell()" function: argument 2 should be "Vector2i" but is "int".
+SCRIPT ERROR: Parse Error: Function "find_node()" not found in base self. Did you mean to use "find_child()"?
+SCRIPT ERROR: Parse Error: Too many arguments for "move_and_slide()" call. Expected at most 0 but received 2.
+coder stability 15.0 total 1364.237 s

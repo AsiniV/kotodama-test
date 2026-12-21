@@ -33,6 +33,7 @@ Phase 40b reached **684 passed / 1 skipped**, **11/11** mocked contracts and **2
 Phase 40c reached **685 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41a reached **696 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41c.1 reached **701 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
+Phase 41c.2 reached **704 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -129,8 +130,11 @@ verified ten automatic Web downloads and Godot replays with scripted providers.
 The [Fedora 45 / Ryzen AI Max+ 395 run](tests/generation/prompt_benchmark/phase-41b.md)
 recorded 10 live attempts, 4 admissions, 0 Web releases and 0 wins. The
 [41c.1 replay](tests/generation/prompt_benchmark/phase-41c.1.md) admitted all six
-affected cases and then all ten. Web releases and wins stayed at 0/10. Final media,
-browser control and audible playback remain unverified for the live games.
+affected cases and then all ten. Web releases and wins stayed at 0/10.
+The [41c.2 replay](tests/generation/prompt_benchmark/phase-41c.2.md) admitted
+10/10 and verified 1/10 automatic Web downloads and 1/10 unedited wins.
+Chromium confirmed movement and music on adv-06. The compass lacked a texture.
+The three original 41b browser samples remain blocked.
 
 ### Open defects from earlier phases
 
@@ -149,8 +153,9 @@ browser control and audible playback remain unverified for the live games.
 Phases 1–40 and 41a are DONE. Phase 41 remains open.
 **41b is IN PROGRESS** after the [target run](tests/generation/prompt_benchmark/phase-41b.md).
 No sample build was available for browser input and sound checks.
-**41c.1 is DONE** for preference parsing. Next is **41c.2 — Godot import failures**,
-the second observed cause in 41b. No third cause was recorded there.
+**41c is DONE** for the two causes in 41b. No third cause was recorded there.
+The original 41b browser checks remain open. The next new entry is
+**42a — Checkout в тестовом режиме**.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -196,10 +201,10 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40c — Кнопка пользовательского Lore (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
 [ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, browser checks blocked)
-[ ] 41c — Одна подтверждённая причина отказа (IN PROGRESS)
+[x] 41c — Одна подтверждённая причина отказа (DONE, 2/2 observed causes)
 [x] 41c.1 — Повтор после ошибки peg-native в start-prompt (DONE)
-[ ] 41c.2 — Ошибки импорта сгенерированных скриптов Godot (NEXT)
-[ ] 42a — Checkout в тестовом режиме
+[x] 41c.2 — Ошибки импорта сгенерированных скриптов Godot (DONE)
+[ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
 
@@ -2492,3 +2497,35 @@ dialogue and quest validation stopped one run each. The affected replay
 also hit a coder read timeout. The image probe still omitted the keeper.
 Browser controls and sound remain unverified. Phase 41 stays open.
 Next is **41c.2 — Godot import failures**.
+
+## Phase 41c.2 — Feed Godot import errors back to the coder (2026-12-21)
+
+### What landed
+
+The coder now gets the SignalBus and Callable contract plus bounded module
+diagnostics and rejected source lines on the existing retry. In the
+[hardware replay](tests/generation/prompt_benchmark/phase-41c.2.md), the two
+signal API errors fell from 8/8 imports to 0/6 across the four affected
+prompts. Web stayed at 0/4. The full ten had 10 admissions, one verified
+Web ZIP and one unedited win (adv-06). Six games still failed playtest.
+
+### Files touched
+
+- `backend/agents/{coder/__init__,playtester}.py`, `backend/schemas/agent_schemas.py`, `backend/services/orchestration.py`
+- `tests/generation/{conftest,live,test_integration}.py`, `tests/test_playtest_runner.py`
+- `HANDOFF.md`, `tests/generation/prompt_benchmark/phase-41c.2.md`, [records](tests/generation/artifacts/phase-41c.2/)
+
+### Verification commands
+
+- `make test-generation-integration test-playtest-offline test-prompt-benchmark` — 12, 23 and 11 passed.
+- `make verify-offline` — 704 passed, one live PostgreSQL test skipped, 11/11 contracts and 34/34 UI tests.
+- `make test-generation-integration-live` — 3 passed with Godot 4.3 and scripted providers.
+- `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` — 1 passed, scripted profile skipped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+QA triggered a rebuild after adv-03 scored 90. Its replacement scored 15.
+Adv-06 had music and movement in Chromium, but large sprites obscured the
+hero and the pickup lacked a texture. Other import, localization, dialogue
+and quest errors remain. Phase 41c closes with two observed causes.
+Phase 41 stays open for 41b browser checks on 01, 04 and 10. Next is **42a**.

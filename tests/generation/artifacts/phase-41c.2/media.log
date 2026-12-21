@@ -1,0 +1,43 @@
+adv-01 unknown, no final snapshot
+adv-02 unknown, no final snapshot
+adv-03 unknown, no final snapshot
+adv-04 unknown, no final snapshot
+adv-05 unknown, no final snapshot
+adv-06 32b92b11-53e6-4a7e-b072-0c5ddcd0ff27 missing_slots []
+3f79919e3104178e7f8d4941d77e328943c93905db6b78110fd9db4a55b0d789 assets/player.png
+c68964febb745007d8f95fa7186c2e88bfea2c68ad93323ac0cc021f1a5d3404 assets/enemy.png
+34b61a567ed5bb6cac4dda6df451f5b8e7864175f7c2bdd8b89c5b7d16b71a6c assets/background.png
+febb6b02c5fbd90f057ef3d558c7188e173cdaf95317976997f7b7a3a12d02b4 assets/ui_button.png
+6daefaced9aafeb05bf62f5e3a97c1a4b78adac465083c694697fd2b5d12a19b assets/tileset.png
+f11711f777f4a9ab83b76673171af95736239dbdc0321e25d7fb39124014a1ec assets/item.png
+f93592b749cff9aff48e8a4fad39979b3fbb0e3e05fde9375ed44589f626b9f2 assets/npc.png
+ef597f8e4269b42222f4f648264f8c45305d215f184a27cc838d0183549e74ce assets/projectile.png
+05422a3b5f8b4640ec52c3955ebc8e7157a3fc30b390414e4466d922ba5ecc61 assets/hazard.png
+a4b029320752262cb474e7c5390383225a71396200e949e3b546cb31d7b11106 assets/icon.png
+0d0d5c7f4e416567759c2ed43905ff416083324c3f694108ed98b3c44936554d data/player_animations.json
+4be35a552449c312a7a35b5c273adac46fe0808e7bf77e8702e1dd0db6234bff assets/player_idle.png verified 4 frames
+e9285e60a630b99f01dec53df700764cdd7c2629b0eb1a527c1837eb7bc2131a assets/player_walk.png verified 4 frames
+e35553564fb32e1d36631a0dedb2665f86888392ad383e7d9066684086cc6531 assets/player_attack.png verified 4 frames
+8c057c6fc145b8f680835faa037886c018f3d73a2890d44f5e551132fae7c79d data/audio.json
+3f6950157e736da5865782568badcef79f4eb2ddf3db163be545aca04f27edba assets/music/bgm_main_theme.ogg decoded 60.0 s
+aa02de756ffffe549d720575bc269fb948fcd2eb968ebd02e75ed39359790917 assets/audio/sfx_ui_select.wav decoded 5.0 s
+552a8b7308afeeaa13d27772382204c907145770b2a7869b3a14c79bb747cffa adv-06/runtime/import.log
+93cdd8b994f8be31d4b13c7d26c8629a377ca8ae1bcfd2178aebb48fb88aa4a2 adv-06/runtime/bot.log
+bcb01481ce1646a8bd6c5ad311a7cc55236ab29a0a07772b49d6d649a22aefde adv-06/runtime/frame-1.png
+29e9c0b7070206e9651ea78cbf343a4b10bfcd78015228a154640d74e5773bc1 adv-06/runtime/final.png
+adv-07 unknown, no final snapshot
+adv-08 unknown, no final snapshot
+adv-09 unknown, no final snapshot
+adv-10 unknown, no final snapshot
+
+Intermediate object checks before rollback or export. Excluded from the final snapshot metric.
+adv-01 icon.png, player.png, tileset.png, ui_button.png
+adv-02 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), background.png, hazard.png, icon.png, item.png, npc.png, player.png, player_attack.png (4 frames), player_idle.png (4 frames), player_walk.png (4 frames), projectile.png, tileset.png, ui_button.png
+adv-03 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), icon.png, item.png, player.png, player_attack.png (4 frames), player_idle.png (4 frames), player_walk.png (4 frames), tileset.png, ui_button.png
+adv-04 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), icon.png, item.png, player.png, player_attack.png (4 frames), player_idle.png (4 frames), player_walk.png (4 frames), tileset.png, ui_button.png
+adv-05 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), background.png, item.png, player.png, player_attack.png (4 frames), player_idle.png (4 frames), player_walk.png (4 frames), tileset.png
+adv-06 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), background.png, enemy.png, hazard.png, icon.png, item.png, npc.png, player.png, player_attack.png (4 frames), player_idle.png (4 frames), player_walk.png (4 frames), projectile.png, tileset.png, ui_button.png
+adv-07 none
+adv-08 none
+adv-09 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), background.png, icon.png, player.png, ui_button.png
+adv-10 bgm_main_theme.ogg (60.0 s), sfx_ui_select.wav (5.0 s), background.png, hazard.png, icon.png, item.png, npc.png, player.png, projectile.png, tileset.png, ui_button.png
