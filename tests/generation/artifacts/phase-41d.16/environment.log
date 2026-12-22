@@ -1,0 +1,123 @@
+Local environment, Phase 41
+Fedora release 45 (Forty Five)
+7.3.8-300.fc45.x86_64
+model name	: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+mesa-vulkan-drivers-26.2.8-1.fc45.x86_64
+mesa-vulkan-drivers-26.2.8-1.fc45.i686
+mesa-dri-drivers-26.2.8-1.fc45.x86_64
+mesa-dri-drivers-26.2.8-1.fc45.i686
+ffmpeg version 9.0.3 Copyright (c) 2000-2026 the FFmpeg developers
+Godot 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+
+SHA256. Files used at b8c2c140ca7d08007c881a6d2fed8022d2b06c8f
+Batch d16-a
+6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0  qwen.gguf
+31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b  sd_xl_base_1.0.safetensors
+6e100966e49c69a2d4c163673f606eec1bafe54b4c6170eec5a6a2ee50756ddd  godot
+61e495d3aa38f20d62a3cea09d6d63e25f8f65b896c7af2d2910a443bbdcbe47  web_nothreads_debug.zip
+5c54b5db14199571790576408940843b76e3e46884bf6c79d06b369334f512c1  web_nothreads_release.zip
+e1a30479c81180a76f5f39148ecc828ab0c6b464b5f6046e68652e5d1a608fdc  docker/godot_worker.py
+acf31453d054216ad730e9c84324af8f609cacb25acab5f321478fc7ed1fa096  backend/services/godot_protocol.py
+f2c70619b95c71dc0ce228df46e57111bea4352b121be30b69378f1047d2eb36  tests/generation/prompt_benchmark/runner.py
+170e896436dbc8a9eb2ef472527edcee895352e2ce46a8ca50675b9c5350987e  tests/generation/prompt_benchmark/adventure.json
+9012afbabdc75a0c1ee268435a7cc8f06f8515c8ea052493ec6f4d6009302474  tests/generation/prompt_benchmark/score.py
+893bfe2734cc5f30fb357af6a0f284fbfd6dc76f7446dbf97c2aa8678605966e  tests/generation/prompt_benchmark/route.gd
+
+llama.cpp
+0.00.064.069 I cmn  common_param: common_params_print_info: build 13533 (1e74fb875) with GNU 11.4.0 for Linux x86_64
+0.00.263.925 I print_info: file type   = Q4_K - Medium
+0.00.264.021 I llama_prepare_model_devices: using device Vulkan0 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c6:00.0) - 127941 MiB free
+0.00.323.742 I print_info: model type            = 30B.A3B
+0.00.330.694 I load_tensors: offloaded 49/49 layers to GPU
+0.04.227.084 I llama_context: flash_attn            = enabled
+0.05.607.860 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 49152, kv_unified = 'false'
+
+ComfyUI
+[INFO] pytorch version: 2.14.1+rocm7.2
+[INFO] AMD arch: gfx1151
+[INFO] ROCm version: (7, 2)
+[INFO] Device: cuda:0 AMD Radeon 8060S Graphics : native
+[INFO] VAE load device: cuda:0, offload device: cpu, dtype: torch.float32
+[INFO] CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cuda:0, dtype: torch.float16
+[INFO] loaded diffusion model directly to GPU
+
+ACE-Step
+[API Server] No GPU detected, running on CPU
+[API Server] Skipping LLM initialization (disabled or not supported for this GPU)
+2026-12-22 21:33:01.763 | INFO     | acestep.models.common.dcw_loader:get:84 - [DCW] Built DWT1D for wavelet='haar' (low-pass filter taps=2, device=cpu, dtype=torch.float32).
+
+UTC probe start 2026-12-22T16:57:43+00:00
+openai Qwen3-30B-A3B-Instruct-2507 {"genre":"adventure"}
+probes/theme.ogg 10.0 seconds
+probes/bell.wav 5.0 seconds
+a095f62323c0fd865473032621539d6476e3724243729a3db9e8505c75f10576  reply.json
+b360950d6fed5ea1a2e6748cdf030ce21f8e27d8e961b2f6faf125815937fdad  player.png
+e3fc8ad42853c7ed49048a9cc0b27568dfd62abea9488a9e1cb04513803b6a89  theme.ogg
+86cea36ee0faa838738bd7db7b742cb10158cc4a74aa0c11479b9f5435bc8d51  bell.wav
+stream|codec_name=vorbis|sample_rate=48000|channels=2|duration=10.000000
+mean_volume: -18.6 dB
+max_volume: -1.2 dB
+stream|codec_name=pcm_s16le|sample_rate=44100|channels=2|duration=5.000000
+mean_volume: -31.5 dB
+max_volume: -4.5 dB
+UTC probe end 2026-12-22T16:58:07+00:00
+
+Before probes
+2026-12-22T16:57:43+00:00
+net:[4026533704]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533704]
+comfy net:[4026533704]
+ace net:[4026533704]
+sfx net:[4026533704]
+s3 net:[4026533704]
+api net:[4026533704]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+Before full replay
+2026-12-22T16:58:08+00:00
+net:[4026533704]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533704]
+comfy net:[4026533704]
+ace net:[4026533704]
+sfx net:[4026533704]
+s3 net:[4026533704]
+api net:[4026533704]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+After full replay
+2026-12-22T17:27:00+00:00
+net:[4026533704]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533704]
+comfy net:[4026533704]
+ace net:[4026533704]
+sfx net:[4026533704]
+s3 net:[4026533704]
+api net:[4026533704]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present

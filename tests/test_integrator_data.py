@@ -325,3 +325,18 @@ def test_local_effect_waits_for_interaction(build, golden):
     assert resource(scene, sfx, "stream") == "res://assets/audio/sfx_pickup.wav"
     script = (project / "scripts/entities/gong.gd").read_text()
     assert "$Interaction.module_interacted.connect(play_sfx.unbind(1))" in script
+
+
+def test_controlled_sprite_stays_above_large_slot_art_at_spawn(build, golden):
+    from PIL import Image
+    player = golden["entities"][0]
+    player["components"]["movement"] = {"behavior": "player", "speed": 120}
+    player["components"]["sprite"] = {"z_index": 0}
+    golden["entities"].append({"id": "trinket", "type": "item", "position_x": player["position_x"],
+                               "position_y": player["position_y"]})
+    path = paths.staging_assets_path("data") / "sprites" / "trinket.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (512, 512)).save(path)
+    scene = main_scene(build(golden))
+    assert "z_index = 2" in node(scene, "Sprite", "World/Player")
+    assert "scale = Vector2(0.09375, 0.09375)" in node(scene, "Sprite", "World/trinket")

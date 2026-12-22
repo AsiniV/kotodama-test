@@ -1,0 +1,60 @@
+scenes/levels/main_level.tscn
+metadata/entity_id = "player"
+metadata/entity_type = "player"
+
+[node name="Collider" type="CollisionShape2D" parent="World/Player"]
+shape = SubResource("ActorShape")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="World/Player"]
+sprite_frames = SubResource("PlayerFrames")
+animation = &"idle"
+autoplay = "idle"
+script = ExtResource("7")
+flip_h = false
+z_index = 0
+
+[node name="bell" type="Sprite2D" parent="World"]
+script = ExtResource("8")
+position = Vector2(112.0, 48.0)
+metadata/entity_id = "bell"
+metadata/entity_type = "npc"
+
+[node name="Sprite" type="Sprite2D" parent="World/bell"]
+scale = Vector2(0.09375, 0.09375)
+texture = ExtResource("9")
+flip_h = false
+z_index = 0
+
+[node name="Interaction" type="Area2D" parent="World/bell"]
+script = ExtResource("10")
+
+[node name="Sfx0" type="AudioStreamPlayer" parent="World/bell"]
+stream = ExtResource("11")
+bus = &"SFX"
+
+[node name="Camera2D" type="Camera2D" parent="World/Player"]
+script = ExtResource("12")
+zoom = Vector2(1.0, 1.0)
+mode = "top_down"
+follow_smoothing = 0.1
+deadzone_px = 48
+
+data/audio.json
+{
+  "audio_requests": [
+    {
+      "id": "bgm_main_theme",
+      "type": "bgm",
+      "description": "Looping main theme for fantasy",
+      "duration_sec": 60,
+      "loop": true
+    },
+    {
+      "id": "sfx_action_0",
+      "type": "sfx",
+      "description": "single bell strike",
+      "duration_sec": 5,
+      "loop": false
+    }
+  ]
+}

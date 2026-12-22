@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.16 — Measure a complete live candidate**. Phase 42a follows Phase 41.
+Next is **41d.17 — Provide a movable player for component plans**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -230,7 +230,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.13 — Звук целевого объекта (DONE)
 [x] 41d.14 — Защита от подмены предмета заданием (DONE)
 [x] 41d.15 — Комната действия (DONE)
-[ ] 41d.16 — Проверка полной live-серии (NEXT)
+[x] 41d.16 — Проверка полной live-серии (DONE)
+[ ] 41d.17 — Управляемый герой в плане компонентов (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -3022,3 +3023,34 @@ then passed 100 tests including the two-object and invalid tile cases.
 If no requested room exists, placement still falls back to another room.
 
 Phase 41 remains open. Next is **41d.16 — Measure a complete live candidate**.
+
+## Phase 41d.16 — Repair occlusion found during the first hardware run (2026-12-22)
+
+### What landed
+
+[03](tests/generation/artifacts/phase-41d.16/README.md), run
+`3453d7c9-9a82-4eec-8de6-22f2472f8d4d` passed the unchanged scoring
+rules but failed visual inspection. A later opaque 512 px item covered
+the entire hero. The interaction sprite also covered the player when
+approaching 04. Cap passive world sprite size and draw default player
+sprites above targets and props. Keep explicit nonzero layers.
+
+### Files touched
+
+Godot scene integrator, regression and interrupted hardware evidence.
+
+### Verification commands
+
+The new opaque trinket test failed on b8c2c14. The fix passed 97 tests
+across integrator geometry, data, player animation and IR assembly.
+[Original and diagnostic rows](tests/generation/artifacts/phase-41d.16/)
+remain separate. The terminal collector exited with 143 while polling 04.
+Only status polling resumed. No request was repeated. Full future runs
+use a dedicated user service for the runner.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An unused object can still overlap another actor in world coordinates.
+Drawing order determines which surface is visible.
+
+Phase 41 remains open. Next is **41d.17 — Provide a movable player for component plans**.

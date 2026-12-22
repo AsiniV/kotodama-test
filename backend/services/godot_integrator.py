@@ -547,8 +547,8 @@ class GodotIntegrator:
                     props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
                 texture = self._entity_sprite(visual) if entity is not legacy_slot else None
                 if texture:
-                    if entity is actor or self._interaction_config(entity):
-                        limit = 48 if entity is actor else 72
+                    if entity.type in ("player", "npc", "enemy", "item") or self._interaction_config(entity):
+                        limit = 72 if self._interaction_config(entity) else 48
                         try:
                             with Image.open(self.output_path / texture.removeprefix("res://")) as image:
                                 size = max(image.size)
@@ -564,7 +564,15 @@ class GodotIntegrator:
                     props.append(f'texture = {ext("Texture2D", texture)}')
             sprite = entity.components.sprite or visual.components.sprite
             if sprite:
-                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {sprite.z_index}'])
+                # Equal canvas layers draw in child order. The player slot
+                # often comes first, so later opaque props could hide it.
+                layer = sprite.z_index
+                if layer == 0:
+                    if entity is actor:
+                        layer = 2
+                    elif self._interaction_config(entity):
+                        layer = 1
+                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {layer}'])
             nodes.append("\n".join(props))
             if self._interaction_config(entity):
                 nodes.append(f'[node name="Interaction" type="Area2D" parent="World/{name}"]\n'
