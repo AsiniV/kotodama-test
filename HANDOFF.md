@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.8 — Bind art to interaction targets**. Phase 42a follows Phase 41.
+Next is **41d.9 — Hide consumed pickups**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -222,7 +222,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.5 — Раздельные позиции целей (DONE)
 [x] 41d.6 — Исправление недостижимых узлов диалога (DONE)
 [x] 41d.7 — Завершение аудио в драйвере (DONE)
-[ ] 41d.8 — Передача спрайта цели действия (NEXT)
+[x] 41d.8 — Передача спрайта цели действия (DONE)
+[ ] 41d.9 — Скрытие подобранных предметов (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2794,3 +2795,30 @@ is byte-identical. Input, events, 2400 ticks, scorer and runner are unchanged.
 This driver-only change does not affect the ordinary playtest process.
 
 Phase 41 remains open. Next is **41d.8 — Bind art to interaction targets**.
+
+## Phase 41d.8 — Bind art to interaction targets (2026-12-22)
+
+### What landed
+
+[Actors](tests/generation/artifacts/phase-41d.2/actors.log#L22). In 05
+`5b8c6bae-aab9-483f-b35b-ae3f33447cca` the extra item entity owned the art,
+while amber owned the pickup. 04 and the isolated 07 showed the same split.
+Reserve the slot directly on an unambiguous target and keep that ID in
+the manifest. Prefer actual speakers for NPC art. Updated older fixtures
+to declare the NPC independently and verify that a player cannot authorize it.
+
+### Files touched
+
+IR assembler and IR and geometry tests.
+
+### Verification commands
+
+All five new slot tests failed on the parent. After the change
+`python -m pytest -q tests/test_ir_assembler.py tests/test_integrator_data.py tests/test_integrator_geometry.py`
+passed 82 tests including a second item and unrelated NPC IDs.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Binding alone does not hide a consumed pickup. Visual scale and subject need separate checks.
+
+Phase 41 remains open. Next is **41d.9 — Hide consumed pickups**.

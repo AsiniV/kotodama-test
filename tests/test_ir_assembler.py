@@ -455,7 +455,8 @@ def test_assemble_maps_art_slots_to_entities_and_manifest() -> None:
     assert ir is not None
     manifest_ids = {entry.id for entry in ir.asset_manifest}
     assert "sprite_npc" in manifest_ids
-    npc = next(e for e in ir.entities if e.id == "npc")
+    npc = next(e for e in ir.entities if e.id == "npc_elder")
+    assert ir.asset_manifest[0].entity_id == npc.id
     assert npc.components.sprite is not None
     assert npc.components.sprite.asset_id == "sprite_npc"
 
@@ -914,3 +915,26 @@ def test_empty_final_registry_cannot_authorize_story_reference(kind):
     assert not result.ok
     owner = "dialogue_writer" if kind in {"flag", "action"} else "quest_designer"
     assert owner in result.agent_feedback
+
+
+@pytest.mark.parametrize("slot,actor,trigger", [
+    ("item", "amber", "pickup"), ("item", "compass", "pickup"), ("item", "opal", "pickup"),
+    ("npc", "bell", "interact"), ("npc", "finch", "interact"),
+])
+def test_interaction_owns_its_slot(slot, actor, trigger):
+    asset = GeneratedAsset(path=f"assets/{slot}.png", slot=slot, asset_type="sprite",
+                           tags=[], used_in=[], prompt_used="object", provider="local",
+                           generated_at=datetime.now(timezone.utc))
+    entity = EntityRequest(id=actor, type=slot, components={"interactable": {"trigger": trigger}})
+    result = assemble_game_ir(happy_state(generated_assets=[asset], entities=[entity],
+                                          quest_graphs=[], dialogue_trees=[]))
+    assert result.ok
+    manifest, = result.ir.asset_manifest
+    assert manifest.entity_id == actor
+    owner, = result.ir.entities
+    assert owner.id == actor and owner.components.sprite.asset_id == manifest.id
+
+
+def test_player_is_not_an_npc_declaration():
+    result = assemble_game_ir(happy_state(entities=[EntityRequest(id="npc_elder", type="player")]))
+    assert not result.ok and "unknown NPC" in result.agent_feedback["quest_designer"]

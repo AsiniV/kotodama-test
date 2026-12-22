@@ -290,11 +290,20 @@ def _build_entities(
     # 1. Reserve the sprite slot in spawn order, using the controller's original ID.
     player = primary_player(authored)
     slot_owners: dict[str, str] = {}
+    speakers = {d.npc_id for d in dialogues}
+    targets = [e for e in authored if e.components.interactable or e.id in speakers]
+
     for asset in assets:
         if getattr(asset, "asset_type", None) != "sprite":
             continue
         slot = str(asset.slot)
         owner = player.id if slot == "player" and player is not None else slot
+        if slot in ("item", "npc"):
+            matching = [e for e in targets if e.type == slot]
+            if slot == "npc":
+                matching = [e for e in matching if e.id in speakers] or matching
+            if len(matching) == 1 and not any(e.id == slot for e in authored):
+                owner = matching[0].id
         ent = get_or_create(owner, _slot_entity_type(slot))
         slot_owners[slot] = owner
         ent.components.sprite = SpriteComponent(asset_id=_asset_id(asset))
@@ -327,7 +336,7 @@ def _build_entities(
         for name in ent.components.model_fields_set:
             component = getattr(ent.components, name)
             if component is not None:
-                if name == "sprite" and ent is player and existing.components.sprite:
+                if name == "sprite" and (ent is player or ent in targets) and existing.components.sprite:
                     # Preserve authored flip/z-order even when the coder guessed the asset ID.
                     component.asset_id = existing.components.sprite.asset_id
                 if name == "interactable" and existing.dialogue_id and not component.dialogue_id:
