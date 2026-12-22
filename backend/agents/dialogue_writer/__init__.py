@@ -97,7 +97,6 @@ None means pending. An empty list means no such IDs."""
         # Phase 11: IR-repair feedback from the ir_assembler node (if any).
         if getattr(input_data, "extra_context", None):
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{input_data.extra_context}\n"
-        result = await self._call_llm(prompt, DialogueTreeList)
 
         # Validate generated dialogues
         validator = create_dialogue_validator(
@@ -107,17 +106,19 @@ None means pending. An empty list means no such IDs."""
             quest_registry=quests, stages=stages if input_data.quest_graphs else None,
         )
 
-        validation_result = validator.validate_multiple_dialogues(result.dialogues)
+        def validate(result: DialogueTreeList) -> None:
+            validation_result = validator.validate_multiple_dialogues(result.dialogues)
 
-        if not validation_result.passed:
-            error_msg = f"Dialogue validation failed: {'; '.join(validation_result.errors)}"
-            logger.error(error_msg)
-            raise ValueError(error_msg)
+            if not validation_result.passed:
+                error_msg = f"Dialogue validation failed: {'; '.join(validation_result.errors)}"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
 
-        if validation_result.warnings:
-            for warning in validation_result.warnings:
-                logger.warning(f"Dialogue warning: {warning}")
+            if validation_result.warnings:
+                for warning in validation_result.warnings:
+                    logger.warning(f"Dialogue warning: {warning}")
 
+        result = await self._call_llm(prompt, DialogueTreeList, validate_output=validate)
         logger.info(f"Generated and validated {len(result.dialogues)} dialogue trees for {gdd.title}")
         return result
 

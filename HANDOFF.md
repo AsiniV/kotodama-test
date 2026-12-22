@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.6 — Repair unreachable dialogue nodes**. Phase 42a follows Phase 41.
+Next is **41d.7 — Release playback on driver shutdown**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -220,7 +220,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
 [x] 41d.4 — Сохранение ключей локализации (DONE)
 [x] 41d.5 — Раздельные позиции целей (DONE)
-[ ] 41d.6 — Исправление недостижимых узлов диалога (NEXT)
+[x] 41d.6 — Исправление недостижимых узлов диалога (DONE)
+[ ] 41d.7 — Завершение аудио в драйвере (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2735,3 +2736,29 @@ after movement and input on the scripted automatic export.
 An isolated live dialogue probe passed 07 and stopped on unreachable nodes in 08.
 
 Phase 41 remains open. Next is **41d.6 — Repair unreachable dialogue nodes**.
+
+## Phase 41d.6 — Repair unreachable dialogue nodes (2026-12-22)
+
+### What landed
+
+[Isolated provider diagnostics](tests/generation/artifacts/phase-41d.6/diagnostics.log).
+07 passed at 80. In 08 run `a0f2ed22-f646-4279-bf94-ab6aca44c2e8`,
+api.log line 411 reported orphan nodes. Story validation used to run outside
+the repair loop. The same schema budget now covers immediate structural
+and known-ID errors. The downstream two-repair budget is unchanged.
+
+### Files touched
+
+LLM client, base and story agents, agent contracts and diagnostic log.
+
+### Verification commands
+
+The orphan test failed before the patch. Agent contracts, client and generation
+integration passed 111 tests. The mocked transport received the orphan diagnostic
+and produced a connected tree within two calls.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The diagnostic 07 still assigned the sprite to an additional generic NPC.
+
+Phase 41 remains open. Next is **41d.7 — Release playback on driver shutdown**.

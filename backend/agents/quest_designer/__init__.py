@@ -94,7 +94,6 @@ None means pending. An empty list means no such IDs."""
         # Phase 11: IR-repair feedback from the ir_assembler node (if any).
         if getattr(input_data, "extra_context", None):
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{input_data.extra_context}\n"
-        result = await self._call_llm(prompt, QuestGraphList)
 
         # Validate generated quests
         validator = create_quest_validator(
@@ -103,17 +102,19 @@ None means pending. An empty list means no such IDs."""
             location_registry=registry(input_data.location_registry),
         )
 
-        validation_result = validator.validate_multiple_quests(result.quests)
+        def validate(result: QuestGraphList) -> None:
+            validation_result = validator.validate_multiple_quests(result.quests)
 
-        if not validation_result.passed:
-            error_msg = f"Quest validation failed: {'; '.join(validation_result.errors)}"
-            logger.error(error_msg)
-            raise ValueError(error_msg)
+            if not validation_result.passed:
+                error_msg = f"Quest validation failed: {'; '.join(validation_result.errors)}"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
 
-        if validation_result.warnings:
-            for warning in validation_result.warnings:
-                logger.warning(f"Quest warning: {warning}")
+            if validation_result.warnings:
+                for warning in validation_result.warnings:
+                    logger.warning(f"Quest warning: {warning}")
 
+        result = await self._call_llm(prompt, QuestGraphList, validate_output=validate)
         logger.info(f"Generated and validated {len(result.quests)} quests for {gdd.title}")
         return result
 

@@ -666,3 +666,18 @@ async def test_component_targets_are_in_bounds_and_separate(install_fake_llm, po
     x, y = coords[2]
     assert x is not None and 0 <= x < 12 and 0 <= y < 10
     assert min(math.dist(c, (x, y)) for c in coords[:2]) >= 3
+
+
+async def test_dialogue_orphan_uses_existing_schema_repair(monkeypatch):
+    from unittest.mock import AsyncMock
+    from backend.services import llm_client
+
+    broken = DIALOGUE_LIST.model_copy(deep=True)
+    broken.dialogues[0].nodes[0].choices = []
+    client = llm_client.LLMClient(max_repair_retries=1)
+    complete = AsyncMock(side_effect=[broken.model_dump_json(), DIALOGUE_LIST.model_dump_json()])
+    monkeypatch.setattr(client, "_complete", complete)
+    monkeypatch.setattr(llm_client, "get_llm_client", AsyncMock(return_value=client))
+    out = await DialogueWriterAgent().execute(DialogueWriterInput(design_document=GDD))
+    assert out == DIALOGUE_LIST and complete.await_count == 2
+    assert "orphan nodes" in complete.await_args.kwargs["messages"][-1]["content"]

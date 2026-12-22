@@ -23,10 +23,10 @@ import asyncio
 import json
 import logging
 import re
-from typing import Any, Optional, TypeVar
+from typing import Any, Callable, Optional, TypeVar
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from backend.core.config import Settings, get_settings
 
@@ -168,6 +168,7 @@ class LLMClient:
         max_tokens: Optional[int] = None,
         role: Optional[str] = None,
         retry_with_schema: bool = False,
+        validate_output: Callable[[T], None] | None = None,
     ) -> T:
         """Generate a validated instance of ``response_model`` from the LLM.
 
@@ -216,8 +217,11 @@ class LLMClient:
                 continue
             try:
                 data = json.loads(_strip_code_fences(raw))
-                return response_model.model_validate(data)
-            except (json.JSONDecodeError, ValidationError) as e:
+                output = response_model.model_validate(data)
+                if validate_output is not None:
+                    validate_output(output)
+                return output
+            except ValueError as e:
                 last_error = e
                 logger.warning(
                     "LLM output failed validation (%s, attempt %d/%d): %s",
