@@ -753,3 +753,23 @@ async def test_component_places_first_action_in_small_start_room(install_fake_ll
     x, y = target.position_x, target.position_y
     assert 3 <= x < 7 and 1 <= y < 5
     assert math.dist((x, y), (5, 3)) * 32 > 60
+
+
+@pytest.mark.parametrize("player", [
+    [], [{"id": "piper", "type": "player"}],
+    [{"id": "piper", "type": "player", "components": {"movement": {"behavior": "idle", "speed": 0}}}],
+    [{"id": "piper", "type": "player", "components": {"movement": {"behavior": "player", "speed": 85}}}],
+])
+async def test_component_plan_has_a_controller_even_when_only_the_speaker_moves(install_fake_llm, player):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player", "npc"],
+                            interaction_targets=[dict(id="fiddler", source="talk", kind="dialogue", subject="fiddler")])
+    install_fake_llm([{"entities": [*player, {
+        "id": "fiddler", "type": "npc", "components": {"movement": {"behavior": "idle", "speed": 0}},
+    }]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, text_description="talk to a fiddler"))
+    hero, = [e for e in result.entities if e.type == "player"]
+    assert hero.id == ("piper" if player else "player")
+    assert hero.components.movement.behavior == "player"
+    assert hero.components.movement.speed == (player[0].get("components", {}).get("movement", {}).get("speed") or 120
+                                              if player else 120)
+    assert not hero.components.interactable

@@ -71,14 +71,24 @@ async def test_retry_after_module_parse_failure(start_generation, signal_scripts
 
 
 @pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(), reason="Requires isolated Godot")
-@pytest.mark.parametrize("npc,quest", [("ferryman", None), ("postmaster", "mail"), ("baker", "supper")])
+@pytest.mark.parametrize("npc,quest", [("ferryman", None), ("postmaster", "mail"), ("baker", "supper"), ("gardener", "harvest")])
 async def test_story_route(start_generation, monkeypatch, tmp_path, audio_http, npc, quest):
     from tests.generation.conftest import conversation
     from tests.generation.prompt_benchmark.runner import Case, Row, observe
 
     monkeypatch.setattr(get_settings(), "llm_vlm_base_url", "")
     prompt = f"Speak to the NPC (ID {npc})" + (f" to start a quest (ID {quest})" if quest else "")
-    state = await start_generation(prompt=prompt, script=conversation(npc, quest))
+    def story(gdd, plan):
+        replies = conversation(npc, quest)(gdd, plan)
+        if npc == "gardener":
+            gdd["interaction_targets"] = [dict(id=npc, source="Speak", kind="dialogue", subject=npc, quest_id=quest)]
+            # The only movement suggested by the provider belongs to the NPC.
+            actors = replies[-2]["entities"]
+            del actors[0]
+            actors[0]["components"]["movement"] = {"behavior": "idle", "speed": 0}
+        return replies
+
+    state = await start_generation(prompt=prompt, script=story)
     assert state["success"], state.get("error_message")
     run_id = Path(state["workspace_path"]).name
     row = Row(id="story", profile="scripted", report="story", versions={}, project_id=run_id, run_id=run_id)

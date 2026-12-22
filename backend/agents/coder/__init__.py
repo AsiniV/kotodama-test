@@ -10,7 +10,10 @@ from collections import Counter
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from backend.agents.base import BaseAgent, explicit_ids
-from backend.schemas.agent_schemas import CoderInput, CoderOutput, EntityRequest, InteractableComponent
+from backend.schemas.agent_schemas import (
+    CoderInput, CoderOutput, EntityRequest, InteractableComponent, MovementComponent,
+)
+from backend.services.godot_integrator import primary_player
 
 logger = logging.getLogger("kotodama.agents.coder")
 
@@ -64,6 +67,23 @@ def _restore_target_ids(entities: list[EntityRequest], ids: list[str]) -> list[E
     return result
 
 
+def _bind_controller(entities: list[EntityRequest]) -> None:
+    """Materialize the controller requested by the built-in player slot."""
+    actor = primary_player(entities)
+    if actor is None:
+        ids = {e.id for e in entities}
+        name = "player"
+        suffix = 0
+        while name in ids:
+            suffix += 1
+            name = f"player_{suffix}"
+        actor = EntityRequest(id=name, type="player")
+        entities.insert(0, actor)
+    move = actor.components.movement
+    if not move or not move.speed:
+        actor.components.movement = MovementComponent(behavior="player", speed=120)
+
+
 def _bind_targets(entities: list[EntityRequest], data: CoderInput) -> None:
     """Compile the designer's actions for component plans. Older plans have no action list."""
     targets = data.architecture_plan.interaction_targets
@@ -106,7 +126,7 @@ def _place_targets(entities: list[EntityRequest], data: CoderInput) -> None:
     """Resolve missing, overlapping or impossible component positions in tile space."""
     layout = data.level_layout or {}
     rooms = layout.get("rooms")
-    player = next((e for e in entities if e.type == "player"), None)
+    player = primary_player(entities)
     if not rooms or not player:
         return
     start = next((r for r in rooms if r.get("id") == layout.get("start_room")), rooms[0])
@@ -306,6 +326,8 @@ Any requested custom code must be complete, without placeholders or TODOs."""
             if not input_data.quest_graphs and not input_data.dialogue_trees:
                 entities = _restore_target_ids(entities, ids)
             _bind_targets(entities, input_data)
+            if arch.interaction_targets is not None and "player" in arch.asset_slots_needed:
+                _bind_controller(entities)
             _place_targets(entities, input_data)
             return CoderOutput(entities=entities, files=[], modules_created=[], signals_registered=[])
 

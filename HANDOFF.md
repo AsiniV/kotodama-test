@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.17 — Provide a movable player for component plans**. Phase 42a follows Phase 41.
+Next is **41d.18 — Verify the candidate in two full live series**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -231,7 +231,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.14 — Защита от подмены предмета заданием (DONE)
 [x] 41d.15 — Комната действия (DONE)
 [x] 41d.16 — Проверка полной live-серии (DONE)
-[ ] 41d.17 — Управляемый герой в плане компонентов (NEXT)
+[x] 41d.17 — Управляемый герой в плане компонентов (DONE)
+[ ] 41d.18 — Две полные live-серии (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -3054,3 +3055,34 @@ An unused object can still overlap another actor in world coordinates.
 Drawing order determines which surface is visible.
 
 Phase 41 remains open. Next is **41d.17 — Provide a movable player for component plans**.
+
+## Phase 41d.17 — Materialize the built-in controller on the player (2026-12-22)
+
+### What landed
+
+[08 diagnostic](tests/generation/artifacts/phase-41d.16/adv-08/bot.log#L12),
+`23decb21-0455-4803-8671-b732ec6f4930`. The ordinary test scored 65
+with no movement. Only the NPC had a movement component. A static
+player slot caused the route to stop before input. In new component
+plans materialize the requested player controller before placement,
+using the same primary actor as the assembler. Keep a supplied positive
+speed and actor name. Use the existing default speed of 120 otherwise.
+
+### Files touched
+
+Coder, agent regressions and live integration fixture.
+
+### Verification commands
+
+Absent, static and zero-speed variants failed initially. A supplied
+speed of 85 survived. Afterward 104 tests passed in the agent and HTTP
+suites. With scripted providers, the isolated worker reached
+`interact:gardener`, `dialogue:gardener`, then `quest:harvest` with
+zero errors and a nonempty stage.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The ordinary playtest can score above the floor without a controller.
+The benchmark still independently requires an input-driven route.
+
+Phase 41 remains open. Next is **41d.18 — Verify the candidate in two full live series**.
