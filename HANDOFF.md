@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.5 — Separate interaction positions**. Phase 42a follows Phase 41.
+Next is **41d.6 — Repair unreachable dialogue nodes**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -219,7 +219,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.2 — Сохранение ID целей и привязка взаимодействий (DONE)
 [ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
 [x] 41d.4 — Сохранение ключей локализации (DONE)
-[ ] 41d.5 — Раздельные позиции целей (NEXT)
+[x] 41d.5 — Раздельные позиции целей (DONE)
+[ ] 41d.6 — Исправление недостижимых узлов диалога (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2706,3 +2707,31 @@ keys on first pass and the requested literal on the isolated repair.
 The compass still needs a bound sprite and an input-driven pickup before the exit.
 
 Phase 41 remains open. Next is **41d.5 — Separate interaction positions**.
+
+## Phase 41d.5 — Separate interaction positions (2026-12-22)
+
+### What landed
+
+[09](tests/generation/artifacts/phase-41d.2/live.log#L157), run
+`04e0f4e8-e600-471b-b4a6-80bc1f6169bf`. The two repairs left east at
+(58, 10) outside all half-open tile bounds. Built-in actors now keep valid
+separate targets and place missing, invalid or overlapping targets inside rooms.
+Three tiles separate the two 40 px activation distances. The integrator alone
+converts tiles to pixels. The IR validator still rejects out-of-room actors
+and explains the units and automatic placement on retry.
+
+### Files touched
+
+Coder, IR validator, scripted actors, contract and Godot tests.
+
+### Verification commands
+
+[Five failures before, 132 tests passed after](tests/generation/artifacts/phase-41d.5/positions.log).
+`python -m pytest -q -s tests/generation/live.py -k switch` observed west then east
+after movement and input on the scripted automatic export.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An isolated live dialogue probe passed 07 and stopped on unreachable nodes in 08.
+
+Phase 41 remains open. Next is **41d.6 — Repair unreachable dialogue nodes**.

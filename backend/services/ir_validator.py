@@ -405,7 +405,9 @@ def validate_game_ir(
                 err(
                     "spawns.entity_outside_room",
                     f"entities[{i}]",
-                    f"entity {ent.id!r} at ({ent.position_x}, {ent.position_y}) is outside every room",
+                    f"entity {ent.id!r} at ({ent.position_x}, {ent.position_y}) is outside every room. "
+                    "Use tile coordinates, x <= X < x+width and y <= Y < y+height, "
+                    "or omit both coordinates for automatic placement.",
                 )
         if layout.start_room not in room_ids:
             err(

@@ -647,3 +647,22 @@ async def test_unconfirmed_alias_cannot_fill_a_missing_title(install_fake_llm, v
         quest_graphs=[quest], required_keys=[quest.title],
     ))
     assert quest.title not in result.localization_files[0].strings
+
+
+@pytest.mark.parametrize("position", [(58, 10), (12, 4), (5, 5), (9, 5), (None, None)])
+async def test_component_targets_are_in_bounds_and_separate(install_fake_llm, position):
+    import math
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=[])
+    layout = {"start_room": "r", "rooms": [{"id": "r", "x": 0, "y": 0, "width": 12, "height": 10}]}
+    install_fake_llm([{"entities": [
+        {"id": "pilot", "type": "player", "position_x": 5, "position_y": 5},
+        {"id": "north", "position_x": 9, "position_y": 5, "components": {"interactable": {}}},
+        {"id": "south", "position_x": position[0], "position_y": position[1], "components": {"interactable": {}}},
+    ]}])
+    out = await CoderAgent().execute(CoderInput(architecture_plan=arch, level_layout=layout,
+                                               text_description="Use E at (ID north) and (ID south)"))
+    coords = [(e.position_x, e.position_y) for e in out.entities]
+    assert coords[:2] == [(5, 5), (9, 5)]
+    x, y = coords[2]
+    assert x is not None and 0 <= x < 12 and 0 <= y < 10
+    assert min(math.dist(c, (x, y)) for c in coords[:2]) >= 3

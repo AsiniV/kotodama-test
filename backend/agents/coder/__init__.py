@@ -65,6 +65,56 @@ def _restore_target_ids(entities: list[EntityRequest], ids: list[str]) -> list[E
     return result
 
 
+def _place_targets(entities: list[EntityRequest], data: CoderInput) -> None:
+    """Resolve missing, overlapping or impossible component positions in tile space."""
+    layout = data.level_layout or {}
+    rooms = layout.get("rooms")
+    player = next((e for e in entities if e.type == "player"), None)
+    if not rooms or not player:
+        return
+    start = next((r for r in rooms if r.get("id") == layout.get("start_room")), rooms[0])
+    ordered = [start, *(r for r in rooms if r != start)]
+
+    def inside(x, y):
+        return x is not None and y is not None and any(
+            r["x"] <= x < r["x"] + r["width"] and r["y"] <= y < r["y"] + r["height"]
+            for r in rooms
+        )
+
+    if not inside(player.position_x, player.position_y):
+        player.position_x = start["x"] + start["width"] / 2
+        player.position_y = start["y"] + start["height"] / 2
+    occupied = [(player.position_x, player.position_y)]
+    speakers = {d.npc_id for d in data.dialogue_trees or []}
+    givers = {npc for q in data.quest_graphs or [] for npc in q.npcs_involved}
+
+    def clear(x, y):
+        # A player body plus the interaction radius spans 40 px. Keep two
+        # activation zones disjoint, with at least three 32 px tiles between them.
+        return all((x - a) ** 2 + (y - b) ** 2 >= 9 for a, b in occupied)
+
+    def candidates():
+        x, y = occupied[0]
+        for dx, dy in ((4, 0), (-4, 0), (0, 4), (0, -4)):
+            if inside(x + dx, y + dy):
+                yield x + dx, y + dy
+        for room in ordered:
+            for i in range(room["width"]):
+                for j in range(room["height"]):
+                    yield room["x"] + i + 0.5, room["y"] + j + 0.5
+
+    for entity in entities:
+        if not (entity.components.interactable or entity.id in speakers or entity.id in givers):
+            continue
+        x, y = entity.position_x, entity.position_y
+        if not inside(x, y) or not clear(x, y):
+            point = next((p for p in candidates() if clear(*p)), None)
+            if point is None:
+                raise ValueError(f"No separate interaction position for {entity.id!r}")
+            entity.position_x, entity.position_y = point
+        occupied.append((entity.position_x, entity.position_y))
+
+
 def _component_prompt(data: CoderInput, plan: str, ids: list[str]) -> str:
     """Keep user-named objects distinct from inferred scene names and art slots."""
     if not data.text_description:
@@ -80,7 +130,7 @@ Return only entities. Put components.interactable ONLY on the target of an actio
 - For interaction by E set {{"interactable":{{"trigger":"interact"}}}}. E is never a prompt_key.
 - For pickup by touch use type item with {{"interactable":{{"trigger":"pickup"}}}}.
 - For walking alone omit interactable. Do not invent actions, prompts or dialogue IDs.
-- The player has movement, never interactable. Place starting-room targets near the player.
+- The player has movement, never interactable. Omit coordinates for automatic, separate interaction positions.
 Use the following exact IDs for named objects: {names}. Do not add a prefix or suffix.
 Include every named target. Keep quest and room IDs separate from entity IDs."""
 
@@ -207,6 +257,7 @@ Any requested custom code must be complete, without placeholders or TODOs."""
             # Quest and dialogue data may already reference actor IDs. Never rename those independently.
             if not input_data.quest_graphs and not input_data.dialogue_trees:
                 entities = _restore_target_ids(entities, ids)
+            _place_targets(entities, input_data)
             return CoderOutput(entities=entities, files=[], modules_created=[], signals_registered=[])
 
         result = await self._call_llm(prompt + "\nImplement the requested custom code and entities.", CoderOutput)

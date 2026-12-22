@@ -1,0 +1,9 @@
+FAILED tests/test_agents_contracts.py::test_component_targets_are_in_bounds_and_separate[position0]
+FAILED tests/test_agents_contracts.py::test_component_targets_are_in_bounds_and_separate[position1]
+FAILED tests/test_agents_contracts.py::test_component_targets_are_in_bounds_and_separate[position2]
+FAILED tests/test_agents_contracts.py::test_component_targets_are_in_bounds_and_separate[position3]
+FAILED tests/test_agents_contracts.py::test_component_targets_are_in_bounds_and_separate[position4]
+5 failed, 70 deselected in 0.20s
+132 passed, 54 warnings in 6.60s
+{"id":"adv-09","profile":"scripted","versions":{"godot":"4.3.stable.official.77dcf97d8"},"report":"switches","project_id":"36c9a96c-48c7-4dd6-a35c-82ee62b59782","run_id":"36c9a96c-48c7-4dd6-a35c-82ee62b59782","job_id":null,"seed":null,"art_seeds":{},"seconds":{},"stage_seconds":{},"requested_slots":[],"actual_slots":[],"stability":null,"observation":{"scene":"res://scenes/levels/main_level.tscn","frames":456,"travel":738.001327157021,"deaths":0,"route_complete":true,"visible_hero":false,"missing_targets":[],"events":["interact:west","sfx","interact:east"],"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"]},"runtime_errors":0,"web_sha256":null,"build":null,"failure_stage":null,"error":null,"timed_out":false}
+1 passed, 7 deselected, 6 warnings in 44.87s

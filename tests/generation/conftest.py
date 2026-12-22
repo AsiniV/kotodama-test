@@ -208,3 +208,13 @@ def conversation(npc, quest=None, *, failures=0, ghost="item"):
                         "missing_keys": []})
         return replies
     return script
+
+
+def switches(gdd, plan):
+    plan["required_modules"] = []
+    actors = [{"id": "pilot", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}}]
+    for name in ("west", "east"):
+        actors.append({"id": name, "type": "decoration", "position_x": 58, "position_y": 10,
+                       "components": {"interactable": {"trigger": "interact"}}})
+    return [gdd, plan, {"algorithm": "bsp"}, {"entities": actors},
+            {"entries": [], "localization_files": [], "missing_keys": []}]

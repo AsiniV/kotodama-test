@@ -88,3 +88,20 @@ async def test_story_route(start_generation, monkeypatch, tmp_path, audio_http, 
     print(row.model_dump_json())
     assert row.runtime_errors == 0 and row.observation.route_complete
     assert row.observation.events[:1 + len(expected)] == [f"interact:{npc}", *expected]
+
+
+@pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(), reason="Requires isolated Godot")
+async def test_switch_route(start_generation, monkeypatch, tmp_path, audio_http):
+    from tests.generation.conftest import switches
+    from tests.generation.prompt_benchmark.runner import Row, load_cases, observe
+
+    monkeypatch.setattr(get_settings(), "llm_vlm_base_url", "")
+    case = load_cases()[8]
+    state = await start_generation(prompt=case.text, script=switches)
+    assert state["success"], state.get("error_message")
+    run_id = Path(state["workspace_path"]).name
+    row = Row(id=case.id, profile="scripted", report="switches", versions={}, project_id=run_id, run_id=run_id)
+    await observe(case, row, tmp_path)
+    print(row.model_dump_json())
+    assert row.runtime_errors == 0 and row.observation.route_complete
+    assert [s for s in row.observation.events if s.startswith("interact:")] == case.expected
