@@ -178,6 +178,20 @@ func _run() -> void:
 		"visible_hero": visible_hero, "missing_targets": missing,
 		"route_complete": missing.is_empty() and index == plan.route.size(),
 	}))
+	# The mixer can still own the Vorbis playback after the player leaves
+	# the tree. Wait for release without retaining the playback ourselves.
+	var pending: Array[WeakRef] = []
+	for track in tracks:
+		if is_instance_valid(track) and track.playing:
+			var playback: AudioStreamPlayback = track.get_stream_playback()
+			if playback:
+				pending.append(weakref(playback))
+			track.stop()
 	unload_current_scene()
-	await create_timer(0.1).timeout
+	var deadline := Time.get_ticks_msec() + 2000
+	while pending.any(func(ref): return ref.get_ref() != null):
+		if Time.get_ticks_msec() >= deadline:
+			push_error("Audio playback still live after scene unload")
+			break
+		await process_frame
 	quit()

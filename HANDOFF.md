@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.7 — Release playback on driver shutdown**. Phase 42a follows Phase 41.
+Next is **41d.8 — Bind art to interaction targets**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -221,7 +221,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.4 — Сохранение ключей локализации (DONE)
 [x] 41d.5 — Раздельные позиции целей (DONE)
 [x] 41d.6 — Исправление недостижимых узлов диалога (DONE)
-[ ] 41d.7 — Завершение аудио в драйвере (NEXT)
+[x] 41d.7 — Завершение аудио в драйвере (DONE)
+[ ] 41d.8 — Передача спрайта цели действия (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2762,3 +2763,34 @@ and produced a connected tree within two calls.
 The diagnostic 07 still assigned the sprite to an additional generic NPC.
 
 Phase 41 remains open. Next is **41d.7 — Release playback on driver shutdown**.
+
+## Phase 41d.7 — Release playback on driver shutdown (2026-12-22)
+
+### What landed
+
+[03](tests/generation/artifacts/phase-41d.2/live.log#L63) on the original
+`553a2b03-7697-4e26-a30d-c7dad6aaa5f3` snapshot. The ordinary 900-frame
+playtest was clean. [Verbose route 13](tests/generation/artifacts/phase-41d.7/route13.log)
+reproduced the exit error with the unchanged driver. The mixer retained
+the BGM's Vorbis playback and OggPacketSequence. A shorter wait reproduced it
+too. After reporting, stop active players, unload and wait on weak playback
+references. A two-second drain timeout emits an error. Start scoring from zero
+with this driver.
+
+### Files touched
+
+Only the route lifecycle, shutdown regression, handoff and
+[comparison](tests/generation/artifacts/phase-41d.7/compare.log) with both driver hashes.
+
+### Verification commands
+
+`make test-prompt-benchmark` passed 12 tests including rejection of an error
+after the report. Six new runs gave the identical report and PNG hashes at
+666 frames, with interact:gate and zero errors. Source through the report
+is byte-identical. Input, events, 2400 ticks, scorer and runner are unchanged.
+
+### Adjacent bugs noticed (NOT fixed)
+
+This driver-only change does not affect the ordinary playtest process.
+
+Phase 41 remains open. Next is **41d.8 — Bind art to interaction targets**.

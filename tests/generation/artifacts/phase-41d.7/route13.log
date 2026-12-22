@@ -1,0 +1,83 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+JoypadLinux: udev enabled and loaded successfully.
+Xshape 1.1 detected.
+Xinerama 1.1 detected.
+Xrandr 1.6 detected.
+Xrender 0.11 detected.
+Xinput 2.2 detected.
+XInput: Refreshing devices.
+XInput: No touch devices found.
+Detecting GPUs, set DRI_PRIME in the environment to override GPU detection logic.
+Only one GPU found, using default.
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+XcursorGetTheme could not get cursor theme
+Failed loading custom cursor: crossed_circle
+ScreenSaver: DBus 1.16.6 detected.
+PortalDesktop: DBus 1.16.6 detected.
+Using "default" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: f373a5d7f3b47098fede70b3151944bd58b540d1b094df6b7b6b672853595163
+Shader 'SkeletonShaderGLES3' SHA256: da50893212fb642109c2e008925e6c2a792d89487d05d35042177356f669ef21
+Shader 'ParticlesShaderGLES3' SHA256: 2c5522ef2dc32a1b2f99b11ec67baeecfb110233efaebedad21dc86a852da4d0
+Shader 'ParticlesCopyShaderGLES3' SHA256: 94f9e93e88909980db43988f4dd2f6bbe258f788cd21a401443d7be352604bc1
+Shader 'CopyShaderGLES3' SHA256: e2cb3da1527e3dfaa5e7ffd6dab1ec99d7e7cd8924dd427539f990451a98dfe2
+Shader 'CubemapFilterShaderGLES3' SHA256: 9d4ae9ad201167fdaeed1a8bcb07e8f99843b9e55d587e33ca10de6183d3eb9f
+Shader 'GlowShaderGLES3' SHA256: 324237a97be8b5b88efd9036142d2ed6bc2759783af948ed14a23e471a5ba651
+Shader 'PostShaderGLES3' SHA256: 599c739ca076f0e80bb0c404c0b21fd85751a74b43325802524fa7b857c35bae
+Shader 'CanvasShaderGLES3' SHA256: c6bc347fdc5d942063f72876e9d56453635a4cf7f64c53ee34e88d5ee5579054
+Shader 'CanvasOcclusionShaderGLES3' SHA256: be34297b6b6eead1fd8373716c613dd4f5cd484f6b4ecdd4221ad9558c0176e0
+Shader 'SceneShaderGLES3' SHA256: deb92373bc47883ad7cac8703702949a1c148fd091094e9d6999e1c5025b0729
+Shader 'SkyShaderGLES3' SHA256: 7871c3f86ab09ed33a01464585c37b554a0bdc11a38ef9be6dd844926dd8a2c6
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 966092234
+EDITOR API HASH: 444927587
+Loaded builtin CA certificates
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+Adventure:report {"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg"],"deaths":0,"events":["interact:gate"],"frames":666,"missing_targets":[],"route_complete":true,"scene":"res://scenes/levels/main_level.tscn","travel":1193.99059927464,"visible_hero":true}
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+Leaked instance: OggPacketSequence:9223372065208272186 - Resource path: res://assets/music/bgm_main_theme.ogg::OggPacketSequence_6yxw6
+Leaked instance: AudioStreamOggVorbis:9223372065225049403 - Resource path: res://assets/music/bgm_main_theme.ogg
+Leaked instance: AudioStreamPlaybackOggVorbis:9223372068664378745
+Leaked instance: OggPacketSequencePlayback:9223372068681155962
+Hint: Leaked instances typically happen when nodes are removed from the scene tree (with `remove_child()`) but not freed (with `free()` or `queue_free()`).
+ERROR: 2 resources still in use at exit.
+   at: clear (core/io/resource.cpp:599)
+Resource still in use: res://assets/music/bgm_main_theme.ogg::OggPacketSequence_6yxw6 (OggPacketSequence)
+Resource still in use: res://assets/music/bgm_main_theme.ogg (AudioStreamOggVorbis)
+Orphan StringName: _mix (static: 0, total: 1)
+Orphan StringName: _stop (static: 0, total: 1)
+Orphan StringName: _setup_local_to_scene (static: 0, total: 2)
+Orphan StringName: _get_beat_count (static: 0, total: 1)
+Orphan StringName: _mix_resampled (static: 0, total: 1)
+Orphan StringName: _get_stream_sampling_rate (static: 0, total: 1)
+Orphan StringName: _get_playback_position (static: 0, total: 1)
+Orphan StringName: _get_stream_name (static: 0, total: 1)
+Orphan StringName: _get_parameter (static: 0, total: 1)
+Orphan StringName: _start (static: 0, total: 1)
+Orphan StringName: _has_loop (static: 0, total: 1)
+Orphan StringName: _is_playing (static: 0, total: 1)
+Orphan StringName: Music (static: 0, total: 2)
+Orphan StringName: _get_bar_beats (static: 0, total: 1)
+Orphan StringName: _is_monophonic (static: 0, total: 1)
+Orphan StringName: _get_bpm (static: 0, total: 1)
+Orphan StringName: _get_parameter_list (static: 0, total: 1)
+Orphan StringName: _instantiate_playback (static: 0, total: 1)
+Orphan StringName: _set_parameter (static: 0, total: 1)
+Orphan StringName: _tag_used_streams (static: 0, total: 1)
+Orphan StringName: _seek (static: 0, total: 1)
+Orphan StringName: _get_length (static: 0, total: 1)
+Orphan StringName: _get_loop_count (static: 0, total: 1)
+StringName: 23 unclaimed string names at exit.

@@ -127,8 +127,9 @@ def test_web_requires_a_complete_download(bad):
         runner.verified_zip(data.getvalue(), "game")
 
 
+@pytest.mark.parametrize("shutdown", ["", "\nERROR: 2 resources still in use at exit."])
 async def test_start_prompt_through_web_and_worker(
-    api, prepare_generation, worker_socket, renderer, monkeypatch, tmp_path,
+    shutdown, api, prepare_generation, worker_socket, renderer, monkeypatch, tmp_path,
 ):
     monkeypatch.setattr(art_pipeline, "get_minio_service", lambda: AsyncMock(upload_asset=AsyncMock(return_value="ok")))
     play = AsyncMock(return_value=PlaytestReport(success=True, stability_score=93))
@@ -145,7 +146,7 @@ async def test_start_prompt_through_web_and_worker(
         assert (project / runner.BOT_SCRIPT).read_bytes() == runner.DRIVER.read_bytes()
         for frame in (1, runner.FRAME_LIMIT):
             Image.new("RGB", (4, 4), "red").save(Path(command[-1]) / f"frame-{frame}.png")
-        log.write_text(runner.PREFIX + observation(["end"]).model_dump_json())
+        log.write_text(runner.PREFIX + observation(["end"]).model_dump_json() + shutdown)
         return 0
 
     worker_socket.side_effect = simulate
@@ -159,7 +160,8 @@ async def test_start_prompt_through_web_and_worker(
     assert row.stage_seconds["playtest"] and row.stability == 93
     assert row.versions["godot"] == row.versions["export_godot"] == "4.3.stable"
     assert row.web_sha256 == hashlib.sha256((tmp_path / "web.zip").read_bytes()).hexdigest()
-    assert assess(case, row)["passed"]
+    assert assess(case, row)["passed"] == (not shutdown)
+    assert row.runtime_errors == int(bool(shutdown))
     original = web_build.source_root(row.project_id) / row.run_id / runner.BOT_SCRIPT
     assert original.read_bytes() != runner.DRIVER.read_bytes()
 
