@@ -78,6 +78,7 @@ class InteractionTarget(BaseModel):
     kind: Literal["pickup", "interact", "dialogue"]
     subject: str = Field(min_length=1, description="Short English description of the visible object or character")
     quest_id: str | None = None
+    room: str = Field(default="start", description="Requested room ID or type. Default to the start room.")
 
     @property
     def slot(self) -> str:

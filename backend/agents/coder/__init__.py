@@ -112,13 +112,14 @@ def _place_targets(entities: list[EntityRequest], data: CoderInput) -> None:
     start = next((r for r in rooms if r.get("id") == layout.get("start_room")), rooms[0])
     ordered = [start, *(r for r in rooms if r != start)]
 
-    def inside(x, y):
+    def inside(x, y, scope=rooms):
         return x is not None and y is not None and any(
             r["x"] <= x < r["x"] + r["width"] and r["y"] <= y < r["y"] + r["height"]
-            for r in rooms
+            for r in scope
         )
 
-    if not inside(player.position_x, player.position_y):
+    targets = {t.id: t.room for t in data.architecture_plan.interaction_targets or []}
+    if not inside(player.position_x, player.position_y, [start] if targets else rooms):
         player.position_x = start["x"] + start["width"] / 2
         player.position_y = start["y"] + start["height"] / 2
     occupied = [(player.position_x, player.position_y)]
@@ -144,8 +145,21 @@ def _place_targets(entities: list[EntityRequest], data: CoderInput) -> None:
         if not (entity.components.interactable or entity.id in speakers or entity.id in givers):
             continue
         x, y = entity.position_x, entity.position_y
-        if not inside(x, y) or not clear(x, y):
-            point = next((p for p in candidates() if clear(*p)), None)
+        room = targets.get(entity.id)
+        scope = [start] if room == "start" else [
+            r for r in rooms if room and room in (r.get("id"), r.get("room_type"))
+        ]
+        if not inside(x, y, scope or rooms) or not clear(x, y):
+            point = next((p for p in candidates() if inside(*p, scope) and clear(*p)), None)
+            if point is None and scope:
+                # A centered hero in a 4x4 room has no tile three units
+                # away. Keep 64 px from spawn and 96 px between targets.
+                px, py = occupied[0]
+                point = next(((a, b) for a, b in candidates() if inside(a, b, scope)
+                              and (px - a) ** 2 + (py - b) ** 2 >= 4
+                              and all((a - u) ** 2 + (b - v) ** 2 >= 9 for u, v in occupied[1:])), None)
+            if point is None:
+                point = next((p for p in candidates() if clear(*p)), None)
             if point is None:
                 raise ValueError(f"No separate interaction position for {entity.id!r}")
             entity.position_x, entity.position_y = point

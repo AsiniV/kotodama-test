@@ -733,3 +733,23 @@ async def test_component_quest_id_does_not_authorize_an_item(install_fake_llm):
     ]}])
     result = await CoderAgent().execute(CoderInput(architecture_plan=arch, quest_graphs=QUEST_LIST.quests))
     assert [a.id for a in result.entities if a.type == "item"] == ["lantern"]
+
+
+async def test_component_places_first_action_in_small_start_room(install_fake_llm):
+    import math
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"],
+                            interaction_targets=[dict(id="lever", kind="interact", subject="lever",
+                                                      source="use the lever in the first room")])
+    layout = {"start_room": "r", "rooms": [
+        {"id": "r", "x": 3, "y": 1, "width": 4, "height": 4},
+        {"id": "far", "x": 52, "y": 1, "width": 4, "height": 4},
+    ]}
+    install_fake_llm([{"entities": [
+        {"id": "pilot", "type": "player", "position_x": 5, "position_y": 3},
+        {"id": "lever", "position_x": 54, "position_y": 3, "components": {"interactable": {}}},
+    ]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, level_layout=layout))
+    _, target = result.entities
+    x, y = target.position_x, target.position_y
+    assert 3 <= x < 7 and 1 <= y < 5
+    assert math.dist((x, y), (5, 3)) * 32 > 60

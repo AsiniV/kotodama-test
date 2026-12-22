@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.15 — Place action targets in the requested room**. Phase 42a follows Phase 41.
+Next is **41d.16 — Measure a complete live candidate**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -229,7 +229,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.12 — Изображение и масштаб цели (DONE)
 [x] 41d.13 — Звук целевого объекта (DONE)
 [x] 41d.14 — Защита от подмены предмета заданием (DONE)
-[ ] 41d.15 — Комната действия (NEXT)
+[x] 41d.15 — Комната действия (DONE)
+[ ] 41d.16 — Проверка полной live-серии (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2994,3 +2995,30 @@ passed 130 tests. The 08 run above belongs to 2d086bb, outside scoring.
 An unused generic item slot can still appear in the architecture.
 
 Phase 41 remains open. Next is **41d.15 — Place action targets in the requested room**.
+
+## Phase 41d.15 — Place declared actions in their room (2026-12-22)
+
+### What landed
+
+[04](tests/generation/artifacts/phase-41d.2/actors.log#L22),
+`6f29ad2e-1b6c-4290-9acc-f020b5cc236b`: the actor at (54, 3) is
+inside a room, but the first room spans [3, 7) × [1, 5). Give actions
+a requested room, defaulting to the start. In small rooms reserve
+64 px from spawn and 96 px between targets. Preserve the wider spacing
+when possible and keep the previous fallback when a room is full.
+
+### Files touched
+
+Action declaration, component placement and contract regression.
+
+### Verification commands
+
+The lever at (54, 3) stayed outside the first room on the parent.
+`python -m pytest -q tests/test_agents_contracts.py tests/generation/test_integration.py`
+then passed 100 tests including the two-object and invalid tile cases.
+
+### Adjacent bugs noticed (NOT fixed)
+
+If no requested room exists, placement still falls back to another room.
+
+Phase 41 remains open. Next is **41d.16 — Measure a complete live candidate**.
