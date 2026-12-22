@@ -1,0 +1,48 @@
+Accepted snapshots. Fields from data/entities.json, sorted in file order. Coordinates are tiles.
+
+adv-01 e1e5e9c6-9234-4bf5-be57-2fccb39e6585 data/entities.json SHA256 2fa84f29aa39b4754131b39127095a4ede427d08fcc05e68e70a611f1f7244ec
+player player 11.0 6.0 interactable null
+lighthouse npc 9.5 4.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'end']
+adv-02 0593230b-bea8-4c89-92bd-50dd088c281c data/entities.json SHA256 21d3740f9d7a9e996db8e08d74966b940625bd4310dc0ad8ab44ad9c0bcbeb14
+player player 11.0 6.0 interactable null
+item item 28.0 33.0 interactable null
+camp_exit npc 9.5 4.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+summit_finish npc 9.5 7.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+return_start npc 12.5 4.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'end', 'return']
+adv-03 4aa78981-a82a-4fc6-aaf8-467e1647b9f7 data/entities.json SHA256 8eec410e88cabbaaa7a53e3955cce67a5d22fc8399e6917aefc7ef8890694c13
+player player 17.0 3.0 interactable null
+gate npc 15.5 1.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'interact:gate', 'sfx']
+adv-04 17e9bae2-c680-4386-9c49-c63c72c9f750 data/entities.json SHA256 a89eee3bce1f350b1be96a888805bab61b35db831ee343455d5b3c13511ff326
+player player 5.0 3.0 interactable null
+item item 1.0 16.0 interactable null
+bell npc 3.5 1.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'interact:bell', 'sfx']
+adv-05 e59cd62d-f4a9-4bfd-a876-f134d78db3eb data/entities.json SHA256 34a61a6a9ea50d974ad70b76f5ebbb314869bb3ac5f7b8fd6aaed8dfb7c1f240
+player player 17.0 3.0 interactable null
+amber item 15.5 1.5 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'pickup:amber', 'sfx']
+adv-06 9614ccc3-db8d-478e-8b2e-78cf53efbb19 data/entities.json SHA256 5a1a280284e1efa258f9a8fb5616f26cb10905f4cf5d4a010c44971e70187443
+player player 11.0 6.0 interactable null
+compass item 9.5 4.5 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+npc npc 11.0 6.0 interactable null
+destination npc 32.0 3.0 interactable null
+Route targets missing: [] Events: ['musical_walk', 'pickup:compass', 'sfx', 'end']
+adv-07 c1a7e76f-bb8c-43d7-abff-d3e00c14b02f data/entities.json SHA256 0451bd0c8b3fdba6bb6e09aa7d0f0c6c00ed910b3f1ca67dea2c1aeed9de984b
+player player 17.0 3.0 interactable null
+ferryman npc 15.5 1.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": "welcome"}
+Route targets missing: [] Events: ['musical_walk', 'interact:ferryman', 'dialogue:ferryman', 'sfx']
+adv-08 b3745d57-ecd4-4427-95f7-18246e8787ee data/entities.json SHA256 a0713e3b5e35db8a6c26e2bcbf3b8f5bb5a7f6f916f5f05068525f3101595260
+player player 3.0 3.0 interactable null
+postmaster npc 1.5 1.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": "welcome"}
+Route targets missing: [] Events: ['musical_walk', 'interact:postmaster', 'dialogue:postmaster', 'quest:mail', 'sfx']
+adv-09 df35401a-8031-4c8e-b725-1dc7f466ee99 data/entities.json SHA256 2a81414580eab67142fc88c5456e68aef6078ea3cbea6301eb35ebf842287c54
+player player 17.0 3.0 interactable null
+west npc 15.5 1.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+east npc 15.5 4.5 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'interact:west', 'sfx', 'interact:east', 'sfx']
+adv-10 6f29c7b1-4adf-43f4-bf91-d354a9a31199 data/entities.json SHA256 76158306c4817ade08d451a39a9d20624946db56b057e495cd9ea260de3a02a7
+player player 17.0 1.0 interactable null
+Route targets missing: [] Events: ['musical_walk', 'end']

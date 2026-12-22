@@ -1,0 +1,4 @@
+KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live
+Owner plan diamond, generation balance 20 login remaining > 10h
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:48: Set KOTODAMA_BENCHMARK_PROFILE=scripted and GODOT_WORKER_SOCKET for a real worker and FFmpeg
+1 passed, 1 skipped in 1776.38s (0:29:36)

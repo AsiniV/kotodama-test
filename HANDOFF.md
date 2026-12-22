@@ -36,6 +36,9 @@ Phase 41c.1 reached **701 passed / 1 skipped**, **11/11** mocked contracts and *
 Phase 41c.2 reached **704 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41d.1 reached **709 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41d.2 reached **722 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
+Phase 41d.18 at `55928cb` reached **773 passed / 1 skipped**, **11/11** mocked contracts
+and **34/34** UI tests. The live PostgreSQL checkpoint needs `KOTODAMA_TEST_POSTGRES_DSN`.
+All nine scripted integration tests passed with a separate real Godot worker.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -143,7 +146,13 @@ Adv-01 lacked a visible hero and adv-04 activated the player instead of the bell
 The [41d.2 replay](tests/generation/prompt_benchmark/phase-41d.2.md)
 admitted 10/10 with 6/10 verified ZIPs, 6/10 ordered goals and 5/10 wins.
 All six imports were clean. All three control games won in Godot and
-produced sound in Chromium. Adv-04 still lacks a visible bell and uses a generic UI sound.
+produced sound in Chromium. At that revision 04 lacked a visible bell and used a UI effect.
+The [41d.18 acceptance](tests/generation/prompt_benchmark/phase-41d.18.md)
+ran two consecutive live series on Fedora 45 at `55928cbd667226382f5fda9b71a1894b3011947e`.
+Each had **10/10** admissions, verified automatic ZIPs, ordered goals, unedited wins
+and complete required media. Chromium passed **3/3** twice, including a visible
+bell with an audible strike only at close range. The interrupted earlier collection
+and input-only diagnostic replays are separate from both series.
 
 ### Open defects from earlier phases
 
@@ -159,13 +168,9 @@ produced sound in Chromium. Adv-04 still lacks a visible bell and uses a generic
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–40 and 41a are DONE. Phase 41 remains open.
-**41b is IN PROGRESS** after the [target run](tests/generation/prompt_benchmark/phase-41b.md).
-Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
-Full acceptance remains incomplete for the bell in 04.
-**41c is DONE** for the two causes in 41b.
-**41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.18 — Verify the candidate in two full live series**. Phase 42a follows Phase 41.
+Phases 1–41 are DONE. The [acceptance report](tests/generation/prompt_benchmark/phase-41d.18.md)
+and [evidence](tests/generation/artifacts/phase-41d.18/) close 41b and 41d.
+**42a is NEXT** and has not started.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -209,12 +214,13 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40a — Кэш Next.js в Git (DONE)
 [x] 40b — Терминология тарифов в мастере (DONE)
 [x] 40c — Кнопка пользовательского Lore (DONE)
+[x] 41 — Генерация приключений по одному описанию (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
-[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, 3/3 controls and audio, 2/3 samples fully passed)
+[x] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (DONE)
 [x] 41c — Одна подтверждённая причина отказа (DONE, 2/2 observed causes)
 [x] 41c.1 — Повтор после ошибки peg-native в start-prompt (DONE)
 [x] 41c.2 — Ошибки импорта сгенерированных скриптов Godot (DONE)
-[ ] 41d — Отказы Web-сборок и приёмки после 41c.2 (IN PROGRESS)
+[x] 41d — Отказы Web-сборок и приёмки после 41c.2 (DONE)
 [x] 41d.1 — Повторная генерация встроенных контроллеров (DONE)
 [x] 41d.2 — Сохранение ID целей и привязка взаимодействий (DONE)
 [x] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
@@ -230,10 +236,10 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.13 — Звук целевого объекта (DONE)
 [x] 41d.14 — Защита от подмены предмета заданием (DONE)
 [x] 41d.15 — Комната действия (DONE)
-[x] 41d.16 — Проверка полной live-серии (DONE)
+[x] 41d.16 — Видимость героя в прерванном прогоне (DONE)
 [x] 41d.17 — Управляемый герой в плане компонентов (DONE)
-[ ] 41d.18 — Две полные live-серии (NEXT)
-[ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
+[x] 41d.18 — Две полные live-серии (DONE)
+[ ] 42a — Checkout в тестовом режиме (NEXT)
 [ ] 42b — Подтверждённая оплата и права
 ```
 
@@ -3086,3 +3092,71 @@ The ordinary playtest can score above the floor without a controller.
 The benchmark still independently requires an input-driven route.
 
 Phase 41 remains open. Next is **41d.18 — Verify the candidate in two full live series**.
+
+## Phase 41d.18 — Two independent ten-game series (2026-12-22)
+
+### What landed
+
+At `55928cbd667226382f5fda9b71a1894b3011947e` two consecutive runs on
+the target passed independently. Each admitted ten descriptions, published
+ten automatic Web ZIPs and produced ten ordered goals and ten wins.
+Each had ten complete media sets and three full Chromium passes. All
+twenty jobs had a single claim and one generation debit. No reservation
+remained. No timeout or overlap occurred. Per-case timings and stability
+are in the [comparison](tests/generation/artifacts/phase-41d.18/comparison.csv).
+
+### Files touched
+
+[Report](tests/generation/prompt_benchmark/phase-41d.18.md),
+[artifact manifest](tests/generation/artifacts/phase-41d.18/SHA256SUMS),
+logs, recordings, frames, results, summaries and this handoff. No runtime
+or benchmark code changed after the candidate was frozen.
+
+### Verification commands
+
+`KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` twice
+under loopback isolation with separate private owners, databases and
+output roots. Both collections passed. Each skipped the mutually exclusive
+scripted profile. Recomputed every verdict and both summaries with
+`assess` and `summarize`, verified original ZIPs, actor bindings, atlas
+frames, decoded audio and chronological job records. Inspected full
+playtest and route output through shutdown. The browser recordings measure
+Chromium's audio sink. Only Godot supplied the named events.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Unused art may share the spawn tile, destination scenery can get an extra
+interaction and a single collectible can depict several amber pieces.
+A localized stage can paraphrase a different destination from the quest
+description. Neither series emitted a startup pickup or effect on 01 or 10.
+
+## Phase 41b, 41d and 41 — Acceptance complete (2026-12-22)
+
+### What landed
+
+The two [live series](tests/generation/prompt_benchmark/phase-41d.18.md)
+close hardware acceptance and the remaining generation failures. The bell
+has its own sprite and strike. Both item routes consume exactly once.
+The story routes preserved the requested actor and quest IDs with an
+active quest stage. Both switches required input at separate positions.
+
+### Files touched
+
+Current truth, phase queue and history. The opening revision, the interrupted
+collection and the two accepted runs are documented separately.
+
+### Verification commands
+
+`make verify-offline` passed 773 Python tests, 11/11 mocked contracts
+and 34/34 frontend tests. The only skip needed a live PostgreSQL DSN.
+`make test-generation-integration-live` passed nine real-worker tests with
+scripted providers. The [test log](tests/generation/artifacts/phase-41d.18/checks.log)
+lists the focused checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The limitations above remain outside the measured goals. Two consecutive
+passes establish repeatability on this candidate and hardware for this
+corpus. Future samples can vary.
+
+Phase 41 is DONE. **42a is NEXT** and remains unstarted.

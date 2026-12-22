@@ -1,0 +1,21 @@
+Godot screenshots at half scale. Best opaque-pixel RGB RMS and top left for the closest 24 px pose.
+adv-01 frame-1.png ((0.748, (468, 258)), 'idle[0]') 0a0aea4f3421a6e1285b2de13a0d1144b14ef7d3c8b299d23a5970dceb9c91ba
+adv-01 final.png ((4.628, (492, 282)), 'idle[3]') effb84e06f04270f18db5db55d2da693e49b40c55055240730a29f537e0b7b9d
+adv-02 frame-1.png ((0.751, (468, 258)), 'idle[0]') b72eb6235f5bf29ee05a54d5e981a19bad6eb1f32244d61f6c9a0e768f7e96bd
+adv-02 final.png ((5.236, (444, 234)), 'idle[3]') fd7622b965f3295b532a8683eea020f2dd8e8e33fa01cd82cc896045437c7177
+adv-03 frame-1.png ((0.73, (468, 258)), 'idle[0]') a287626d1f8da478bc9c90de83efdb25b63d2547bb2784221b4ebe22f9dfe8d6
+adv-03 final.png ((41.414, (453, 242)), 'idle[3]') db5b23e1b9ea528ab61fa86b317423eb6d793793d9f51fcad380e0bb737b5644
+adv-04 frame-1.png ((0.713, (468, 258)), 'idle[0]') a20e25ad85c7f9ee1099c68b587f2b436ce3beefd3b4cc19559b82c94ae6acaf
+adv-04 final.png ((40.463, (453, 242)), 'idle[3]') aa5dea52e7d0e72cb6e2b22977d614d30eb063ce7923d5909407ce303402f2cf
+adv-05 frame-1.png ((0.742, (468, 258)), 'idle[0]') aa8b3e6e35739fd77fc735df350c1b45ee4f9a18d73f655eb8794395350effb3
+adv-05 final.png ((37.451, (452, 242)), 'idle[3]') b562b8a635401732fb81dc065ed3f5f29a1dbcab8b221ee11d0bd1de1546d438
+adv-06 frame-1.png ((0.743, (468, 258)), 'idle[0]') 7a2988bbc30ded318b89ae0a70355268de62ae83da121b6e72d0566d116ae3f9
+adv-06 final.png ((4.851, (492, 282)), 'idle[3]') ad7027f087ae18bacba2e59a91539d151546a3d7e27f459bae3fac6add6da8fe
+adv-07 frame-1.png ((0.766, (468, 258)), 'idle[0]') 7fe8c457a70728245cc73fdab81c4a8cae7abda176684d213d2edf047bd3df38
+adv-07 final.png ((44.051, (453, 242)), 'idle[3]') 07aa56eeb6d60c9705727bef70cfbcc279d8e3910f6fac2078ed8489bd1d1d2e
+adv-08 frame-1.png ((0.701, (468, 258)), 'idle[0]') 67578b839241fd865328bc3fb0d223eab4b07506dfbff4b279eca5dddff5bbd2
+adv-08 final.png ((45.338, (453, 242)), 'idle[3]') 9c2b7743f877b30b9fcc216ff0fd69f766d52920016405c74e69c8161ae5b914
+adv-09 frame-1.png ((0.722, (468, 258)), 'idle[0]') 75e592394190bdc432f04313d1ad56928ca9f4ca45535621b7f1cfb07ad50102
+adv-09 final.png ((38.901, (446, 271)), 'idle[3]') 5044e0bc5b5a4d7d7cd5dbd4ed99ee797df5c4e0b13c2078761307e3d4246bdb
+adv-10 frame-1.png ((0.728, (468, 258)), 'idle[0]') 7df5df5bf361e0df2a22adbf2603ff8c6b8d2d8a7617e0053d88142ae693ac70
+adv-10 final.png ((5.822, (444, 282)), 'idle[3]') eea80381917404fd93bb71a4a5d50ba4f6c3577869196732e6e41b2ce9da9e12

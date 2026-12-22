@@ -1,0 +1,154 @@
+Generation debits 10 unique charged projects 10 active reservations 0
+Candidate 55928cbd667226382f5fda9b71a1894b3011947e driver SHA256 893bfe2734cc5f30fb357af6a0f284fbfd6dc76f7446dbf97c2aa8678605966e manifest 170e896436dbc8a9eb2ef472527edcee895352e2ce46a8ca50675b9c5350987e
+
+ adv-01 f08e1fa6-6da4-49dc-b8dd-ca0290f2c471 charges 1 web ('f08e1fa66da449dcb8ddca0290f2c471', 'e25c5aa3b7de4758ab12bffbcbd884c7', 'ready')
+Manifest ['player'] plan ['npc', 'player'] actual ['player', 'npc'] missing []
+player PNG (48, 48)
+npc PNG (512, 512)
+Scene SHA256 c09fb3091d53f9900f8d75cba52ba13af81e7412df52fc5e6f18a1c5fd32d714
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+lighthouse {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio []
+requested Looping main theme for маленький остров scene reference True
+requested Short UI selection blip scene reference True
+route logs error count 0 reported 0
+
+ adv-02 394f17ac-d2b5-44eb-a798-a26d79ea6248 charges 1 web ('394f17acd2b544eba798a26d79ea6248', 'fa77439a632f440db3c6bf56d4ed58a7', 'ready')
+Manifest ['player'] plan ['item', 'npc', 'player'] actual ['player', 'item', 'npc'] missing []
+player PNG (48, 48)
+item PNG (512, 512)
+npc PNG (768, 768)
+Scene SHA256 ae10b6413e1df29ae8471309e1d8e741ca86049dceca53ce7c5a6a586d7b8ff1
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+camp_exit {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_0.wav']
+summit_finish {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_1.wav']
+return_start {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_2.wav']
+requested Looping main theme for fantasy scene reference True
+requested single camp entrance strike scene reference True
+requested single summit finish point strike scene reference True
+requested single camp start point strike scene reference True
+route logs error count 0 reported 0
+
+ adv-03 821f1efc-fdcd-4961-a81b-bbd572cfd0a2 charges 1 web ('821f1efcfdcd4961a81bbbd572cfd0a2', '82f4fbedbf34472cbecc8a72a4a00521', 'ready')
+Manifest ['player'] plan ['item', 'npc', 'player'] actual ['player', 'item', 'npc'] missing []
+player PNG (48, 48)
+item PNG (512, 512)
+npc PNG (768, 768)
+Scene SHA256 0509984c9ce8080c436ccf93f3fed6b93dbe825912388bd4741a15cf07ec95be
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+gate {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_0.wav']
+target script scripts/entities/gate.gd 7a9cc073691fc52ad38ca77a4260d4dec03bdc754097985764a294d17d75a93c
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "interact"}})
+$Interaction.module_interacted.connect(play_sfx.unbind(1))
+return $Interaction.interact()
+requested Looping main theme for start_room scene reference True
+requested single gate mechanism strike scene reference True
+route logs error count 0 reported 0
+
+ adv-04 0837d474-ae2b-4a8c-a7ef-f85c517dd38a charges 1 web ('0837d474ae2b4a8ca7eff85c517dd38a', 'd69e4d51aea1471aad55345dee075b13', 'ready')
+Manifest ['player'] plan ['item', 'npc', 'player'] actual ['player', 'item', 'npc'] missing []
+player PNG (48, 48)
+item PNG (512, 512)
+npc PNG (768, 768)
+Scene SHA256 d96ccb3afcaa29eadd5c103a9c63862bb283cc31091fa6a38ed8aa8eb3466da5
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+bell {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_0.wav']
+target script scripts/entities/bell.gd ec8acc538df3fd7dc8bb4b86a96cd4d275ee1e83f4e411091913568bfcb7ef4c
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "interact"}})
+$Interaction.module_interacted.connect(play_sfx.unbind(1))
+return $Interaction.interact()
+requested Looping main theme for fantasy scene reference True
+requested single bell strike scene reference True
+route logs error count 0 reported 0
+
+ adv-05 ef0bff41-e5e4-4660-abbc-1ff88c5884f5 charges 1 web ('ef0bff41e5e44660abbc1ff88c5884f5', 'defb2808ba62417b937bc8106055a111', 'ready')
+Manifest ['player', 'item'] plan ['item', 'player'] actual ['player', 'item'] missing []
+player PNG (48, 48)
+item PNG (768, 768)
+Scene SHA256 91ff72f754e92ccde7c82089430611755b563cde892dead84a3c5f5f9ad34744
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+amber {'asset_id': 'sprite_item', 'flip_h': False, 'z_index': 0} textures ['assets/item.png'] atlas False audio []
+target script scripts/entities/amber.gd 38c6088a0b674d505a722d99dc804c41b2d30dd0d06906aec91147151c32feeb
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "pickup"}})
+$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)
+return $Interaction.interact()
+requested Looping main theme for берег scene reference True
+requested Short UI selection blip scene reference True
+route logs error count 0 reported 0
+
+ adv-06 0434190d-11a7-468b-a20a-521d56971abb charges 1 web ('0434190d11a7468ba20a521d56971abb', '8c85ca73b65447f39c961d134250e6a8', 'ready')
+Manifest ['player', 'item'] plan ['item', 'player'] actual ['player', 'item'] missing []
+player PNG (48, 48)
+item PNG (768, 768)
+Scene SHA256 35113b6f84e0c916a5c3369828ec33ec924423df490da902b3dd7d2ccfa76aa0
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+compass {'asset_id': 'sprite_item', 'flip_h': False, 'z_index': 0} textures ['assets/item.png'] atlas False audio []
+target script scripts/entities/compass.gd 98d2dde643721d9ed2f9f8a3e9b5cadaf1fb1b85a4c0a202f454d434cc9a50bc
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "pickup"}})
+$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)
+return $Interaction.interact()
+requested Looping main theme for fantasy scene reference True
+requested Short UI selection blip scene reference True
+route logs error count 0 reported 0
+
+ adv-07 298d97fe-25f1-463f-b8fd-bc309596e972 charges 1 web ('298d97fe25f1463fb8fdbc309596e972', '66b72df8472b41b7a7c8414b0b0bc5c2', 'ready')
+Manifest ['player', 'npc'] plan ['npc', 'player'] actual ['player', 'npc'] missing []
+player PNG (48, 48)
+npc PNG (768, 768)
+Scene SHA256 bb0ae8bfb5b3b4d4e7361d409a2149a2ee9a6aaa51c5f2d0bb224bd9a2226a25
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+ferryman {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio []
+target script scripts/entities/ferryman.gd 2161659e24218d16eda371e820b6dbba2056e96b18ca6a97e4a568196bdbcbe9
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "interact", "dialogue_id": "welcome"}})
+return $Interaction.interact()
+story welcome None
+requested Looping main theme for причал scene reference True
+requested Short UI selection blip scene reference True
+route logs error count 0 reported 0
+
+ adv-08 5e15c059-2a45-48a7-b822-55e0fd0da2c7 charges 1 web ('5e15c0592a4548a7b82255e0fd0da2c7', '31abfae5f9bf4f4592d95149ce617490', 'ready')
+Manifest ['player', 'npc'] plan ['npc', 'player'] actual ['player', 'npc'] missing []
+player PNG (48, 48)
+npc PNG (768, 768)
+Scene SHA256 ca6d8f5df95ecef7c39322d365fc69db6c6b56acd86ab2a32f8a59f2ac30f0b9
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+postmaster {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio []
+target script scripts/entities/postmaster.gd dd25b105f7f6b29dcdf4048f12c8473979cd2b853008e5ca3fd38be4c10ab263
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "interact", "dialogue_id": "welcome"}, "quest_giver": {"quest_ids": ["mail"]}})
+return $Interaction.interact()
+story welcome {'quest_ids': ['mail']}
+requested Looping main theme for fantasy scene reference True
+requested Short UI selection blip scene reference True
+route logs error count 0 reported 0
+
+ adv-09 45548b7c-2920-4a05-9817-93cc726af82c charges 1 web ('45548b7c29204a05981793cc726af82c', 'b263777a7c7d464891dc4906a6cfb3d1', 'ready')
+Manifest ['player'] plan ['npc', 'player'] actual ['player', 'npc'] missing []
+player PNG (48, 48)
+npc PNG (768, 768)
+Scene SHA256 3f94f16ede1fb7056fd81126a8fc189f8990f1ceefed1c6ba9ded661250b47da
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 0} textures [] atlas True audio []
+west {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_0.wav']
+target script scripts/entities/west.gd 41fe7e0b434bb803cf9893e71842306d5b875375710d87de6d2427b0754962ba
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "interact"}})
+$Interaction.module_interacted.connect(play_sfx.unbind(1))
+return $Interaction.interact()
+east {'asset_id': 'sprite_npc', 'flip_h': False, 'z_index': 0} textures ['assets/npc.png'] atlas False audio ['assets/audio/sfx_action_1.wav']
+target script scripts/entities/east.gd 253cefe4a8a2109c2aa79438b3a763c0d9356540f2cd9a344da570d9cbbc69b1
+$Interaction.apply_ir_config(ENTITY_ID, {"interactable": {"trigger": "interact"}})
+$Interaction.module_interacted.connect(play_sfx.unbind(1))
+return $Interaction.interact()
+requested Looping main theme for аэродром scene reference True
+requested single west light strike scene reference True
+requested single east light strike scene reference True
+route logs error count 0 reported 0
+
+ adv-10 69e5ed29-2dc2-4e1c-bee1-785724c953fb charges 1 web ('69e5ed292dc24e1cbee1785724c953fb', '517932877c1c40a29c313e3a7f78935a', 'ready')
+Manifest ['player'] plan ['player'] actual ['player'] missing []
+player PNG (48, 48)
+Scene SHA256 0e119924d8b323c40ee7ce58acb32221f3859e6154f0de4fe1a0b283d2e5fd09
+player {'asset_id': 'sprite_player', 'flip_h': False, 'z_index': 10} textures [] atlas True audio []
+main_observation_dome None textures [] atlas False audio []
+requested Looping main theme for обсерватория scene reference True
+requested Short UI selection blip scene reference True
+route logs error count 0 reported 0
+Independently recomputed {'profile': 'live', 'rows': 10, 'pass_percent': 100.0}
+unique IDs 10 unique runs 10
