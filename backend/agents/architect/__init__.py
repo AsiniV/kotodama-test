@@ -94,6 +94,11 @@ Output MUST be valid JSON matching the ArchitecturePlan schema."""
         prompt = self._build_prompt(gdd)
         result = await self._call_llm(prompt, ArchitecturePlan)
 
+        result.interaction_targets = gdd.interaction_targets if "interaction_targets" in gdd.model_fields_set else None
+        if result.interaction_targets is not None:
+            for slot in ["player", *(target.slot for target in gdd.interaction_targets)]:
+                if slot not in result.asset_slots_needed:
+                    result.asset_slots_needed.append(slot)
         logger.info(f"Generated Architecture Plan for: {gdd.title}")
         return result
 
@@ -108,6 +113,9 @@ ART STYLE: {gdd.art_style}
 SETTING: {gdd.setting}
 SCALE: {gdd.scale}
 CORE MECHANICS: {', '.join(gdd.core_mechanics)}
+INTERACTION TARGETS: {gdd.interaction_targets}
+Use the item slot for pickups and the npc slot for other interactive actors.
+Use only these actors and the player for simple exploration. Avoid unused slots.
 MODULE DEPENDENCIES: {', '.join(gdd.module_dependencies)}
 ESTIMATED MODULES: {', '.join(gdd.estimated_modules)}
 LORE CONTEXT: {gdd.lore_context or 'None'}

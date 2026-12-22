@@ -6,8 +6,9 @@ Provides common functionality for LLM interaction, prompt management, and output
 from abc import ABC, abstractmethod
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Generic, Optional, TypeVar
+from typing import Any, Callable, Generic, Optional, TypeVar
 import logging
+import re
 
 from pydantic import BaseModel
 
@@ -62,6 +63,11 @@ def load_common_preamble(path: Optional[Path] = None) -> str:
     return body
 
 
+def explicit_ids(text: str | None) -> list[str]:
+    """Read user-assigned IDs, preserving case and spelling."""
+    return re.findall(r"\bID(?:\s*[:=]\s*|\s+)([\w-]+)(?=[\s),;!?]|\.(?:\s|$)|$)", text or "", re.IGNORECASE)
+
+
 class BaseAgent(ABC, Generic[T]):
     """
     Abstract base class for all agents in the Kotodama system.
@@ -109,7 +115,10 @@ class BaseAgent(ABC, Generic[T]):
         """
         pass
 
-    async def _call_llm(self, prompt: str, response_model: type[Response]) -> Response:
+    async def _call_llm(
+        self, prompt: str, response_model: type[Response], *,
+        validate_output: Callable[[Response], None] | None = None,
+    ) -> Response:
         """
         Call the LLM through the unified structured-output client.
 
@@ -133,14 +142,19 @@ class BaseAgent(ABC, Generic[T]):
         from backend.services.llm_client import get_llm_client
 
         client = await get_llm_client()
-        return await client.generate(
+        output = await client.generate(
             prompt=prompt,
             response_model=response_model,
             system_prompt=self.system_prompt,
             model=self.model_name,
             temperature=self.temperature,
             role=self.role,
+            **({"validate_output": validate_output} if validate_output else {}),
         )
+        # Scripted or third-party transports may only enforce the JSON schema.
+        if validate_output:
+            validate_output(output)
+        return output
 
     def validate_input(self, input_data: Any) -> bool:
         """

@@ -25,6 +25,8 @@ from itertools import cycle
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from PIL import Image, UnidentifiedImageError
+
 from backend.core import paths
 from backend.schemas.agent_schemas import AssetManifestEntry, EntityRequest, GameIR, Room
 from backend.services.animation_assets import check_atlas
@@ -545,17 +547,40 @@ class GodotIntegrator:
                     props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
                 texture = self._entity_sprite(visual) if entity is not legacy_slot else None
                 if texture:
+                    if entity.type in ("player", "npc", "enemy", "item") or self._interaction_config(entity):
+                        limit = 72 if self._interaction_config(entity) else 48
+                        try:
+                            with Image.open(self.output_path / texture.removeprefix("res://")) as image:
+                                size = max(image.size)
+                        except UnidentifiedImageError:
+                            # Let the normal import gate report malformed files.
+                            size = 0
+                        if size > limit:
+                            if not body:
+                                nodes.append("\n".join(props))
+                                props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
+                            # Keep the interaction area and collision body in world units.
+                            props.append(f"scale = Vector2({limit / size}, {limit / size})")
                     props.append(f'texture = {ext("Texture2D", texture)}')
             sprite = entity.components.sprite or visual.components.sprite
             if sprite:
-                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {sprite.z_index}'])
+                # Equal canvas layers draw in child order. The player slot
+                # often comes first, so later opaque props could hide it.
+                layer = sprite.z_index
+                if layer == 0:
+                    if entity is actor:
+                        layer = 2
+                    elif self._interaction_config(entity):
+                        layer = 1
+                props.extend([f'flip_h = {str(sprite.flip_h).lower()}', f'z_index = {layer}'])
             nodes.append("\n".join(props))
             if self._interaction_config(entity):
                 nodes.append(f'[node name="Interaction" type="Area2D" parent="World/{name}"]\n'
                              f'script = {ext("Script", "res://scripts/modules/interactable.gd")}')
+            sound_type = "AudioStreamPlayer" if self._interaction_config(entity) else "AudioStreamPlayer2D"
             for index, path in enumerate(self._entity_sfx_paths(entity)):
                 nodes.append(
-                    f'[node name="Sfx{index}" type="AudioStreamPlayer2D" parent="World/{name}"]\n'
+                    f'[node name="Sfx{index}" type="{sound_type}" parent="World/{name}"]\n'
                     f'stream = {ext("AudioStream", path)}\nbus = &"SFX"'
                 )
 
@@ -757,17 +782,24 @@ func _start_bgm() -> void:
         interaction = self._interaction_config(entity)
         if interaction:
             ready.append(f"$Interaction.apply_ir_config(ENTITY_ID, {json.dumps(interaction, ensure_ascii=False)})")
+            if entity.type == "item" and interaction.get("interactable", {}).get("trigger") == "pickup":
+                # The zone consumes itself before emitting. Hide this actor only,
+                # keeping the node alive for interaction observers and save state.
+                ready.append("$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)")
         sfx = self._entity_sfx_paths(entity)
         if sfx:
             ready.append('add_to_group("has_sfx")')
+            if interaction:
+                ready.append("$Interaction.module_interacted.connect(play_sfx.unbind(1))")
         if ready:
             lines.extend(["", "func _ready() -> void:", *("\t" + stmt for stmt in ready)])
         if interaction:
             lines.extend(["", "func interact(_player: Node = null) -> bool:", "\treturn $Interaction.interact()"])
         if sfx:
+            sound_type = "AudioStreamPlayer" if interaction else "AudioStreamPlayer2D"
             lines.extend(["", "func play_sfx(index: int = 0) -> void:",
                           f"\tif index < 0 or index >= {len(sfx)}:", "\t\tindex = 0",
-                          '\tvar sound := get_node("Sfx%d" % index) as AudioStreamPlayer2D', "\tsound.play()"])
+                          '\tvar sound := get_node("Sfx%d" % index) as ' + sound_type, "\tsound.play()"])
         return "\n".join(lines) + "\n"
 
     def _create_audio_manager_gd(self) -> str:

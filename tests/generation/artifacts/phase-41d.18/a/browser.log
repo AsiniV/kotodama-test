@@ -1,0 +1,304 @@
+2026-12-22T17:58:19.727988+00:00 Chromium 161.0.8219.4
+Owner GET /api/v1/generation/status/{run_id}, then /api/v1/generation/{run_id}/download?format=web&meta=true
+adv-01 e1e5e9c6-9234-4bf5-be57-2fccb39e6585 status 200 Web ready metadata 200
+adv-02 0593230b-bea8-4c89-92bd-50dd088c281c status 200 Web ready metadata 200
+adv-03 4aa78981-a82a-4fc6-aaf8-467e1647b9f7 status 200 Web ready metadata 200
+adv-04 17e9bae2-c680-4386-9c49-c63c72c9f750 status 200 Web ready metadata 200
+adv-05 e59cd62d-f4a9-4bfd-a876-f134d78db3eb status 200 Web ready metadata 200
+adv-06 9614ccc3-db8d-478e-8b2e-78cf53efbb19 status 200 Web ready metadata 200
+adv-07 c1a7e76f-bb8c-43d7-abff-d3e00c14b02f status 200 Web ready metadata 200
+adv-08 b3745d57-ecd4-4427-95f7-18246e8787ee status 200 Web ready metadata 200
+adv-09 df35401a-8031-4c8e-b725-1dc7f466ee99 status 200 Web ready metadata 200
+adv-10 6f29c7b1-4adf-43f4-bf91-d354a9a31199 status 200 Web ready metadata 200
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+Player player speed 120.0 tile position 11.0 6.0
+Plan [('d', 1050)]
+adv-01 15ff3d2613cdc9e9a8f31ce2c724d1caf131bc02af8a559a481078e3f6bde999
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down d 1.851
+frame during-1 2.066
+frame during-2 2.281
+frame during-3 2.499
+frame during 2.698
+up d 2.905
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=88000, comptype='NONE', compname='not compressed')
+before 960 540 bounds (320, 190, 960, 510)
+af31efedffb36616d03d6dfb7a15fbe4056c85f81430038a0124d2a4ba3096bc adv-01/before.png
+during-1 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 358
+best scene translation (x,y) px (0, 0)
+50120315aff57206d32a76e8ea15691250db15589f606361e854aa6bf5d4ac23 adv-01/during-1.png
+during-2 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 958
+best scene translation (x,y) px (0, 0)
+1b55dfc3773838c5bb1640b976dd8abfdbcefc846b649f6fda1bd46ae9844414 adv-01/during-2.png
+during-3 960 540 bounds (313, 190, 953, 510)
+pixels differing from first 5077
+best scene translation (x,y) px (-7, 0)
+e37727d6721039fa09dfd77b865034668ce4dc7e55b9eac8dfbf6a8fe6fcb40c adv-01/during-3.png
+during 960 540 bounds (302, 190, 942, 510)
+pixels differing from first 10879
+best scene translation (x,y) px (-18, 0)
+9df2c800319ce0ab7a5031aaa16f492b23ebdd6ddd6d3c8aed9806e7337abc46 adv-01/during.png
+after 960 540 bounds (282, 190, 922, 510)
+pixels differing from first 21128
+best scene translation (x,y) px (-38, 0)
+0216328d0d39cb6c8313e0ec460d9e78815cb74b255ae312243dbdb16258b590 adv-01/after.png
+c09770c9f05c61d24a790ee6d60285fbd86a62aa72dc8ac7b58600dcde5dd2e7 adv-01/browser.wav
+Post-click capture 5.5 s, RMS dBFS -16.41 peak dBFS -2.6
+bgm_main_theme.ogg non-silent windows 22 NCC >= 0.50 22
+best three (NCC, recording seconds, source seconds) [(0.9999, 2.25, 3.7113), (0.9999, 2.0, 3.4613), (0.9998, 2.5, 3.9613)]
+sfx_action_0.wav non-silent windows 22 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.2534, 1.5, 4.0306), (0.2513, 3.75, 4.1554), (0.2267, 2.5, 4.005)]
+Browser atlas match, 48 px at 0.5x, minimum RGB RMS over opaque pixels, top left, runner-up
+before [((0.72, (468, 258)), 'idle[1]'), ((42.818, (468, 257)), 'idle[3]')]
+during-1 [((0.722, (480, 258)), 'walk[1]'), ((35.516, (480, 257)), 'walk[0]')]
+during-2 [((11.298, (493, 258)), 'walk[3]'), ((46.609, (493, 258)), 'idle[1]')]
+during-3 [((5.564, (499, 258)), 'walk[1]'), ((37.079, (499, 257)), 'walk[0]')]
+during [((28.689, (500, 258)), 'walk[2]'), ((37.08, (501, 258)), 'idle[2]')]
+after [((32.343, (493, 258)), 'idle[1]'), ((42.709, (493, 258)), 'walk[3]')]
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+Player player speed 120.0 tile position 5.0 3.0
+Target bell delta pixels -48.0 -48.0
+Plan [('e', 130), ('pause', 1900), ('far', 0), ('a', 400), ('w', 192), ('pause', 300), ('at-target', 0), ('e', 130)]
+adv-04 b4b364b8a1eb99decd289e00dd35935a1a09fc874c8f0ed6b59013fa4b6cbb1d
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down e 1.848
+up e 1.98
+down a 3.911
+up a 4.312
+down w 4.312
+up w 4.509
+down e 4.843
+up e 4.976
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=176800, comptype='NONE', compname='not compressed')
+before 960 540 bounds (404, 228, 960, 526)
+6f0b2f315aacb9cc18f999e28910c23f1e22769dada2e18fef280251a7e44032 adv-04/before.png
+during 960 540 bounds (404, 228, 960, 526)
+pixels differing from first 350
+best scene translation (x,y) px (0, 0)
+3ca07eb5e8361ff9d2e2925b9f6af588918eaeb478fe81f447c3103d674e5cbb adv-04/during.png
+far 960 540 bounds (404, 228, 960, 526)
+pixels differing from first 0
+best scene translation (x,y) px (0, 0)
+6f0b2f315aacb9cc18f999e28910c23f1e22769dada2e18fef280251a7e44032 adv-04/far.png
+at-target 960 540 bounds (404, 228, 960, 526)
+pixels differing from first 364
+best scene translation (x,y) px (0, 0)
+ce09fc17265a3c4a6418c12a4348ff88b212760c217a10170b35eb568fcff0fc adv-04/at-target.png
+after 960 540 bounds (404, 228, 960, 526)
+pixels differing from first 364
+best scene translation (x,y) px (0, 0)
+bb982fdeaa2ee7d049ab45b5e793323a000bbc3f27583eda0877712720cd1d2b adv-04/after.png
+d88e5e60607c931af3ddc13c9326e5d55a94871cc67c1b97e0183efe6cbe5c55 adv-04/browser.wav
+Post-click capture 11.05 s, RMS dBFS -15.9 peak dBFS -2.42
+bgm_main_theme.ogg non-silent windows 44 NCC >= 0.50 44
+best three (NCC, recording seconds, source seconds) [(0.9997, 3.5, 4.9293), (0.9997, 2.5, 3.9293), (0.9997, 2.75, 4.1793)]
+sfx_action_0.wav non-silent windows 44 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.4258, 9.5, 4.1519), (0.4225, 2.0, 4.1513), (0.4094, 1.5, 4.0966)]
+Target bell sprite npc.png 9ee85bdf260b8f91358262a77a3945361e53a473af9b5aa86216d03d6e0b6d84
+before best target crop RMS and top left (0.188, (438, 228))
+far best target crop RMS and top left (0.188, (438, 228))
+during best target crop RMS and top left (14.559, (438, 228))
+at-target best target crop RMS and top left (25.641, (438, 228))
+after best target crop RMS and top left (26.933, (438, 228))
+
+Source sfx_action_0.wav 48b131474a374bd401371b68f44651d3c669d35a657e119979fd2a4d16298fb2
+Music lag (samples, seconds) 22869 1.4293125
+Original best match for first 2 s of action WAV in captured track at 4.8 s, normalized correlation 0.0731
+Residual after subtracting aligned music best match for first 2 s of action WAV in captured track at 4.8 s, normalized correlation 0.5841
+Residual at 2.8 s, RMS (1s) -44.59 dBFS
+Residual at 4.8 s, RMS (1s) -31.48 dBFS
+Residual at 5.8 s, RMS (1s) -34.56 dBFS
+E at start max residual NCC for onsets in 1.048 to 2.498 s: 0.0191
+E near bell max residual NCC for onsets in 4.043 to 5.493 s: 0.5841
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+Player player speed 120.0 tile position 17.0 3.0
+Target amber delta pixels -48.0 -48.0
+Plan [('a', 400), ('w', 400), ('pause', 250), ('at-target', 0), ('s', 400), ('d', 400), ('pause', 400), ('returned', 0), ('a', 400), ('w', 400)]
+adv-05 51e4184e42a8fdf48638375477cd9966c4cc9c3075037734a40b705ef1168e7a
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down a 1.846
+up a 2.249
+down w 2.249
+up w 2.66
+down s 2.944
+up s 3.347
+down d 3.347
+up d 3.749
+down a 4.194
+up a 4.595
+down w 4.596
+up w 4.998
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=128800, comptype='NONE', compname='not compressed')
+before 960 540 bounds (438, 228, 560, 540)
+6a169338139d8783610f8c67908f4551d0453bfaad3a43451a786f817dca6b9d adv-05/before.png
+during 960 540 bounds (438, 228, 560, 540)
+pixels differing from first 360
+best scene translation (x,y) px (0, 0)
+5c51e75ce87ca92be9e4eeb64db4b2d90ef07a1e0a460b9575ac8fca4c276139 adv-05/during.png
+at-target 960 540 bounds (446, 235, 560, 540)
+pixels differing from first 1641
+best scene translation (x,y) px (0, 1)
+4a41f33b5c0a30859538aa66e50c56e890b5fdfaa711dff0184f431f2523a265 adv-05/at-target.png
+returned 960 540 bounds (448, 239, 560, 540)
+pixels differing from first 1460
+best scene translation (x,y) px (0, 0)
+180497a141a3c4cff6e75b156ad8e9bbe33bb473734e9e38348dff1b1414a0e2 adv-05/returned.png
+after 960 540 bounds (446, 235, 560, 540)
+pixels differing from first 1643
+best scene translation (x,y) px (0, 1)
+d137d163bd1ada7c7795dd6db189991c76e46b3f5273e732fa66bca62ba54282 adv-05/after.png
+59f3d11652e0601a0f68dd7d160f6e6efbbbb14b0e6634114be08fe0299486c8 adv-05/browser.wav
+Post-click capture 8.05 s, RMS dBFS -14.57 peak dBFS -2.28
+bgm_main_theme.ogg non-silent windows 32 NCC >= 0.50 31
+best three (NCC, recording seconds, source seconds) [(0.9998, 1.25, 2.6793), (0.9998, 0.25, 1.6793), (0.9998, 7.5, 8.9293)]
+sfx_ui_select.wav non-silent windows 32 NCC >= 0.50 3
+best three (NCC, recording seconds, source seconds) [(0.8051, 2.25, 0.4973), (0.7407, 2.5, 0.2173), (0.5616, 3.0, 3.1232)]
+Target amber sprite item.png 2ec2ac6be847bd75038c2df4167c25885f39e16c5be6d37e9e865809d3f0f95e
+before best target crop RMS and top left (0.269, (438, 228))
+during best target crop RMS and top left (13.61, (438, 228))
+at-target best target crop RMS and top left (93.595, (412, 247))
+returned best target crop RMS and top left (93.661, (395, 214))
+after best target crop RMS and top left (93.574, (415, 212))
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+Player player speed 120.0 tile position 11.0 6.0
+Target compass delta pixels -48.0 -48.0
+Plan [('a', 400), ('w', 400), ('pause', 250), ('at-target', 0), ('s', 400), ('d', 400), ('pause', 400), ('returned', 0), ('a', 400), ('w', 400)]
+adv-06 975060aeed6028b9a2c43cc59657ad947a40e8bd74ef54d12b099d42bbde0670
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down a 1.845
+up a 2.246
+down w 2.246
+up w 2.659
+down s 2.942
+up s 3.345
+down d 3.345
+up d 3.747
+down a 4.193
+up a 4.595
+down w 4.595
+up w 4.997
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=128800, comptype='NONE', compname='not compressed')
+before 960 540 bounds (320, 190, 960, 510)
+2a15b285a57b2bb93a3ca948c7c8fb3019dbd9c9f7d017934cfba5d9335ffc7b adv-06/before.png
+during 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 363
+best scene translation (x,y) px (0, 0)
+a0d84a335d65417590733bbcf878092c3820cd82feb932db4e71ed24322a09e4 adv-06/during.png
+at-target 960 540 bounds (320, 191, 960, 511)
+pixels differing from first 2304
+best scene translation (x,y) px (0, 1)
+6178164a6a5b1de35f755f59e7720a7ded2b1d4cc0dbc9776a10a1e992537233 adv-06/at-target.png
+returned 960 540 bounds (320, 191, 960, 511)
+pixels differing from first 2157
+best scene translation (x,y) px (0, 1)
+c8c8f9e04864e87891d44804fdffcc8bd0a8e4c1f0b5b48b706f17e65e6306e9 adv-06/returned.png
+after 960 540 bounds (320, 191, 960, 511)
+pixels differing from first 2300
+best scene translation (x,y) px (0, 1)
+f38573deda66be5592570a489b21ab3c4195df48088f72106d45a4ab042fdf9d adv-06/after.png
+55a316ca7b615cea004e6cfd723d9a278fa458eecd53378c9360c9a3a08a6fdc adv-06/browser.wav
+Post-click capture 8.05 s, RMS dBFS -20.8 peak dBFS -2.77
+bgm_main_theme.ogg non-silent windows 32 NCC >= 0.50 32
+best three (NCC, recording seconds, source seconds) [(0.9993, 7.0, 8.4399), (0.9993, 6.75, 8.1899), (0.9989, 7.75, 9.1899)]
+sfx_ui_select.wav non-silent windows 32 NCC >= 0.50 1
+best three (NCC, recording seconds, source seconds) [(0.5807, 2.25, 1.2634), (0.4566, 4.0, 0.1943), (0.3903, 0.25, 1.6847)]
+Target compass sprite item.png 7c1f2c9c696cee74d90f5fa5d93efdeb7ab64f573e351e7b78e3449a7c4b7ce4
+before best target crop RMS and top left (0.258, (438, 228))
+during best target crop RMS and top left (16.276, (438, 228))
+at-target best target crop RMS and top left (63.736, (502, 260))
+returned best target crop RMS and top left (63.736, (502, 244))
+after best target crop RMS and top left (63.736, (502, 240))
+
+Automatic owner ZIP via loopback. Key times in seconds from FFmpeg launch after canvas click.
+Player player speed 120.0 tile position 17.0 1.0
+Plan [('d', 1050)]
+adv-10 31dbbfab7577ed552228539f800cbf0954bcbec3cccf4a1bfeba23c5642df93e
+Chromium 161.0.8219.4
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+down d 1.847
+frame during-1 2.062
+frame during-2 2.279
+frame during-3 2.497
+frame during 2.695
+up d 2.898
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=88000, comptype='NONE', compname='not compressed')
+before 960 540 bounds (448, 259, 560, 540)
+2d909efa0cec9cd94a0740fd57a60b13f6cb7cf0ff5cd3533b0e170fbd302f8b adv-10/before.png
+during-1 960 540 bounds (448, 258, 560, 540)
+pixels differing from first 362
+best scene translation (x,y) px (0, 0)
+13cc701bf4d3caa4ac0df877fab6222d137cfda6e3bbd8a512f270beb1d199ff adv-10/during-1.png
+during-2 960 540 bounds (448, 259, 560, 540)
+pixels differing from first 362
+best scene translation (x,y) px (0, 0)
+fa55c3750468fa743df47e1467f043a6a7c8e64499e770d715e1ba39786c3d97 adv-10/during-2.png
+during-3 960 540 bounds (441, 258, 553, 540)
+pixels differing from first 1634
+best scene translation (x,y) px (-7, 0)
+4840b5bdfbbcc954cdff626d3af28a5b7f4ed10db2a2877affaf9c549467d70a adv-10/during-3.png
+during 960 540 bounds (430, 259, 542, 540)
+pixels differing from first 3699
+best scene translation (x,y) px (-18, 0)
+3dd6bfbcf9fbc476fd4837091283ec9c1e0e5d4cb4cdba7d9acf804d653293ee adv-10/during.png
+after 960 540 bounds (411, 259, 960, 540)
+pixels differing from first 7483
+best scene translation (x,y) px (-37, 0)
+d799c1040b5541f7531ce40ae2da2eac6f0bef429770302d8b462ad54ccebb39 adv-10/after.png
+302410de59390b9e74628e4fdb4fc5cfd3676f730551b02b78c03a4aaebd1506 adv-10/browser.wav
+Post-click capture 5.5 s, RMS dBFS -20.64 peak dBFS -4.87
+bgm_main_theme.ogg non-silent windows 22 NCC >= 0.50 22
+best three (NCC, recording seconds, source seconds) [(1.0, 2.5, 3.9186), (1.0, 4.5, 5.9186), (1.0, 0.75, 2.1686)]
+sfx_ui_select.wav non-silent windows 22 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.2161, 2.5, 2.2622), (0.2052, 4.25, 2.3592), (0.1958, 2.25, 4.5824)]
+Browser atlas match, 48 px at 0.5x, minimum RGB RMS over opaque pixels, top left, runner-up
+before [((0.725, (468, 258)), 'idle[1]'), ((43.633, (468, 258)), 'idle[0]')]
+during-1 [((0.681, (480, 258)), 'walk[1]'), ((33.384, (480, 257)), 'walk[0]')]
+during-2 [((10.269, (493, 258)), 'walk[3]'), ((47.579, (493, 258)), 'walk[2]')]
+during-3 [((5.48, (499, 258)), 'walk[1]'), ((33.68, (499, 257)), 'walk[0]')]
+during [((30.045, (500, 258)), 'walk[2]'), ((36.734, (501, 258)), 'idle[2]')]
+after [((29.87, (494, 258)), 'idle[1]'), ((47.145, (493, 258)), 'walk[0]')]

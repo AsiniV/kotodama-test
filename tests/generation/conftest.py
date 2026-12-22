@@ -65,7 +65,7 @@ def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm)
     art.generate_project_assets.return_value = AssetPromptsOutput(prompts=[], assets=[])
 
     def prepare(playtest=None, *, retry=False, empty_files=False, omissions=0, player_prompt=None,
-                from_prompt=False, script_pair=None, component_only=False):
+                from_prompt=False, script_pair=None, component_only=False, script=None):
         from backend.services.art_pipeline import ArtPipelineService
 
         graph = OrchestratorService(
@@ -100,6 +100,8 @@ def prepare_generation(tmp_path, monkeypatch, memory_progress, install_fake_llm)
             responses.extend((replacement, messages))
         elif retry:
             responses.extend(attempt("bridge", "Cross the bridge"))
+        if script:
+            responses = script(gdd, plan)
         if from_prompt:
             responses.insert(0, {})
         install_fake_llm(responses)
@@ -169,3 +171,50 @@ async def generate_player(start_generation, monkeypatch, offline_audio):
         return state, uploaded
 
     return generate
+
+
+def conversation(npc, quest=None, *, failures=0, ghost="item"):
+    """Provider replies for a conversation with an optional quest and bounded repair."""
+    def script(gdd, plan):
+        gdd.update(dialogue_depth="linear", quest_complexity="simple" if quest else "none")
+        plan.update(required_modules=[])
+        actors = [
+            {"id": "player", "type": "player",
+             "components": {"movement": {"behavior": "player", "speed": 120}}},
+            {"id": npc, "type": "npc",
+             "components": {"interactable": {"trigger": "interact"}}},
+        ]
+        key = "dl_shipwright_dock_start"
+        strings = {key: "Can I help?", "greeting_prompt": "Speak"}
+        tree = {"dialogue_id": "greeting", "trigger": "interact", "npc_id": npc, "conditions": {},
+                "nodes": [{"id": "start", "speaker": npc, "text_key": key, "choices": []}]}
+        replies = [gdd, plan]
+        for i in range(failures + 1):
+            if quest:
+                item = quest if i < failures and ghost in ("item", "both") else "parcel"
+                giver = "village_elder" if i < failures and ghost in ("npc", "both") else npc
+                replies.append({"quests": [{
+                    "quest_id": quest, "title": "delivery", "description": "Deliver a parcel",
+                    "stages": [{"id": "intro", "type": "intro", "description": "Start"},
+                               {"id": "outro", "type": "outro", "description": "Finish",
+                                "conditions": {"item": item}, "rewards": [{"xp": 1}]}],
+                    "dependencies": [], "npcs_involved": [npc, giver] if giver != npc else [npc],
+                    "items_required": [item],
+                }]})
+                strings.update(delivery="Special delivery", item="Parcel")
+                strings.update({quest + "_intro": "Collect", quest + "_outro": "Deliver"})
+            replies.extend([{"dialogues": [tree]}, {"algorithm": "bsp"}, {"entities": actors + [{"type": "item", "id": "parcel"}]}])
+        replies.append({"entries": [], "localization_files": [{"locale": "en", "strings": strings}],
+                        "missing_keys": []})
+        return replies
+    return script
+
+
+def switches(gdd, plan):
+    plan["required_modules"] = []
+    actors = [{"id": "pilot", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}}]
+    for name in ("west", "east"):
+        actors.append({"id": name, "type": "decoration", "position_x": 58, "position_y": 10,
+                       "components": {"interactable": {"trigger": "interact"}}})
+    return [gdd, plan, {"algorithm": "bsp"}, {"entities": actors},
+            {"entries": [], "localization_files": [], "missing_keys": []}]

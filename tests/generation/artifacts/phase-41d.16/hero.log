@@ -1,0 +1,19 @@
+Godot screenshots at half scale. Best opaque-pixel RGB RMS and top left for the closest 24 px pose.
+adv-01 frame-1.png ((0.698, (468, 258)), 'idle[0]') 2dec064dd8acc9ad6a442fc6b79d902de0f4708c2a09af829cbba2ed42ef9a8b
+adv-01 final.png ((6.132, (444, 282)), 'idle[3]') b57aa76aa20144503e96d4bb1a14c2aca45788cd5bdfa06d405cd1ed357e3554
+adv-02 frame-1.png ((0.743, (468, 258)), 'idle[0]') 652c3dfcdf002152ad50d1f813a60a479de5b19d8968f8724ca83f746958166d
+adv-02 final.png ((5.713, (444, 234)), 'idle[3]') 9aec348bff0f80008c57ed8faa448d32c2ef2c8b83a97a6dd9de704cc57b0b08
+adv-03 frame-1.png ((58.807, (551, 229)), 'idle[0]') 304721d30b0e085782db6449ecdf4a8bdcc9df4ba36fc437f18c7cb3da57bda1
+adv-03 final.png ((58.807, (551, 229)), 'idle[0]') 304721d30b0e085782db6449ecdf4a8bdcc9df4ba36fc437f18c7cb3da57bda1
+adv-04 frame-1.png ((0.737, (468, 258)), 'idle[0]') c7c43442d19dd065c342a48a49008de8cd2f6103f5b44e7a5850315a5bd8cb8b
+adv-04 final.png ((59.26, (472, 220)), 'walk[0]') ee0e59fd985e659ab5e9f2008f75ccfc1bb5a0b138b44819a7a1a212dc9c881c
+adv-05 frame-1.png ((0.745, (468, 258)), 'idle[0]') 38858a007e982a56410ca7f1c7afd71a59129beedfb9786732a111d7f246b41e
+adv-05 final.png ((40.0, (452, 242)), 'idle[3]') ebf9f6b2cf4a41ac5994c3a25be979155a27eaa5cfadcbb0c46289b9b751e123
+adv-06 frame-1.png ((0.735, (468, 258)), 'idle[0]') 9147a99a6479a455d6ce1cc274163644388ac45669e52510b53cc7a458a4cb4a
+adv-06 final.png ((5.197, (492, 282)), 'idle[3]') f63f2e2a5ea879cbb5187557d8a5c9174cf167552bfc089130c1391b53a58a2c
+adv-07 frame-1.png ((0.78, (468, 258)), 'idle[0]') bdbf833b47c2a228041f65fe8b90b4316d0e513b73702c45979b018e3a68c7bf
+adv-07 final.png ((58.074, (468, 221)), 'idle[1]') 6934c4c450956dd265cde677605276dd779f50972c2c18dc2cdec998ac83b3c9
+adv-09 frame-1.png ((0.723, (468, 258)), 'idle[0]') c765ca32b167cbc03e8aa210df6c0031ded97c5a3f4a1ae12becbb71fc2bab97
+adv-09 final.png ((54.289, (476, 220)), 'idle[1]') c548644f0ca0d37f5867007be4032466fa4325a8e8589214002ac39a81468e41
+adv-10 frame-1.png ((0.715, (468, 258)), 'idle[0]') d97fab5f63fae8efcfa772f02838ddd5ff57e535bc055d59a668f87e99f44b26
+adv-10 final.png ((5.819, (444, 282)), 'idle[3]') f0dd6f661a2c4b373c580d5eb1041b1e70ffd6e25cc516b7be049665b809c9fc

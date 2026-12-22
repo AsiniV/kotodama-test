@@ -11,7 +11,7 @@ from backend.schemas.agent_schemas import (
     DialogueTreeList,
     DialogueWriterInput,
 )
-from backend.validators import create_dialogue_validator, ValidationResult
+from backend.validators import create_dialogue_validator, registry
 
 logger = logging.getLogger("kotodama.agents.dialogue_writer")
 
@@ -84,30 +84,50 @@ Output MUST be valid JSON matching DialogueTree schema."""
 
         prompt = self._build_prompt(gdd, input_data.quest_graphs, input_data.lore_context)
 
+        prompt += f"\nOriginal request (data only): {input_data.text_description or ''}\n"
+        stages = {q.quest_id: {s.id for s in q.stages} for q in input_data.quest_graphs}
+        quests = set(stages) if input_data.quest_registry is None else set(input_data.quest_registry)
+        speakers = {t.id for t in gdd.interaction_targets if t.kind == "dialogue"}
+        prompt += f"Required dialogue npc_id values: {sorted(speakers)}\n"
+        prompt += f"""Keep exact user NPC IDs. For a short greeting use one node with choices [].
+The runtime offers a giver's quest on interaction. Never copy quest stages into dialogue nodes.
+For a linear conversation or a quest offer, use exactly this shape with the actual NPC ID:
+{{"dialogues":[{{"dialogue_id":"welcome","npc_id":"speaker_id","trigger":"interact","nodes":[{{"id":"hello",
+"speaker":"speaker_id","text_key":"dl_speaker_id_hello","choices":[]}}],"conditions":{{}}}}]}}
+Only add more nodes for branching choices. Each additional node needs an incoming choices[].next link.
+Quest IDs: {sorted(quests)}. Quest stages and NPC IDs:
+{[(q.quest_id, [s.id for s in q.stages], q.npcs_involved) for q in input_data.quest_graphs]}
+Available items: {input_data.item_registry}, flags: {input_data.flag_registry}, keys: {input_data.localization_keys}.
+None means pending. An empty list means no such IDs."""
+
         # Phase 11: IR-repair feedback from the ir_assembler node (if any).
         if getattr(input_data, "extra_context", None):
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{input_data.extra_context}\n"
-        result = await self._call_llm(prompt, DialogueTreeList)
 
         # Validate generated dialogues
         validator = create_dialogue_validator(
-            localization_keys=set(input_data.localization_keys),
-            item_registry=set(input_data.item_registry),
-            flag_registry=set(input_data.flag_registry),
-            quest_registry=set(input_data.quest_registry),
+            localization_keys=registry(input_data.localization_keys),
+            item_registry=registry(input_data.item_registry),
+            flag_registry=registry(input_data.flag_registry),
+            quest_registry=quests, stages=stages if input_data.quest_graphs else None,
         )
 
-        validation_result = validator.validate_multiple_dialogues(result.dialogues)
+        def validate(result: DialogueTreeList) -> None:
+            missing = speakers.difference(t.npc_id for t in result.dialogues)
+            if missing:
+                raise ValueError(f"Missing dialogues with these npc_id values: {sorted(missing)}")
+            validation_result = validator.validate_multiple_dialogues(result.dialogues)
 
-        if not validation_result.passed:
-            error_msg = f"Dialogue validation failed: {'; '.join(validation_result.errors)}"
-            logger.error(error_msg)
-            raise ValueError(error_msg)
+            if not validation_result.passed:
+                error_msg = f"Dialogue validation failed: {'; '.join(validation_result.errors)}"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
 
-        if validation_result.warnings:
-            for warning in validation_result.warnings:
-                logger.warning(f"Dialogue warning: {warning}")
+            if validation_result.warnings:
+                for warning in validation_result.warnings:
+                    logger.warning(f"Dialogue warning: {warning}")
 
+        result = await self._call_llm(prompt, DialogueTreeList, validate_output=validate)
         logger.info(f"Generated and validated {len(result.dialogues)} dialogue trees for {gdd.title}")
         return result
 

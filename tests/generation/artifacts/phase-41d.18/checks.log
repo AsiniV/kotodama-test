@@ -1,0 +1,78 @@
+55928cbd667226382f5fda9b71a1894b3011947e
+Offline in bwrap, no Godot on PATH, network disabled, isolated workspace
+python -m pytest tests/generation/test_integration.py -q -p no:libtmux
+18 passed, 54 warnings in 9.62s
+python -m pytest tests/test_ir_assembler.py -v -p no:libtmux
+============================== 49 passed in 1.00s ==============================
+python -m pytest tests/test_ir_validator.py -v -p no:libtmux
+============================== 39 passed in 0.19s ==============================
+python -m pytest tests/test_ir_assembler.py::TestLocalizationRepair tests/generation/test_integration.py::test_l10n_repair -q -p no:libtmux
+8 passed, 12 warnings in 1.76s
+python -m pytest tests/test_module_dialogue.py -q -p no:libtmux
+2 passed in 0.11s
+python -m pytest tests/test_module_quest.py -q -p no:libtmux
+5 passed in 0.17s
+python -m pytest tests/test_module_interactable.py -q -p no:libtmux
+7 passed in 0.16s
+python -m pytest tests/test_playtest_runner.py -q -p no:libtmux
+23 passed in 1.23s
+python -m pytest tests/generation/prompt_benchmark/test_prompt_benchmark.py -q -p no:libtmux
+12 passed, 12 warnings in 1.41s
+make verify-offline
+773 passed, 1 skipped, 644 warnings in 83.11s (0:01:23)
+11/11 agents produced validated outputs.
+cd frontend && npm run type-check -- --incremental false
+cd frontend && node --test tests/game-client.test.mjs tests/billing-ui.test.mjs
+# tests 9
+# pass 9
+# fail 0
+# skipped 0
+cd frontend && node --test tests/admin-client.test.mjs
+# tests 4
+# pass 4
+# fail 0
+# skipped 0
+cd frontend && node --test tests/one-prompt-ui.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# skipped 0
+cd frontend && node --test tests/wizard-lore.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# skipped 0
+cd frontend && node --test tests/auto-web-export.test.mjs
+# tests 6
+# pass 6
+# fail 0
+# skipped 0
+cd frontend && node --test tests/stage-eta.test.mjs
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+cd frontend && node --test tests/run-history.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# skipped 0
+Offline verification complete.
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+python -m pytest -q tests/test_agents_contracts.py tests/generation/test_integration.py
+104 passed, 54 warnings in 10.15s
+make test-generation-integration-live (scripted providers, actual worker)
+{"ir_repair_attempts": 0, "validation_ok": true, "localization_table": {"default_locale": "en", "entries": {"en": {"read_gate": "Open the gate"}}}, "engine_errors": 0, "module_errors": 0}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+{"ir_repair_attempts": 1, "validation_ok": true, "localization_table": {"default_locale": "en", "entries": {"en": {"read_gate": "Open the gate"}}}, "engine_errors": 0, "module_errors": 0}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+{"ir_repair_attempts": 0, "validation_ok": true, "localization_table": {"default_locale": "en", "entries": {"en": {"read_gate": "Open the gate"}}}, "engine_errors": 0, "module_errors": 0}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+{"engine_errors":0,"module_errors":0,"success":true,"stability_score":100.0,"frames_rendered":900,"player_displacement":362.0}
+{"id":"story","profile":"scripted","versions":{"godot":"4.3.stable.official.77dcf97d8"},"report":"story","project_id":"424f5f40-d40e-4f23-b426-baf43e26223e","run_id":"424f5f40-d40e-4f23-b426-baf43e26223e","job_id":null,"seed":null,"art_seeds":{},"seconds":{},"stage_seconds":{},"requested_slots":[],"actual_slots":[],"stability":null,"observation":{"scene":"res://scenes/levels/main_level.tscn","frames":390,"travel":642.001273036003,"deaths":0,"route_complete":true,"visible_hero":false,"missing_targets":[],"events":["interact:ferryman","dialogue:ferryman","sfx"],"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"]},"runtime_errors":0,"web_sha256":null,"build":null,"failure_stage":null,"error":null,"timed_out":false}
+{"id":"story","profile":"scripted","versions":{"godot":"4.3.stable.official.77dcf97d8"},"report":"story","project_id":"c6548299-9522-43c4-be72-860a3bcb1949","run_id":"c6548299-9522-43c4-be72-860a3bcb1949","job_id":null,"seed":null,"art_seeds":{},"seconds":{},"stage_seconds":{},"requested_slots":[],"actual_slots":[],"stability":null,"observation":{"scene":"res://scenes/levels/main_level.tscn","frames":390,"travel":642.001273036003,"deaths":0,"route_complete":true,"visible_hero":false,"missing_targets":[],"events":["interact:postmaster","dialogue:postmaster","quest:mail","sfx"],"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"]},"runtime_errors":0,"web_sha256":null,"build":null,"failure_stage":null,"error":null,"timed_out":false}
+{"id":"story","profile":"scripted","versions":{"godot":"4.3.stable.official.77dcf97d8"},"report":"story","project_id":"8148b55b-f4b7-44e9-be0d-34c51fa0a064","run_id":"8148b55b-f4b7-44e9-be0d-34c51fa0a064","job_id":null,"seed":null,"art_seeds":{},"seconds":{},"stage_seconds":{},"requested_slots":[],"actual_slots":[],"stability":null,"observation":{"scene":"res://scenes/levels/main_level.tscn","frames":390,"travel":642.001273036003,"deaths":0,"route_complete":true,"visible_hero":false,"missing_targets":[],"events":["interact:baker","dialogue:baker","quest:supper","sfx"],"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"]},"runtime_errors":0,"web_sha256":null,"build":null,"failure_stage":null,"error":null,"timed_out":false}
+{"id":"story","profile":"scripted","versions":{"godot":"4.3.stable.official.77dcf97d8"},"report":"story","project_id":"a2cb26cf-3ef6-4e5a-a837-0a5a1ea7d0dd","run_id":"a2cb26cf-3ef6-4e5a-a837-0a5a1ea7d0dd","job_id":null,"seed":null,"art_seeds":{},"seconds":{},"stage_seconds":{},"requested_slots":[],"actual_slots":[],"stability":null,"observation":{"scene":"res://scenes/levels/main_level.tscn","frames":91,"travel":44.0000472068787,"deaths":0,"route_complete":true,"visible_hero":false,"missing_targets":[],"events":["interact:gardener","dialogue:gardener","quest:harvest","sfx"],"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"]},"runtime_errors":0,"web_sha256":null,"build":null,"failure_stage":null,"error":null,"timed_out":false}
+{"id":"adv-09","profile":"scripted","versions":{"godot":"4.3.stable.official.77dcf97d8"},"report":"switches","project_id":"8b1ec8f9-d3c7-495a-abff-d141d45112f6","run_id":"8b1ec8f9-d3c7-495a-abff-d141d45112f6","job_id":null,"seed":null,"art_seeds":{},"seconds":{},"stage_seconds":{},"requested_slots":[],"actual_slots":[],"stability":null,"observation":{"scene":"res://scenes/levels/main_level.tscn","frames":456,"travel":738.001327157021,"deaths":0,"route_complete":true,"visible_hero":false,"missing_targets":[],"events":["interact:west","sfx","interact:east"],"animations":[],"audio":["Music:res://assets/music/bgm_main_theme.ogg","SFX:res://assets/audio/sfx_ui_select.wav"]},"runtime_errors":0,"web_sha256":null,"build":null,"failure_stage":null,"error":null,"timed_out":false}
+9 passed, 54 warnings in 364.95s (0:06:04)

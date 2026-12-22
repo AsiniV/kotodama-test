@@ -289,3 +289,54 @@ def test_rebuild_removes_old_records_and_bindings(build, golden):
     assert all(name not in scene for name in ("DialogueUI", "QuestRuntime", "AudioMap", "Interaction", "enemy_shadow_wisp"))
     settings = (project / "project.godot").read_text()
     assert "GameTranslations=" not in settings and "AudioSystem=" not in settings
+
+
+def test_pickup_hides_only_its_own_visual_on_consumption(build, golden):
+    golden["entities"] = [
+        {"id": "pearl", "type": "item", "components": {"interactable": {"trigger": "pickup"}}},
+        {"id": "shell", "type": "item", "components": {"interactable": {"trigger": "interact"}}},
+    ]
+    project = build(golden)
+    item = (project / "scripts/entities/pearl.gd").read_text()
+    assert "$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)" in item
+    assert "hide" not in (project / "scripts/entities/shell.gd").read_text()
+
+
+def test_large_object_sprite_fits_without_scaling_trigger(build, golden):
+    from PIL import Image
+    image = paths.staging_assets_path("data") / "sprites" / "helm.png"
+    image.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (768, 768)).save(image)
+    golden["entities"].append({"id": "helm", "type": "npc", "components": {"interactable": {}}})
+    scene = main_scene(build(golden))
+    assert "scale =" not in node(scene, "helm", "World")
+    assert "scale =" not in node(scene, "Interaction", "World/helm")
+    visual = node(scene, "Sprite", "World/helm")
+    assert resource(scene, visual, "texture").endswith("helm.png")
+    assert "scale = Vector2(0.09375, 0.09375)" in visual
+
+
+def test_local_effect_waits_for_interaction(build, golden):
+    golden["entities"].append({"id": "gong", "components": {"interactable": {}}, "sfx_ids": ["sfx_pickup"]})
+    project = build(golden, ["audio/sfx_pickup.wav"])
+    scene = main_scene(project)
+    sfx = node(scene, "Sfx0", "World/gong")
+    assert 'type="AudioStreamPlayer"' in sfx and "autoplay" not in sfx
+    assert resource(scene, sfx, "stream") == "res://assets/audio/sfx_pickup.wav"
+    script = (project / "scripts/entities/gong.gd").read_text()
+    assert "$Interaction.module_interacted.connect(play_sfx.unbind(1))" in script
+
+
+def test_controlled_sprite_stays_above_large_slot_art_at_spawn(build, golden):
+    from PIL import Image
+    player = golden["entities"][0]
+    player["components"]["movement"] = {"behavior": "player", "speed": 120}
+    player["components"]["sprite"] = {"z_index": 0}
+    golden["entities"].append({"id": "trinket", "type": "item", "position_x": player["position_x"],
+                               "position_y": player["position_y"]})
+    path = paths.staging_assets_path("data") / "sprites" / "trinket.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (512, 512)).save(path)
+    scene = main_scene(build(golden))
+    assert "z_index = 2" in node(scene, "Sprite", "World/Player")
+    assert "scale = Vector2(0.09375, 0.09375)" in node(scene, "Sprite", "World/trinket")

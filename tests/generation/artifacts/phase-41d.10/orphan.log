@@ -1,0 +1,67 @@
+{"id": "adv-08", "profile": "live", "versions": {"git": "b1cce767543311b64ece438cb7ce3d32d5d69c28"}, "report": "adv-08/report.json", "project_id": "201b8608-586d-4560-9aa2-861f589ea242", "run_id": "201b8608-586d-4560-9aa2-861f589ea242", "job_id": null, "seed": 42, "art_seeds": {"player": "6093016026996539315", "npc": "8722715366342519110", "item": "8528866984009183513", "icon": "6852947460051535751"}, "seconds": {"post": 1.7067, "poll": 76.4699}, "stage_seconds": {"queue": [0.048471], "setup": [0.04754], "designer": [3.871442], "architect": [3.425796], "quest_designer": [4.422907, 4.147907], "dialogue_writer": [4.337849, 10.910985], "level_generator": [1.46111], "art_director": [37.24116], "coder": [4.915741], "persist_files": [0.031471], "ir_assembler": [0.025625]}, "requested_slots": ["icon", "item", "npc", "player"], "actual_slots": null, "stability": null, "observation": null, "runtime_errors": null, "web_sha256": null, "build": null, "failure_stage": "dialogue_writer", "error": "GenerationFailed", "timed_out": false, "goal": "Accept the mail quest during the conversation", "expected": ["dialogue:postmaster", "quest:mail"], "goal_passed": false, "missing_slots": null, "passed": false}
+Standalone Qwen probe, before
+DialogueTreeList {
+  "dialogues": [
+    {
+      "dialogue_id": "postmaster_intro",
+      "npc_id": "postmaster",
+      "trigger": "E",
+      "nodes": [
+        {
+          "id": "start",
+          "speaker": "postmaster",
+          "text_key": "dl_postmaster_start",
+          "choices": []
+        },
+        {
+          "id": "intro",
+          "speaker": "postmaster",
+          "text_key": "dl_postmaster_intro",
+          "choices": []
+        },
+        {
+          "id": "objective",
+          "speaker": "postmaster",
+          "text_key": "dl_postmaster_objective",
+          "choices": []
+        },
+        {
+          "id": "outro",
+          "speaker": "postmaster",
+          "text_key": "dl_postmaster_outro",
+          "choices": []
+        }
+      ],
+      "conditions": {
+        "quest": "mail",
+        "stage": "intro"
+      }
+    }
+  ]
+}
+DialogueTreeList {
+LLM output failed validation (DialogueTreeList, attempt 1/4): Dialogue validation failed: Dialogue 'postmaster_intro' has orphan nodes
+LLM output failed validation (DialogueTreeList, attempt 2/4): Dialogue validation failed: Dialogue 'postmaster_intro' has orphan nodes
+LLM output failed validation (DialogueTreeList, attempt 3/4): Dialogue validation failed: Dialogue 'postmaster_intro' has orphan nodes
+LLM output failed validation (DialogueTreeList, attempt 4/4): Dialogue validation failed: Dialogue 'postmaster_intro' has orphan nodes
+After
+Dialogue validation failed: Dialogue 'welcome' has orphan nodes. Every node after the first must have an incoming choices[].next link from a reachable node. For a greeting return exactly one node with choices: [].
+LLM output failed validation (DialogueTreeList, attempt 1/4): Dialogue validation failed: Dialogue 'welcome' has orphan nodes. Every node after the first must have an incoming choices[].next link from a reachable node. For a greeting return exactly one node with choices: [].
+DialogueTreeList {
+  "dialogues": [
+    {
+      "dialogue_id": "welcome",
+      "npc_id": "postmaster",
+      "trigger": "interact",
+      "nodes": [
+        {
+          "id": "hello",
+          "speaker": "postmaster",
+          "text_key": "dl_postmaster_hello",
+          "choices": []
+        }
+      ],
+      "conditions": {}
+    }
+  ]
+}

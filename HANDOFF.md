@@ -36,6 +36,9 @@ Phase 41c.1 reached **701 passed / 1 skipped**, **11/11** mocked contracts and *
 Phase 41c.2 reached **704 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41d.1 reached **709 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
 Phase 41d.2 reached **722 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
+Phase 41d.18 at `55928cb` reached **773 passed / 1 skipped**, **11/11** mocked contracts
+and **34/34** UI tests. The live PostgreSQL checkpoint needs `KOTODAMA_TEST_POSTGRES_DSN`.
+All nine scripted integration tests passed with a separate real Godot worker.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
@@ -143,7 +146,13 @@ Adv-01 lacked a visible hero and adv-04 activated the player instead of the bell
 The [41d.2 replay](tests/generation/prompt_benchmark/phase-41d.2.md)
 admitted 10/10 with 6/10 verified ZIPs, 6/10 ordered goals and 5/10 wins.
 All six imports were clean. All three control games won in Godot and
-produced sound in Chromium. Adv-04 still lacks a visible bell and uses a generic UI sound.
+produced sound in Chromium. At that revision 04 lacked a visible bell and used a UI effect.
+The [41d.18 acceptance](tests/generation/prompt_benchmark/phase-41d.18.md)
+ran two consecutive live series on Fedora 45 at `55928cbd667226382f5fda9b71a1894b3011947e`.
+Each had **10/10** admissions, verified automatic ZIPs, ordered goals, unedited wins
+and complete required media. Chromium passed **3/3** twice, including a visible
+bell with an audible strike only at close range. The interrupted earlier collection
+and input-only diagnostic replays are separate from both series.
 
 ### Open defects from earlier phases
 
@@ -159,13 +168,9 @@ produced sound in Chromium. Adv-04 still lacks a visible bell and uses a generic
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
-Phases 1–40 and 41a are DONE. Phase 41 remains open.
-**41b is IN PROGRESS** after the [target run](tests/generation/prompt_benchmark/phase-41b.md).
-Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
-Full acceptance remains incomplete for the bell in 04.
-**41c is DONE** for the two causes in 41b.
-**41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.3 — Validate dialogue and quest references against populated registries**. Phase 42a follows Phase 41.
+Phases 1–41 are DONE. The [acceptance report](tests/generation/prompt_benchmark/phase-41d.18.md)
+and [evidence](tests/generation/artifacts/phase-41d.18/) close 41b and 41d.
+**42a is NEXT** and has not started.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -209,16 +214,32 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 40a — Кэш Next.js в Git (DONE)
 [x] 40b — Терминология тарифов в мастере (DONE)
 [x] 40c — Кнопка пользовательского Lore (DONE)
+[x] 41 — Генерация приключений по одному описанию (DONE)
 [x] 41a — Воспроизводимый набор из 10 промптов (DONE)
-[ ] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (IN PROGRESS, 10/10 measured, 3/3 controls and audio, 2/3 samples fully passed)
+[x] 41b — Замер на Fedora 45 и Ryzen AI Max+ 395 (DONE)
 [x] 41c — Одна подтверждённая причина отказа (DONE, 2/2 observed causes)
 [x] 41c.1 — Повтор после ошибки peg-native в start-prompt (DONE)
 [x] 41c.2 — Ошибки импорта сгенерированных скриптов Godot (DONE)
-[ ] 41d — Отказы Web-сборок и приёмки после 41c.2 (IN PROGRESS)
+[x] 41d — Отказы Web-сборок и приёмки после 41c.2 (DONE)
 [x] 41d.1 — Повторная генерация встроенных контроллеров (DONE)
 [x] 41d.2 — Сохранение ID целей и привязка взаимодействий (DONE)
-[ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (NEXT)
-[ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
+[x] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
+[x] 41d.4 — Сохранение ключей локализации (DONE)
+[x] 41d.5 — Раздельные позиции целей (DONE)
+[x] 41d.6 — Исправление недостижимых узлов диалога (DONE)
+[x] 41d.7 — Завершение аудио в драйвере (DONE)
+[x] 41d.8 — Передача спрайта цели действия (DONE)
+[x] 41d.9 — Скрытие подобранных предметов (DONE)
+[x] 41d.10 — Устранение разрывов графа диалога (DONE)
+[x] 41d.11 — Сохранение действий из запроса (DONE)
+[x] 41d.12 — Изображение и масштаб цели (DONE)
+[x] 41d.13 — Звук целевого объекта (DONE)
+[x] 41d.14 — Защита от подмены предмета заданием (DONE)
+[x] 41d.15 — Комната действия (DONE)
+[x] 41d.16 — Видимость героя в прерванном прогоне (DONE)
+[x] 41d.17 — Управляемый герой в плане компонентов (DONE)
+[x] 41d.18 — Две полные live-серии (DONE)
+[ ] 42a — Checkout в тестовом режиме (NEXT)
 [ ] 42b — Подтверждённая оплата и права
 ```
 
@@ -2643,4 +2664,499 @@ was missing. The dialogue in 07 and the quest in 08 were checked against
 empty registries. In 09 `east` was outside every room after two repairs.
 01 and 10 had unrequested pickups. In 10 a sound played at spawn.
 
-Phase 41 remains open. Next is **41d.3 — Validate dialogue and quest references against populated registries**.
+Phase 41 remains open. Next is **41d.4 — Preserve literal localization keys**.
+
+## Phase 41d.3 — Resolve story references in graph order (2026-12-22)
+
+### What landed
+
+Base `19e8d7c71af97092d6b6a953e1c5f1b0c7681323`. Recounted all ten
+41d.2 rows with assess and summarize and verified the six original ZIPs.
+[07 and 08](tests/generation/artifacts/phase-41d.2/live.log#L135) failed
+before the writer had translations or the designer had any world actors.
+Both now see the request. Dialogue checks real quest and stage IDs immediately.
+None defers unavailable registries. Empty lists are strict. Assembly checks
+typed coder declarations, rooms and flag setters independently of synthesized
+NPCs and quest names. Localization still requires actual translations.
+A bare interaction no longer loses the dialogue binding during overlay.
+
+### Files touched
+
+Story and coder agents, schemas, validators, orchestration, assembly and
+their contract, graph, fixture and worker tests.
+
+### Verification commands
+
+[Red and green](tests/generation/artifacts/phase-41d.3/references.log).
+Five scripted HTTP failures on the base. 159 tests passed across agent contracts,
+generation integration, IR assembly and orchestration dry run. Three scripted
+Godot 4.3 routes passed via `python -m pytest -q -s tests/generation/live.py -k story`.
+The dialogue event followed E, and the two quest events required active stages.
+
+### Adjacent bugs noticed (NOT fixed)
+
+These scripted projects have no art and cannot demonstrate live acceptance.
+41b, 41d and 41 remain open. Next is **41d.4 — Literal localization keys**.
+
+## Phase 41d.4 — Preserve literal quest titles (2026-12-22)
+
+### What landed
+
+[06](tests/generation/artifacts/phase-41d.2/live.log#L120), run
+`7c2d7fd6-9482-40b2-96e4-1332d859e01e`, lost the English title after two repairs.
+The assembler seeded the literal key. The localizer's naming rule conflicted
+with that input. Two independent Qwen calls returned the title as a value
+under quest_0_title. The prompt now preserves literal keys and limits repairs
+to missing keys. An exact English title supplied under a generated title key
+can also confirm that literal. Blank values and provisional seeds cannot.
+
+### Files touched
+
+Localization agent, contract tests and [diagnostic evidence](tests/generation/artifacts/phase-41d.4/localization.log).
+
+### Verification commands
+
+`python -m pytest -q tests/test_agents_contracts.py tests/test_ir_assembler.py tests/generation/test_integration.py`
+passed 129 tests after the two red title cases. Qwen supplied both exact
+keys on first pass and the requested literal on the isolated repair.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The compass still needs a bound sprite and an input-driven pickup before the exit.
+
+Phase 41 remains open. Next is **41d.5 — Separate interaction positions**.
+
+## Phase 41d.5 — Separate interaction positions (2026-12-22)
+
+### What landed
+
+[09](tests/generation/artifacts/phase-41d.2/live.log#L157), run
+`04e0f4e8-e600-471b-b4a6-80bc1f6169bf`. The two repairs left east at
+(58, 10) outside all half-open tile bounds. Built-in actors now keep valid
+separate targets and place missing, invalid or overlapping targets inside rooms.
+Three tiles separate the two 40 px activation distances. The integrator alone
+converts tiles to pixels. The IR validator still rejects out-of-room actors
+and explains the units and automatic placement on retry.
+
+### Files touched
+
+Coder, IR validator, scripted actors, contract and Godot tests.
+
+### Verification commands
+
+[Five failures before, 132 tests passed after](tests/generation/artifacts/phase-41d.5/positions.log).
+`python -m pytest -q -s tests/generation/live.py -k switch` observed west then east
+after movement and input on the scripted automatic export.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An isolated live dialogue probe passed 07 and stopped on unreachable nodes in 08.
+
+Phase 41 remains open. Next is **41d.6 — Repair unreachable dialogue nodes**.
+
+## Phase 41d.6 — Repair unreachable dialogue nodes (2026-12-22)
+
+### What landed
+
+[Isolated provider diagnostics](tests/generation/artifacts/phase-41d.6/diagnostics.log).
+07 passed at 80. In 08 run `a0f2ed22-f646-4279-bf94-ab6aca44c2e8`,
+api.log line 411 reported orphan nodes. Story validation used to run outside
+the repair loop. The same schema budget now covers immediate structural
+and known-ID errors. The downstream two-repair budget is unchanged.
+
+### Files touched
+
+LLM client, base and story agents, agent contracts and diagnostic log.
+
+### Verification commands
+
+The orphan test failed before the patch. Agent contracts, client and generation
+integration passed 111 tests. The mocked transport received the orphan diagnostic
+and produced a connected tree within two calls.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The diagnostic 07 still assigned the sprite to an additional generic NPC.
+
+Phase 41 remains open. Next is **41d.7 — Release playback on driver shutdown**.
+
+## Phase 41d.7 — Release playback on driver shutdown (2026-12-22)
+
+### What landed
+
+[03](tests/generation/artifacts/phase-41d.2/live.log#L63) on the original
+`553a2b03-7697-4e26-a30d-c7dad6aaa5f3` snapshot. The ordinary 900-frame
+playtest was clean. [Verbose route 13](tests/generation/artifacts/phase-41d.7/route13.log)
+reproduced the exit error with the unchanged driver. The mixer retained
+the BGM's Vorbis playback and OggPacketSequence. A shorter wait reproduced it
+too. After reporting, stop active players, unload and wait on weak playback
+references. A two-second drain timeout emits an error. Start scoring from zero
+with this driver.
+
+### Files touched
+
+Only the route lifecycle, shutdown regression, handoff and
+[comparison](tests/generation/artifacts/phase-41d.7/compare.log) with both driver hashes.
+
+### Verification commands
+
+`make test-prompt-benchmark` passed 12 tests including rejection of an error
+after the report. Six new runs gave the identical report and PNG hashes at
+666 frames, with interact:gate and zero errors. Source through the report
+is byte-identical. Input, events, 2400 ticks, scorer and runner are unchanged.
+
+### Adjacent bugs noticed (NOT fixed)
+
+This driver-only change does not affect the ordinary playtest process.
+
+Phase 41 remains open. Next is **41d.8 — Bind art to interaction targets**.
+
+## Phase 41d.8 — Bind art to interaction targets (2026-12-22)
+
+### What landed
+
+[Actors](tests/generation/artifacts/phase-41d.2/actors.log#L22). In 05
+`5b8c6bae-aab9-483f-b35b-ae3f33447cca` the extra item entity owned the art,
+while amber owned the pickup. 04 and the isolated 07 showed the same split.
+Reserve the slot directly on an unambiguous target and keep that ID in
+the manifest. Prefer actual speakers for NPC art. Updated older fixtures
+to declare the NPC independently and verify that a player cannot authorize it.
+
+### Files touched
+
+IR assembler and IR and geometry tests.
+
+### Verification commands
+
+All five new slot tests failed on the parent. After the change
+`python -m pytest -q tests/test_ir_assembler.py tests/test_integrator_data.py tests/test_integrator_geometry.py`
+passed 82 tests including a second item and unrelated NPC IDs.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Binding alone does not hide a consumed pickup. Visual scale and subject need separate checks.
+
+Phase 41 remains open. Next is **41d.9 — Hide consumed pickups**.
+
+## Phase 41d.9 — Hide consumed pickups (2026-12-22)
+
+### What landed
+
+[05](tests/generation/artifacts/phase-41d.2/actors.log#L28) consumed the area
+but the entity script never hid the art. The generated item listens once
+to its own zone's module_interacted signal and hides on consumption.
+The existing zone still disables pickup before notifying observers.
+
+### Files touched
+
+Integrator and generated-script regression.
+
+### Verification commands
+
+The new generated-script check failed on the parent. After the patch
+`python -m pytest -q tests/test_integrator_data.py tests/test_module_interactable.py`
+passed 25 tests. Ordinary interactive items retain their visuals.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Re-entry and visual disappearance still need verification on the live snapshots.
+
+Phase 41 remains open. Next is **41d.10 — Repair disconnected dialogue stages**.
+
+## Phase 41d.10 — Explain how to repair disconnected dialogue stages (2026-12-22)
+
+### What landed
+
+[08](tests/generation/artifacts/phase-41d.10/orphan.log), run
+`201b8608-586d-4560-9aa2-861f589ea242`. After a quest repair the model
+exhausted all four dialogue attempts. A standalone provider probe showed
+it copying each quest stage into an unconnected node with no choices.
+The writer now sees the greeting shape and receives actionable edge feedback.
+
+### Files touched
+
+Dialogue prompt, validator, transport regression and provider excerpts.
+
+### Verification commands
+
+Feedback assertion failed before the change. Eight focused contract tests
+passed. Local Qwen returned a connected greeting on the existing first repair.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The initial generation of 09 inferred a quest for a pair of interactions.
+
+Phase 41 remains open. Next is **41d.11 — Keep requested triggers through planning**.
+
+## Phase 41d.11 — Preserve requested actions through planning (2026-12-22)
+
+### What landed
+
+[01 and 10](tests/generation/artifacts/phase-41d.2/actors.log#L33),
+runs `041a5cf3-7fcc-443d-9d93-e9d198e6ed30` and
+`fba017de-f382-4390-8497-f5bc56f67d64`: the coder made collectibles
+out of rooms and paths. The latter triggered SFX at spawn. The designer
+now declares individual actions with source text, actor IDs and visual
+subjects. The component planner can distinguish walking alone from an
+omitted trigger. Older plans without declarations retain their behavior.
+Repeated approaches to the same speaker do not produce new actors.
+A quest ID does not authorize an item. Quest and dialogue agents check
+declared speakers in their existing repair loops.
+
+### Files touched
+
+Agent schemas, designer, architect, coder and story agents, contract tests.
+
+### Verification commands
+
+Both cabin pickup regressions failed before the patch. Afterward
+`python -m pytest -q tests/test_agents_contracts.py tests/generation/test_integration.py tests/test_ir_assembler.py tests/test_ir_validator.py`
+passed 183 tests. Local Qwen extracted empty lists for 01 and 10, and
+the isolated 08 probe kept both IDs through a dialogue repair.
+Independent earlier 09 diagnostic `b8795cec-80e3-4f7b-b763-b98f65bdf1b8`
+reached both triggers in order with stability 75.
+
+### Adjacent bugs noticed (NOT fixed)
+
+A model may still call a destination an explicit E action without a pickup.
+
+Phase 41 remains open. Next is **41d.12 — Render the requested object on the target**.
+
+## Phase 41d.12 — Render requested objects at actor scale (2026-12-22)
+
+### What landed
+
+[04](tests/generation/artifacts/phase-41d.2/actors.log#L48),
+`6f29ad2e-1b6c-4290-9acc-f020b5cc236b`: the target had no texture.
+A slot name alone did not identify its subject to SDXL. Carry the
+declared subject through art direction, require exact slots in new plans,
+render the player clips and let multiple declared targets share a slot.
+Fit large action visuals to 72 px and the static hero to 48 px. Scaling
+only the sprite keeps the area and physics body in world units.
+
+### Files touched
+
+Art director, IR assembler, scene integrator and offline tests.
+
+### Verification commands
+
+Three failures before the fix (sailor for a ship wheel, missing child
+visual, unbound pair of lanterns). Afterward
+`python -m pytest -q tests/{test_ir_assembler,test_integrator_data,test_agents_contracts,test_art_comfyui}.py`
+passed 160 tests.
+
+### Adjacent bugs noticed (NOT fixed)
+
+One slot cannot depict different subjects for multiple actors of one type.
+
+Phase 41 remains open. Next is **41d.13 — Bind a physical effect to an action**.
+
+## Phase 41d.13 — Bind physical effects to local interaction signals (2026-12-22)
+
+### What landed
+
+[04](tests/generation/artifacts/phase-41d.2/browser.log#L81),
+`6f29ad2e-1b6c-4290-9acc-f020b5cc236b` played the room's UI selection cue.
+For declared physical interactions use the subject in the Stable Audio
+request, bind that WAV to the actor's local signal, and keep it out of
+room cues. Identical subjects share a render. An explicit silent list
+still wins. SFX use the existing bus and have no autoplay.
+
+### Files touched
+
+IR assembler, scene integrator and sound regressions.
+
+### Verification commands
+
+Both gong checks failed on the parent. Afterward
+`python -m pytest -q tests/{test_ir_assembler,test_integrator_data,test_module_interactable}.py`
+passed 76 tests. Browser comparison against the delivered WAV remains required.
+
+### Adjacent bugs noticed (NOT fixed)
+
+A default physical impact cannot express every mechanism's sound.
+
+Phase 41 remains open. Next is **41d.14 — Reject quest IDs used as undeclared items**.
+
+## Phase 41d.14 — Exclude quest copies from item declarations (2026-12-22)
+
+### What landed
+
+[08 diagnostic](tests/generation/artifacts/phase-41d.14/08.log),
+`d468448a-1bb6-4688-b4fd-73e78b60b8c9`, passed the real route with
+stability 65. Nevertheless the coder output also created an inert item
+named after the quest. Exclude such copies from new action plans before
+the final reference validation. Other item declarations survive.
+
+### Files touched
+
+Component planner, contract test and 08 diagnostic.
+
+### Verification commands
+
+The q1/lantern test initially included q1. Afterward
+`python -m pytest -q tests/{test_ir_assembler,test_agents_contracts}.py`
+passed 130 tests. The 08 run above belongs to 2d086bb, outside scoring.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An unused generic item slot can still appear in the architecture.
+
+Phase 41 remains open. Next is **41d.15 — Place action targets in the requested room**.
+
+## Phase 41d.15 — Place declared actions in their room (2026-12-22)
+
+### What landed
+
+[04](tests/generation/artifacts/phase-41d.2/actors.log#L22),
+`6f29ad2e-1b6c-4290-9acc-f020b5cc236b`: the actor at (54, 3) is
+inside a room, but the first room spans [3, 7) × [1, 5). Give actions
+a requested room, defaulting to the start. In small rooms reserve
+64 px from spawn and 96 px between targets. Preserve the wider spacing
+when possible and keep the previous fallback when a room is full.
+
+### Files touched
+
+Action declaration, component placement and contract regression.
+
+### Verification commands
+
+The lever at (54, 3) stayed outside the first room on the parent.
+`python -m pytest -q tests/test_agents_contracts.py tests/generation/test_integration.py`
+then passed 100 tests including the two-object and invalid tile cases.
+
+### Adjacent bugs noticed (NOT fixed)
+
+If no requested room exists, placement still falls back to another room.
+
+Phase 41 remains open. Next is **41d.16 — Measure a complete live candidate**.
+
+## Phase 41d.16 — Repair occlusion found during the first hardware run (2026-12-22)
+
+### What landed
+
+[03](tests/generation/artifacts/phase-41d.16/README.md), run
+`3453d7c9-9a82-4eec-8de6-22f2472f8d4d` passed the unchanged scoring
+rules but failed visual inspection. A later opaque 512 px item covered
+the entire hero. The interaction sprite also covered the player when
+approaching 04. Cap passive world sprite size and draw default player
+sprites above targets and props. Keep explicit nonzero layers.
+
+### Files touched
+
+Godot scene integrator, regression and interrupted hardware evidence.
+
+### Verification commands
+
+The new opaque trinket test failed on b8c2c14. The fix passed 97 tests
+across integrator geometry, data, player animation and IR assembly.
+[Original and diagnostic rows](tests/generation/artifacts/phase-41d.16/)
+remain separate. The terminal collector exited with 143 while polling 04.
+Only status polling resumed. No request was repeated. Full future runs
+use a dedicated user service for the runner.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An unused object can still overlap another actor in world coordinates.
+Drawing order determines which surface is visible.
+
+Phase 41 remains open. Next is **41d.17 — Provide a movable player for component plans**.
+
+## Phase 41d.17 — Materialize the built-in controller on the player (2026-12-22)
+
+### What landed
+
+[08 diagnostic](tests/generation/artifacts/phase-41d.16/adv-08/bot.log#L12),
+`23decb21-0455-4803-8671-b732ec6f4930`. The ordinary test scored 65
+with no movement. Only the NPC had a movement component. A static
+player slot caused the route to stop before input. In new component
+plans materialize the requested player controller before placement,
+using the same primary actor as the assembler. Keep a supplied positive
+speed and actor name. Use the existing default speed of 120 otherwise.
+
+### Files touched
+
+Coder, agent regressions and live integration fixture.
+
+### Verification commands
+
+Absent, static and zero-speed variants failed initially. A supplied
+speed of 85 survived. Afterward 104 tests passed in the agent and HTTP
+suites. With scripted providers, the isolated worker reached
+`interact:gardener`, `dialogue:gardener`, then `quest:harvest` with
+zero errors and a nonempty stage.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The ordinary playtest can score above the floor without a controller.
+The benchmark still independently requires an input-driven route.
+
+Phase 41 remains open. Next is **41d.18 — Verify the candidate in two full live series**.
+
+## Phase 41d.18 — Two independent ten-game series (2026-12-22)
+
+### What landed
+
+At `55928cbd667226382f5fda9b71a1894b3011947e` two consecutive runs on
+the target passed independently. Each admitted ten descriptions, published
+ten automatic Web ZIPs and produced ten ordered goals and ten wins.
+Each had ten complete media sets and three full Chromium passes. All
+twenty jobs had a single claim and one generation debit. No reservation
+remained. No timeout or overlap occurred. Per-case timings and stability
+are in the [comparison](tests/generation/artifacts/phase-41d.18/comparison.csv).
+
+### Files touched
+
+[Report](tests/generation/prompt_benchmark/phase-41d.18.md),
+[artifact manifest](tests/generation/artifacts/phase-41d.18/SHA256SUMS),
+logs, recordings, frames, results, summaries and this handoff. No runtime
+or benchmark code changed after the candidate was frozen.
+
+### Verification commands
+
+`KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live` twice
+under loopback isolation with separate private owners, databases and
+output roots. Both collections passed. Each skipped the mutually exclusive
+scripted profile. Recomputed every verdict and both summaries with
+`assess` and `summarize`, verified original ZIPs, actor bindings, atlas
+frames, decoded audio and chronological job records. Inspected full
+playtest and route output through shutdown. The browser recordings measure
+Chromium's audio sink. Only Godot supplied the named events.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Unused art may share the spawn tile, destination scenery can get an extra
+interaction and a single collectible can depict several amber pieces.
+A localized stage can paraphrase a different destination from the quest
+description. Neither series emitted a startup pickup or effect on 01 or 10.
+
+## Phase 41b, 41d and 41 — Acceptance complete (2026-12-22)
+
+### What landed
+
+The two [live series](tests/generation/prompt_benchmark/phase-41d.18.md)
+close hardware acceptance and the remaining generation failures. The bell
+has its own sprite and strike. Both item routes consume exactly once.
+The story routes preserved the requested actor and quest IDs with an
+active quest stage. Both switches required input at separate positions.
+
+### Files touched
+
+Current truth, phase queue and history. The opening revision, the interrupted
+collection and the two accepted runs are documented separately.
+
+### Verification commands
+
+`make verify-offline` passed 773 Python tests, 11/11 mocked contracts
+and 34/34 frontend tests. The only skip needed a live PostgreSQL DSN.
+`make test-generation-integration-live` passed nine real-worker tests with
+scripted providers. The [test log](tests/generation/artifacts/phase-41d.18/checks.log)
+lists the focused checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The limitations above remain outside the measured goals. Two consecutive
+passes establish repeatability on this candidate and hardware for this
+corpus. Future samples can vary.
+
+Phase 41 is DONE. **42a is NEXT** and remains unstarted.

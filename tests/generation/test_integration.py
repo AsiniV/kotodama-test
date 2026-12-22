@@ -240,3 +240,37 @@ async def test_builtin_controls_need_no_generated_module(start_generation):
     assert 'res://scripts/modules/interactable.gd' in scene
     assert 'name="Interaction" type="Area2D" parent="World/gate"' in scene
     assert 'name="Interaction" type="Area2D" parent="World/Player"' not in scene
+
+
+@pytest.mark.parametrize("npc,quest,failures,ghost", [
+    ("ferryman", None, 0, None), ("postmaster", "mail", 1, "both"),
+    ("baker", "supper", 1, "item"), ("baker", "supper", 3, "npc"), ("baker", "supper", 3, "item"),
+])
+async def test_conversation_references(start_generation, npc, quest, failures, ghost):
+    from backend.services import llm_client
+    from tests.generation.conftest import conversation
+
+    prompt = f"Speak to the NPC (ID {npc})" + (f" to start a quest (ID {quest})" if quest else "")
+    play = AsyncMock(return_value=PlaytestReport(success=True, stability_score=95))
+    state = await start_generation(play, prompt=prompt, script=conversation(npc, quest, failures=failures, ghost=ghost))
+    assert state["ir_repair_attempts"] == min(failures, MAX_IR_RETRIES), state.get("error_message")
+    if failures > MAX_IR_RETRIES:
+        assert not state["success"] and "Rollback successful" in state["error_message"]
+        assert ("village_elder" if ghost == "npc" else quest) in state["error_message"]
+        play.assert_not_awaited()
+    else:
+        assert state["success"], state.get("error_message")
+        ir = state["game_ir"]
+        assert ir["localization_table"]["entries"]["en"]["dl_shipwright_dock_start"] == "Can I help?"
+        actor = next(e for e in ir["entities"] if e["id"] == npc)
+        assert actor["components"]["interactable"]["dialogue_id"] == "greeting"
+        if quest:
+            assert actor["components"]["quest_giver"]["quest_ids"] == [quest]
+    calls = (await llm_client.get_llm_client()).calls
+    for call in calls:
+        if call["role"] in ("dialogue_writer", "quest_designer"):
+            assert prompt in call["prompt"]
+    if failures:
+        attempts = [c["prompt"] for c in calls if c["role"] == "quest_designer"]
+        assert len(attempts) == 1 + min(failures, MAX_IR_RETRIES)
+        assert "VALIDATION FEEDBACK" in attempts[1] and "unknown" in attempts[1]

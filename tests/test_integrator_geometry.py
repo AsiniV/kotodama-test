@@ -111,10 +111,9 @@ def test_player_binding_fresh_ir(build, golden, controller):
                            tags=[], used_in=[], prompt_used="runner", provider="local",
                            generated_at="2026-12-12T00:00:00Z")
     quest = golden["quests"][0]
-    quest["npcs_involved"].append(hero.id)
     state = {
         "entities": [{"type": "enemy", "id": "guard", "components": {"movement": {}}}, hero,
-                     {"type": "item", "id": "item_lantern"}],
+                     {"type": "npc", "id": "npc_elder_rowan"}, {"type": "item", "id": "item_lantern"}],
         "generated_assets": [asset], "quest_graphs": [quest], "level_layout": golden["level_layout"],
     }
     result = assemble_game_ir(state)

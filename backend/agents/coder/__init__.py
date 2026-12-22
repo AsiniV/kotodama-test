@@ -5,13 +5,15 @@ Does NOT touch Core Engine. Integrates quests, dialogues, assets, and levels.
 
 import json
 import logging
-import re
 from collections import Counter
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from backend.agents.base import BaseAgent
-from backend.schemas.agent_schemas import CoderInput, CoderOutput, EntityRequest
+from backend.agents.base import BaseAgent, explicit_ids
+from backend.schemas.agent_schemas import (
+    CoderInput, CoderOutput, EntityRequest, InteractableComponent, MovementComponent,
+)
+from backend.services.godot_integrator import primary_player
 
 logger = logging.getLogger("kotodama.agents.coder")
 
@@ -65,6 +67,125 @@ def _restore_target_ids(entities: list[EntityRequest], ids: list[str]) -> list[E
     return result
 
 
+def _bind_controller(entities: list[EntityRequest]) -> None:
+    """Materialize the controller requested by the built-in player slot."""
+    actor = primary_player(entities)
+    if actor is None:
+        ids = {e.id for e in entities}
+        name = "player"
+        suffix = 0
+        while name in ids:
+            suffix += 1
+            name = f"player_{suffix}"
+        actor = EntityRequest(id=name, type="player")
+        entities.insert(0, actor)
+    move = actor.components.movement
+    if not move or not move.speed:
+        actor.components.movement = MovementComponent(behavior="player", speed=120)
+
+
+def _bind_targets(entities: list[EntityRequest], data: CoderInput) -> None:
+    """Compile the designer's actions for component plans. Older plans have no action list."""
+    targets = data.architecture_plan.interaction_targets
+    if targets is None:
+        return
+    requested = {t.id for t in targets}
+    quest_ids = {q.quest_id for q in data.quest_graphs or []}
+    # The coder sees the quest list. A copy of an ID from that list is
+    # not an independent item declaration in the action plan.
+    entities[:] = [e for e in entities if not (
+        e.type == "item" and e.id in quest_ids and e.id not in requested
+    )]
+    actors = {e.id: e for e in entities}
+    for entity in entities:
+        action = entity.components.interactable
+        if action and action.trigger in ("pickup", "proximity") and entity.id not in requested:
+            entity.components.interactable = None
+    for target in targets:
+        actor = actors.get(target.id)
+        if actor is None:
+            actor = EntityRequest(id=target.id, name=target.subject)
+            entities.append(actor)
+            actors[target.id] = actor
+        if actor.type == "player":
+            raise ValueError(f"Interaction target {actor.id!r} cannot be the player")
+        actor.type = target.slot
+        trigger = "pickup" if target.kind == "pickup" else "interact"
+        if target.kind == "dialogue":
+            tree = next((d for d in data.dialogue_trees or [] if d.npc_id == actor.id), None)
+            if tree:
+                actor.dialogue_id = tree.dialogue_id
+                actor.components.interactable = InteractableComponent(dialogue_id=tree.dialogue_id)
+        if actor.components.interactable is None:
+            actor.components.interactable = InteractableComponent(trigger=trigger)
+        else:
+            actor.components.interactable.trigger = trigger
+
+
+def _place_targets(entities: list[EntityRequest], data: CoderInput) -> None:
+    """Resolve missing, overlapping or impossible component positions in tile space."""
+    layout = data.level_layout or {}
+    rooms = layout.get("rooms")
+    player = primary_player(entities)
+    if not rooms or not player:
+        return
+    start = next((r for r in rooms if r.get("id") == layout.get("start_room")), rooms[0])
+    ordered = [start, *(r for r in rooms if r != start)]
+
+    def inside(x, y, scope=rooms):
+        return x is not None and y is not None and any(
+            r["x"] <= x < r["x"] + r["width"] and r["y"] <= y < r["y"] + r["height"]
+            for r in scope
+        )
+
+    targets = {t.id: t.room for t in data.architecture_plan.interaction_targets or []}
+    if not inside(player.position_x, player.position_y, [start] if targets else rooms):
+        player.position_x = start["x"] + start["width"] / 2
+        player.position_y = start["y"] + start["height"] / 2
+    occupied = [(player.position_x, player.position_y)]
+    speakers = {d.npc_id for d in data.dialogue_trees or []}
+    givers = {npc for q in data.quest_graphs or [] for npc in q.npcs_involved}
+
+    def clear(x, y):
+        # A player body plus the interaction radius spans 40 px. Keep two
+        # activation zones disjoint, with at least three 32 px tiles between them.
+        return all((x - a) ** 2 + (y - b) ** 2 >= 9 for a, b in occupied)
+
+    def candidates():
+        x, y = occupied[0]
+        for dx, dy in ((4, 0), (-4, 0), (0, 4), (0, -4)):
+            if inside(x + dx, y + dy):
+                yield x + dx, y + dy
+        for room in ordered:
+            for i in range(room["width"]):
+                for j in range(room["height"]):
+                    yield room["x"] + i + 0.5, room["y"] + j + 0.5
+
+    for entity in entities:
+        if not (entity.components.interactable or entity.id in speakers or entity.id in givers):
+            continue
+        x, y = entity.position_x, entity.position_y
+        room = targets.get(entity.id)
+        scope = [start] if room == "start" else [
+            r for r in rooms if room and room in (r.get("id"), r.get("room_type"))
+        ]
+        if not inside(x, y, scope or rooms) or not clear(x, y):
+            point = next((p for p in candidates() if inside(*p, scope) and clear(*p)), None)
+            if point is None and scope:
+                # A centered hero in a 4x4 room has no tile three units
+                # away. Keep 64 px from spawn and 96 px between targets.
+                px, py = occupied[0]
+                point = next(((a, b) for a, b in candidates() if inside(a, b, scope)
+                              and (px - a) ** 2 + (py - b) ** 2 >= 4
+                              and all((a - u) ** 2 + (b - v) ** 2 >= 9 for u, v in occupied[1:])), None)
+            if point is None:
+                point = next((p for p in candidates() if clear(*p)), None)
+            if point is None:
+                raise ValueError(f"No separate interaction position for {entity.id!r}")
+            entity.position_x, entity.position_y = point
+        occupied.append((entity.position_x, entity.position_y))
+
+
 def _component_prompt(data: CoderInput, plan: str, ids: list[str]) -> str:
     """Keep user-named objects distinct from inferred scene names and art slots."""
     if not data.text_description:
@@ -80,7 +201,7 @@ Return only entities. Put components.interactable ONLY on the target of an actio
 - For interaction by E set {{"interactable":{{"trigger":"interact"}}}}. E is never a prompt_key.
 - For pickup by touch use type item with {{"interactable":{{"trigger":"pickup"}}}}.
 - For walking alone omit interactable. Do not invent actions, prompts or dialogue IDs.
-- The player has movement, never interactable. Place starting-room targets near the player.
+- The player has movement, never interactable. Omit coordinates for automatic, separate interaction positions.
 Use the following exact IDs for named objects: {names}. Do not add a prefix or suffix.
 Include every named target. Keep quest and room IDs separate from entity IDs."""
 
@@ -198,15 +319,16 @@ Any requested custom code must be complete, without placeholders or TODOs."""
         arch = input_data.architecture_plan
         if not (arch.required_modules or arch.signal_contracts or arch.save_system_required):
             # Godot imports even unreferenced scripts. Request only the data the integrator needs.
-            ids = re.findall(
-                r"\bID(?:\s*[:=]\s*|\s+)([\w-]+)(?=[\s),;!?]|\.(?:\s|$)|$)",
-                input_data.text_description or "", re.IGNORECASE,
-            )
+            ids = explicit_ids(input_data.text_description)
             plan = await self._call_llm(_component_prompt(input_data, prompt, ids), _EntityPlan)
             entities = plan.entities
             # Quest and dialogue data may already reference actor IDs. Never rename those independently.
             if not input_data.quest_graphs and not input_data.dialogue_trees:
                 entities = _restore_target_ids(entities, ids)
+            _bind_targets(entities, input_data)
+            if arch.interaction_targets is not None and "player" in arch.asset_slots_needed:
+                _bind_controller(entities)
+            _place_targets(entities, input_data)
             return CoderOutput(entities=entities, files=[], modules_created=[], signals_registered=[])
 
         result = await self._call_llm(prompt + "\nImplement the requested custom code and entities.", CoderOutput)
@@ -221,6 +343,7 @@ Any requested custom code must be complete, without placeholders or TODOs."""
         prompt = f"""Configure the actors in this Architecture Plan:
 
 SCENE TREE: {arch.scene_tree}
+REQUESTED ACTIONS: {arch.interaction_targets}
 CUSTOM MODULES: {arch.required_modules}
 SIGNAL CONTRACTS: {arch.signal_contracts}
 ASSET SLOTS NEEDED: {arch.asset_slots_needed}
@@ -229,12 +352,12 @@ SAVE SYSTEM REQUIRED: {arch.save_system_required}
         
         if coder_input.quest_graphs:
             prompt += f"\nQUEST GRAPHS: {len(coder_input.quest_graphs)} quests\n"
-            for quest in coder_input.quest_graphs[:3]:  # Limit to first 3 for brevity
-                prompt += f"- {quest.quest_id}: {quest.title} ({len(quest.stages)} stages)\n"
+            for quest in coder_input.quest_graphs:
+                prompt += f"- {quest.quest_id}: {quest.title} NPC IDs {quest.npcs_involved}, required item IDs {quest.items_required}\n"
         
         if coder_input.dialogue_trees:
             prompt += f"\nDIALOGUE TREES: {len(coder_input.dialogue_trees)} dialogues\n"
-            for dialogue in coder_input.dialogue_trees[:3]:
+            for dialogue in coder_input.dialogue_trees:
                 prompt += f"- {dialogue.dialogue_id}: NPC {dialogue.npc_id} ({len(dialogue.nodes)} nodes)\n"
         
         if coder_input.asset_paths:

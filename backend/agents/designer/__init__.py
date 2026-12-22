@@ -3,7 +3,7 @@ Game Designer Agent - Converts wizard input + Lore into structured GDD.
 """
 
 import logging
-from backend.agents.base import BaseAgent
+from backend.agents.base import BaseAgent, explicit_ids
 from backend.schemas.agent_schemas import DesignerInput, WizardInput, GameDesignDocument
 
 logger = logging.getLogger("kotodama.agents.designer")
@@ -47,6 +47,13 @@ MODULE ARCHITECTURE:
 Generate a comprehensive GDD that includes:
 - Clear genre, perspective, art style, setting, scale
 - Core mechanics (only the requested actions, targets, IDs and outcome)
+- Always supply interaction_targets. List ONLY concrete action targets from the user's description.
+  Walking, rooms, checkpoints, destinations, paths, scenery and the player never count.
+  Use [] for travel alone. Preserve each exact user ID. Describe its visual subject in English.
+  Kind "pickup" for a collectible, "interact" for an object operated by key,
+  "dialogue" for an NPC spoken to. For a quest started by that conversation put the quest ID
+  on the speaker as quest_id. A quest is never itself a target. Otherwise omit quest_id.
+  Do not add a quest to represent a simple goal, interaction or pickup.
 - Target audience description
 - Unique selling points (what makes this game special)
 - Custom module dependencies and estimates, if any
@@ -81,6 +88,29 @@ Output MUST be valid JSON matching the GameDesignDocument schema."""
         # Call LLM and parse response (structured output, validated + repaired by llm_client)
         result = await self._call_llm(prompt, GameDesignDocument)
 
+        description = input_data.wizard_input.text_description
+        ids = explicit_ids(description)
+        if result.interaction_targets:
+            # A model may repeat the approach and the conversation, or list
+            # the quest as a separate action. Neither implies a second actor.
+            actors = {}
+            quests = {t.quest_id for t in result.interaction_targets if t.quest_id}
+            for target in result.interaction_targets:
+                if target.id in quests or target.id == "player":
+                    continue
+                if target.id not in ids and not (target.source.strip() and target.source in (description or "")):
+                    continue
+                if target.id not in actors or target.kind == "dialogue":
+                    actors[target.id] = target
+            speakers = [t for t in actors.values() if t.kind == "dialogue"]
+            if len(quests) == len(speakers) == 1:
+                speakers[0].quest_id = next(iter(quests))
+            result.interaction_targets = list(actors.values())
+        for target in result.interaction_targets:
+            if target.kind == "dialogue" and result.dialogue_depth == "none":
+                result.dialogue_depth = "linear"
+            if target.quest_id and result.quest_complexity == "none":
+                result.quest_complexity = "simple"
         logger.info(f"Generated GDD for project: {result.title}")
         return result
 
@@ -101,6 +131,11 @@ MONETIZATION: {wizard_input.monetization}
 QUEST COMPLEXITY: {wizard_input.quest_complexity}
 DIALOGUE DEPTH: {wizard_input.dialogue_depth}
 DESCRIPTION: {wizard_input.text_description}
+First extract explicit actions. If the task is moving to a destination, use an EMPTY array [].
+Do not invent actions at destinations. Copy the original words requesting an action, without translating them.
+Include interaction_targets as a JSON list of {{"source":"exact quote","id":"...", "kind":"pickup|interact|dialogue",
+"subject":"specific English visual subject", "quest_id":null}}. Only actual action targets belong here.
+For exploration without actions return interaction_targets: [].
 """
 
         if wizard_input.lore_collection_id:

@@ -1,0 +1,16 @@
+Old candidate b8c2c140ca7d08007c881a6d2fed8022d2b06c8f
+Collector interrupted with exit status 143 during the fourth poll loop.
+2026-12-22 21:58:11,854 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:00:46,781 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:03:43,188 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:06:34,937 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:07:17,155 - httpx - INFO - HTTP Request: GET http://127.0.0.1:8000/api/v1/generation/status/5f9be45c-a048-4354-814e-eb05290c45a4 "HTTP/1.1 200 OK"
+Resumed status only on admitted 04. No new generation for 04.
+2026-12-22 22:07:54,546 - httpx - INFO - HTTP Request: GET http://127.0.0.1:8000/api/v1/generation/status/5f9be45c-a048-4354-814e-eb05290c45a4 "HTTP/1.1 200 OK"
+2026-12-22 22:09:16,932 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:11:57,795 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:14:51,413 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:17:36,026 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:21:13,037 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-22 22:24:28,812 - httpx - INFO - HTTP Request: POST http://127.0.0.1:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+End UTC 2026-12-22T17:27:00+00:00

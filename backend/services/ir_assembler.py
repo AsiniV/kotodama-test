@@ -45,6 +45,7 @@ from backend.schemas.agent_schemas import (
     QuestGiverComponent,
     SpriteComponent,
 )
+from backend.validators import DialogueTreeValidator, QuestGraphValidator
 from backend.services.godot_integrator import primary_player, room_rect_pixels
 from backend.services.ir_validator import (
     IRError,
@@ -270,6 +271,7 @@ def _build_entities(
     quest_by_id: Mapping[str, Any],
     asset_ids: set[str],
     audio_request_ids: set[str],
+    declared: set[str],
 ) -> tuple[list[EntityRequest], dict[str, str]]:
     """Merge slot-derived entities, quest NPCs and explicit entity requests."""
     entities: dict[str, EntityRequest] = {}
@@ -289,11 +291,25 @@ def _build_entities(
     # 1. Reserve the sprite slot in spawn order, using the controller's original ID.
     player = primary_player(authored)
     slot_owners: dict[str, str] = {}
+    speakers = {d.npc_id for d in dialogues}
+    targets = [e for e in authored if e.components.interactable or e.id in speakers]
+
     for asset in assets:
         if getattr(asset, "asset_type", None) != "sprite":
             continue
         slot = str(asset.slot)
         owner = player.id if slot == "player" and player is not None else slot
+        if slot in ("item", "npc"):
+            matching = [e for e in targets if e.type == slot]
+            if slot == "npc":
+                matching = [e for e in matching if e.id in speakers] or matching
+            visible = [e for e in matching if e.id in declared]
+            if visible:
+                owner = visible[0].id
+                for other in visible:
+                    get_or_create(other.id, slot).components.sprite = SpriteComponent(asset_id=_asset_id(asset))
+            elif len(matching) == 1 and not any(e.id == slot for e in authored):
+                owner = matching[0].id
         ent = get_or_create(owner, _slot_entity_type(slot))
         slot_owners[slot] = owner
         ent.components.sprite = SpriteComponent(asset_id=_asset_id(asset))
@@ -326,9 +342,11 @@ def _build_entities(
         for name in ent.components.model_fields_set:
             component = getattr(ent.components, name)
             if component is not None:
-                if name == "sprite" and ent is player and existing.components.sprite:
+                if name == "sprite" and (ent is player or ent in targets) and existing.components.sprite:
                     # Preserve authored flip/z-order even when the coder guessed the asset ID.
                     component.asset_id = existing.components.sprite.asset_id
+                if name == "interactable" and existing.dialogue_id and not component.dialogue_id:
+                    component = component.model_copy(update={"dialogue_id": existing.dialogue_id})
                 setattr(existing.components, name, component)
         entities[ent.id] = existing.model_copy(update=fields)
 
@@ -580,6 +598,32 @@ def finalize_localization(
     return AssemblyResult(ir=localized_ir, report=report)
 
 
+def _check_story_references(
+    quests: list[QuestGraph], dialogues: list[DialogueTree], authored: list[Any], layout: LevelLayout | None,
+) -> list[IRError]:
+    """Resolve pending IDs against producers, never against synthesized NPCs or slot placeholders."""
+    actors = [_model(raw, EntityRequest, strict=False) for raw in authored]
+    npcs = {e.id for e in actors if e and e.type == "npc"}
+    items = {e.id for e in actors if e and e.type == "item"}
+    rooms = {key for room in (layout.rooms if layout else []) for key in (room.id, room.room_type) if key}
+    flags = {choice.action.split(":")[1] for tree in dialogues for node in tree.nodes
+             for choice in node.choices if choice.action and choice.action.startswith("set_flag:")}
+    stages = {q.quest_id: {stage.id for stage in q.stages} for q in quests}
+    quest_check = QuestGraphValidator(items, npcs, rooms, flags)
+    dialogue_check = DialogueTreeValidator(item_registry=items, flag_registry=flags, locations=rooms,
+                                           quest_registry=set(stages), stages=stages)
+    errors = []
+    for i, quest in enumerate(quests):
+        for message in quest_check.references(quest):
+            errors.append(IRError("refs.quest", f"quests[{i}]", message))
+    for i, tree in enumerate(dialogues):
+        if tree.npc_id not in npcs:
+            errors.append(IRError("refs.missing_npc", f"dialogues[{i}].npc_id", f"unknown NPC: {tree.npc_id}"))
+        for message in dialogue_check.references(tree):
+            errors.append(IRError("refs.dialogue", f"dialogues[{i}]", message))
+    return errors
+
+
 def assemble_game_ir(
     state: Union[Mapping[str, Any], Any],
     *,
@@ -628,8 +672,23 @@ def assemble_game_ir(
 
     audio_raw = get("audio_requests")
     # An explicit [] is a silent game. Only seed requests when none were supplied.
+    effects: dict[str, str] = {}
     if audio_raw is None:
         audio_raw = _default_audio_requests(get("wizard_input"))
+        # Replace the generic room cue with a local effect for physical
+        # operations. Reuse a single sound for repetitions of one object.
+        sounds: dict[str, AudioRequest] = {}
+        for target in design_document.interaction_targets if design_document else []:
+            if target.kind != "interact":
+                continue
+            if target.subject not in sounds:
+                sounds[target.subject] = AudioRequest(
+                    id=f"sfx_action_{len(sounds)}", type="sfx",
+                    description=f"single {target.subject} strike", duration_sec=5,
+                )
+            effects[target.id] = sounds[target.subject].id
+        if sounds:
+            audio_raw = [a for a in audio_raw if a.type == "bgm"] + list(sounds.values())
     audio_requests = [_model(x, AudioRequest) for x in _as_list(audio_raw) if x is not None]
 
     camera = _model(get("camera"), CameraConfig, strict=False) or CameraConfig()
@@ -648,12 +707,16 @@ def assemble_game_ir(
     audio_request_ids = {a.id for a in audio_requests}
 
     entities, slot_owners = _build_entities(
-        assets, _as_list(get("entities")), layout, dialogues, quest_by_id, asset_ids, audio_request_ids
+        assets, _as_list(get("entities")), layout, dialogues, quest_by_id, asset_ids, audio_request_ids,
+        {t.id for t in design_document.interaction_targets} if design_document else set(),
     )
 
     manifest = _build_asset_manifest(assets, slot_owners)
     localization_entries = _build_localization_table(get("localization_output"), quests, dialogues, entities, default_locale)
-    audio_map = _build_audio_map(layout, audio_requests)
+    for actor in entities:
+        if actor.id in effects:
+            actor.sfx_ids = [effects[actor.id]]
+    audio_map = _build_audio_map(layout, [a for a in audio_requests if a.id not in effects.values()])
 
     payload: dict[str, Any] = {
         "schema_version": 2,
@@ -670,7 +733,7 @@ def assemble_game_ir(
         "audio_map": audio_map,
     }
 
-    errors: list[IRError] = []
+    errors = _check_story_references(quests, dialogues, _as_list(get("entities")), layout)
     model: Optional[GameIR] = None
     try:
         model = GameIR.model_validate(payload)

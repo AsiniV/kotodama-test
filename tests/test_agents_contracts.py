@@ -582,3 +582,194 @@ async def test_base_call_llm_kwargs(install_fake_llm):
     assert kwargs["temperature"] == agent.temperature
     assert kwargs["role"] == "designer"
     assert kwargs["prompt"] == "prompt text"
+
+
+@pytest.mark.parametrize("requires,action,valid", [
+    ("quest_stage:q1:s1", "start_quest:q1", True),
+    ("quest_stage:q1:bogus", None, False), (None, "start_quest:unknown", False),
+    ("has_item:", None, False), (None, "give_item", False),
+    ("has_item:badge", "give_item:badge", True),
+])
+async def test_story_checks_known_ids_and_syntax(install_fake_llm, requires, action, valid):
+    output = DIALOGUE_LIST.model_copy(deep=True)
+    choice = output.dialogues[0].nodes[0].choices[0]
+    choice.requires, choice.action = requires, action
+    client = install_fake_llm([output])
+    data = DialogueWriterInput(design_document=GDD, quest_graphs=QUEST_LIST.quests)
+    if valid:
+        await DialogueWriterAgent().execute(data)
+        assert "q1" in client.calls[0]["prompt"] and "s1" in client.calls[0]["prompt"]
+    else:
+        with pytest.raises(ValueError, match="invalid"):
+            await DialogueWriterAgent().execute(data)
+
+
+async def test_pending_and_empty_registries_are_distinct(install_fake_llm):
+    install_fake_llm([QUEST_LIST])
+    data = QuestDesignerInput(design_document=GDD)
+    await QuestDesignerAgent().execute(data)
+    for field in ("item_registry", "npc_registry"):
+        with pytest.raises(ValueError, match="unknown"):
+            await QuestDesignerAgent().execute(data.model_copy(update={field: []}))
+    install_fake_llm([DIALOGUE_LIST])
+    with pytest.raises(ValueError, match="missing localization"):
+        await DialogueWriterAgent().execute(DialogueWriterInput(design_document=GDD, localization_keys=[]))
+    malformed = DIALOGUE_LIST.model_copy(deep=True)
+    malformed.dialogues[0].nodes[0].choices[0].next = "missing"
+    install_fake_llm([malformed])
+    with pytest.raises(ValueError, match="non-existent"):
+        await DialogueWriterAgent().execute(DialogueWriterInput(design_document=GDD))
+
+
+@pytest.mark.parametrize("title", ["The Lost Compass", "A Song of Spring"])
+async def test_literal_title_supplied_under_a_generated_key(install_fake_llm, title):
+    quest = QUEST_LIST.quests[0].model_copy(update={"title": title})
+    reply = LocalizationOutput(entries=[], localization_files=[
+        LocalizationFile(locale="en", strings={"quest_0_title": title, "menu": "Options"}),
+        LocalizationFile(locale="fr", strings={"menu": "Paramètres"}),
+    ], missing_keys=[])
+    install_fake_llm([reply])
+    result = await LocalizationManagerAgent().execute(LocalizationInput(
+        quest_graphs=[quest], required_keys=[title], missing_keys=[title],
+    ))
+    assert result.localization_files[0].strings == {"quest_0_title": title, "menu": "Options", title: title}
+    assert result.localization_files[1].strings == {"menu": "Paramètres"}
+
+
+@pytest.mark.parametrize("value", ["", "  ", "The Wrong Story"])
+async def test_unconfirmed_alias_cannot_fill_a_missing_title(install_fake_llm, value):
+    quest = QUEST_LIST.quests[0]
+    reply = LocalizationOutput(entries=[], localization_files=[
+        LocalizationFile(locale="en", strings={"quest_0_title": value}),
+    ], missing_keys=[])
+    install_fake_llm([reply])
+    result = await LocalizationManagerAgent().execute(LocalizationInput(
+        quest_graphs=[quest], required_keys=[quest.title],
+    ))
+    assert quest.title not in result.localization_files[0].strings
+
+
+@pytest.mark.parametrize("position", [(58, 10), (12, 4), (5, 5), (9, 5), (None, None)])
+async def test_component_targets_are_in_bounds_and_separate(install_fake_llm, position):
+    import math
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=[])
+    layout = {"start_room": "r", "rooms": [{"id": "r", "x": 0, "y": 0, "width": 12, "height": 10}]}
+    install_fake_llm([{"entities": [
+        {"id": "pilot", "type": "player", "position_x": 5, "position_y": 5},
+        {"id": "north", "position_x": 9, "position_y": 5, "components": {"interactable": {}}},
+        {"id": "south", "position_x": position[0], "position_y": position[1], "components": {"interactable": {}}},
+    ]}])
+    out = await CoderAgent().execute(CoderInput(architecture_plan=arch, level_layout=layout,
+                                               text_description="Use E at (ID north) and (ID south)"))
+    coords = [(e.position_x, e.position_y) for e in out.entities]
+    assert coords[:2] == [(5, 5), (9, 5)]
+    x, y = coords[2]
+    assert x is not None and 0 <= x < 12 and 0 <= y < 10
+    assert min(math.dist(c, (x, y)) for c in coords[:2]) >= 3
+
+
+async def test_dialogue_orphan_uses_existing_schema_repair(monkeypatch):
+    from unittest.mock import AsyncMock
+    from backend.services import llm_client
+
+    broken = DIALOGUE_LIST.model_copy(deep=True)
+    broken.dialogues[0].nodes[0].choices = []
+    client = llm_client.LLMClient(max_repair_retries=1)
+    complete = AsyncMock(side_effect=[broken.model_dump_json(), DIALOGUE_LIST.model_dump_json()])
+    monkeypatch.setattr(client, "_complete", complete)
+    monkeypatch.setattr(llm_client, "get_llm_client", AsyncMock(return_value=client))
+    out = await DialogueWriterAgent().execute(DialogueWriterInput(design_document=GDD))
+    assert out == DIALOGUE_LIST and complete.await_count == 2
+    assert "orphan nodes" in complete.await_args.kwargs["messages"][-1]["content"]
+    assert "choices" in complete.await_args.kwargs["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("targets", [[], [{"id": "pearl", "kind": "pickup", "subject": "white pearl", "source": "collect a pearl"}]])
+async def test_component_plan_disallows_unrequested_pickups(install_fake_llm, targets):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"],
+                            interaction_targets=targets)
+    install_fake_llm([{"entities": [
+        {"id": "captain", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}},
+        {"id": "cabin", "type": "item", "components": {"interactable": {"trigger": "pickup"}}},
+    ]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, text_description="Explore a ship"))
+    assert [a.id for a in result.entities if a.components.interactable] == [t["id"] for t in targets]
+
+
+async def test_designer_distinguishes_quest_from_item_and_deduplicates_speaker(install_fake_llm):
+    def target(name, kind, quest=None):
+        return dict(id=name, source="talk", kind=kind, subject=name, quest_id=quest)
+
+    design = GameDesignDocument.model_validate({**GDD.model_dump(), "interaction_targets": [
+        target("chef", "interact"), target("chef", "dialogue"), target("dinner", "pickup", "dinner"),
+        dict(target("phantom", "pickup"), source="unmentioned"),
+    ]})
+    install_fake_llm([design])
+    wizard = WIZARD.model_copy(update={"text_description": "talk to the chef (ID chef) for quest (ID dinner)"})
+    result = await GameDesignerAgent().execute(DesignerInput(wizard_input=wizard))
+    assert [(t.id, t.kind, t.quest_id) for t in result.interaction_targets] == [("chef", "dialogue", "dinner")]
+
+
+async def test_art_director_grounds_object_sprite_in_requested_subject(install_fake_llm):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["npc"],
+                            interaction_targets=[dict(source="turn the wheel", id="helm", kind="interact",
+                                                       subject="wooden ship wheel")])
+    install_fake_llm([AssetPromptsOutput(prompts=[AssetPrompt(slot="npc", prompt="sailor", style="pixel art")],
+                                        assets=[])])
+    result = await ArtDirectorAgent().execute(ArtDirectorInput(architecture_plan=arch))
+    sprite, = result.prompts
+    assert "wooden ship wheel" in sprite.prompt and "sailor" not in sprite.prompt
+    assert sprite.width == sprite.height >= 768
+
+
+async def test_component_quest_id_does_not_authorize_an_item(install_fake_llm):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"],
+                            interaction_targets=[dict(id="elder", source="speak", kind="dialogue",
+                                                      subject="village elder", quest_id="q1")])
+    install_fake_llm([{"entities": [
+        {"id": "scout", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}},
+        {"id": "q1", "type": "item"},
+        {"id": "lantern", "type": "item"},
+    ]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, quest_graphs=QUEST_LIST.quests))
+    assert [a.id for a in result.entities if a.type == "item"] == ["lantern"]
+
+
+async def test_component_places_first_action_in_small_start_room(install_fake_llm):
+    import math
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"],
+                            interaction_targets=[dict(id="lever", kind="interact", subject="lever",
+                                                      source="use the lever in the first room")])
+    layout = {"start_room": "r", "rooms": [
+        {"id": "r", "x": 3, "y": 1, "width": 4, "height": 4},
+        {"id": "far", "x": 52, "y": 1, "width": 4, "height": 4},
+    ]}
+    install_fake_llm([{"entities": [
+        {"id": "pilot", "type": "player", "position_x": 5, "position_y": 3},
+        {"id": "lever", "position_x": 54, "position_y": 3, "components": {"interactable": {}}},
+    ]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, level_layout=layout))
+    _, target = result.entities
+    x, y = target.position_x, target.position_y
+    assert 3 <= x < 7 and 1 <= y < 5
+    assert math.dist((x, y), (5, 3)) * 32 > 60
+
+
+@pytest.mark.parametrize("player", [
+    [], [{"id": "piper", "type": "player"}],
+    [{"id": "piper", "type": "player", "components": {"movement": {"behavior": "idle", "speed": 0}}}],
+    [{"id": "piper", "type": "player", "components": {"movement": {"behavior": "player", "speed": 85}}}],
+])
+async def test_component_plan_has_a_controller_even_when_only_the_speaker_moves(install_fake_llm, player):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player", "npc"],
+                            interaction_targets=[dict(id="fiddler", source="talk", kind="dialogue", subject="fiddler")])
+    install_fake_llm([{"entities": [*player, {
+        "id": "fiddler", "type": "npc", "components": {"movement": {"behavior": "idle", "speed": 0}},
+    }]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, text_description="talk to a fiddler"))
+    hero, = [e for e in result.entities if e.type == "player"]
+    assert hero.id == ("piper" if player else "player")
+    assert hero.components.movement.behavior == "player"
+    assert hero.components.movement.speed == (player[0].get("components", {}).get("movement", {}).get("speed") or 120
+                                              if player else 120)
+    assert not hero.components.interactable

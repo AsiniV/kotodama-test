@@ -75,8 +75,32 @@ Output MUST be valid JSON matching AssetPromptsOutput schema."""
 
         prompt = self._build_prompt(input_data.architecture_plan, input_data.lore_context, input_data.art_style)
 
-        # Call LLM to generate prompts
-        result = await self._call_llm(prompt, AssetPromptsOutput)
+        arch = input_data.architecture_plan
+
+        def validate(output: AssetPromptsOutput) -> None:
+            slots = [entry.slot for entry in output.prompts]
+            if arch.interaction_targets is not None and sorted(slots) != sorted(arch.asset_slots_needed):
+                raise ValueError(f"Supply exactly one prompt per required slot: {arch.asset_slots_needed}")
+
+        result = await self._call_llm(prompt, AssetPromptsOutput, validate_output=validate)
+        for entry in result.prompts:
+            if arch.interaction_targets is None:
+                continue
+            if entry.slot == "player":
+                entry.animations = ["idle", "walk", "attack"]
+            # The slot is a storage category. It says nothing about the
+            # physical appearance of the object that the player operates.
+            target = next((t for t in arch.interaction_targets if t.slot == entry.slot), None)
+            if target:
+                entry.width = entry.height = 768
+                entry.prompt = (
+                    f"Single {target.subject}, detailed game icon, {input_data.art_style}, "
+                    "full silhouette centered, filling the image, high contrast, warm highlights, "
+                    "isolated on plain dark navy background, simple bold contours"
+                )
+                entry.negative_prompt = "text, border, letters, grid, collage, duplicates, scenery, cropped"
+                if target.kind != "dialogue":
+                    entry.negative_prompt += ", person, hands, face"
 
         logger.info(f"Generated {len(result.prompts)} asset prompts")
         return result
@@ -87,6 +111,7 @@ Output MUST be valid JSON matching AssetPromptsOutput schema."""
 
 ART STYLE: {art_style}
 REQUIRED SLOTS: {arch_plan.asset_slots_needed}
+VISUAL SUBJECTS BY SLOT: {[(t.slot, t.subject) for t in arch_plan.interaction_targets or []]}
 SETTING: {getattr(arch_plan, 'setting', 'generic')}
 """
         

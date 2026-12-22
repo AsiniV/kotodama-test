@@ -185,6 +185,7 @@ def make_plan(level_parameters: dict | None = None) -> Any:
 
 def make_coder_output() -> CoderOutput:
     return CoderOutput(
+        entities=[EntityRequest(id="npc_elder")],
         files=[
             GeneratedFile(
                 path="godot_project/module_player.gd",
@@ -289,7 +290,7 @@ def happy_state(**overrides: Any) -> dict[str, Any]:
             {"id": "sfx_ui_select", "type": "sfx", "description": "UI blip"},
         ],
         "localization_output": None,
-        "entities": [],
+        "entities": [EntityRequest(id="npc_elder")],
     }
     state.update(overrides)
     return state
@@ -454,7 +455,8 @@ def test_assemble_maps_art_slots_to_entities_and_manifest() -> None:
     assert ir is not None
     manifest_ids = {entry.id for entry in ir.asset_manifest}
     assert "sprite_npc" in manifest_ids
-    npc = next(e for e in ir.entities if e.id == "npc")
+    npc = next(e for e in ir.entities if e.id == "npc_elder")
+    assert ir.asset_manifest[0].entity_id == npc.id
     assert npc.components.sprite is not None
     assert npc.components.sprite.asset_id == "sprite_npc"
 
@@ -472,7 +474,7 @@ def test_assemble_accepts_attribute_style_state_object() -> None:
 
 def test_assemble_never_raises_on_garbage_sections() -> None:
     """Invalid optional sections degrade to ``None`` instead of raising."""
-    result = assemble_game_ir(happy_state(gdd={"title": 123}, level_layout="not-a-layout"))
+    result = assemble_game_ir(happy_state(gdd={"title": 123}, level_layout="not-a-layout", quest_graphs=[]))
     assert result.ok  # strict=False coercion → broken optional sections dropped
     assert result.ir is not None and result.ir.design_document is None
 
@@ -892,3 +894,80 @@ class TestLocalizationMerge:
         assert not (Path(result["workspace_path"]) / "godot_project/scenes/levels/main_level.tscn").exists()
         assert "commit" not in orchestrator.workspace_manager.events
         assert "rollback" in orchestrator.workspace_manager.events
+
+
+@pytest.mark.parametrize("kind", ["item", "npc", "room", "flag", "action"])
+def test_empty_final_registry_cannot_authorize_story_reference(kind):
+    state = happy_state()
+    stage = state["quest_graphs"][0].stages[0]
+    choice = state["dialogue_trees"][0].nodes[0].choices[0]
+    if kind == "item":
+        stage.conditions = {"items": ["q1"]}
+    elif kind == "npc":
+        state["entities"] = []
+    elif kind == "room":
+        state["level_layout"] = None
+    elif kind == "flag":
+        choice.requires = "flag:lost"
+    else:
+        choice.action = "give_item:q1"
+    result = assemble_game_ir(state)
+    assert not result.ok
+    owner = "dialogue_writer" if kind in {"flag", "action"} else "quest_designer"
+    assert owner in result.agent_feedback
+
+
+@pytest.mark.parametrize("slot,actor,trigger", [
+    ("item", "amber", "pickup"), ("item", "compass", "pickup"), ("item", "opal", "pickup"),
+    ("npc", "bell", "interact"), ("npc", "finch", "interact"),
+])
+def test_interaction_owns_its_slot(slot, actor, trigger):
+    asset = GeneratedAsset(path=f"assets/{slot}.png", slot=slot, asset_type="sprite",
+                           tags=[], used_in=[], prompt_used="object", provider="local",
+                           generated_at=datetime.now(timezone.utc))
+    entity = EntityRequest(id=actor, type=slot, components={"interactable": {"trigger": trigger}})
+    result = assemble_game_ir(happy_state(generated_assets=[asset], entities=[entity],
+                                          quest_graphs=[], dialogue_trees=[]))
+    assert result.ok
+    manifest, = result.ir.asset_manifest
+    assert manifest.entity_id == actor
+    owner, = result.ir.entities
+    assert owner.id == actor and owner.components.sprite.asset_id == manifest.id
+
+
+def test_player_is_not_an_npc_declaration():
+    result = assemble_game_ir(happy_state(entities=[EntityRequest(id="npc_elder", type="player")]))
+    assert not result.ok and "unknown NPC" in result.agent_feedback["quest_designer"]
+
+
+def test_multiple_explicit_targets_share_one_object_slot():
+    asset = GeneratedAsset(path="assets/npc.png", slot="npc", asset_type="sprite",
+                           tags=[], used_in=[], prompt_used="lantern", provider="local",
+                           generated_at=datetime.now(timezone.utc))
+    actors = [EntityRequest(id=name, type="npc", components={"interactable": {}}) for name in ("red", "blue")]
+    state = happy_state(generated_assets=[asset], entities=actors, quest_graphs=[], dialogue_trees=[])
+    from backend.schemas.agent_schemas import InteractionTarget
+    state["gdd"].interaction_targets = [InteractionTarget(id=e.id, source="light", kind="interact",
+                                                          subject="lantern") for e in actors]
+    result = assemble_game_ir(state)
+    assert result.ok
+    manifest, = result.ir.asset_manifest
+    assert manifest.entity_id == "red"
+    assert [(e.id, e.components.sprite.asset_id) for e in result.ir.entities] == [
+        ("red", manifest.id), ("blue", manifest.id)]
+
+
+def test_action_sound_is_bound_to_the_source_not_the_room():
+    from backend.schemas.agent_schemas import InteractionTarget
+    state = happy_state(entities=[EntityRequest(id="gong", components={"interactable": {}})],
+                        quest_graphs=[], dialogue_trees=[], audio_requests=None)
+    state["gdd"].interaction_targets = [InteractionTarget(id="gong", kind="interact", subject="bronze gong",
+                                                           source="hit the gong")]
+    result = assemble_game_ir(state)
+    assert result.ok
+    bgm, sfx = result.ir.audio_requests
+    assert bgm.type == "bgm" and sfx.description == "single bronze gong strike"
+    assert result.ir.entities[0].sfx_ids == [sfx.id]
+    assert all(not zone.sfx_ids for zone in result.ir.audio_map.zones)
+    state["audio_requests"] = []
+    assert not assemble_game_ir(state).ir.audio_requests

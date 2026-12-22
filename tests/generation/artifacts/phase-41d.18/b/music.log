@@ -1,0 +1,12 @@
+Source sfx_ui_select.wav e0f930bdf46928a03451575a34ad1fcd816ed7d6de82bb791399687ad83ea4ae
+Music lag (samples, seconds) 23039 1.4399375
+adv-01 matching music NCC 0.99765
+Music-subtracted residual to original ratio dB -23.29
+Maximum residual NCC with first 2 seconds of effect over all complete alignments 0.02469
+Maximum residual NCC with first 5 seconds of effect over all complete alignments 0.00908
+Source sfx_ui_select.wav 6a5040cd35e2d3694be4beea93b17bcf564470f3a8dc658630b1747e25105da7
+Music lag (samples, seconds) 22527 1.4079375
+adv-10 matching music NCC 0.99448
+Music-subtracted residual to original ratio dB -19.59
+Maximum residual NCC with first 2 seconds of effect over all complete alignments 0.13906
+Maximum residual NCC with first 5 seconds of effect over all complete alignments 0.04248
