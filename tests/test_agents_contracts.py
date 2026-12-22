@@ -708,3 +708,15 @@ async def test_designer_distinguishes_quest_from_item_and_deduplicates_speaker(i
     wizard = WIZARD.model_copy(update={"text_description": "talk to the chef (ID chef) for quest (ID dinner)"})
     result = await GameDesignerAgent().execute(DesignerInput(wizard_input=wizard))
     assert [(t.id, t.kind, t.quest_id) for t in result.interaction_targets] == [("chef", "dialogue", "dinner")]
+
+
+async def test_art_director_grounds_object_sprite_in_requested_subject(install_fake_llm):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["npc"],
+                            interaction_targets=[dict(source="turn the wheel", id="helm", kind="interact",
+                                                       subject="wooden ship wheel")])
+    install_fake_llm([AssetPromptsOutput(prompts=[AssetPrompt(slot="npc", prompt="sailor", style="pixel art")],
+                                        assets=[])])
+    result = await ArtDirectorAgent().execute(ArtDirectorInput(architecture_plan=arch))
+    sprite, = result.prompts
+    assert "wooden ship wheel" in sprite.prompt and "sailor" not in sprite.prompt
+    assert sprite.width == sprite.height >= 768

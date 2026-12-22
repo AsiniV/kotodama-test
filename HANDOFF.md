@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.12 — Render the requested object on the target**. Phase 42a follows Phase 41.
+Next is **41d.13 — Bind a physical effect to an action**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -226,7 +226,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.9 — Скрытие подобранных предметов (DONE)
 [x] 41d.10 — Устранение разрывов графа диалога (DONE)
 [x] 41d.11 — Сохранение действий из запроса (DONE)
-[ ] 41d.12 — Изображение и масштаб цели (NEXT)
+[x] 41d.12 — Изображение и масштаб цели (DONE)
+[ ] 41d.13 — Звук целевого объекта (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2909,3 +2910,32 @@ reached both triggers in order with stability 75.
 A model may still call a destination an explicit E action without a pickup.
 
 Phase 41 remains open. Next is **41d.12 — Render the requested object on the target**.
+
+## Phase 41d.12 — Render requested objects at actor scale (2026-12-22)
+
+### What landed
+
+[04](tests/generation/artifacts/phase-41d.2/actors.log#L48),
+`6f29ad2e-1b6c-4290-9acc-f020b5cc236b`: the target had no texture.
+A slot name alone did not identify its subject to SDXL. Carry the
+declared subject through art direction, require exact slots in new plans,
+render the player clips and let multiple declared targets share a slot.
+Fit large action visuals to 72 px and the static hero to 48 px. Scaling
+only the sprite keeps the area and physics body in world units.
+
+### Files touched
+
+Art director, IR assembler, scene integrator and offline tests.
+
+### Verification commands
+
+Three failures before the fix (sailor for a ship wheel, missing child
+visual, unbound pair of lanterns). Afterward
+`python -m pytest -q tests/{test_ir_assembler,test_integrator_data,test_agents_contracts,test_art_comfyui}.py`
+passed 160 tests.
+
+### Adjacent bugs noticed (NOT fixed)
+
+One slot cannot depict different subjects for multiple actors of one type.
+
+Phase 41 remains open. Next is **41d.13 — Bind a physical effect to an action**.

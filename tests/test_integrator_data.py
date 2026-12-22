@@ -300,3 +300,17 @@ def test_pickup_hides_only_its_own_visual_on_consumption(build, golden):
     item = (project / "scripts/entities/pearl.gd").read_text()
     assert "$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)" in item
     assert "hide" not in (project / "scripts/entities/shell.gd").read_text()
+
+
+def test_large_object_sprite_fits_without_scaling_trigger(build, golden):
+    from PIL import Image
+    image = paths.staging_assets_path("data") / "sprites" / "helm.png"
+    image.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (768, 768)).save(image)
+    golden["entities"].append({"id": "helm", "type": "npc", "components": {"interactable": {}}})
+    scene = main_scene(build(golden))
+    assert "scale =" not in node(scene, "helm", "World")
+    assert "scale =" not in node(scene, "Interaction", "World/helm")
+    visual = node(scene, "Sprite", "World/helm")
+    assert resource(scene, visual, "texture").endswith("helm.png")
+    assert "scale = Vector2(0.09375, 0.09375)" in visual

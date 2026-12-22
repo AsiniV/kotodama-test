@@ -271,6 +271,7 @@ def _build_entities(
     quest_by_id: Mapping[str, Any],
     asset_ids: set[str],
     audio_request_ids: set[str],
+    declared: set[str],
 ) -> tuple[list[EntityRequest], dict[str, str]]:
     """Merge slot-derived entities, quest NPCs and explicit entity requests."""
     entities: dict[str, EntityRequest] = {}
@@ -302,7 +303,12 @@ def _build_entities(
             matching = [e for e in targets if e.type == slot]
             if slot == "npc":
                 matching = [e for e in matching if e.id in speakers] or matching
-            if len(matching) == 1 and not any(e.id == slot for e in authored):
+            visible = [e for e in matching if e.id in declared]
+            if visible:
+                owner = visible[0].id
+                for other in visible:
+                    get_or_create(other.id, slot).components.sprite = SpriteComponent(asset_id=_asset_id(asset))
+            elif len(matching) == 1 and not any(e.id == slot for e in authored):
                 owner = matching[0].id
         ent = get_or_create(owner, _slot_entity_type(slot))
         slot_owners[slot] = owner
@@ -686,7 +692,8 @@ def assemble_game_ir(
     audio_request_ids = {a.id for a in audio_requests}
 
     entities, slot_owners = _build_entities(
-        assets, _as_list(get("entities")), layout, dialogues, quest_by_id, asset_ids, audio_request_ids
+        assets, _as_list(get("entities")), layout, dialogues, quest_by_id, asset_ids, audio_request_ids,
+        {t.id for t in design_document.interaction_targets} if design_document else set(),
     )
 
     manifest = _build_asset_manifest(assets, slot_owners)

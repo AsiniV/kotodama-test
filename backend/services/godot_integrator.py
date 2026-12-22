@@ -25,6 +25,8 @@ from itertools import cycle
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from PIL import Image, UnidentifiedImageError
+
 from backend.core import paths
 from backend.schemas.agent_schemas import AssetManifestEntry, EntityRequest, GameIR, Room
 from backend.services.animation_assets import check_atlas
@@ -545,6 +547,20 @@ class GodotIntegrator:
                     props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
                 texture = self._entity_sprite(visual) if entity is not legacy_slot else None
                 if texture:
+                    if entity is actor or self._interaction_config(entity):
+                        limit = 48 if entity is actor else 72
+                        try:
+                            with Image.open(self.output_path / texture.removeprefix("res://")) as image:
+                                size = max(image.size)
+                        except UnidentifiedImageError:
+                            # Let the normal import gate report malformed files.
+                            size = 0
+                        if size > limit:
+                            if not body:
+                                nodes.append("\n".join(props))
+                                props = [f'[node name="Sprite" type="Sprite2D" parent="World/{name}"]']
+                            # Keep the interaction area and collision body in world units.
+                            props.append(f"scale = Vector2({limit / size}, {limit / size})")
                     props.append(f'texture = {ext("Texture2D", texture)}')
             sprite = entity.components.sprite or visual.components.sprite
             if sprite:

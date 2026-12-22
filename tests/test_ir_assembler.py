@@ -938,3 +938,20 @@ def test_interaction_owns_its_slot(slot, actor, trigger):
 def test_player_is_not_an_npc_declaration():
     result = assemble_game_ir(happy_state(entities=[EntityRequest(id="npc_elder", type="player")]))
     assert not result.ok and "unknown NPC" in result.agent_feedback["quest_designer"]
+
+
+def test_multiple_explicit_targets_share_one_object_slot():
+    asset = GeneratedAsset(path="assets/npc.png", slot="npc", asset_type="sprite",
+                           tags=[], used_in=[], prompt_used="lantern", provider="local",
+                           generated_at=datetime.now(timezone.utc))
+    actors = [EntityRequest(id=name, type="npc", components={"interactable": {}}) for name in ("red", "blue")]
+    state = happy_state(generated_assets=[asset], entities=actors, quest_graphs=[], dialogue_trees=[])
+    from backend.schemas.agent_schemas import InteractionTarget
+    state["gdd"].interaction_targets = [InteractionTarget(id=e.id, source="light", kind="interact",
+                                                          subject="lantern") for e in actors]
+    result = assemble_game_ir(state)
+    assert result.ok
+    manifest, = result.ir.asset_manifest
+    assert manifest.entity_id == "red"
+    assert [(e.id, e.components.sprite.asset_id) for e in result.ir.entities] == [
+        ("red", manifest.id), ("blue", manifest.id)]
