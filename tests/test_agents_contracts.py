@@ -681,3 +681,4 @@ async def test_dialogue_orphan_uses_existing_schema_repair(monkeypatch):
     out = await DialogueWriterAgent().execute(DialogueWriterInput(design_document=GDD))
     assert out == DIALOGUE_LIST and complete.await_count == 2
     assert "orphan nodes" in complete.await_args.kwargs["messages"][-1]["content"]
+    assert "choices" in complete.await_args.kwargs["messages"][-1]["content"]

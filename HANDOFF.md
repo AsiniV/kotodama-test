@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.10 — Repair disconnected dialogue stages**. Phase 42a follows Phase 41.
+Next is **41d.11 — Keep requested triggers through planning**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -224,7 +224,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.7 — Завершение аудио в драйвере (DONE)
 [x] 41d.8 — Передача спрайта цели действия (DONE)
 [x] 41d.9 — Скрытие подобранных предметов (DONE)
-[ ] 41d.10 — Устранение разрывов графа диалога (NEXT)
+[x] 41d.10 — Устранение разрывов графа диалога (DONE)
+[ ] 41d.11 — Сохранение действий из запроса (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2848,3 +2849,28 @@ passed 25 tests. Ordinary interactive items retain their visuals.
 Re-entry and visual disappearance still need verification on the live snapshots.
 
 Phase 41 remains open. Next is **41d.10 — Repair disconnected dialogue stages**.
+
+## Phase 41d.10 — Explain how to repair disconnected dialogue stages (2026-12-22)
+
+### What landed
+
+[08](tests/generation/artifacts/phase-41d.10/orphan.log), run
+`201b8608-586d-4560-9aa2-861f589ea242`. After a quest repair the model
+exhausted all four dialogue attempts. A standalone provider probe showed
+it copying each quest stage into an unconnected node with no choices.
+The writer now sees the greeting shape and receives actionable edge feedback.
+
+### Files touched
+
+Dialogue prompt, validator, transport regression and provider excerpts.
+
+### Verification commands
+
+Feedback assertion failed before the change. Eight focused contract tests
+passed. Local Qwen returned a connected greeting on the existing first repair.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The initial generation of 09 inferred a quest for a pair of interactions.
+
+Phase 41 remains open. Next is **41d.11 — Keep requested triggers through planning**.

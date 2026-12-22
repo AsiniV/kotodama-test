@@ -88,7 +88,11 @@ Output MUST be valid JSON matching DialogueTree schema."""
         stages = {q.quest_id: {s.id for s in q.stages} for q in input_data.quest_graphs}
         quests = set(stages) if input_data.quest_registry is None else set(input_data.quest_registry)
         prompt += f"""Keep exact user NPC IDs. For a short greeting use one node with choices [].
-The runtime offers a giver's quest on interaction. No extra choice or action is necessary.
+The runtime offers a giver's quest on interaction. Never copy quest stages into dialogue nodes.
+For a linear conversation or a quest offer, use exactly this shape with the actual NPC ID:
+{{"dialogues":[{{"dialogue_id":"welcome","npc_id":"speaker_id","trigger":"interact","nodes":[{{"id":"hello",
+"speaker":"speaker_id","text_key":"dl_speaker_id_hello","choices":[]}}],"conditions":{{}}}}]}}
+Only add more nodes for branching choices. Each additional node needs an incoming choices[].next link.
 Quest IDs: {sorted(quests)}. Quest stages and NPC IDs:
 {[(q.quest_id, [s.id for s in q.stages], q.npcs_involved) for q in input_data.quest_graphs]}
 Available items: {input_data.item_registry}, flags: {input_data.flag_registry}, keys: {input_data.localization_keys}.

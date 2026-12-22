@@ -261,7 +261,9 @@ class DialogueTreeValidator:
         if not self._check_node_reachability(dialogue.nodes):
             result.passed = False
             result.errors.append(
-                f"Dialogue '{dialogue.dialogue_id}' has orphan nodes"
+                f"Dialogue '{dialogue.dialogue_id}' has orphan nodes. Every node after the first "
+                "must have an incoming choices[].next link from a reachable node. "
+                "For a greeting return exactly one node with choices: []."
             )
         
         result.errors.extend(self.references(dialogue))
