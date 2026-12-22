@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.13 — Bind a physical effect to an action**. Phase 42a follows Phase 41.
+Next is **41d.14 — Reject quest IDs used as undeclared items**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -227,7 +227,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.10 — Устранение разрывов графа диалога (DONE)
 [x] 41d.11 — Сохранение действий из запроса (DONE)
 [x] 41d.12 — Изображение и масштаб цели (DONE)
-[ ] 41d.13 — Звук целевого объекта (NEXT)
+[x] 41d.13 — Звук целевого объекта (DONE)
+[ ] 41d.14 — Защита от подмены предмета заданием (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2939,3 +2940,30 @@ passed 160 tests.
 One slot cannot depict different subjects for multiple actors of one type.
 
 Phase 41 remains open. Next is **41d.13 — Bind a physical effect to an action**.
+
+## Phase 41d.13 — Bind physical effects to local interaction signals (2026-12-22)
+
+### What landed
+
+[04](tests/generation/artifacts/phase-41d.2/browser.log#L81),
+`6f29ad2e-1b6c-4290-9acc-f020b5cc236b` played the room's UI selection cue.
+For declared physical interactions use the subject in the Stable Audio
+request, bind that WAV to the actor's local signal, and keep it out of
+room cues. Identical subjects share a render. An explicit silent list
+still wins. SFX use the existing bus and have no autoplay.
+
+### Files touched
+
+IR assembler, scene integrator and sound regressions.
+
+### Verification commands
+
+Both gong checks failed on the parent. Afterward
+`python -m pytest -q tests/{test_ir_assembler,test_integrator_data,test_module_interactable}.py`
+passed 76 tests. Browser comparison against the delivered WAV remains required.
+
+### Adjacent bugs noticed (NOT fixed)
+
+A default physical impact cannot express every mechanism's sound.
+
+Phase 41 remains open. Next is **41d.14 — Reject quest IDs used as undeclared items**.

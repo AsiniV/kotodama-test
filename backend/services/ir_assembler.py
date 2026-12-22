@@ -672,8 +672,23 @@ def assemble_game_ir(
 
     audio_raw = get("audio_requests")
     # An explicit [] is a silent game. Only seed requests when none were supplied.
+    effects: dict[str, str] = {}
     if audio_raw is None:
         audio_raw = _default_audio_requests(get("wizard_input"))
+        # Replace the generic room cue with a local effect for physical
+        # operations. Reuse a single sound for repetitions of one object.
+        sounds: dict[str, AudioRequest] = {}
+        for target in design_document.interaction_targets if design_document else []:
+            if target.kind != "interact":
+                continue
+            if target.subject not in sounds:
+                sounds[target.subject] = AudioRequest(
+                    id=f"sfx_action_{len(sounds)}", type="sfx",
+                    description=f"single {target.subject} strike", duration_sec=5,
+                )
+            effects[target.id] = sounds[target.subject].id
+        if sounds:
+            audio_raw = [a for a in audio_raw if a.type == "bgm"] + list(sounds.values())
     audio_requests = [_model(x, AudioRequest) for x in _as_list(audio_raw) if x is not None]
 
     camera = _model(get("camera"), CameraConfig, strict=False) or CameraConfig()
@@ -698,7 +713,10 @@ def assemble_game_ir(
 
     manifest = _build_asset_manifest(assets, slot_owners)
     localization_entries = _build_localization_table(get("localization_output"), quests, dialogues, entities, default_locale)
-    audio_map = _build_audio_map(layout, audio_requests)
+    for actor in entities:
+        if actor.id in effects:
+            actor.sfx_ids = [effects[actor.id]]
+    audio_map = _build_audio_map(layout, [a for a in audio_requests if a.id not in effects.values()])
 
     payload: dict[str, Any] = {
         "schema_version": 2,

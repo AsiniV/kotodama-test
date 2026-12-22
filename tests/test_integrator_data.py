@@ -314,3 +314,14 @@ def test_large_object_sprite_fits_without_scaling_trigger(build, golden):
     visual = node(scene, "Sprite", "World/helm")
     assert resource(scene, visual, "texture").endswith("helm.png")
     assert "scale = Vector2(0.09375, 0.09375)" in visual
+
+
+def test_local_effect_waits_for_interaction(build, golden):
+    golden["entities"].append({"id": "gong", "components": {"interactable": {}}, "sfx_ids": ["sfx_pickup"]})
+    project = build(golden, ["audio/sfx_pickup.wav"])
+    scene = main_scene(project)
+    sfx = node(scene, "Sfx0", "World/gong")
+    assert 'type="AudioStreamPlayer"' in sfx and "autoplay" not in sfx
+    assert resource(scene, sfx, "stream") == "res://assets/audio/sfx_pickup.wav"
+    script = (project / "scripts/entities/gong.gd").read_text()
+    assert "$Interaction.module_interacted.connect(play_sfx.unbind(1))" in script

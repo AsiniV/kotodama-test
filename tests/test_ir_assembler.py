@@ -955,3 +955,19 @@ def test_multiple_explicit_targets_share_one_object_slot():
     assert manifest.entity_id == "red"
     assert [(e.id, e.components.sprite.asset_id) for e in result.ir.entities] == [
         ("red", manifest.id), ("blue", manifest.id)]
+
+
+def test_action_sound_is_bound_to_the_source_not_the_room():
+    from backend.schemas.agent_schemas import InteractionTarget
+    state = happy_state(entities=[EntityRequest(id="gong", components={"interactable": {}})],
+                        quest_graphs=[], dialogue_trees=[], audio_requests=None)
+    state["gdd"].interaction_targets = [InteractionTarget(id="gong", kind="interact", subject="bronze gong",
+                                                           source="hit the gong")]
+    result = assemble_game_ir(state)
+    assert result.ok
+    bgm, sfx = result.ir.audio_requests
+    assert bgm.type == "bgm" and sfx.description == "single bronze gong strike"
+    assert result.ir.entities[0].sfx_ids == [sfx.id]
+    assert all(not zone.sfx_ids for zone in result.ir.audio_map.zones)
+    state["audio_requests"] = []
+    assert not assemble_game_ir(state).ir.audio_requests

@@ -569,9 +569,10 @@ class GodotIntegrator:
             if self._interaction_config(entity):
                 nodes.append(f'[node name="Interaction" type="Area2D" parent="World/{name}"]\n'
                              f'script = {ext("Script", "res://scripts/modules/interactable.gd")}')
+            sound_type = "AudioStreamPlayer" if self._interaction_config(entity) else "AudioStreamPlayer2D"
             for index, path in enumerate(self._entity_sfx_paths(entity)):
                 nodes.append(
-                    f'[node name="Sfx{index}" type="AudioStreamPlayer2D" parent="World/{name}"]\n'
+                    f'[node name="Sfx{index}" type="{sound_type}" parent="World/{name}"]\n'
                     f'stream = {ext("AudioStream", path)}\nbus = &"SFX"'
                 )
 
@@ -780,14 +781,17 @@ func _start_bgm() -> void:
         sfx = self._entity_sfx_paths(entity)
         if sfx:
             ready.append('add_to_group("has_sfx")')
+            if interaction:
+                ready.append("$Interaction.module_interacted.connect(play_sfx.unbind(1))")
         if ready:
             lines.extend(["", "func _ready() -> void:", *("\t" + stmt for stmt in ready)])
         if interaction:
             lines.extend(["", "func interact(_player: Node = null) -> bool:", "\treturn $Interaction.interact()"])
         if sfx:
+            sound_type = "AudioStreamPlayer" if interaction else "AudioStreamPlayer2D"
             lines.extend(["", "func play_sfx(index: int = 0) -> void:",
                           f"\tif index < 0 or index >= {len(sfx)}:", "\t\tindex = 0",
-                          '\tvar sound := get_node("Sfx%d" % index) as AudioStreamPlayer2D', "\tsound.play()"])
+                          '\tvar sound := get_node("Sfx%d" % index) as ' + sound_type, "\tsound.play()"])
         return "\n".join(lines) + "\n"
 
     def _create_audio_manager_gd(self) -> str:
