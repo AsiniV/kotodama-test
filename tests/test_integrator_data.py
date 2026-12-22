@@ -289,3 +289,14 @@ def test_rebuild_removes_old_records_and_bindings(build, golden):
     assert all(name not in scene for name in ("DialogueUI", "QuestRuntime", "AudioMap", "Interaction", "enemy_shadow_wisp"))
     settings = (project / "project.godot").read_text()
     assert "GameTranslations=" not in settings and "AudioSystem=" not in settings
+
+
+def test_pickup_hides_only_its_own_visual_on_consumption(build, golden):
+    golden["entities"] = [
+        {"id": "pearl", "type": "item", "components": {"interactable": {"trigger": "pickup"}}},
+        {"id": "shell", "type": "item", "components": {"interactable": {"trigger": "interact"}}},
+    ]
+    project = build(golden)
+    item = (project / "scripts/entities/pearl.gd").read_text()
+    assert "$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)" in item
+    assert "hide" not in (project / "scripts/entities/shell.gd").read_text()

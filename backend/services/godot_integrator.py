@@ -757,6 +757,10 @@ func _start_bgm() -> void:
         interaction = self._interaction_config(entity)
         if interaction:
             ready.append(f"$Interaction.apply_ir_config(ENTITY_ID, {json.dumps(interaction, ensure_ascii=False)})")
+            if entity.type == "item" and interaction.get("interactable", {}).get("trigger") == "pickup":
+                # The zone consumes itself before emitting. Hide this actor only,
+                # keeping the node alive for interaction observers and save state.
+                ready.append("$Interaction.module_interacted.connect(hide.unbind(1), CONNECT_ONE_SHOT)")
         sfx = self._entity_sfx_paths(entity)
         if sfx:
             ready.append('add_to_group("has_sfx")')
