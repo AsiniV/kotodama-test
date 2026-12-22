@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.11 — Keep requested triggers through planning**. Phase 42a follows Phase 41.
+Next is **41d.12 — Render the requested object on the target**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -217,7 +217,7 @@ Execute the following entries from top to bottom. A split phase closes after all
 [ ] 41d — Отказы Web-сборок и приёмки после 41c.2 (IN PROGRESS)
 [x] 41d.1 — Повторная генерация встроенных контроллеров (DONE)
 [x] 41d.2 — Сохранение ID целей и привязка взаимодействий (DONE)
-[ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
+[x] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
 [x] 41d.4 — Сохранение ключей локализации (DONE)
 [x] 41d.5 — Раздельные позиции целей (DONE)
 [x] 41d.6 — Исправление недостижимых узлов диалога (DONE)
@@ -225,7 +225,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.8 — Передача спрайта цели действия (DONE)
 [x] 41d.9 — Скрытие подобранных предметов (DONE)
 [x] 41d.10 — Устранение разрывов графа диалога (DONE)
-[ ] 41d.11 — Сохранение действий из запроса (NEXT)
+[x] 41d.11 — Сохранение действий из запроса (DONE)
+[ ] 41d.12 — Изображение и масштаб цели (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2874,3 +2875,37 @@ passed. Local Qwen returned a connected greeting on the existing first repair.
 The initial generation of 09 inferred a quest for a pair of interactions.
 
 Phase 41 remains open. Next is **41d.11 — Keep requested triggers through planning**.
+
+## Phase 41d.11 — Preserve requested actions through planning (2026-12-22)
+
+### What landed
+
+[01 and 10](tests/generation/artifacts/phase-41d.2/actors.log#L33),
+runs `041a5cf3-7fcc-443d-9d93-e9d198e6ed30` and
+`fba017de-f382-4390-8497-f5bc56f67d64`: the coder made collectibles
+out of rooms and paths. The latter triggered SFX at spawn. The designer
+now declares individual actions with source text, actor IDs and visual
+subjects. The component planner can distinguish walking alone from an
+omitted trigger. Older plans without declarations retain their behavior.
+Repeated approaches to the same speaker do not produce new actors.
+A quest ID does not authorize an item. Quest and dialogue agents check
+declared speakers in their existing repair loops.
+
+### Files touched
+
+Agent schemas, designer, architect, coder and story agents, contract tests.
+
+### Verification commands
+
+Both cabin pickup regressions failed before the patch. Afterward
+`python -m pytest -q tests/test_agents_contracts.py tests/generation/test_integration.py tests/test_ir_assembler.py tests/test_ir_validator.py`
+passed 183 tests. Local Qwen extracted empty lists for 01 and 10, and
+the isolated 08 probe kept both IDs through a dialogue repair.
+Independent earlier 09 diagnostic `b8795cec-80e3-4f7b-b763-b98f65bdf1b8`
+reached both triggers in order with stability 75.
+
+### Adjacent bugs noticed (NOT fixed)
+
+A model may still call a destination an explicit E action without a pickup.
+
+Phase 41 remains open. Next is **41d.12 — Render the requested object on the target**.

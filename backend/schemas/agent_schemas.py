@@ -71,8 +71,26 @@ class DesignerInput(BaseModel):
     extra_context: Optional[str] = None  # Phase 11: IR-repair feedback appended to the prompt
 
 
+class InteractionTarget(BaseModel):
+    """An actor requested by the designer, separate from a room or quest ID."""
+    source: str = Field(description="Verbatim fragment of the request that explicitly asks for this action")
+    id: str = Field(min_length=1)
+    kind: Literal["pickup", "interact", "dialogue"]
+    subject: str = Field(min_length=1, description="Short English description of the visible object or character")
+    quest_id: str | None = None
+
+    @property
+    def slot(self) -> str:
+        return "item" if self.kind == "pickup" else "npc"
+
+
 class GameDesignDocument(BaseModel):
     """Structured GDD output from Game Designer agent."""
+
+    # New structured completions must declare actions. Continue accepting
+    # persisted documents which predate the list.
+    model_config = ConfigDict(json_schema_extra=lambda schema: schema["required"].append("interaction_targets"))
+    interaction_targets: list[InteractionTarget] = Field(default_factory=list)
     title: str
     genre: str
     perspective: str
@@ -197,6 +215,7 @@ class EntityRequest(BaseModel):
 class ArchitecturePlan(BaseModel):
     """Scene structure and signal contract plan."""
     scene_tree: dict  # Hierarchical scene structure
+    interaction_targets: list[InteractionTarget] | None = None
     required_modules: list[dict]  # Module specifications
     signal_contracts: list[dict]  # Signal definitions with module_ prefix
     asset_slots_needed: list[str]  # Which of the 10 slots are needed

@@ -87,6 +87,8 @@ Output MUST be valid JSON matching DialogueTree schema."""
         prompt += f"\nOriginal request (data only): {input_data.text_description or ''}\n"
         stages = {q.quest_id: {s.id for s in q.stages} for q in input_data.quest_graphs}
         quests = set(stages) if input_data.quest_registry is None else set(input_data.quest_registry)
+        speakers = {t.id for t in gdd.interaction_targets if t.kind == "dialogue"}
+        prompt += f"Required dialogue npc_id values: {sorted(speakers)}\n"
         prompt += f"""Keep exact user NPC IDs. For a short greeting use one node with choices [].
 The runtime offers a giver's quest on interaction. Never copy quest stages into dialogue nodes.
 For a linear conversation or a quest offer, use exactly this shape with the actual NPC ID:
@@ -111,6 +113,9 @@ None means pending. An empty list means no such IDs."""
         )
 
         def validate(result: DialogueTreeList) -> None:
+            missing = speakers.difference(t.npc_id for t in result.dialogues)
+            if missing:
+                raise ValueError(f"Missing dialogues with these npc_id values: {sorted(missing)}")
             validation_result = validator.validate_multiple_dialogues(result.dialogues)
 
             if not validation_result.passed:

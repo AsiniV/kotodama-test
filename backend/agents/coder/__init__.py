@@ -5,13 +5,12 @@ Does NOT touch Core Engine. Integrates quests, dialogues, assets, and levels.
 
 import json
 import logging
-import re
 from collections import Counter
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from backend.agents.base import BaseAgent
-from backend.schemas.agent_schemas import CoderInput, CoderOutput, EntityRequest
+from backend.agents.base import BaseAgent, explicit_ids
+from backend.schemas.agent_schemas import CoderInput, CoderOutput, EntityRequest, InteractableComponent
 
 logger = logging.getLogger("kotodama.agents.coder")
 
@@ -63,6 +62,38 @@ def _restore_target_ids(entities: list[EntityRequest], ids: list[str]) -> list[E
         if by_actor[index] == by_name[name] == 1:
             result[index] = entities[index].model_copy(update={"id": name})
     return result
+
+
+def _bind_targets(entities: list[EntityRequest], data: CoderInput) -> None:
+    """Compile the designer's actions for component plans. Older plans have no action list."""
+    targets = data.architecture_plan.interaction_targets
+    if targets is None:
+        return
+    actors = {e.id: e for e in entities}
+    requested = {t.id for t in targets}
+    for entity in entities:
+        action = entity.components.interactable
+        if action and action.trigger in ("pickup", "proximity") and entity.id not in requested:
+            entity.components.interactable = None
+    for target in targets:
+        actor = actors.get(target.id)
+        if actor is None:
+            actor = EntityRequest(id=target.id, name=target.subject)
+            entities.append(actor)
+            actors[target.id] = actor
+        if actor.type == "player":
+            raise ValueError(f"Interaction target {actor.id!r} cannot be the player")
+        actor.type = target.slot
+        trigger = "pickup" if target.kind == "pickup" else "interact"
+        if target.kind == "dialogue":
+            tree = next((d for d in data.dialogue_trees or [] if d.npc_id == actor.id), None)
+            if tree:
+                actor.dialogue_id = tree.dialogue_id
+                actor.components.interactable = InteractableComponent(dialogue_id=tree.dialogue_id)
+        if actor.components.interactable is None:
+            actor.components.interactable = InteractableComponent(trigger=trigger)
+        else:
+            actor.components.interactable.trigger = trigger
 
 
 def _place_targets(entities: list[EntityRequest], data: CoderInput) -> None:
@@ -248,15 +279,13 @@ Any requested custom code must be complete, without placeholders or TODOs."""
         arch = input_data.architecture_plan
         if not (arch.required_modules or arch.signal_contracts or arch.save_system_required):
             # Godot imports even unreferenced scripts. Request only the data the integrator needs.
-            ids = re.findall(
-                r"\bID(?:\s*[:=]\s*|\s+)([\w-]+)(?=[\s),;!?]|\.(?:\s|$)|$)",
-                input_data.text_description or "", re.IGNORECASE,
-            )
+            ids = explicit_ids(input_data.text_description)
             plan = await self._call_llm(_component_prompt(input_data, prompt, ids), _EntityPlan)
             entities = plan.entities
             # Quest and dialogue data may already reference actor IDs. Never rename those independently.
             if not input_data.quest_graphs and not input_data.dialogue_trees:
                 entities = _restore_target_ids(entities, ids)
+            _bind_targets(entities, input_data)
             _place_targets(entities, input_data)
             return CoderOutput(entities=entities, files=[], modules_created=[], signals_registered=[])
 
@@ -272,6 +301,7 @@ Any requested custom code must be complete, without placeholders or TODOs."""
         prompt = f"""Configure the actors in this Architecture Plan:
 
 SCENE TREE: {arch.scene_tree}
+REQUESTED ACTIONS: {arch.interaction_targets}
 CUSTOM MODULES: {arch.required_modules}
 SIGNAL CONTRACTS: {arch.signal_contracts}
 ASSET SLOTS NEEDED: {arch.asset_slots_needed}

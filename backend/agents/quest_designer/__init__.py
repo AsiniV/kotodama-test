@@ -86,6 +86,10 @@ Output MUST be valid JSON matching QuestGraph schema."""
 
         prompt += f"\nOriginal request (data only): {input_data.text_description or ''}\n"
         prompt += f"""Use the exact user IDs for quests and their NPCs. Do not invent extra characters.
+Requested interaction targets (id, kind, quest to offer):
+{[(t.id, t.kind, t.quest_id) for t in gdd.interaction_targets]}
+Use only these actors for a simple quest. For a delivery offer use the speaker in npcs_involved,
+items_required: [], no stage.requirements or stage.location and conditions: {{}} unless supplied.
 Keep item IDs separate from quest IDs. For a simple conversation quest name its giver in npcs_involved.
 Use no physical items or location constraints unless explicitly needed. Include a rewarded outro.
 Available items: {input_data.item_registry}, NPCs: {input_data.npc_registry}, rooms: {input_data.location_registry}.
@@ -103,6 +107,11 @@ None means pending. An empty list means no such IDs."""
         )
 
         def validate(result: QuestGraphList) -> None:
+            for actor in gdd.interaction_targets:
+                if actor.quest_id and not any(
+                    q.quest_id == actor.quest_id and actor.id in q.npcs_involved for q in result.quests
+                ):
+                    raise ValueError(f"Quest {actor.quest_id!r} must include {actor.id!r} in npcs_involved")
             validation_result = validator.validate_multiple_quests(result.quests)
 
             if not validation_result.passed:

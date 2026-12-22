@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Generic, Optional, TypeVar
 import logging
+import re
 
 from pydantic import BaseModel
 
@@ -60,6 +61,11 @@ def load_common_preamble(path: Optional[Path] = None) -> str:
     if lines and lines[0].startswith("# "):
         body = "\n".join(lines[1:]).strip()
     return body
+
+
+def explicit_ids(text: str | None) -> list[str]:
+    """Read user-assigned IDs, preserving case and spelling."""
+    return re.findall(r"\bID(?:\s*[:=]\s*|\s+)([\w-]+)(?=[\s),;!?]|\.(?:\s|$)|$)", text or "", re.IGNORECASE)
 
 
 class BaseAgent(ABC, Generic[T]):

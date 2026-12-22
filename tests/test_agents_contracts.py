@@ -682,3 +682,29 @@ async def test_dialogue_orphan_uses_existing_schema_repair(monkeypatch):
     assert out == DIALOGUE_LIST and complete.await_count == 2
     assert "orphan nodes" in complete.await_args.kwargs["messages"][-1]["content"]
     assert "choices" in complete.await_args.kwargs["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("targets", [[], [{"id": "pearl", "kind": "pickup", "subject": "white pearl", "source": "collect a pearl"}]])
+async def test_component_plan_disallows_unrequested_pickups(install_fake_llm, targets):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"],
+                            interaction_targets=targets)
+    install_fake_llm([{"entities": [
+        {"id": "captain", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}},
+        {"id": "cabin", "type": "item", "components": {"interactable": {"trigger": "pickup"}}},
+    ]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, text_description="Explore a ship"))
+    assert [a.id for a in result.entities if a.components.interactable] == [t["id"] for t in targets]
+
+
+async def test_designer_distinguishes_quest_from_item_and_deduplicates_speaker(install_fake_llm):
+    def target(name, kind, quest=None):
+        return dict(id=name, source="talk", kind=kind, subject=name, quest_id=quest)
+
+    design = GameDesignDocument.model_validate({**GDD.model_dump(), "interaction_targets": [
+        target("chef", "interact"), target("chef", "dialogue"), target("dinner", "pickup", "dinner"),
+        dict(target("phantom", "pickup"), source="unmentioned"),
+    ]})
+    install_fake_llm([design])
+    wizard = WIZARD.model_copy(update={"text_description": "talk to the chef (ID chef) for quest (ID dinner)"})
+    result = await GameDesignerAgent().execute(DesignerInput(wizard_input=wizard))
+    assert [(t.id, t.kind, t.quest_id) for t in result.interaction_targets] == [("chef", "dialogue", "dinner")]
