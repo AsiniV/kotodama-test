@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.3 — Validate dialogue and quest references against populated registries**. Phase 42a follows Phase 41.
+Next is **41d.4 — Preserve literal localization keys**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -217,7 +217,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [ ] 41d — Отказы Web-сборок и приёмки после 41c.2 (IN PROGRESS)
 [x] 41d.1 — Повторная генерация встроенных контроллеров (DONE)
 [x] 41d.2 — Сохранение ID целей и привязка взаимодействий (DONE)
-[ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (NEXT)
+[ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
+[ ] 41d.4 — Сохранение ключей локализации (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2643,4 +2644,36 @@ was missing. The dialogue in 07 and the quest in 08 were checked against
 empty registries. In 09 `east` was outside every room after two repairs.
 01 and 10 had unrequested pickups. In 10 a sound played at spawn.
 
-Phase 41 remains open. Next is **41d.3 — Validate dialogue and quest references against populated registries**.
+Phase 41 remains open. Next is **41d.4 — Preserve literal localization keys**.
+
+## Phase 41d.3 — Resolve story references in graph order (2026-12-22)
+
+### What landed
+
+Base `19e8d7c71af97092d6b6a953e1c5f1b0c7681323`. Recounted all ten
+41d.2 rows with assess and summarize and verified the six original ZIPs.
+[07 and 08](tests/generation/artifacts/phase-41d.2/live.log#L135) failed
+before the writer had translations or the designer had any world actors.
+Both now see the request. Dialogue checks real quest and stage IDs immediately.
+None defers unavailable registries. Empty lists are strict. Assembly checks
+typed coder declarations, rooms and flag setters independently of synthesized
+NPCs and quest names. Localization still requires actual translations.
+A bare interaction no longer loses the dialogue binding during overlay.
+
+### Files touched
+
+Story and coder agents, schemas, validators, orchestration, assembly and
+their contract, graph, fixture and worker tests.
+
+### Verification commands
+
+[Red and green](tests/generation/artifacts/phase-41d.3/references.log).
+Five scripted HTTP failures on the base. 159 tests passed across agent contracts,
+generation integration, IR assembly and orchestration dry run. Three scripted
+Godot 4.3 routes passed via `python -m pytest -q -s tests/generation/live.py -k story`.
+The dialogue event followed E, and the two quest events required active stages.
+
+### Adjacent bugs noticed (NOT fixed)
+
+These scripted projects have no art and cannot demonstrate live acceptance.
+41b, 41d and 41 remain open. Next is **41d.4 — Literal localization keys**.

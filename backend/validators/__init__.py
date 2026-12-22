@@ -52,13 +52,40 @@ class QuestGraphValidator:
     8. No dead-end stages
     """
     
-    def __init__(self, item_registry: set[str] = None, npc_registry: set[str] = None, 
-                 location_registry: set[str] = None, flag_registry: set[str] = None):
-        self.item_registry = item_registry or set()
-        self.npc_registry = npc_registry or set()
-        self.location_registry = location_registry or set()
-        self.flag_registry = flag_registry or set()
-    
+    def __init__(self, item_registry: set[str] | None = None, npc_registry: set[str] | None = None,
+                 location_registry: set[str] | None = None, flag_registry: set[str] | None = None):
+        self.item_registry = item_registry
+        self.npc_registry = npc_registry
+        self.location_registry = location_registry
+        self.flag_registry = flag_registry
+
+    def references(self, quest: QuestGraph) -> list[str]:
+        errors = []
+
+        def check(kind, value, registry, stage=""):
+            if not isinstance(value, str) or not value.strip() or (registry is not None and value not in registry):
+                errors.append(f"Quest {quest.quest_id!r}{stage} references unknown {kind}: {value}")
+
+        for item in quest.items_required:
+            check("item", item, self.item_registry)
+        for npc in quest.npcs_involved:
+            check("NPC", npc, self.npc_registry)
+        registries = (self.item_registry, self.npc_registry, self.flag_registry)
+        required = None if None in registries else set().union(*registries)
+        for stage in quest.stages:
+            label = f" stage {stage.id!r}"
+            for req in stage.requirements or []:
+                check("item/NPC/flag", req, required, label)
+            if stage.location is not None:
+                check("location", stage.location, self.location_registry, label)
+            conditions = stage.conditions or {}
+            for key in ("item", "items"):
+                if key in conditions:
+                    values = conditions[key]
+                    for item in values if isinstance(values, list) else [values]:
+                        check("item", item, self.item_registry, label)
+        return errors
+
     def validate_single_quest(self, quest: QuestGraph) -> ValidationResult:
         """Validate a single quest graph."""
         result = ValidationResult(passed=True)
@@ -74,53 +101,10 @@ class QuestGraphValidator:
             result.passed = False
             result.errors.append(f"Quest '{quest.quest_id}' has unreachable stages")
         
-        # Rule 3 & 4: Check item requirements exist
-        for stage in quest.stages:
-            if stage.requirements:
-                for req in stage.requirements:
-                    # Check if requirement is an item, NPC, or flag
-                    if req not in self.item_registry and req not in self.npc_registry and req not in self.flag_registry:
-                        result.passed = False
-                        result.errors.append(
-                            f"Quest '{quest.quest_id}' stage '{stage.id}' requires unknown item/flag: {req}"
-                        )
-            
-            # Check conditions reference valid items
-            if stage.conditions:
-                # Handle both dict formats: {"item": "fuse", "count": 1} or {"items": ["fuse", "bar"]}
-                item_value = stage.conditions.get('item')
-                if isinstance(item_value, str):
-                    # Single item string
-                    if item_value not in self.item_registry:
-                        result.passed = False
-                        result.errors.append(
-                            f"Quest '{quest.quest_id}' stage '{stage.id}' references unknown item: {item_value}"
-                        )
-                elif isinstance(item_value, list):
-                    # List of items
-                    for item_id in item_value:
-                        if item_id not in self.item_registry:
-                            result.passed = False
-                            result.errors.append(
-                                f"Quest '{quest.quest_id}' stage '{stage.id}' references unknown item: {item_id}"
-                            )
-        
-        # Rule 5: NPCs must exist
-        for npc_id in quest.npcs_involved:
-            if npc_id not in self.npc_registry:
-                result.passed = False
-                result.errors.append(
-                    f"Quest '{quest.quest_id}' references unknown NPC: {npc_id}"
-                )
-        
-        # Rule 6: Locations must exist
-        for stage in quest.stages:
-            if stage.location and stage.location not in self.location_registry:
-                result.passed = False
-                result.errors.append(
-                    f"Quest '{quest.quest_id}' stage '{stage.id}' references unknown location: {stage.location}"
-                )
-        
+        result.errors.extend(self.references(quest))
+        if result.errors:
+            result.passed = False
+
         # Rule 7: At least one reward
         has_reward = any(stage.rewards for stage in quest.stages if stage.type == "outro")
         if not has_reward:
@@ -128,16 +112,6 @@ class QuestGraphValidator:
             result.errors.append(
                 f"Quest '{quest.quest_id}' has no rewards in outro stage"
             )
-        
-        # Rule 8: No dead-end stages (every non-outro stage should lead somewhere)
-        # This is implicitly checked by reachability, but we add explicit warning
-        stage_ids = {stage.id for stage in quest.stages}
-        for stage in quest.stages:
-            if stage.type != "outro":
-                # In a proper state machine, non-outro stages should have transitions
-                # Since we don't have explicit transitions in the schema, we check
-                # that there's at least one other stage after this one
-                pass  # Reachability check covers this
         
         return result
     
@@ -150,8 +124,15 @@ class QuestGraphValidator:
             result.passed = False
             result.errors.append("Circular dependencies detected between quests")
         
-        # Validate each individual quest
+        ids = {quest.quest_id for quest in quests}
+        if len(ids) != len(quests):
+            result.errors.append("Duplicate quest ID")
+            result.passed = False
         for quest in quests:
+            for dep in quest.dependencies:
+                if dep not in ids:
+                    result.errors.append(f"Quest {quest.quest_id!r} depends on unknown quest {dep!r}")
+                    result.passed = False
             quest_result = self.validate_single_quest(quest)
             result = result.merge(quest_result)
         
@@ -230,15 +211,16 @@ class DialogueTreeValidator:
     
     VALID_ACTIONS = {"give_item", "set_flag", "start_quest", "end_quest", "teleport"}
     
-    def __init__(self, localization_keys: set[str] = None, 
-                 item_registry: set[str] = None,
-                 flag_registry: set[str] = None,
-                 quest_registry: set[str] = None):
-        self.localization_keys = localization_keys or set()
-        self.item_registry = item_registry or set()
-        self.flag_registry = flag_registry or set()
+    def __init__(self, localization_keys: set[str] | None = None, item_registry: set[str] | None = None,
+                 flag_registry: set[str] | None = None, quest_registry: set[str] | None = None,
+                 stages: dict[str, set[str]] | None = None, locations: set[str] | None = None):
+        self.localization_keys = localization_keys
+        self.item_registry = item_registry
+        self.flag_registry = flag_registry
         self.quest_registry = quest_registry or set()
-    
+        self.stages = stages
+        self.locations = locations
+
     def validate_single_dialogue(self, dialogue: DialogueTree) -> ValidationResult:
         """Validate a single dialogue tree."""
         result = ValidationResult(passed=True)
@@ -251,7 +233,7 @@ class DialogueTreeValidator:
         # Rule 1: All text_keys must exist in localization
         for node in dialogue.nodes:
             # Check node text_key
-            if node.text_key not in self.localization_keys:
+            if not self._known(node.text_key, self.localization_keys):
                 result.passed = False
                 result.errors.append(
                     f"Dialogue '{dialogue.dialogue_id}' node '{node.id}' has missing localization key: {node.text_key}"
@@ -259,7 +241,7 @@ class DialogueTreeValidator:
             
             # Check choice text_keys
             for choice in node.choices:
-                if choice.text_key not in self.localization_keys:
+                if not self._known(choice.text_key, self.localization_keys):
                     result.passed = False
                     result.errors.append(
                         f"Dialogue '{dialogue.dialogue_id}' node '{node.id}' choice has missing key: {choice.text_key}"
@@ -282,26 +264,9 @@ class DialogueTreeValidator:
                 f"Dialogue '{dialogue.dialogue_id}' has orphan nodes"
             )
         
-        # Rule 4: All 'requires' conditions must be satisfiable
-        for node in dialogue.nodes:
-            for choice in node.choices:
-                if choice.requires:
-                    if not self._is_condition_valid(choice.requires):
-                        result.passed = False
-                        result.errors.append(
-                            f"Dialogue '{dialogue.dialogue_id}' node '{node.id}' has invalid condition: {choice.requires}"
-                        )
-        
-        # Rule 5: All actions must be valid
-        for node in dialogue.nodes:
-            for choice in node.choices:
-                if choice.action:
-                    if not self._is_action_valid(choice.action):
-                        result.passed = False
-                        result.errors.append(
-                            f"Dialogue '{dialogue.dialogue_id}' node '{node.id}' has invalid action: {choice.action}"
-                        )
-        
+        result.errors.extend(self.references(dialogue))
+        if result.errors:
+            result.passed = False
         return result
     
     def validate_multiple_dialogues(self, dialogues: list[DialogueTree]) -> ValidationResult:
@@ -337,48 +302,43 @@ class DialogueTreeValidator:
         
         return len(visited) == len(nodes)
     
+    def references(self, dialogue: DialogueTree) -> list[str]:
+        errors = []
+        for node in dialogue.nodes:
+            where = f"Dialogue {dialogue.dialogue_id!r} node {node.id!r}"
+            for choice in node.choices:
+                if choice.requires is not None and not self._is_condition_valid(choice.requires):
+                    errors.append(f"{where} has invalid condition: {choice.requires}")
+                if choice.action is not None and not self._is_action_valid(choice.action):
+                    errors.append(f"{where} has invalid action: {choice.action}")
+        return errors
+
+    @staticmethod
+    def _known(value: str, registry: set[str] | None) -> bool:
+        return bool(value.strip()) and (registry is None or value in registry)
+
     def _is_condition_valid(self, condition: str) -> bool:
-        """Check if a condition string is valid."""
-        # Parse condition format: "has_item:item_id" or "flag:flag_name" or "quest_complete:quest_id"
-        if ':' not in condition:
-            return False
-        
-        cond_type, value = condition.split(':', 1)
-        
-        if cond_type == "has_item":
-            return value in self.item_registry
-        elif cond_type == "flag":
-            return value in self.flag_registry
-        elif cond_type == "quest_complete":
-            return value in self.quest_registry
-        elif cond_type == "quest_stage":
-            # Format: quest_stage:quest_id:stage_id
-            parts = value.split(':')
-            if len(parts) >= 2:
-                return parts[0] in self.quest_registry
-            return False
-        
-        return True  # Unknown condition types pass (flexible)
-    
+        kind, _, value = condition.partition(":")
+        if kind == "quest_stage":
+            quest, _, stage = value.partition(":")
+            return (quest in self.quest_registry and bool(stage.strip()) and ":" not in stage
+                    and (self.stages is None or stage in self.stages.get(quest, set())))
+        registries = {"has_item": self.item_registry, "flag": self.flag_registry,
+                      "quest_complete": self.quest_registry}
+        return kind in registries and ":" not in value and self._known(value, registries[kind])
+
     def _is_action_valid(self, action: str) -> bool:
-        """Check if an action string is valid."""
-        # Parse action format: "give_item:item_id" or "set_flag:flag_name:value"
-        if ':' not in action:
-            return action in self.VALID_ACTIONS
-        
-        action_type, value = action.split(':', 1)
-        
-        if action_type not in self.VALID_ACTIONS:
-            return False
-        
-        if action_type == "give_item":
-            return value in self.item_registry
-        elif action_type == "set_flag":
-            return True  # Flags can be created dynamically
-        elif action_type in ("start_quest", "end_quest"):
-            return value in self.quest_registry
-        
-        return True
+        kind, _, value = action.partition(":")
+        if kind == "set_flag":
+            parts = value.split(":")
+            return len(parts) <= 2 and all(part.strip() for part in parts)
+        registries = {"give_item": self.item_registry, "start_quest": self.quest_registry,
+                      "end_quest": self.quest_registry, "teleport": self.locations}
+        return kind in registries and ":" not in value and self._known(value, registries[kind])
+
+
+def registry(values: list[str] | None) -> set[str] | None:
+    return None if values is None else set(values)
 
 
 class LevelLayoutValidator:
@@ -496,13 +456,14 @@ def create_quest_validator(item_registry: set[str] = None,
 def create_dialogue_validator(localization_keys: set[str] = None,
                              item_registry: set[str] = None,
                              flag_registry: set[str] = None,
-                             quest_registry: set[str] = None) -> DialogueTreeValidator:
+                             quest_registry: set[str] = None,
+                             stages: dict[str, set[str]] | None = None) -> DialogueTreeValidator:
     """Factory function to create a DialogueTreeValidator."""
     return DialogueTreeValidator(
         localization_keys=localization_keys,
         item_registry=item_registry,
         flag_registry=flag_registry,
-        quest_registry=quest_registry
+        quest_registry=quest_registry, stages=stages
     )
 
 

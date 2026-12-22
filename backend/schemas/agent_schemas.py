@@ -247,13 +247,15 @@ class QuestGraphList(BaseModel):
 
 class QuestDesignerInput(BaseModel):
     """Single input model for the Quest Designer agent."""
+    # None means the producing graph node has not run. [] is authoritative.
+    text_description: str | None = None
     design_document: GameDesignDocument
     architecture_plan: Optional[ArchitecturePlan] = None
     lore_context: Optional[str] = None
     extra_context: Optional[str] = None  # Phase 11: IR-repair feedback appended to the prompt
-    item_registry: list[str] = Field(default_factory=list)
-    npc_registry: list[str] = Field(default_factory=list)
-    location_registry: list[str] = Field(default_factory=list)
+    item_registry: list[str] | None = None
+    npc_registry: list[str] | None = None
+    location_registry: list[str] | None = None
 
 
 # ============================================================================
@@ -297,14 +299,16 @@ class DialogueTreeList(BaseModel):
 
 class DialogueWriterInput(BaseModel):
     """Single input model for the Dialogue Writer agent."""
+    # None means the producing graph node has not run. [] is authoritative.
+    text_description: str | None = None
     design_document: GameDesignDocument
     quest_graphs: list[QuestGraph] = Field(default_factory=list)
     lore_context: Optional[str] = None
     extra_context: Optional[str] = None  # Phase 11: IR-repair feedback appended to the prompt
-    localization_keys: list[str] = Field(default_factory=list)
-    item_registry: list[str] = Field(default_factory=list)
-    flag_registry: list[str] = Field(default_factory=list)
-    quest_registry: list[str] = Field(default_factory=list)
+    localization_keys: list[str] | None = None
+    item_registry: list[str] | None = None
+    flag_registry: list[str] | None = None
+    quest_registry: list[str] | None = None
 
 
 # ============================================================================

@@ -45,6 +45,7 @@ from backend.schemas.agent_schemas import (
     QuestGiverComponent,
     SpriteComponent,
 )
+from backend.validators import DialogueTreeValidator, QuestGraphValidator
 from backend.services.godot_integrator import primary_player, room_rect_pixels
 from backend.services.ir_validator import (
     IRError,
@@ -329,6 +330,8 @@ def _build_entities(
                 if name == "sprite" and ent is player and existing.components.sprite:
                     # Preserve authored flip/z-order even when the coder guessed the asset ID.
                     component.asset_id = existing.components.sprite.asset_id
+                if name == "interactable" and existing.dialogue_id and not component.dialogue_id:
+                    component = component.model_copy(update={"dialogue_id": existing.dialogue_id})
                 setattr(existing.components, name, component)
         entities[ent.id] = existing.model_copy(update=fields)
 
@@ -580,6 +583,32 @@ def finalize_localization(
     return AssemblyResult(ir=localized_ir, report=report)
 
 
+def _check_story_references(
+    quests: list[QuestGraph], dialogues: list[DialogueTree], authored: list[Any], layout: LevelLayout | None,
+) -> list[IRError]:
+    """Resolve pending IDs against producers, never against synthesized NPCs or slot placeholders."""
+    actors = [_model(raw, EntityRequest, strict=False) for raw in authored]
+    npcs = {e.id for e in actors if e and e.type == "npc"}
+    items = {e.id for e in actors if e and e.type == "item"}
+    rooms = {key for room in (layout.rooms if layout else []) for key in (room.id, room.room_type) if key}
+    flags = {choice.action.split(":")[1] for tree in dialogues for node in tree.nodes
+             for choice in node.choices if choice.action and choice.action.startswith("set_flag:")}
+    stages = {q.quest_id: {stage.id for stage in q.stages} for q in quests}
+    quest_check = QuestGraphValidator(items, npcs, rooms, flags)
+    dialogue_check = DialogueTreeValidator(item_registry=items, flag_registry=flags, locations=rooms,
+                                           quest_registry=set(stages), stages=stages)
+    errors = []
+    for i, quest in enumerate(quests):
+        for message in quest_check.references(quest):
+            errors.append(IRError("refs.quest", f"quests[{i}]", message))
+    for i, tree in enumerate(dialogues):
+        if tree.npc_id not in npcs:
+            errors.append(IRError("refs.missing_npc", f"dialogues[{i}].npc_id", f"unknown NPC: {tree.npc_id}"))
+        for message in dialogue_check.references(tree):
+            errors.append(IRError("refs.dialogue", f"dialogues[{i}]", message))
+    return errors
+
+
 def assemble_game_ir(
     state: Union[Mapping[str, Any], Any],
     *,
@@ -670,7 +699,7 @@ def assemble_game_ir(
         "audio_map": audio_map,
     }
 
-    errors: list[IRError] = []
+    errors = _check_story_references(quests, dialogues, _as_list(get("entities")), layout)
     model: Optional[GameIR] = None
     try:
         model = GameIR.model_validate(payload)

@@ -185,6 +185,7 @@ def make_plan(level_parameters: dict | None = None) -> Any:
 
 def make_coder_output() -> CoderOutput:
     return CoderOutput(
+        entities=[EntityRequest(id="npc_elder")],
         files=[
             GeneratedFile(
                 path="godot_project/module_player.gd",
@@ -289,7 +290,7 @@ def happy_state(**overrides: Any) -> dict[str, Any]:
             {"id": "sfx_ui_select", "type": "sfx", "description": "UI blip"},
         ],
         "localization_output": None,
-        "entities": [],
+        "entities": [EntityRequest(id="npc_elder")],
     }
     state.update(overrides)
     return state
@@ -472,7 +473,7 @@ def test_assemble_accepts_attribute_style_state_object() -> None:
 
 def test_assemble_never_raises_on_garbage_sections() -> None:
     """Invalid optional sections degrade to ``None`` instead of raising."""
-    result = assemble_game_ir(happy_state(gdd={"title": 123}, level_layout="not-a-layout"))
+    result = assemble_game_ir(happy_state(gdd={"title": 123}, level_layout="not-a-layout", quest_graphs=[]))
     assert result.ok  # strict=False coercion → broken optional sections dropped
     assert result.ir is not None and result.ir.design_document is None
 
@@ -892,3 +893,24 @@ class TestLocalizationMerge:
         assert not (Path(result["workspace_path"]) / "godot_project/scenes/levels/main_level.tscn").exists()
         assert "commit" not in orchestrator.workspace_manager.events
         assert "rollback" in orchestrator.workspace_manager.events
+
+
+@pytest.mark.parametrize("kind", ["item", "npc", "room", "flag", "action"])
+def test_empty_final_registry_cannot_authorize_story_reference(kind):
+    state = happy_state()
+    stage = state["quest_graphs"][0].stages[0]
+    choice = state["dialogue_trees"][0].nodes[0].choices[0]
+    if kind == "item":
+        stage.conditions = {"items": ["q1"]}
+    elif kind == "npc":
+        state["entities"] = []
+    elif kind == "room":
+        state["level_layout"] = None
+    elif kind == "flag":
+        choice.requires = "flag:lost"
+    else:
+        choice.action = "give_item:q1"
+    result = assemble_game_ir(state)
+    assert not result.ok
+    owner = "dialogue_writer" if kind in {"flag", "action"} else "quest_designer"
+    assert owner in result.agent_feedback

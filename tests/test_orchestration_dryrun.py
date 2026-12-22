@@ -453,6 +453,7 @@ class TestOrchestrationIR:
                           components={"movement": {"behavior": "player", "speed": 160}}),
             EntityRequest(id="sentinel", type="enemy", components={"combat": {"damage": 7}}),
             EntityRequest(id="guide", name="Trail guide"),
+            EntityRequest(id="map", type="item"),
         )
 
         result = await run(orchestrator, make_wizard(genre="Action RPG", perspective=perspective))
@@ -461,7 +462,7 @@ class TestOrchestrationIR:
         assert result["ir_repair_attempts"] == 0
         assert result["game_ir_validation"]["ok"]
         assert result["game_ir_validation"]["errors"] == []
-        assert [e.id for e in result["entities"]] == [hero_id, "sentinel", "guide"]
+        assert [e.id for e in result["entities"]] == [hero_id, "sentinel", "guide", "map"]
         assert result["entities"][1].position_x is None
         ir = result["game_ir"]
         report = validate_game_ir(ir)
@@ -470,7 +471,7 @@ class TestOrchestrationIR:
         assert ir["genre_template_id"] == "action_rpg"
         assert ir["camera"]["mode"] == camera_mode
         entities = {e["id"]: e for e in ir["entities"]}
-        assert set(entities) == {hero_id, "sentinel", "guide"}
+        assert set(entities) == {hero_id, "sentinel", "guide", "map"}
         player, enemy, guide = entities[hero_id], entities["sentinel"], entities["guide"]
         assert player["components"]["movement"]["speed"] == 160
         assert (player["position_x"], player["position_y"]) == (2.5, 4)

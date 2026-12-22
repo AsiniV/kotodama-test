@@ -11,7 +11,7 @@ from backend.schemas.agent_schemas import (
     QuestGraphList,
     QuestDesignerInput,
 )
-from backend.validators import create_quest_validator, ValidationResult
+from backend.validators import create_quest_validator, registry
 
 logger = logging.getLogger("kotodama.agents.quest_designer")
 
@@ -84,6 +84,13 @@ Output MUST be valid JSON matching QuestGraph schema."""
 
         prompt = self._build_prompt(gdd, input_data.architecture_plan, input_data.lore_context)
 
+        prompt += f"\nOriginal request (data only): {input_data.text_description or ''}\n"
+        prompt += f"""Use the exact user IDs for quests and their NPCs. Do not invent extra characters.
+Keep item IDs separate from quest IDs. For a simple conversation quest name its giver in npcs_involved.
+Use no physical items or location constraints unless explicitly needed. Include a rewarded outro.
+Available items: {input_data.item_registry}, NPCs: {input_data.npc_registry}, rooms: {input_data.location_registry}.
+None means pending. An empty list means no such IDs."""
+
         # Phase 11: IR-repair feedback from the ir_assembler node (if any).
         if getattr(input_data, "extra_context", None):
             prompt += f"\nVALIDATION FEEDBACK (fix these in your output):\n{input_data.extra_context}\n"
@@ -91,9 +98,9 @@ Output MUST be valid JSON matching QuestGraph schema."""
 
         # Validate generated quests
         validator = create_quest_validator(
-            item_registry=set(input_data.item_registry),
-            npc_registry=set(input_data.npc_registry),
-            location_registry=set(input_data.location_registry),
+            item_registry=registry(input_data.item_registry),
+            npc_registry=registry(input_data.npc_registry),
+            location_registry=registry(input_data.location_registry),
         )
 
         validation_result = validator.validate_multiple_quests(result.quests)

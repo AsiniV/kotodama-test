@@ -1091,6 +1091,7 @@ class OrchestratorService:
             quests_output = await self.quest_designer.execute(
                 _with_extra_context(
                     QuestDesignerInput(
+                        text_description=_wizard_field(state, "text_description"),
                         design_document=state["gdd"],
                         architecture_plan=state["architecture_plan"],
                     ),
@@ -1116,6 +1117,7 @@ class OrchestratorService:
             dialogues_output = await self.dialogue_writer.execute(
                 _with_extra_context(
                     DialogueWriterInput(
+                        text_description=_wizard_field(state, "text_description"),
                         design_document=state["gdd"],
                         quest_graphs=list(state.get("quest_graphs") or []),
                     ),

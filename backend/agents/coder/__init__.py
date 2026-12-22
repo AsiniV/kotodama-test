@@ -229,12 +229,12 @@ SAVE SYSTEM REQUIRED: {arch.save_system_required}
         
         if coder_input.quest_graphs:
             prompt += f"\nQUEST GRAPHS: {len(coder_input.quest_graphs)} quests\n"
-            for quest in coder_input.quest_graphs[:3]:  # Limit to first 3 for brevity
-                prompt += f"- {quest.quest_id}: {quest.title} ({len(quest.stages)} stages)\n"
+            for quest in coder_input.quest_graphs:
+                prompt += f"- {quest.quest_id}: {quest.title} NPC IDs {quest.npcs_involved}, required item IDs {quest.items_required}\n"
         
         if coder_input.dialogue_trees:
             prompt += f"\nDIALOGUE TREES: {len(coder_input.dialogue_trees)} dialogues\n"
-            for dialogue in coder_input.dialogue_trees[:3]:
+            for dialogue in coder_input.dialogue_trees:
                 prompt += f"- {dialogue.dialogue_id}: NPC {dialogue.npc_id} ({len(dialogue.nodes)} nodes)\n"
         
         if coder_input.asset_paths:
