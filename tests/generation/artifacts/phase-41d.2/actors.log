@@ -1,0 +1,58 @@
+Accepted snapshots. Fields from data/entities.json, sorted in file order. Coordinates are tiles.
+
+adv-01 041a5cf3-7fcc-443d-9d93-e9d198e6ed30 data/entities.json SHA256 79beb6a7e4afc31226da4b9eb532fb62572abd162dc30b064a363a968dc44343
+player player 17.0 3.0 interactable null
+item item 44.0 40.0 interactable null
+npc npc 57.0 3.0 interactable null
+lighthouse npc 51.0 10.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+signpost npc 20.0 18.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+pathway item 44.0 40.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+treasure_chest item 44.0 40.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'end']
+adv-02 07e0c15c-3821-419d-9aee-e6abf9e0d1cd data/entities.json SHA256 390023678f532969e556e72cb1ef7538171d89133cd1437d6f4b88bdd3ed763d
+player player 62.0 28.0 interactable null
+start_room player 62.0 28.0 interactable null
+destination_room player 3.0 22.0 interactable null
+Route targets missing: [] Events: ['end', 'return']
+adv-03 553a2b03-7697-4e26-a30d-c7dad6aaa5f3 data/entities.json SHA256 fa8bb77b74471ff36fa4e9a44b96efeaec7cb49074fc9a2167febcb180033bae
+player player 17.0 3.0 interactable null
+npc npc 57.0 3.0 interactable null
+gate npc 55.0 4.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['interact:gate']
+adv-04 6f29ad2e-1b6c-4290-9acc-f020b5cc236b data/entities.json SHA256 d8587f0a50cc08c28ddd47bc5a5f11d27895911391434e1dc1e4f488c65f024c
+player player 5.0 3.0 interactable null
+npc npc 34.0 3.0 interactable null
+item item 1.0 16.0 interactable null
+bell npc 54.0 3.0 interactable {"trigger": "interact", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['interact:bell', 'sfx']
+adv-05 5b8c6bae-aab9-483f-b35b-ae3f33447cca data/entities.json SHA256 51487a25bf83044f7df2e28e2b5ef65939ac15dc0126f7915a219f83864bcbef
+player player 17.0 3.0 interactable null
+item item 45.0 39.0 interactable null
+amber item 45.0 39.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['musical_walk', 'pickup:amber']
+adv-10 fba017de-f382-4390-8497-f5bc56f67d64 data/entities.json SHA256 b164f4a4851cce648c1dfa03bf3b54862dd59b1ba4c41e009871298dd533b8e0
+player player 62.0 28.0 interactable null
+item item 3.0 16.0 interactable null
+npc npc 5.0 3.0 interactable null
+door:001 item 3.0 22.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+start_room item 62.0 28.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+observatory_room item 3.0 22.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+end_condition:001 item 3.0 22.0 interactable {"trigger": "pickup", "prompt_key": null, "dialogue_id": null}
+Route targets missing: [] Events: ['sfx', 'musical_walk', 'end']
+adv-01 interactive actors in main_level.tscn
+lighthouse texture assigned False
+signpost texture assigned False
+pathway texture assigned False
+treasure_chest texture assigned False
+adv-02 interactive actors in main_level.tscn
+adv-03 interactive actors in main_level.tscn
+gate texture assigned False
+adv-04 interactive actors in main_level.tscn
+bell texture assigned False
+adv-05 interactive actors in main_level.tscn
+amber texture assigned False
+adv-10 interactive actors in main_level.tscn
+door:001 texture assigned False
+start_room texture assigned False
+observatory_room texture assigned False
+end_condition:001 texture assigned False

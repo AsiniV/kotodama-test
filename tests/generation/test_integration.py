@@ -221,12 +221,13 @@ async def test_builtin_controls_need_no_generated_module(start_generation):
     from backend.services import llm_client
 
     play = AsyncMock(return_value=PlaytestReport(success=True, stability_score=95))
-    state = await start_generation(play, prompt="Walk to the gate and use E", component_only=True)
+    description = "У канала нажми E у шлюза (ID gate)."
+    state = await start_generation(play, prompt=description, component_only=True)
     client = await llm_client.get_llm_client()
     requests = {call["role"]: call for call in client.calls}
     assert '"estimated_modules": []' in requests["designer"]["prompt"]
     assert '"required_modules":[]' in requests["architect"]["prompt"]
-    assert "gate" in requests["coder"]["prompt"]
+    assert description in requests["coder"]["prompt"]
     assert set(requests["coder"]["response_model"].model_fields) == {"entities"}
     assert state["success"] and state["attempt_number"] == 1
     assert state["generated_files"] == [] and state["qa_report"].passed
@@ -235,4 +236,7 @@ async def test_builtin_controls_need_no_generated_module(start_generation):
     assert not list((project / "modules").rglob("*.gd"))
     assert 'InputManager="*res://scripts/core/input_manager.gd"' in (project / "project.godot").read_text()
     assert 'extends "res://scripts/modules/movement.gd"' in (project / "scripts/entities/player.gd").read_text()
-    assert 'res://scripts/modules/interactable.gd' in (project / "scenes/levels/main_level.tscn").read_text()
+    scene = (project / "scenes/levels/main_level.tscn").read_text()
+    assert 'res://scripts/modules/interactable.gd' in scene
+    assert 'name="Interaction" type="Area2D" parent="World/gate"' in scene
+    assert 'name="Interaction" type="Area2D" parent="World/Player"' not in scene

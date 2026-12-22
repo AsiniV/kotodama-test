@@ -1,0 +1,29 @@
+Development only. Excluded from the final benchmark.
+One adv-01 admission before adding deterministic ID recovery. The collector stopped before a second admission.
+The API finished the job. No independent ZIP verification or route verdict for this development job.
+c734d20b-fed0-4d97-b38c-ff35e88bf543 2026-12-22T05:17:24.612982+00:00 to 2026-12-22T05:19:31.585953+00:00 status completed, Web ready
+SHA256 2823d461803250008d613abd62b5323e825e17d51932a0a90ba3786733621ec5  backend/agents/coder/__init__.py
+2026-12-22 10:17:57,934 - kotodama.llm - WARNING - LLM output failed validation (_EntityPlan, attempt 1/4): 1 validation error for _EntityPlan
+  Value error, Remove interaction, dialogue and quest giver bindings from player 'player'. Put it on the target using the requested ID and trigger.
+2026-12-22 10:17:59,864 - kotodama.agents.qa - INFO - QA Report: PASSED (0 files, 0 errors)
+
+Standalone Qwen component probes with conflicting scene IDs. No project admissions.
+Before and after the ID recovery step. Each pair shows actor IDs and triggers only.
+candidate
+Рыцарю нужно подойти к статуе (ID owl) в первой комнате и нажать E. statue_owl
+[('player', None), ('owl', 'interact')]
+Подбери алмаз (ID diamond) при касании. diamond_item
+[('player', None), ('diamond', 'pickup')]
+Зажги два факела по E. Первый (ID left), затем второй (ID right). torch_left
+[('player', None), ('torch_left', 'interact'), ('torch_right', 'interact')]
+Проведи героя к берегу через лес. exit
+[('player', None), ('exit', 'interact')]
+finalprobe
+Рыцарю нужно подойти к статуе (ID owl) в первой комнате и нажать E. statue_owl
+[('player', None), ('owl', 'interact')]
+Подбери алмаз (ID diamond) при касании. diamond_item
+[('player', None), ('diamond', 'pickup')]
+Зажги два факела по E. Первый (ID left), затем второй (ID right). torch_left
+[('player', None), ('left', 'interact'), ('right', 'interact')]
+Проведи героя к берегу через лес. exit
+[('player', None), ('exit', 'interact')]

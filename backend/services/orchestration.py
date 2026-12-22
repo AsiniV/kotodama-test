@@ -1203,6 +1203,7 @@ class OrchestratorService:
             coder_output = await self.coder.execute(
                 _with_extra_context(
                     CoderInput(
+                        text_description=_wizard_field(state, "text_description"),
                         architecture_plan=state["architecture_plan"],
                         quest_graphs=list(state.get("quest_graphs") or []),
                         dialogue_trees=list(state.get("dialogue_trees") or []),

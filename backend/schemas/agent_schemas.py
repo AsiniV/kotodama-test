@@ -452,6 +452,7 @@ class CoderInput(BaseModel):
     dialogue_trees: Optional[list[DialogueTree]] = None
     asset_paths: Optional[list[str]] = None
     level_layout: Optional[dict] = None
+    text_description: Optional[str] = None  # Original actor IDs and actions before planning
     extra_context: Optional[str] = None  # GameIR or Godot import feedback
 
 

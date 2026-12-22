@@ -1,0 +1,135 @@
+Local environment, Phase 41d.2
+Fedora release 45 (Forty Five)
+7.3.8-300.fc45.x86_64
+model name	: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+mesa-vulkan-drivers-26.2.8-1.fc45.x86_64
+mesa-vulkan-drivers-26.2.8-1.fc45.i686
+mesa-dri-drivers-26.2.8-1.fc45.x86_64
+mesa-dri-drivers-26.2.8-1.fc45.i686
+ffmpeg version 9.0.3 Copyright (c) 2000-2026 the FFmpeg developers
+Godot 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+
+SHA256. Weights and working tree at af93f26 with the 41d.2 patch.
+6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0  qwen.gguf
+31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b  sd_xl_base_1.0.safetensors
+313ca974f1879385b652fa8ddc5e0148be72be6557a2eb1729a51fc248a79d3d  backend/agents/coder/__init__.py
+269deafb7b06cfe7c03eb62ea8bcef1c58acea9988ebef94f72599513f0fc9a3  backend/schemas/agent_schemas.py
+e4bd210d464b1cbf8af22e2c11bb583cd3ddf70cb09392003f5415f4fead0594  backend/services/orchestration.py
+170e896436dbc8a9eb2ef472527edcee895352e2ce46a8ca50675b9c5350987e  tests/generation/prompt_benchmark/adventure.json
+9902a5b81fe38a97cae2c205ee5afdfd60a5df9a77138c73f68d03ae7cd66e8e  tests/generation/prompt_benchmark/route.gd
+f2c70619b95c71dc0ce228df46e57111bea4352b121be30b69378f1047d2eb36  tests/generation/prompt_benchmark/runner.py
+9012afbabdc75a0c1ee268435a7cc8f06f8515c8ea052493ec6f4d6009302474  tests/generation/prompt_benchmark/score.py
+
+llama.cpp
+0.00.086.531 I cmn  common_param: common_params_print_info: build 13533 (1e74fb875) with GNU 11.4.0 for Linux x86_64
+0.00.243.713 I print_info: file type   = Q4_K - Medium
+0.00.243.819 I llama_prepare_model_devices: using device Vulkan0 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c6:00.0) - 128134 MiB free
+0.00.309.122 I print_info: model type            = 30B.A3B
+0.00.316.549 I load_tensors: offloaded 49/49 layers to GPU
+0.02.660.399 I llama_context: flash_attn            = enabled
+0.03.956.953 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 49152, kv_unified = 'false'
+
+ComfyUI
+[INFO] pytorch version: 2.14.1+rocm7.2
+[INFO] AMD arch: gfx1151
+[INFO] ROCm version: (7, 2)
+[INFO] Device: cuda:0 AMD Radeon 8060S Graphics : native
+[INFO] VAE load device: cuda:0, offload device: cpu, dtype: torch.float32
+[INFO] CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cuda:0, dtype: torch.float16
+[INFO] loaded diffusion model directly to GPU
+
+ACE-Step
+[API Server] No GPU detected, running on CPU
+[API Server] Skipping LLM initialization (disabled or not supported for this GPU)
+2026-12-22 10:13:13.344 | INFO     | acestep.models.common.dcw_loader:get:84 - [DCW] Built DWT1D for wavelet='haar' (low-pass filter taps=2, device=cpu, dtype=torch.float32).
+
+UTC probe start 2026-12-22T05:12:59+00:00
+openai Qwen3-30B-A3B-Instruct-2507 {"genre":"adventure"}
+probes/theme.ogg 10.0 seconds
+probes/bell.wav 5.0 seconds
+a095f62323c0fd865473032621539d6476e3724243729a3db9e8505c75f10576  reply.json
+063f38c9e0356378c1445b656dcfcfac9aec1c9ab85b195d8b2b45d43e80358b  player.png
+081a56cc7175fa0a28d8c9a30ab47473da3d43fe847b3f2cb67694fe57268afa  theme.ogg
+26434947ea8990bd14f8bf6ec117815ab8d7fbafb422a303629523aa40809f46  bell.wav
+stream|codec_name=vorbis|sample_rate=48000|channels=2|duration=10.000000
+mean_volume: -18.6 dB
+max_volume: -1.5 dB
+stream|codec_name=pcm_s16le|sample_rate=44100|channels=2|duration=5.000000
+mean_volume: -33.9 dB
+max_volume: -6.0 dB
+UTC probe end 2026-12-22T05:13:27+00:00
+
+Before probes
+2026-12-22T05:12:59+00:00
+net:[4026533627]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533627]
+comfy net:[4026533627]
+ace net:[4026533627]
+sfx net:[4026533627]
+s3 net:[4026533627]
+api net:[4026533627]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+Before full replay
+2026-12-22T05:19:40+00:00
+net:[4026533627]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533627]
+comfy net:[4026533627]
+ace net:[4026533627]
+sfx net:[4026533627]
+s3 net:[4026533627]
+api net:[4026533627]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+After full replay
+2026-12-22T05:40:46+00:00
+net:[4026533627]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+External HTTPS curl exit 7
+External TCP/443 ENETUNREACH
+llama net:[4026533627]
+comfy net:[4026533627]
+ace net:[4026533627]
+sfx net:[4026533627]
+s3 net:[4026533627]
+api net:[4026533627]
+{"status":"healthy","version":"0.1.0"}
+{"status":"ok"}
+{"comfyui":"0.49.0","pytorch":"2.14.1+rocm7.2","devices":["cuda:0 AMD Radeon 8060S Graphics : native"]}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+worker socket present
+
+Nominal 1 Hz samples in UTC. Independent maxima. Host includes the desktop.
+RAM is MemTotal minus MemAvailable. Card totals use amdgpu card1 counters.
+CSV SHA256 28ce5a3a9b562a27abeff13a13031e9a895ccd3533c20f4da3af12e5391157ac
+
+live 2026-12-22T05:19:40+00:00 to 2026-12-22T05:40:46+00:00, 1266 samples, max interval 1.001 s
+host_used_KiB 33575960 at 2026-12-22T05:39:50.459+00:00
+card_vram_bytes 36821233664 at 2026-12-22T05:37:56.458+00:00
+card_gtt_bytes 1048510464 at 2026-12-22T05:30:37.459+00:00
+gpu_busy_pct 100 at 2026-12-22T05:38:38.458+00:00
+
+Local job audit, measured ten only
+Ten original descriptions in manifest order. Ten POSTs and ten distinct admitted run IDs.
+Ten jobs, one claim each. No overlapping jobs, timeouts or open reservations. Six generation debits.
+Host usage includes offline tests, a separate Godot integration worker and the 01 and 04 Chromium checks.

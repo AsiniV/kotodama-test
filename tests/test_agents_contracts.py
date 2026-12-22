@@ -341,6 +341,88 @@ async def test_coder_keeps_custom_code_contract(install_fake_llm, requirement):
     assert result == CODER_OUT
 
 
+@pytest.mark.parametrize(("actor", "binding", "message"), [
+    ("player", {"components": {"interactable": {"trigger": "interact"}}}, "on the target"),
+    ("player", {"components": {"interactable": {"trigger": "pickup"}}}, "on the target"),
+    ("player", {"components": {"quest_giver": {"quest_ids": ["q1"]}}}, "on the target"),
+    ("player", {"dialogue_id": "d1"}, "on the target"),
+    ("npc", {"components": {"interactable": {"trigger": "pickup"}}}, "item"),
+])
+async def test_builtin_plan_rejects_misbound_trigger(install_fake_llm, actor, binding, message):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"])
+    install_fake_llm([{"entities": [{"id": "hero", "type": actor, **binding}, {"id": "switch"}]}])
+    with pytest.raises(ValidationError, match=message):
+        await CoderAgent().execute(CoderInput(architecture_plan=arch))
+
+
+async def test_builtin_interaction_repair_uses_existing_llm_budget(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from backend.services import llm_client
+
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"])
+    player = {"id": "keeper", "type": "player"}
+    target = {"id": "chime", "type": "decoration"}
+    binding = {"components": {"interactable": {"trigger": "interact"}}}
+    client = llm_client.LLMClient(max_repair_retries=1)
+    complete = AsyncMock(side_effect=[
+        json.dumps({"entities": [{**player, **binding}, target]}),
+        json.dumps({"entities": [player, {**target, **binding}]}),
+    ])
+    monkeypatch.setattr(client, "_complete", complete)
+    monkeypatch.setattr(llm_client, "get_llm_client", AsyncMock(return_value=client))
+    out = await CoderAgent().execute(CoderInput(architecture_plan=arch, text_description="Use E at the bell (ID chime)"))
+    assert complete.await_count == 2
+    assert "on the target" in complete.await_args.kwargs["messages"][-1]["content"]
+    assert out.entities[0].components.interactable is None
+    assert out.entities[1].id == "chime" and out.entities[1].components.interactable.trigger == "interact"
+
+
+async def test_builtin_targets_keep_requested_ids_and_triggers(install_fake_llm):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["item"])
+    names = ["crystal_item", "lamp_NW", "lamp_NE"]
+    fake = install_fake_llm([{"entities": [
+        {"id": "pilot", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}},
+        {"id": names[0], "type": "item", "components": {"interactable": {"trigger": "pickup"}}},
+        *[{"id": name, "type": "decoration", "components": {"interactable": {"trigger": "interact"}}}
+          for name in names[1:]],
+    ]}])
+    result = await CoderAgent().execute(CoderInput(
+        architecture_plan=arch, text_description="Подбери кристалл (ID crystal). Зажги фонари (ID NW) и (ID NE) по E.",
+    ))
+    assert '["crystal", "NW", "NE"]' in fake.calls[0]["prompt"]
+    assert [(e.id, e.components.interactable.trigger) for e in result.entities[1:]] == [
+        ("crystal", "pickup"), ("NW", "interact"), ("NE", "interact"),
+    ]
+
+
+@pytest.mark.parametrize("names", [
+    ["knob", "blue_knob"], ["blue_knob", "green_knob"], ["doorknob"], ["knob_box"],
+])
+async def test_builtin_targets_do_not_guess_ambiguous_names(install_fake_llm, names):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=[])
+    install_fake_llm([{"entities": [
+        {"id": name, "components": {"interactable": {"trigger": "interact"}}} for name in names
+    ]}])
+    result = await CoderAgent().execute(CoderInput(
+        architecture_plan=arch, text_description="Use the knob (ID knob) and the box (ID box).",
+    ))
+    assert [entity.id for entity in result.entities] == names
+
+
+@pytest.mark.parametrize("content", [
+    {"quest_graphs": [QUEST_LIST.quests[0].model_copy(update={"npcs_involved": ["village_elder"]})]},
+    {"dialogue_trees": [DIALOGUE_LIST.dialogues[0].model_copy(update={"npc_id": "village_elder"})]},
+])
+async def test_builtin_targets_keep_referenced_npc_id(install_fake_llm, content):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["npc"])
+    install_fake_llm([{"entities": [{"id": "village_elder", "components": {"interactable": {}}}]}])
+    result = await CoderAgent().execute(CoderInput(
+        architecture_plan=arch, text_description="Talk to the elder (ID elder).", **content,
+    ))
+    assert result.entities[0].id == "village_elder"
+
+
 async def test_builtin_plan_rejects_unsolicited_controller(install_fake_llm):
     arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"])
     fake = install_fake_llm([{

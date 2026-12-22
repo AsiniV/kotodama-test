@@ -1,0 +1,17 @@
+Four isolated Godot 4.3 projects. No art, audio or custom modules. Driver route.gd with max_frames=150.
+
+self route bell actors [{"id": "player", "type": "player", "position_x": 120, "position_y": 100, "components": {"movement": {"behavior": "player", "speed": 120}, "interactable": {"trigger": "interact"}}}, {"id": "bell", "type": "npc", "position_x": 200, "position_y": 100, "components": {}}]
+Godot 4.3.stable.official.77dcf97d8 ok
+Adventure:report {"animations":[],"audio":[],"deaths":0,"events":["interact:player"],"frames":97,"missing_targets":[],"route_complete":true,"scene":"res://scenes/levels/main_level.tscn","travel":56,"visible_hero":false}
+
+target route bell actors [{"id": "player", "type": "player", "position_x": 120, "position_y": 100, "components": {"movement": {"behavior": "player", "speed": 120}}}, {"id": "bell", "type": "npc", "position_x": 200, "position_y": 100, "components": {"interactable": {"trigger": "interact"}}}]
+Godot 4.3.stable.official.77dcf97d8 ok
+Adventure:report {"animations":[],"audio":[],"deaths":0,"events":["interact:bell"],"frames":97,"missing_targets":[],"route_complete":true,"scene":"res://scenes/levels/main_level.tscn","travel":56,"visible_hero":false}
+
+alias route amber actors [{"id": "player", "type": "player", "position_x": 120, "position_y": 100, "components": {"movement": {"behavior": "player", "speed": 120}, "interactable": {"trigger": "interact"}}}, {"id": "amber_item", "type": "item", "position_x": 200, "position_y": 100, "components": {}}]
+Godot 4.3.stable.official.77dcf97d8 ok
+Adventure:report {"animations":[],"audio":[],"deaths":0,"events":[],"frames":52,"missing_targets":["amber"],"route_complete":false,"scene":"res://scenes/levels/main_level.tscn","travel":0,"visible_hero":false}
+
+pickup route amber actors [{"id": "player", "type": "player", "position_x": 120, "position_y": 100, "components": {"movement": {"behavior": "player", "speed": 120}}}, {"id": "amber", "type": "item", "position_x": 200, "position_y": 100, "components": {"interactable": {"trigger": "pickup"}}}]
+Godot 4.3.stable.official.77dcf97d8 ok
+Adventure:report {"animations":[],"audio":[],"deaths":0,"events":["pickup:amber"],"frames":97,"missing_targets":[],"route_complete":true,"scene":"res://scenes/levels/main_level.tscn","travel":56,"visible_hero":false}

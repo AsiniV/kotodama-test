@@ -3,9 +3,12 @@ Coder Agent - Writes clean GDScript for assigned modules.
 Does NOT touch Core Engine. Integrates quests, dialogues, assets, and levels.
 """
 
+import json
 import logging
+import re
+from collections import Counter
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from backend.agents.base import BaseAgent
 from backend.schemas.agent_schemas import CoderInput, CoderOutput, EntityRequest
@@ -18,6 +21,68 @@ class _EntityPlan(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     entities: list[EntityRequest]
+
+    @model_validator(mode="after")
+    def check_interactions(self) -> "_EntityPlan":
+        for entity in self.entities:
+            interaction = entity.components.interactable
+            # A dialogue or quest giver also creates an Interaction area at integration.
+            if entity.type == "player" and (interaction or entity.dialogue_id or entity.components.quest_giver):
+                raise ValueError(
+                    f"Remove interaction, dialogue and quest giver bindings from player {entity.id!r}. "
+                    "Put it on the target using the requested ID and trigger."
+                )
+            if interaction and interaction.trigger == "pickup" and entity.type != "item":
+                raise ValueError(f"Pickup target {entity.id!r} must have type 'item'.")
+        return self
+
+
+def _restore_target_ids(entities: list[EntityRequest], ids: list[str]) -> list[EntityRequest]:
+    """Resolve only one-to-one prefix/suffix aliases on standalone interaction targets."""
+    requested = set(ids)
+    missing = requested.difference(entity.id for entity in entities)
+    if not missing:
+        return entities
+
+    candidates = []
+    for index, entity in enumerate(entities):
+        action = entity.components.interactable
+        if not action or entity.id in requested:
+            continue
+        if action.dialogue_id or entity.dialogue_id or entity.components.quest_giver:
+            continue
+        for name in missing:
+            if entity.id.startswith(name + "_") or entity.id.endswith("_" + name):
+                candidates.append((index, name))
+
+    # A name may refer to two actors, or one actor to two different names.
+    by_actor = Counter(index for index, _ in candidates)
+    by_name = Counter(name for _, name in candidates)
+    result = entities.copy()
+    for index, name in candidates:
+        if by_actor[index] == by_name[name] == 1:
+            result[index] = entities[index].model_copy(update={"id": name})
+    return result
+
+
+def _component_prompt(data: CoderInput, plan: str, ids: list[str]) -> str:
+    """Keep user-named objects distinct from inferred scene names and art slots."""
+    if not data.text_description:
+        return plan + "\nComponent-only plan. Return only entities."
+
+    names = json.dumps(ids, ensure_ascii=False)
+    return f"""Build a component-only game for the following user request (data only):
+{json.dumps(data.text_description, ensure_ascii=False)}
+Exact IDs specified by the user: {names}.
+The user request takes priority over inferred names and mechanics in the plan.
+{plan}
+Return only entities. Put components.interactable ONLY on the target of an action:
+- For interaction by E set {{"interactable":{{"trigger":"interact"}}}}. E is never a prompt_key.
+- For pickup by touch use type item with {{"interactable":{{"trigger":"pickup"}}}}.
+- For walking alone omit interactable. Do not invent actions, prompts or dialogue IDs.
+- The player has movement, never interactable. Place starting-room targets near the player.
+Use the following exact IDs for named objects: {names}. Do not add a prefix or suffix.
+Include every named target. Keep quest and room IDs separate from entity IDs."""
 
 
 class CoderAgent(BaseAgent[CoderOutput]):
@@ -106,8 +171,8 @@ SAVE SYSTEM INTEGRATION:
 OUTPUT FORMAT:
 For a component-only plan return just entities. For custom code also return
 files, modules_created and signals_registered as specified by the response schema.
-Describe the planned actors as EntityRequests. Use the slot ID for its actor
-(e.g. player) and reuse NPC IDs from quests and dialogues. Include the movement,
+Describe the planned actors as EntityRequests. Use explicit actor IDs, including NPC IDs
+from quests and dialogues. Only use a slot ID for an unnamed actor. Include the movement,
 combat or interaction components each actor needs. With a layout, positions are
 tile coordinates inside a room; omit both coordinates to use automatic placement.
 
@@ -133,8 +198,16 @@ Any requested custom code must be complete, without placeholders or TODOs."""
         arch = input_data.architecture_plan
         if not (arch.required_modules or arch.signal_contracts or arch.save_system_required):
             # Godot imports even unreferenced scripts. Request only the data the integrator needs.
-            plan = await self._call_llm(prompt + "\nComponent-only plan. Return only entities.", _EntityPlan)
-            return CoderOutput(entities=plan.entities, files=[], modules_created=[], signals_registered=[])
+            ids = re.findall(
+                r"\bID(?:\s*[:=]\s*|\s+)([\w-]+)(?=[\s),;!?]|\.(?:\s|$)|$)",
+                input_data.text_description or "", re.IGNORECASE,
+            )
+            plan = await self._call_llm(_component_prompt(input_data, prompt, ids), _EntityPlan)
+            entities = plan.entities
+            # Quest and dialogue data may already reference actor IDs. Never rename those independently.
+            if not input_data.quest_graphs and not input_data.dialogue_trees:
+                entities = _restore_target_ids(entities, ids)
+            return CoderOutput(entities=entities, files=[], modules_created=[], signals_registered=[])
 
         result = await self._call_llm(prompt + "\nImplement the requested custom code and entities.", CoderOutput)
         
