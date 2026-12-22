@@ -619,3 +619,31 @@ async def test_pending_and_empty_registries_are_distinct(install_fake_llm):
     install_fake_llm([malformed])
     with pytest.raises(ValueError, match="non-existent"):
         await DialogueWriterAgent().execute(DialogueWriterInput(design_document=GDD))
+
+
+@pytest.mark.parametrize("title", ["The Lost Compass", "A Song of Spring"])
+async def test_literal_title_supplied_under_a_generated_key(install_fake_llm, title):
+    quest = QUEST_LIST.quests[0].model_copy(update={"title": title})
+    reply = LocalizationOutput(entries=[], localization_files=[
+        LocalizationFile(locale="en", strings={"quest_0_title": title, "menu": "Options"}),
+        LocalizationFile(locale="fr", strings={"menu": "Paramètres"}),
+    ], missing_keys=[])
+    install_fake_llm([reply])
+    result = await LocalizationManagerAgent().execute(LocalizationInput(
+        quest_graphs=[quest], required_keys=[title], missing_keys=[title],
+    ))
+    assert result.localization_files[0].strings == {"quest_0_title": title, "menu": "Options", title: title}
+    assert result.localization_files[1].strings == {"menu": "Paramètres"}
+
+
+@pytest.mark.parametrize("value", ["", "  ", "The Wrong Story"])
+async def test_unconfirmed_alias_cannot_fill_a_missing_title(install_fake_llm, value):
+    quest = QUEST_LIST.quests[0]
+    reply = LocalizationOutput(entries=[], localization_files=[
+        LocalizationFile(locale="en", strings={"quest_0_title": value}),
+    ], missing_keys=[])
+    install_fake_llm([reply])
+    result = await LocalizationManagerAgent().execute(LocalizationInput(
+        quest_graphs=[quest], required_keys=[quest.title],
+    ))
+    assert quest.title not in result.localization_files[0].strings

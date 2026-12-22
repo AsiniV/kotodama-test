@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.4 — Preserve literal localization keys**. Phase 42a follows Phase 41.
+Next is **41d.5 — Separate interaction positions**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -218,7 +218,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.1 — Повторная генерация встроенных контроллеров (DONE)
 [x] 41d.2 — Сохранение ID целей и привязка взаимодействий (DONE)
 [ ] 41d.3 — Проверка ссылок диалогов и заданий по заполненным реестрам (DONE)
-[ ] 41d.4 — Сохранение ключей локализации (NEXT)
+[x] 41d.4 — Сохранение ключей локализации (DONE)
+[ ] 41d.5 — Раздельные позиции целей (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2677,3 +2678,31 @@ The dialogue event followed E, and the two quest events required active stages.
 
 These scripted projects have no art and cannot demonstrate live acceptance.
 41b, 41d and 41 remain open. Next is **41d.4 — Literal localization keys**.
+
+## Phase 41d.4 — Preserve literal quest titles (2026-12-22)
+
+### What landed
+
+[06](tests/generation/artifacts/phase-41d.2/live.log#L120), run
+`7c2d7fd6-9482-40b2-96e4-1332d859e01e`, lost the English title after two repairs.
+The assembler seeded the literal key. The localizer's naming rule conflicted
+with that input. Two independent Qwen calls returned the title as a value
+under quest_0_title. The prompt now preserves literal keys and limits repairs
+to missing keys. An exact English title supplied under a generated title key
+can also confirm that literal. Blank values and provisional seeds cannot.
+
+### Files touched
+
+Localization agent, contract tests and [diagnostic evidence](tests/generation/artifacts/phase-41d.4/localization.log).
+
+### Verification commands
+
+`python -m pytest -q tests/test_agents_contracts.py tests/test_ir_assembler.py tests/generation/test_integration.py`
+passed 129 tests after the two red title cases. Qwen supplied both exact
+keys on first pass and the requested literal on the isolated repair.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The compass still needs a bound sprite and an input-driven pickup before the exit.
+
+Phase 41 remains open. Next is **41d.5 — Separate interaction positions**.
