@@ -165,7 +165,7 @@ Chromium controls and sound passed on 01, 04 and 10 in 41d.2.
 Full acceptance remains incomplete for the bell in 04.
 **41c is DONE** for the two causes in 41b.
 **41d is IN PROGRESS** after the [41d.2 results](tests/generation/prompt_benchmark/phase-41d.2.md).
-Next is **41d.14 — Reject quest IDs used as undeclared items**. Phase 42a follows Phase 41.
+Next is **41d.15 — Place action targets in the requested room**. Phase 42a follows Phase 41.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -228,7 +228,8 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.11 — Сохранение действий из запроса (DONE)
 [x] 41d.12 — Изображение и масштаб цели (DONE)
 [x] 41d.13 — Звук целевого объекта (DONE)
-[ ] 41d.14 — Защита от подмены предмета заданием (NEXT)
+[x] 41d.14 — Защита от подмены предмета заданием (DONE)
+[ ] 41d.15 — Комната действия (NEXT)
 [ ] 42a — Checkout в тестовом режиме (NEXT after Phase 41)
 [ ] 42b — Подтверждённая оплата и права
 ```
@@ -2967,3 +2968,29 @@ passed 76 tests. Browser comparison against the delivered WAV remains required.
 A default physical impact cannot express every mechanism's sound.
 
 Phase 41 remains open. Next is **41d.14 — Reject quest IDs used as undeclared items**.
+
+## Phase 41d.14 — Exclude quest copies from item declarations (2026-12-22)
+
+### What landed
+
+[08 diagnostic](tests/generation/artifacts/phase-41d.14/08.log),
+`d468448a-1bb6-4688-b4fd-73e78b60b8c9`, passed the real route with
+stability 65. Nevertheless the coder output also created an inert item
+named after the quest. Exclude such copies from new action plans before
+the final reference validation. Other item declarations survive.
+
+### Files touched
+
+Component planner, contract test and 08 diagnostic.
+
+### Verification commands
+
+The q1/lantern test initially included q1. Afterward
+`python -m pytest -q tests/{test_ir_assembler,test_agents_contracts}.py`
+passed 130 tests. The 08 run above belongs to 2d086bb, outside scoring.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An unused generic item slot can still appear in the architecture.
+
+Phase 41 remains open. Next is **41d.15 — Place action targets in the requested room**.

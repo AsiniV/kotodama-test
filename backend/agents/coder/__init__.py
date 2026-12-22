@@ -69,8 +69,14 @@ def _bind_targets(entities: list[EntityRequest], data: CoderInput) -> None:
     targets = data.architecture_plan.interaction_targets
     if targets is None:
         return
-    actors = {e.id: e for e in entities}
     requested = {t.id for t in targets}
+    quest_ids = {q.quest_id for q in data.quest_graphs or []}
+    # The coder sees the quest list. A copy of an ID from that list is
+    # not an independent item declaration in the action plan.
+    entities[:] = [e for e in entities if not (
+        e.type == "item" and e.id in quest_ids and e.id not in requested
+    )]
+    actors = {e.id: e for e in entities}
     for entity in entities:
         action = entity.components.interactable
         if action and action.trigger in ("pickup", "proximity") and entity.id not in requested:

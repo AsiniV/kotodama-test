@@ -1,0 +1,16 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+Adventure:report {"animations":["idle","walk"],"audio":["Music:res://assets/music/bgm_main_theme.ogg"],"deaths":0,"events":["musical_walk","interact:postmaster","dialogue:postmaster","quest:mail"],"frames":818,"missing_targets":[],"route_complete":true,"scene":"res://scenes/levels/main_level.tscn","travel":1497.99799263477,"visible_hero":true}
+{"id":"player","type":"player","dialogue_id":null,"quest_giver":null}
+{"id":"postmaster","type":"npc","dialogue_id":"welcome","quest_giver":{"quest_ids":["mail"]}}
+{"id":"item","type":"item","dialogue_id":null,"quest_giver":null}
+{"id":"mail","type":"item","dialogue_id":null,"quest_giver":null}

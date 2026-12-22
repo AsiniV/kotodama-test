@@ -720,3 +720,16 @@ async def test_art_director_grounds_object_sprite_in_requested_subject(install_f
     sprite, = result.prompts
     assert "wooden ship wheel" in sprite.prompt and "sailor" not in sprite.prompt
     assert sprite.width == sprite.height >= 768
+
+
+async def test_component_quest_id_does_not_authorize_an_item(install_fake_llm):
+    arch = ArchitecturePlan(scene_tree={}, required_modules=[], signal_contracts=[], asset_slots_needed=["player"],
+                            interaction_targets=[dict(id="elder", source="speak", kind="dialogue",
+                                                      subject="village elder", quest_id="q1")])
+    install_fake_llm([{"entities": [
+        {"id": "scout", "type": "player", "components": {"movement": {"behavior": "player", "speed": 120}}},
+        {"id": "q1", "type": "item"},
+        {"id": "lantern", "type": "item"},
+    ]}])
+    result = await CoderAgent().execute(CoderInput(architecture_plan=arch, quest_graphs=QUEST_LIST.quests))
+    assert [a.id for a in result.entities if a.type == "item"] == ["lantern"]
