@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "zones": [
+    {
+      "zone_id": "west-hall",
+      "transform": {
+        "position": {"x": 12, "y": 2, "z": -5},
+        "rotation_degrees": {"x": 0, "y": 30, "z": 0},
+        "scale": {"x": 1.25, "y": 1.25, "z": 1.25}
+      },
+      "room": {"width": 15, "depth": 7, "height": 3.5}
+    }
+  ],
+  "start_zone_id": "west-hall",
+  "spawn_transform": {"position": {"x": -2, "y": 0, "z": 1}},
+  "entities": [
+    {
+      "entity_id": "work-bench", "zone_id": "west-hall",
+      "transform": {
+        "position": {"x": 1, "y": 0, "z": -1},
+        "rotation_degrees": {"x": 0, "y": 25, "z": 0},
+        "scale": {"x": 2.5, "y": 1, "z": 1}
+      },
+      "components": {"body": "static"}
+    },
+    {
+      "entity_id": "work_bench", "zone_id": "west-hall",
+      "transform": {"position": {"x": 4.5, "y": 0, "z": 1}},
+      "components": {"body": "trigger"}
+    },
+    {
+      "entity_id": "guide", "zone_id": "west-hall",
+      "transform": {"position": {"x": -4, "y": 0, "z": -1}},
+      "components": {"body": "actor"}
+    }
+  ]
+}

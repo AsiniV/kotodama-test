@@ -15,7 +15,7 @@ from backend.schemas.agent_schemas import (
     UnsupportedGameIRVersionError,
     parse_game_ir,
 )
-from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
+from backend.services.godot_integrator import MAIN_SCENE_PATH, GodotIntegrator, integrate_godot_project
 from backend.services.ir_assembler import assemble_game_ir
 from backend.services.ir_validator import validate_game_ir
 
@@ -127,7 +127,7 @@ def test_2d_builders_refuse_v3_before_writing_files(world, tmp_path):
         result = assemble_game_ir(data)
         assert result.ir is None and result.report.error_codes == {"schema.version_unsupported"}
     with pytest.raises(UnsupportedGameIRVersionError):
-        integrate_godot_project("wrong-version", ir, workspace_path=tmp_path)
+        GodotIntegrator("wrong-version", ir, workspace_path=tmp_path)
     assert not (tmp_path / "godot_project").exists()
 
 

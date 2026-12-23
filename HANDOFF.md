@@ -252,6 +252,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H01 — Проверка принятой 2D-версии (DONE)
 [x] H02 — Версия GameIR для трёх координат (DONE)
 [x] H03 — Режимы и переходы в данных (DONE)
+[x] H04 — Сборка комнаты и сущностей Godot 3D (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3271,3 +3272,34 @@ contracts and 34/34 frontend tests. The live PostgreSQL checkpoint skipped witho
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H04 «Сборка комнаты и сущностей Godot 3D» is next.
+
+## H04 — Сборка комнаты и сущностей Godot 3D (2026-12-23)
+
+### What landed
+
+`integrate_godot_project` routes v3 to a fresh `candidate-*/godot_project`.
+The start room has a meter grid, four walls, lights, one current camera and
+a capsule player. Actors, static props and triggers share each body's transform
+with its mesh and collision shape. H03 entries remain markers and other zones
+stay inactive. The trusted room module emits `module_level_loaded` on SignalBus.
+
+### Files touched
+
+`backend/core/paths.py`, IR schemas and validator, `godot_integrator.py`,
+`backend/services/godot_v3/`, Makefile, IR tests, workshop fixture,
+`tests/live/ir3_scene.{py,gd}`, [captures and worker log](tests/live/artifacts/h04/) and HANDOFF.
+
+### Verification commands
+
+Extended `make test-integrator-geometry` passed 33 tests. `make test-ir-validator test-worker-dispatch`
+passed 103 and 15. Untagged, v1 and golden v2 trees matched `1fda63c` byte for byte.
+Network-isolated `make verify-offline` passed 858 Python tests, 11/11 mocked contracts
+and 34/34 frontend tests. The live PostgreSQL checkpoint skipped without a DSN.
+`GODOT_WORKER_SOCKET=/run/kotodama/godot.sock make test-ir3-scene-live` passed 3/3.
+The isolated Godot 4.3 worker imported each candidate, opened `res://scenes/room_3d.tscn`,
+checked collisions and captured 960×540 frames under Xvfb with llvmpipe.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The 2D template references a missing `res://icon.svg`. Xvfb warned that V-Sync
+was unavailable. H05 «Ходьба одного персонажа» is next.

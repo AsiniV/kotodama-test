@@ -1,0 +1,258 @@
+"""One metric room in a fresh Godot project. Only fixed, trusted files enter the candidate."""
+
+import math
+import shutil
+import tempfile
+from pathlib import Path
+
+from backend.core import paths
+from backend.schemas.agent_schemas import Entity3D, GameIRV3, LocalTransform3D, Room3D, Vector3
+from backend.services.ir_validator import validate_game_ir
+
+MAIN_SCENE = "scenes/room_3d.tscn"
+SIGNAL_BUS = "scripts/core/signal_bus.gd"
+PROJECT = f"""config_version=5
+
+[application]
+config/name="Kotodama 3D"
+run/main_scene="res://{MAIN_SCENE}"
+
+[autoload]
+SignalBus="*res://{SIGNAL_BUS}"
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=540
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.06, 0.09, 0.14, 1)
+"""
+
+# Cut away the two near walls visually. All four retain their full collision geometry.
+MATERIALS = {
+    "Wall": "0.61, 0.78, 0.83, 1",
+    "Glass": "0.53, 0.86, 0.95, 0.16",
+    "Player": "1, 0.62, 0.12, 1",
+    "Actor": "0.96, 0.36, 0.32, 1",
+    "Static": "0.39, 0.55, 0.84, 1",
+    "Trigger": "0.21, 0.98, 0.73, 0.65",
+}
+
+
+def _vector(v: Vector3) -> str:
+    return f"Vector3({v.x}, {v.y}, {v.z})"
+
+
+def _transform(t: LocalTransform3D) -> list[str]:
+    if min(t.scale.x, t.scale.y, t.scale.z) <= 0:
+        raise ValueError("Godot physics requires positive scale")
+    return [
+        f"position = {_vector(t.position)}",
+        f"rotation_degrees = {_vector(t.rotation_degrees)}",
+        f"scale = {_vector(t.scale)}",
+    ]
+
+
+class _Scene:
+    def __init__(self) -> None:
+        self.resources = [
+            '[ext_resource type="Script" path="res://scripts/modules/room_3d.gd" id="Room"]',
+            '[ext_resource type="Shader" path="res://scripts/modules/floor.gdshader" id="Grid"]',
+            '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")',
+        ]
+        for name, color in MATERIALS.items():
+            settings = ["transparency = 1"] if name in ("Glass", "Trigger") else []
+            self.resources.append(
+                "\n".join(
+                    [
+                        f'[sub_resource type="StandardMaterial3D" id="{name}"]',
+                        *settings,
+                        f"albedo_color = Color({color})",
+                    ]
+                )
+            )
+        self.nodes: list[str] = []
+        self.shapes: dict[tuple[str, str], int] = {}
+
+    def node(self, name: str, kind: str, parent: str, *properties: str, player: bool = False) -> str:
+        # WorldId excludes Godot's path delimiters and quotes. Prefixes separate IDs from built-in nodes.
+        owner = f' parent="{parent}"' if parent else ""
+        group = ' groups=["player"]' if player else ""
+        self.nodes.append("\n".join([f'[node name="{name}" type="{kind}"{owner}{group}]', *properties]))
+        return name if parent == "." else f"{parent}/{name}"
+
+    def geometry(
+        self,
+        parent: str,
+        material: str,
+        size: tuple[float, float, float] | None = None,
+        *,
+        visible: bool = True,
+        feet: bool = False,
+    ) -> None:
+        # A single physical root owns the IR transform. Both children use the same local origin and dimensions.
+        if size:
+            primitive = "Box"
+            dimensions = f"size = Vector3{size}"
+            center = size[1] / 2
+        else:
+            primitive = "Capsule"
+            dimensions = "radius = 0.35\nheight = 1.8"
+            center = 0.9
+        key = dimensions, material
+        if key not in self.shapes:
+            index = len(self.shapes)
+            self.shapes[key] = index
+            # Bind to the mesh itself. Instance overrides cause null meshes on Godot 4.3 headless import.
+            self.resources.append(
+                f'[sub_resource type="{primitive}Mesh" id="Mesh{index}"]\n{dimensions}\n'
+                f'material = SubResource("{material}")'
+            )
+            self.resources.append(f'[sub_resource type="{primitive}Shape3D" id="Shape3D{index}"]\n{dimensions}')
+        index = self.shapes[key]
+        offset = [f"position = Vector3(0, {center}, 0)"] if feet else []
+        self.node("Collision", "CollisionShape3D", parent, *offset, f'shape = SubResource("Shape3D{index}")')
+        if visible:
+            self.node("Visual", "MeshInstance3D", parent, *offset, f'mesh = SubResource("Mesh{index}")')
+
+    def room(self, parent: str, room: Room3D, scale: Vector3) -> None:
+        w, d, h = room.width, room.depth, room.height
+        for name, position, size, material in (
+            ("Floor", (0, -0.1, 0), (w, 0.2, d), "Floor"),
+            ("North", (0, h / 2, -(d + 0.2) / 2), (w + 0.4, h, 0.2), "Wall"),
+            ("South", (0, h / 2, (d + 0.2) / 2), (w + 0.4, h, 0.2), "Glass"),
+            ("West", (-(w + 0.2) / 2, h / 2, 0), (0.2, h, d), "Wall"),
+            ("East", ((w + 0.2) / 2, h / 2, 0), (0.2, h, d), "Glass"),
+        ):
+            body = self.node(name, "StaticBody3D", parent, f"position = Vector3{position}")
+            self.geometry(body, material, size)
+
+        # Orthographic framing of the projected room bounds at the candidate's 16:9 aspect ratio.
+        pitch, yaw = math.radians(50), math.radians(22)
+        horizontal = w * math.cos(yaw) + d * math.sin(yaw)
+        depth = w * math.sin(yaw) + d * math.cos(yaw)
+        # Camera3D's orthographic size and clipping distances are world-space lengths.
+        extent = max(scale.x, scale.y, scale.z)
+        view_size = 1.15 * extent * max(horizontal * 9 / 16, depth * math.sin(pitch) + h * math.cos(pitch))
+        distance = w + d + h
+        pivot = self.node(
+            "View", "Node3D", parent, f"position = Vector3(0, {h/2}, 0)", "rotation_degrees = Vector3(-50, 22, 0)"
+        )
+        self.node(
+            "Camera3D",
+            "Camera3D",
+            pivot,
+            "current = true",
+            "projection = 1",
+            f"size = {view_size}",
+            f"position = Vector3(0, 0, {distance})",
+            f"far = {distance * 2 * extent}",
+        )
+        self.node(
+            "Sun",
+            "DirectionalLight3D",
+            parent,
+            "rotation_degrees = Vector3(-52, -25, 0)",
+            "light_energy = 1.3",
+            "shadow_enabled = true",
+        )
+        self.node(
+            "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
+        )
+
+    def entity(self, entity: Entity3D, body: str, *, player: bool = False) -> None:
+        kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
+        path = self.node(
+            "Player" if player else f"Entity_{entity.entity_id}",
+            kind[body],
+            f"Zone_{entity.zone_id}",
+            *_transform(entity.transform),
+            f'metadata/entity_id = "{entity.entity_id}"',
+            player=player,
+        )
+        if body != "entry":
+            self.geometry(
+                path,
+                "Player" if player else body.title(),
+                None if body == "actor" else (1, 1, 1),
+                feet=True,
+                visible=entity.components.visible,
+            )
+
+    def render(self) -> str:
+        header = f"[gd_scene load_steps={len(self.resources) + 1} format=3]"
+        return "\n\n".join([header, *self.resources, *self.nodes]) + "\n"
+
+
+def _scene(ir: GameIRV3) -> str:
+    scene = _Scene()
+    scene.node(
+        "World",
+        "Node3D",
+        "",
+        'script = ExtResource("Room")',
+        f'player_path = NodePath("Zone_{ir.start_zone_id}/Player")',
+    )
+    for zone in ir.zones:
+        active = zone.zone_id == ir.start_zone_id
+        inactive = [] if active else ["visible = false", "process_mode = 4"]
+        path = scene.node(
+            f"Zone_{zone.zone_id}",
+            "Node3D",
+            ".",
+            *_transform(zone.transform),
+            f'metadata/zone_id = "{zone.zone_id}"',
+            *inactive,
+        )
+        if active:
+            scene.room(path, zone.room, zone.transform.scale)
+
+    # H02 defines a separate player spawn, including for worlds with an empty entity list.
+    ids = {e.entity_id for e in ir.entities}
+    player_id = "player"
+    if player_id in ids:
+        player_id = next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
+    player = Entity3D(entity_id=player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
+    scene.entity(player, "actor", player=True)
+    edges = ir.mode_graph.transitions if ir.mode_graph else []
+    inferred = {edge.entry_point_id: "entry" for edge in edges if edge.entry_point_id}
+    inferred.update({edge.trigger_id: "trigger" for edge in edges})
+    for entity in ir.entities:
+        scene.entity(entity, entity.components.body or inferred.get(entity.entity_id, "static"))
+    return scene.render()
+
+
+def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) -> Path:
+    report = validate_game_ir(ir)
+    if not report.ok:
+        raise ValueError(report.render())
+    scene = _scene(ir)
+    if workspace_path is None and (game_id in ("", ".", "..") or Path(game_id).name != game_id):
+        raise ValueError("Invalid project ID")
+    workspace = workspace_path or paths.project_workspace(game_id)
+    core = paths.template_path()
+    if workspace.absolute() != workspace.resolve() or workspace.resolve().is_relative_to(core):
+        raise ValueError("Unsafe candidate workspace")
+    workspace.mkdir(parents=True, exist_ok=True)
+    candidate = Path(tempfile.mkdtemp(prefix="candidate-", dir=workspace))
+    project = candidate / paths.GODOT_PROJECT_DIR_NAME
+    try:
+        # Never overlay an existing project or copy a tree containing generated scripts or editor caches.
+        modules = Path(__file__).parent
+        for source, target in (
+            (core / SIGNAL_BUS, SIGNAL_BUS),
+            (modules / "room_3d.gd", "scripts/modules/room_3d.gd"),
+            (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
+        ):
+            if source.resolve() != source or not source.is_file():
+                raise ValueError(f"Missing or unsafe trusted resource: {target}")
+            (project / target).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, project / target)
+        (project / MAIN_SCENE).parent.mkdir()
+        (project / MAIN_SCENE).write_text(scene, encoding="utf-8")
+        (project / "project.godot").write_text(PROJECT, encoding="utf-8")
+        return project
+    except Exception:
+        shutil.rmtree(candidate)
+        raise

@@ -7,6 +7,7 @@ and only layout is::
         godot_project/                      <- the Godot project (template + generated content)
             assets/                         <- sprites / audio / music (res://assets/...)
             data/                           <- generated JSON data (quests, dialogues, ...)
+        candidate-*/godot_project/          <- private v3 builds, never overlaid on the accepted project
         assets/                             <- staging area for raw generated assets (MinIO cache, audio gen)
 
 ``workspace_root`` comes from ``Settings.workspace_root`` (env:
