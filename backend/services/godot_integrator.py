@@ -28,7 +28,7 @@ from typing import Dict, List, Optional
 from PIL import Image, UnidentifiedImageError
 
 from backend.core import paths
-from backend.schemas.agent_schemas import AssetManifestEntry, EntityRequest, GameIR, Room
+from backend.schemas.agent_schemas import AssetManifestEntry, EntityRequest, GameIR, Room, require_2d_ir
 from backend.services.animation_assets import check_atlas
 from backend.services.locale_output import check_runtime_table, write_runtime_table
 
@@ -80,6 +80,7 @@ class GodotIntegrator:
     """
 
     def __init__(self, game_id: str, game_ir: GameIR, *, workspace_path: Path | None = None):
+        require_2d_ir(game_ir)
         self.game_id = game_id
         self.ir = game_ir
         # Canonical layout (backend/core/paths.py): {workspace_root}/{game_id}/godot_project

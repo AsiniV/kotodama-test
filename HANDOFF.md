@@ -250,7 +250,7 @@ The accepted 2D version and payments keep their separate queue above.
 
 ```text
 [x] H01 — Проверка принятой 2D-версии (DONE)
-[ ] H02 — Версия GameIR для трёх координат (NEXT)
+[x] H02 — Версия GameIR для трёх координат (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3210,3 +3210,36 @@ PostgreSQL checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
 ### Adjacent bugs noticed (NOT fixed)
 
 No new defects found. The media and localization limits in the Phase 41 report remain.
+
+## H02 — Версия GameIR для трёх координат (2026-12-23)
+
+### What landed
+
+`parse_game_ir` reads explicit v1 and v2 as 2D. Untagged legacy input gets
+v2 defaults and new 2D assembly still emits v2. Both 2D builders reject v3.
+`GameIRV3` requires version 3 and uses meters, Y up and the XZ ground plane.
+Zones are local to the root. Entities and the player spawn are local to their
+respective zones. The schema limits a game to 64 zones and 4,096 entities
+and rejects nonnumeric or nonfinite coordinates. `validate_game_ir` checks
+unique IDs, zone references and the start zone.
+
+### Files touched
+
+`backend/schemas/agent_schemas.py`, `backend/services/{ir_assembler,ir_validator,godot_integrator}.py`,
+`tests/test_{ir_validator,ir3_schema}.py`, [minimal v3 JSON](tests/fixtures/minimal_ir_v3.json),
+`Makefile` and `HANDOFF.md`.
+
+### Verification commands
+
+`make test-hybrid-baseline` passed 6 archive checks. The extended
+`make test-ir-validator` passed 75 tests. Compared offline 2D project trees
+against `d6e5d2e69d1f6a60c783b94856d611da33746889` with `diff -qr`.
+Untagged, v1 and golden v2 builds matched byte for byte (39, 39 and 50 files).
+`make verify-offline` with networking disabled and Godot off PATH passed 815
+Python tests, 11/11 mocked agent contracts and 34/34 frontend tests. The live
+PostgreSQL checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+H02 covers data contracts and requires no live engine or model run.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H03 «Режимы и переходы в данных» is next.

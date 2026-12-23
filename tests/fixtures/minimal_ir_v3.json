@@ -1,0 +1,11 @@
+{
+  "schema_version": 3,
+  "zones": [
+    {
+      "zone_id": "courtyard",
+      "transform": {"position": {"x": 0, "y": 0, "z": 0}}
+    }
+  ],
+  "start_zone_id": "courtyard",
+  "spawn_transform": {"position": {"x": 1, "y": 0.5, "z": -2}}
+}
