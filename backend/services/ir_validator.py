@@ -208,10 +208,16 @@ def validate_game_ir(
         collect_ids(model.entities, "entities", "entity_id")
         if model.start_zone_id not in zone_ids:
             err("level.unknown_start_zone", "start_zone_id", f"unknown start zone {model.start_zone_id!r}")
+        graph = model.mode_graph
+        trigger_ids = {edge.trigger_id for edge in graph.transitions} if graph else set()
         for i, entity in enumerate(model.entities):
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
-        graph = model.mode_graph
+            if entity.entity_id in trigger_ids and entity.components.body not in (None, "trigger"):
+                err(
+                    "transitions.conflicting_body", f"entities[{i}].components.body",
+                    f"transition trigger {entity.entity_id!r} cannot have a {entity.components.body} body",
+                )
         if graph is not None:
             collect_ids(graph.modes, "mode_graph.modes", "mode_id")
             _check_mode_references(graph, zone_ids, {e.entity_id: e.zone_id for e in model.entities}, err, warn)

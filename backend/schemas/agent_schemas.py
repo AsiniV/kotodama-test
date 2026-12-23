@@ -840,15 +840,32 @@ class LocalTransform3D(_IR3Model):
     scale: Vector3 = Field(default_factory=lambda: Vector3(x=1, y=1, z=1))
 
 
+class Room3D(_IR3Model):
+    """Interior dimensions in local meters. The floor is centered at the zone origin."""
+
+    width: float = Field(default=10.0, gt=0)
+    depth: float = Field(default=8.0, gt=0)
+    height: float = Field(default=3.0, gt=0)
+
+
 class Zone3D(_IR3Model):
     zone_id: WorldId
     transform: LocalTransform3D = Field(description="Relative to the world root.")
+    room: Room3D = Field(default_factory=Room3D)
+
+
+class EntityComponents3D(_IR3Model):
+    """Omitted bodies use graph trigger/entry bindings, otherwise a static box."""
+
+    body: Literal["actor", "static", "trigger"] | None = None
+    visible: bool = True
 
 
 class Entity3D(_IR3Model):
     entity_id: WorldId = Field(description="Stable across zones and independent of list order.")
     zone_id: WorldId
     transform: LocalTransform3D = Field(description="Relative to the zone identified by zone_id.")
+    components: EntityComponents3D = Field(default_factory=EntityComponents3D)
 
 
 class Mode3D(_IR3Model):

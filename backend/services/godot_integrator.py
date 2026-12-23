@@ -28,8 +28,11 @@ from typing import Dict, List, Optional
 from PIL import Image, UnidentifiedImageError
 
 from backend.core import paths
-from backend.schemas.agent_schemas import AssetManifestEntry, EntityRequest, GameIR, Room, require_2d_ir
+from backend.schemas.agent_schemas import (
+    AssetManifestEntry, EntityRequest, GameIR, GameIRV3, Room, parse_game_ir, require_2d_ir,
+)
 from backend.services.animation_assets import check_atlas
+from backend.services.godot_v3 import build_candidate
 from backend.services.locale_output import check_runtime_table, write_runtime_table
 
 # LevelLayout rooms, spawn points and entity positions share the same tile grid.
@@ -991,7 +994,11 @@ func play_sfx(path_or_id: String) -> void:
 # ============================================================================
 # Функция для вызова из API
 # ============================================================================
-def integrate_godot_project(game_id: str, game_ir: GameIR, *, workspace_path: Path | None = None) -> str:
-    """Точка входа для API. Возвращает путь к готовому проекту Godot."""
-    integrator = GodotIntegrator(game_id, game_ir, workspace_path=workspace_path)
-    return integrator.integrate()
+def integrate_godot_project(
+    game_id: str, game_ir: GameIR | GameIRV3 | dict | str | bytes, *, workspace_path: Path | None = None,
+) -> str:
+    """Build 2D in place or return a separate, unpublished v3 candidate."""
+    ir = parse_game_ir(game_ir)
+    if isinstance(ir, GameIRV3):
+        return str(build_candidate(game_id, ir, workspace_path=workspace_path))
+    return GodotIntegrator(game_id, ir, workspace_path=workspace_path).integrate()

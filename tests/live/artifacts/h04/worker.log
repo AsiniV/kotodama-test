@@ -1,0 +1,47 @@
+2026-12-23  Fedora 45  GODOT_WORKER_SOCKET=/run/kotodama/godot.sock make test-ir3-scene-live
+docker.godot_worker (PID 1 in bwrap --unshare-all) with Xvfb, software OpenGL
+Godot 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+
+minimal_ir_v3.json
+[import.log]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+[bot.log]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+H04 {"camera":"Zone_courtyard/View/Camera3D","display":"X11","floor":"Zone_courtyard/Floor","player":"Zone_courtyard/Player","player_pixel":[555,222],"scene":"res://scenes/room_3d.tscn","shape":"CapsuleShape3D","spawn":[1,0.5,-2],"verified_bodies":{},"zone":"courtyard"}
+minimal.png  960x540  183940 pixels outside the dominant color  player RGB (203, 127, 35)
+SHA256 0869ee3723aa0e017849ea516ec735c1a4d241b62e0ccb951b6eac9956dbfcb0
+
+workshop_ir_v3.json
+[import.log]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+[bot.log]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+H04 {"camera":"Zone_west-hall/View/Camera3D","display":"X11","floor":"Zone_west-hall/Floor","player":"Zone_west-hall/Player","player_pixel":[389,297],"scene":"res://scenes/room_3d.tscn","shape":"CapsuleShape3D","spawn":[10.4599361419678,2,-2.66746830940247],"verified_bodies":{"guide":"CharacterBody3D","work-bench":"StaticBody3D","work_bench":"Area3D"},"zone":"west-hall"}
+workshop.png  960x540  208494 pixels outside the dominant color  player RGB (204, 127, 36)
+SHA256 f8439f6f3dfc2c09d535db6e5bff15c29152ed61859f6832cbecb4ec13a2fdda
+
+cafe_ir_v3.json
+[import.log]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+[bot.log]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+H04 {"camera":"Zone_cafe/View/Camera3D","display":"X11","floor":"Zone_cafe/Floor","player":"Zone_cafe/Player","player_pixel":[480,287],"scene":"res://scenes/room_3d.tscn","shape":"CapsuleShape3D","spawn":[0,0,0],"verified_bodies":{"cellar_door":"Area3D","map":"Area3D"},"zone":"cafe"}
+cafe.png  960x540  183940 pixels outside the dominant color  player RGB (203, 127, 35)
+SHA256 931cfe3c787a2adf1b56165ce1173c44e895ff35444bd9b915c05df5299e5719
+
+============================== 3 passed in 24.05s ==============================
