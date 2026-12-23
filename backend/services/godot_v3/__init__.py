@@ -11,6 +11,7 @@ from backend.services.ir_validator import validate_game_ir
 
 MAIN_SCENE = "scenes/room_3d.tscn"
 SIGNAL_BUS = "scripts/core/signal_bus.gd"
+INPUT_MANAGER = "scripts/core/input_manager.gd"
 PROJECT = f"""config_version=5
 
 [application]
@@ -19,6 +20,7 @@ run/main_scene="res://{MAIN_SCENE}"
 
 [autoload]
 SignalBus="*res://{SIGNAL_BUS}"
+InputManager="*res://{INPUT_MANAGER}"
 
 [display]
 window/size/viewport_width=960
@@ -58,6 +60,8 @@ class _Scene:
     def __init__(self) -> None:
         self.resources = [
             '[ext_resource type="Script" path="res://scripts/modules/room_3d.gd" id="Room"]',
+            '[ext_resource type="Script" path="res://scripts/modules/walk_3d.gd" id="Walk"]',
+            '[ext_resource type="Script" path="res://scripts/modules/walk_input_3d.gd" id="WalkInput"]',
             '[ext_resource type="Shader" path="res://scripts/modules/floor.gdshader" id="Grid"]',
             '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")',
         ]
@@ -161,7 +165,7 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
         )
 
-    def entity(self, entity: Entity3D, body: str, *, player: bool = False) -> None:
+    def entity(self, entity: Entity3D, body: str, *, player: bool = False) -> str:
         kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
         path = self.node(
             "Player" if player else f"Entity_{entity.entity_id}",
@@ -169,6 +173,7 @@ class _Scene:
             f"Zone_{entity.zone_id}",
             *_transform(entity.transform),
             f'metadata/entity_id = "{entity.entity_id}"',
+            *(['script = ExtResource("Walk")'] if player else []),
             player=player,
         )
         if body != "entry":
@@ -179,6 +184,7 @@ class _Scene:
                 feet=True,
                 visible=entity.components.visible,
             )
+        return path
 
     def render(self) -> str:
         header = f"[gd_scene load_steps={len(self.resources) + 1} format=3]"
@@ -214,8 +220,12 @@ def _scene(ir: GameIRV3) -> str:
     if player_id in ids:
         player_id = next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
     player = Entity3D(entity_id=player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
-    scene.entity(player, "actor", player=True)
-    edges = ir.mode_graph.transitions if ir.mode_graph else []
+    player_path = scene.entity(player, "actor", player=True)
+    graph = ir.mode_graph
+    start = next(mode for mode in graph.modes if mode.mode_id == graph.start_mode_id) if graph else None
+    if start is None or (start.controls == "character" and "move" in start.allowed_actions):
+        scene.node("WalkInput", "Node", player_path, 'script = ExtResource("WalkInput")')
+    edges = graph.transitions if graph else []
     inferred = {edge.entry_point_id: "entry" for edge in edges if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in edges})
     for entity in ir.entities:
@@ -242,6 +252,9 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         modules = Path(__file__).parent
         for source, target in (
             (core / SIGNAL_BUS, SIGNAL_BUS),
+            (core / INPUT_MANAGER, INPUT_MANAGER),
+            (modules / "walk_3d.gd", "scripts/modules/walk_3d.gd"),
+            (modules / "walk_input_3d.gd", "scripts/modules/walk_input_3d.gd"),
             (modules / "room_3d.gd", "scripts/modules/room_3d.gd"),
             (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
         ):
