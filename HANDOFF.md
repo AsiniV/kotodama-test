@@ -256,6 +256,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H05 — Ходьба одного персонажа (DONE)
 [x] H06 — Действие у стойки и одноразовый жетон (DONE)
 [x] H07 — WorldState и постоянная идентичность (DONE)
+[x] H08 — Переключение управления и камеры (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3417,3 +3418,38 @@ started with empty inventory, flags and journal.
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H08 «Переключение управления и камеры» is next.
+
+## H08 — Переключение управления и камеры (2026-12-23)
+
+### What landed
+
+One trusted GameModeManager routes fixed Core bindings through SignalBus. E at
+a local H03 trigger requests a position-preserving switch. The manager suspends
+input, clears pending movement and masks held directions until release. It stages
+the camera and UI together and reopens the previous context on failure.
+StateMachine owns menu and pause. Graphless rooms keep the H04 view and direct controls.
+
+### Files touched
+
+`backend/services/godot_v3/`, Makefile, the [mode fixture](tests/fixtures/mode_ir_v3.json),
+`tests/test_ir3_{mode,scene,walk}.py`, `tests/live/ir3_mode.{gd,py}`,
+[worker evidence](tests/live/artifacts/h08/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-mode test-ir3-state test-ir3-interact test-ir3-walk test-integrator-geometry test-ir-validator test-worker-dispatch`
+passed 25, 26, 28, 13, 33, 103 and 15 checks. Untagged, v1 and golden v2 trees
+matched the clean `h07-ir3-state` base `e5d144fa82e8600c5005d3be4f464fe50f5fefca` byte for byte.
+Network-isolated `make verify-offline` passed 950 Python tests, 11/11 mocked agent
+contracts and 34/34 frontend tests. The live PostgreSQL checkpoint skipped without a DSN.
+
+With `GODOT_WORKER_SOCKET` set, `make test-ir3-mode-live test-ir3-state-live test-ir3-interact-live test-ir3-walk-live test-ir3-scene-live`
+passed 1, 1, 5, 1 and 3 tests in the isolated Godot 4.3 worker with Xvfb and llvmpipe.
+[Twenty switches](tests/live/artifacts/h08/bot.log) between [follow](tests/live/artifacts/h08/frame-1.png)
+and [isometric](tests/live/artifacts/h08/frame-20.png) kept one room, camera and router.
+Each click produced one action. Held input and pause caused zero drift. A fresh S
+moved 0.10 m against held W. Unknown mode and failed UI preparation preserved control.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H09 «Переход между зонами с откатом» is next.

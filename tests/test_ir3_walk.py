@@ -31,6 +31,7 @@ def test_only_the_player_has_a_walker_and_an_input_source(tmp_path):
     assert nodes[player]["type"] == nodes["Zone_west-hall/Entity_player"]["type"] == "CharacterBody3D"
     assert {path: node["script"] for path, node in nodes.items() if "script" in node} == {
         ".": 'ExtResource("Room")',
+        "GameModeManager": 'ExtResource("GameModeManager")',
         player: 'ExtResource("Walk")',
         player + "/WalkInput": 'ExtResource("WalkInput")',
     }

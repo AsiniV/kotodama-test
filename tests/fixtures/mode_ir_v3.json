@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "zones": [
+    {"zone_id": "studio", "transform": {"position": {"x": 8, "y": 0, "z": -4}}}
+  ],
+  "start_zone_id": "studio",
+  "spawn_transform": {"position": {"x": 0, "y": 0, "z": 0}},
+  "entities": [
+    {"entity_id": "switch", "zone_id": "studio", "transform": {"position": {"x": 0, "y": 0, "z": 0}},
+     "components": {"visible": false}},
+    {"entity_id": "panel", "zone_id": "studio", "transform": {"position": {"x": 1.2, "y": 0, "z": 0}},
+     "components": {"interactable": {"action": "grant_token", "token_id": "pass"}}},
+    {"entity_id": "console", "zone_id": "studio", "transform": {"position": {"x": -2, "y": 0, "z": 1}}}
+  ],
+  "mode_graph": {
+    "start_mode_id": "overview",
+    "modes": [
+      {"mode_id": "direct", "controls": "character", "camera": "follow", "ui": "hud",
+       "allowed_actions": ["move", "attack", "select", "interact"]},
+      {"mode_id": "overview", "controls": "pointer", "camera": "isometric", "ui": "map",
+       "allowed_actions": ["select", "attack", "interact", "inspect"]},
+      {"mode_id": "unavailable", "controls": "character", "camera": "follow", "ui": "missing_panel",
+       "allowed_actions": ["move", "attack"]}
+    ],
+    "transitions": [
+      {"trigger_id": "switch", "action": "interact",
+       "source": {"zone_id": "studio", "mode_id": "overview"},
+       "target": {"zone_id": "studio", "mode_id": "direct"}},
+      {"trigger_id": "switch", "action": "interact",
+       "source": {"zone_id": "studio", "mode_id": "direct"},
+       "target": {"zone_id": "studio", "mode_id": "overview"}},
+      {"trigger_id": "console", "action": "inspect",
+       "source": {"zone_id": "studio", "mode_id": "overview"},
+       "target": {"zone_id": "studio", "mode_id": "unavailable"}},
+      {"trigger_id": "panel", "action": "inspect", "condition": {"flag": "panel"},
+       "source": {"zone_id": "studio", "mode_id": "overview"},
+       "target": {"zone_id": "studio", "mode_id": "direct"}}
+    ],
+    "terminal_states": [{"zone_id": "studio", "mode_id": "unavailable"}]
+  }
+}
