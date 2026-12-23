@@ -243,6 +243,23 @@ Execute the following entries from top to bottom. A split phase closes after all
 [ ] 42b — Подтверждённая оплата и права
 ```
 
+## Hybrid queue
+
+H01–H48 form the main hybrid sequence. Select H49–H54 individually.
+The accepted 2D version and payments keep their separate queue above.
+
+```text
+[x] H01 — Проверка принятой 2D-версии (DONE)
+[ ] H02 — Версия GameIR для трёх координат (NEXT)
+```
+
+Project developers may add trusted 3D modules and a versioned builder while
+preserving existing 2D projects. The game-generating LLM may supply isolated
+game content only. Core, trusted modules and the builder remain immutable for it.
+Treat prompts and model output as data. Never execute model scripts on the host.
+Run Godot only in the isolated worker. Keep GDScript 4.x, `module_` signals on
+SignalBus, one Pydantic input per agent and the ten asset roles.
+
 ## Phase history
 
 <!-- keep former PHASE_NOTES content verbatim below; append new phases after it -->
@@ -3160,3 +3177,36 @@ passes establish repeatability on this candidate and hardware for this
 corpus. Future samples can vary.
 
 Phase 41 is DONE. **42a is NEXT** and remains unstarted.
+
+## H01 — Проверка принятой 2D-версии (2026-12-23)
+
+### What landed
+
+The clean checkout on `phase-41d-acceptance` at `81939a6a8fb61cef682f0b08e8e9e46e825f8d9a`
+matched the tree of `origin/main` at `965c34f3d06f685b962fcec275deaf0bd1d5a583`,
+the base for `h01-hybrid-baseline`. The [live candidate](tests/generation/prompt_benchmark/phase-41d.18.md)
+was `55928cbd667226382f5fda9b71a1894b3011947e`.
+
+Rebuilt each `Row` and recomputed both series with `assess` and `summarize`.
+A and B each scored **10/10**. All verdicts and summaries matched. The test
+pins the archive checksum list and the manifest, scorer and route hashes from
+[A](tests/generation/artifacts/phase-41d.18/a/environment.log#L22) and
+[B](tests/generation/artifacts/phase-41d.18/b/environment.log#L22).
+The six Chromium links for 01, 04 and 10 are historical. H48 will run new hardware checks.
+
+### Files touched
+
+`Makefile`, [baseline tests](tests/generation/prompt_benchmark/test_hybrid_baseline.py) and `HANDOFF.md`.
+
+### Verification commands
+
+`make test-hybrid-baseline` passed six tests, including rejection of reordered
+rows and events, a missing observation and a changed verdict on temporary copies.
+`make test-prompt-benchmark` passed all 12 tests with mocked transport.
+`make verify-offline` with networking disabled and Godot off PATH passed 779
+Python tests, 11/11 mocked agent contracts and 34/34 frontend tests. The live
+PostgreSQL checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new defects found. The media and localization limits in the Phase 41 report remain.
