@@ -1,7 +1,8 @@
 """GameIR validator — deterministic, offline cross-reference checks.
 
 ``parse_game_ir`` selects the structural contract. The 3D checks cover
-game-wide IDs, zone membership and the start zone. The 2D checks cover:
+game-wide IDs, zone membership and logical paths between (zone, mode)
+states. They make no claim about physical access to a trigger. The 2D checks cover:
 
 - referential integrity: unique ids everywhere; entity ``dialogue_id`` /
   ``sfx_ids``, quest ``npcs_involved`` / ``items_required`` / ``dependencies``,
@@ -35,14 +36,24 @@ Usage::
 from __future__ import annotations
 
 import re
-from collections import deque
+from collections import defaultdict, deque
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Optional, Union
 
 from pydantic import ValidationError
 
-from backend.schemas.agent_schemas import GameIR, GameIRV3, UnsupportedGameIRVersionError, parse_game_ir
+from backend.schemas.agent_schemas import (
+    GameIR,
+    GameIRV3,
+    ModeGraph3D,
+    ModeState3D,
+    RequiredGoal3D,
+    RuntimeFlag3D,
+    UnsupportedGameIRVersionError,
+    parse_game_ir,
+)
 from backend.services.animation_assets import check_atlas
 
 __all__ = [
@@ -164,7 +175,10 @@ def validate_game_ir(
     except ValidationError as exc:
         for issue in exc.errors():
             loc = ".".join(str(p) for p in issue["loc"]) or "$"
-            err("schema.invalid", loc, str(issue["msg"]))
+            message = str(issue["msg"])
+            if loc.startswith("mode_graph.") and loc.endswith("_id") and isinstance(issue["input"], str):
+                message = f"invalid ID {issue['input'][:65]!r}: {message}"
+            err("schema.invalid", loc, message)
         return ValidationReport(_dedupe(errors), warnings)
     except ValueError as exc:
         err("schema.invalid", "$", str(exc))
@@ -197,6 +211,13 @@ def validate_game_ir(
         for i, entity in enumerate(model.entities):
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
+        graph = model.mode_graph
+        if graph is not None:
+            collect_ids(graph.modes, "mode_graph.modes", "mode_id")
+            _check_mode_references(graph, zone_ids, {e.entity_id: e.zone_id for e in model.entities}, err, warn)
+            # Missing or ambiguous edges would produce misleading path errors.
+            if not errors:
+                _check_mode_paths(graph, model.start_zone_id, err)
         return ValidationReport(errors, warnings)
 
     entity_ids = collect_ids(model.entities, "entities")
@@ -598,6 +619,134 @@ def validate_game_ir(
 # ====================================================================== #
 # helpers
 # ====================================================================== #
+
+
+_ReportIssue = Callable[[str, str, str], None]
+
+
+def _check_mode_references(
+    graph: ModeGraph3D,
+    zones: Collection[str],
+    entity_zones: dict[str, str],
+    err: _ReportIssue,
+    warn: _ReportIssue,
+) -> None:
+    actions = {mode.mode_id: mode.allowed_actions for mode in graph.modes}
+    if graph.start_mode_id not in actions:
+        err("refs.missing_mode", "mode_graph.start_mode_id", f"unknown start mode {graph.start_mode_id!r}")
+
+    def check_state(state: ModeState3D | RequiredGoal3D, path: str) -> None:
+        if state.zone_id not in zones:
+            err("refs.missing_zone", f"{path}.zone_id", f"unknown zone {state.zone_id!r}")
+        if state.mode_id is not None and state.mode_id not in actions:
+            err("refs.missing_mode", f"{path}.mode_id", f"unknown mode {state.mode_id!r}")
+
+    def check_entity(entity_id: str, zone_id: str, path: str) -> None:
+        actual = entity_zones.get(entity_id)
+        if actual is None:
+            err("refs.missing_entity", path, f"unknown entity {entity_id!r} in zone {zone_id!r}")
+        elif actual != zone_id:
+            err("refs.wrong_zone", path, f"entity {entity_id!r} belongs to {actual!r}, expected {zone_id!r}")
+
+    for i, goal in enumerate(graph.required_goals):
+        check_state(goal, f"mode_graph.required_goals[{i}]")
+    for i, state in enumerate(graph.terminal_states):
+        check_state(state, f"mode_graph.terminal_states[{i}]")
+
+    terminals = set(graph.terminal_states)
+    triggers: dict[tuple[ModeState3D, str], str] = {}
+    for i, edge in enumerate(graph.transitions):
+        path = f"mode_graph.transitions[{i}]"
+        source, target = edge.source, edge.target
+        check_state(source, f"{path}.source")
+        check_state(target, f"{path}.target")
+        check_entity(edge.trigger_id, source.zone_id, f"{path}.trigger_id")
+        if edge.entry_point_id is not None:
+            check_entity(edge.entry_point_id, target.zone_id, f"{path}.entry_point_id")
+        elif source.zone_id != target.zone_id:
+            err(
+                "transitions.missing_entry",
+                f"{path}.entry_point_id",
+                f"trigger {edge.trigger_id!r} needs an entry point in {target.zone_id!r}",
+            )
+        if edge.action is not None and source.mode_id in actions and edge.action not in actions[source.mode_id]:
+            err(
+                "transitions.forbidden_action",
+                f"{path}.action",
+                f"mode {source.mode_id!r} does not allow {edge.action!r}",
+            )
+
+        key = (source, edge.trigger_id)
+        if key in triggers:
+            err(
+                "transitions.conflict",
+                f"{path}.trigger_id",
+                f"trigger {edge.trigger_id!r} in {source.zone_id}/{source.mode_id} also bound at {triggers[key]}",
+            )
+        else:
+            triggers[key] = f"{path}.trigger_id"
+        if source in terminals:
+            err(
+                "transitions.terminal_exit",
+                f"{path}.source",
+                f"terminal state {source.zone_id}/{source.mode_id} has trigger {edge.trigger_id!r}",
+            )
+        if isinstance(edge.condition, RuntimeFlag3D):
+            warn(
+                "transitions.runtime_check_required",
+                f"{path}.condition",
+                f"trigger {edge.trigger_id!r} requires runtime check of flag {edge.condition.flag!r}",
+            )
+
+
+def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue) -> None:
+    """Check possible routes. A runtime flag may open, a constant false never does."""
+    start = ModeState3D(zone_id=start_zone_id, mode_id=graph.start_mode_id)
+    forward: dict[ModeState3D, set[ModeState3D]] = defaultdict(set)
+    reverse: dict[ModeState3D, set[ModeState3D]] = defaultdict(set)
+    for edge in graph.transitions:
+        if edge.condition is False:
+            continue
+        forward[edge.source].add(edge.target)
+        reverse[edge.target].add(edge.source)
+
+    def reachable(seeds: set[ModeState3D], edges: dict[ModeState3D, set[ModeState3D]]) -> set[ModeState3D]:
+        seen = set(seeds)
+        pending = deque(seeds)
+        while pending:
+            for neighbor in edges.get(pending.popleft(), ()):
+                if neighbor not in seen:
+                    seen.add(neighbor)
+                    pending.append(neighbor)
+        return seen
+
+    reached = reachable({start}, forward)
+    reached_zones = {state.zone_id for state in reached}
+    for i, goal in enumerate(graph.required_goals):
+        path = f"mode_graph.required_goals[{i}]"
+        if goal.zone_id not in reached_zones:
+            err("transitions.unreachable", f"{path}.zone_id", f"cannot reach required zone {goal.zone_id!r}")
+        elif goal.mode_id is not None and ModeState3D(zone_id=goal.zone_id, mode_id=goal.mode_id) not in reached:
+            err("transitions.unreachable", f"{path}.mode_id", f"cannot reach {goal.zone_id}/{goal.mode_id}")
+
+    # Reverse traversal also catches closed cycles with no way out.
+    terminals = set(graph.terminal_states)
+    if not terminals and reached == {start}:
+        err("transitions.dead_end", "mode_graph.start_mode_id", f"no exit from {start.zone_id}/{start.mode_id}")
+        return
+    trapped = reached - reachable(terminals or {start}, reverse)
+    if not trapped:
+        return
+
+    # Cite the first enabled incoming edge from a reachable state in document order.
+    paths = {start: "mode_graph.start_mode_id"}
+    for i, edge in enumerate(graph.transitions):
+        if edge.condition is not False and edge.source in reached and edge.target in trapped:
+            paths.setdefault(edge.target, f"mode_graph.transitions[{i}].target")
+    destination = "a terminal state" if terminals else "the start"
+    for state, path in paths.items():
+        if state in trapped:
+            err("transitions.dead_end", path, f"no route from {state.zone_id}/{state.mode_id} to {destination}")
 
 
 def _rooms(model: GameIR) -> list[tuple[str, Any]]:

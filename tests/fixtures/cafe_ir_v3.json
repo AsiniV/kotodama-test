@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "zones": [
+    {"zone_id": "cafe", "transform": {"position": {"x": 0, "y": 0, "z": 0}}},
+    {"zone_id": "cellar", "transform": {"position": {"x": 0, "y": -4, "z": 0}}}
+  ],
+  "entities": [
+    {"entity_id": "map", "zone_id": "cafe", "transform": {"position": {"x": 2, "y": 1, "z": 1}}},
+    {"entity_id": "cellar_door", "zone_id": "cafe", "transform": {"position": {"x": 3, "y": 0, "z": 0}}},
+    {"entity_id": "cafe_entry", "zone_id": "cafe", "transform": {"position": {"x": 2, "y": 0, "z": 0}}},
+    {"entity_id": "stairs", "zone_id": "cellar", "transform": {"position": {"x": 0, "y": 0, "z": 1}}},
+    {"entity_id": "cellar_entry", "zone_id": "cellar", "transform": {"position": {"x": 0, "y": 0, "z": 2}}}
+  ],
+  "start_zone_id": "cafe",
+  "spawn_transform": {"position": {"x": 0, "y": 0, "z": 0}},
+  "mode_graph": {
+    "start_mode_id": "direct",
+    "modes": [
+      {
+        "mode_id": "direct", "controls": "character", "camera": "follow", "ui": "hud",
+        "allowed_actions": ["move", "inspect", "interact"]
+      },
+      {
+        "mode_id": "overview", "controls": "pointer", "camera": "overhead", "ui": "map",
+        "allowed_actions": ["select"]
+      }
+    ],
+    "required_goals": [{"zone_id": "cafe", "mode_id": "overview"}, {"zone_id": "cellar"}],
+    "transitions": [
+      {
+        "trigger_id": "map", "action": "inspect",
+        "source": {"zone_id": "cafe", "mode_id": "direct"},
+        "target": {"zone_id": "cafe", "mode_id": "overview"},
+        "entry_point_id": null, "condition": true
+      },
+      {
+        "trigger_id": "cellar_door", "action": "select",
+        "source": {"zone_id": "cafe", "mode_id": "overview"},
+        "target": {"zone_id": "cellar", "mode_id": "direct"},
+        "entry_point_id": "cellar_entry", "condition": true
+      },
+      {
+        "trigger_id": "stairs", "action": "interact",
+        "source": {"zone_id": "cellar", "mode_id": "direct"},
+        "target": {"zone_id": "cafe", "mode_id": "direct"},
+        "entry_point_id": "cafe_entry", "condition": true
+      }
+    ]
+  }
+}
