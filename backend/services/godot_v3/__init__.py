@@ -1,5 +1,6 @@
 """One metric room in a fresh Godot project. Only fixed, trusted files enter the candidate."""
 
+import json
 import math
 import shutil
 import tempfile
@@ -12,6 +13,7 @@ from backend.services.ir_validator import validate_game_ir
 MAIN_SCENE = "scenes/room_3d.tscn"
 SIGNAL_BUS = "scripts/core/signal_bus.gd"
 INPUT_MANAGER = "scripts/core/input_manager.gd"
+WORLD_STATE = "scripts/modules/world_state.gd"
 PROJECT = f"""config_version=5
 
 [application]
@@ -21,6 +23,7 @@ run/main_scene="res://{MAIN_SCENE}"
 [autoload]
 SignalBus="*res://{SIGNAL_BUS}"
 InputManager="*res://{INPUT_MANAGER}"
+WorldState="*res://{WORLD_STATE}"
 
 [display]
 window/size/viewport_width=960
@@ -225,7 +228,40 @@ class _Scene:
         return "\n\n".join([header, *self.resources, *self.nodes]) + "\n"
 
 
-def _scene(ir: GameIRV3, scripts: dict[str, str]) -> str:
+def _player(ir: GameIRV3) -> Entity3D:
+    # H02 defines a separate player spawn, including for worlds with an empty entity list.
+    ids = {e.entity_id for e in ir.entities}
+    player_id = "player"
+    if player_id in ids:
+        player_id = next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
+    return Entity3D(entity_id=player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
+
+
+def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
+    """Initial session data. Keep even the project ID out of executable resources."""
+    entities = {}
+    positions = {}
+    for entity in [player, *ir.entities]:
+        record: dict[str, object] = {"zone_id": entity.zone_id}
+        if interaction := entity.components.interactable:
+            record["interactable"] = interaction.model_dump()
+        entities[entity.entity_id] = record
+        if entity.zone_id == ir.start_zone_id:
+            pos = entity.transform.position
+            positions[entity.entity_id] = [pos.x, pos.y, pos.z]
+    return json.dumps(
+        {
+            "world_id": game_id,
+            "player_id": player.entity_id,
+            "entities": entities,
+            "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},
+        },
+        allow_nan=False,
+        sort_keys=True,
+    )
+
+
+def _scene(ir: GameIRV3, player: Entity3D, scripts: dict[str, str]) -> str:
     scene = _Scene(scripts)
     scene.node(
         "World",
@@ -248,12 +284,6 @@ def _scene(ir: GameIRV3, scripts: dict[str, str]) -> str:
         if active:
             scene.room(path, zone.room, zone.transform.scale)
 
-    # H02 defines a separate player spawn, including for worlds with an empty entity list.
-    ids = {e.entity_id for e in ir.entities}
-    player_id = "player"
-    if player_id in ids:
-        player_id = next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
-    player = Entity3D(entity_id=player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
     player_path = scene.entity(player, "actor", player=True)
     graph = ir.mode_graph
     start = next(mode for mode in graph.modes if mode.mode_id == graph.start_mode_id) if graph else None
@@ -278,8 +308,11 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     scripts = {"Room": "room_3d.gd", "Walk": "walk_3d.gd", "WalkInput": "walk_input_3d.gd"}
     if any(entity.components.interactable for entity in ir.entities):
         scripts.update(INTERACTION_SCRIPTS)
-    scene = _scene(ir, scripts)
-    if workspace_path is None and (game_id in ("", ".", "..") or Path(game_id).name != game_id):
+    player = _player(ir)
+    scene = _scene(ir, player, scripts)
+    if not isinstance(game_id, str) or not game_id:
+        raise ValueError("Invalid project ID")
+    if workspace_path is None and (game_id in (".", "..") or Path(game_id).name != game_id):
         raise ValueError("Invalid project ID")
     workspace = workspace_path or paths.project_workspace(game_id)
     core = paths.template_path()
@@ -294,6 +327,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         for source, target in (
             (core / SIGNAL_BUS, SIGNAL_BUS),
             (core / INPUT_MANAGER, INPUT_MANAGER),
+            (modules / "world_state.gd", WORLD_STATE),
             *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
             (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
         ):
@@ -303,6 +337,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
             shutil.copyfile(source, project / target)
         (project / MAIN_SCENE).parent.mkdir()
         (project / MAIN_SCENE).write_text(scene, encoding="utf-8")
+        (project / "data").mkdir()
+        (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
         (project / "project.godot").write_text(PROJECT, encoding="utf-8")
         return project
     except Exception:

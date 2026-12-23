@@ -255,6 +255,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H04 — Сборка комнаты и сущностей Godot 3D (DONE)
 [x] H05 — Ходьба одного персонажа (DONE)
 [x] H06 — Действие у стойки и одноразовый жетон (DONE)
+[x] H07 — WorldState и постоянная идентичность (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3380,3 +3381,39 @@ With [two overlapping triggers](tests/live/artifacts/h06/kiosk/bot.log), only
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H07 «WorldState и постоянная идентичность» is next.
+
+## H07 — WorldState и постоянная идентичность (2026-12-23)
+
+### What landed
+
+The v3 builder installs one `WorldState` autoload per session and uses the project ID as the world ID.
+`serialize()` copies versioned entity data, inventory, flags, the operation journal
+and local zone positions. Only the room registry holds live views. H06 now checks
+the actor, owner, token, operation and reach before committing the grant and
+publishing SignalBus events. A rebuilt HUD reads the session total.
+
+### Files touched
+
+`backend/services/godot_v3/`, Makefile, `tests/test_ir3_{scene,state}.py`,
+`tests/live/ir3_state.{gd,py}`, [worker logs](tests/live/artifacts/h07/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-state test-ir3-interact test-ir3-walk test-integrator-geometry test-worker-dispatch`
+passed 26, 28, 13, 33 and 15 checks. Untagged, v1 and golden v2 trees matched
+the clean `h06-ir3-interact` base `084f933e5b5395dd1972d831211ad361d760a2f0` byte for byte.
+Network-isolated `make verify-offline` passed 925 Python tests, 11/11 mocked
+agent contracts and 34/34 frontend tests. The live PostgreSQL checkpoint
+skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+With `GODOT_WORKER_SOCKET` set, `make test-ir3-state-live test-ir3-interact-live test-ir3-walk-live test-ir3-scene-live`
+passed 1, 5, 1 and 3 tests in the isolated Godot 4.3 worker with Xvfb and llvmpipe.
+[Body replacement and room reload](tests/live/artifacts/h07/session/bot.log)
+kept `player_0`, one `ferry-ticket` and the last local position. Rejected commands and retries,
+including a retry inside the grant callback, left snapshots byte-identical.
+Recursive checks excluded Node, RID and Callable. A [fresh session](tests/live/artifacts/h07/fresh/bot.log)
+started with empty inventory, flags and journal.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H08 «Переключение управления и камеры» is next.

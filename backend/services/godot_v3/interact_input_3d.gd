@@ -7,14 +7,6 @@ const TARGET := &"module_interact_target_3d"
 @onready var _bus := get_node("/root/SignalBus")
 
 
-func _ready() -> void:
-	if not _bus.has_signal(TARGET):
-		_bus.add_user_signal(TARGET, [
-			{"name": "owner_id", "type": TYPE_STRING},
-			{"name": "actor_id", "type": TYPE_STRING},
-		])
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("interact"):
 		return

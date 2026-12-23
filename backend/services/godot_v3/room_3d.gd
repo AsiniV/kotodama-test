@@ -1,9 +1,56 @@
 extends Node3D
-## The generated path points to the one controlled body, even when other actors exist.
+## The registry belongs to this room, including when a single view is replaced.
 @export_node_path("CharacterBody3D") var player_path: NodePath
+var _views := {}
+
+
+func _enter_tree() -> void:
+	var zone := get_node(player_path).get_parent()
+	zone.child_entered_tree.connect(_bind)
+	zone.child_exiting_tree.connect(_unbind)
 
 
 func _ready() -> void:
 	var player := get_node(player_path) as CharacterBody3D
 	var bus := get_node("/root/SignalBus")
+	bus.connect(&"module_check_interaction_3d", _check_interaction)
 	bus.emit_signal("module_level_loaded", player.get_parent().get_meta("zone_id"))
+
+
+func view_for(entity_id: String) -> Node3D:
+	return _views.get(entity_id)
+
+
+func _check_interaction(owner_id: String, actor_id: String, result: Dictionary) -> void:
+	var player := view_for(actor_id) as CharacterBody3D
+	var target := view_for(owner_id)
+	if player == null or target == null or not player.has_node("InteractInput"):
+		return
+	var area := target.get_node_or_null("Interactable")
+	if area != null and area.in_reach(player):
+		result.position = player.position
+
+
+func _bind(view: Node) -> void:
+	if not view is Node3D or not view.has_meta("entity_id"):
+		return
+	var entity_id: String = view.get_meta("entity_id")
+	if _views.has(entity_id):
+		return
+	var zone_id: String = view.get_parent().get_meta("zone_id")
+	var result := {}
+	get_node("/root/SignalBus").emit_signal(&"module_restore_position_3d", zone_id, entity_id, result)
+	if result.has("position"):
+		view.position = result.position
+		_views[entity_id] = view
+
+
+func _unbind(view: Node) -> void:
+	if not view.has_meta("entity_id"):
+		return
+	var entity_id: String = view.get_meta("entity_id")
+	if view_for(entity_id) != view:
+		return
+	_views.erase(entity_id)
+	var zone_id: String = view.get_parent().get_meta("zone_id")
+	get_node("/root/SignalBus").emit_signal(&"module_record_position_3d", zone_id, entity_id, view.position)
