@@ -253,6 +253,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H02 — Версия GameIR для трёх координат (DONE)
 [x] H03 — Режимы и переходы в данных (DONE)
 [x] H04 — Сборка комнаты и сущностей Godot 3D (DONE)
+[x] H05 — Ходьба одного персонажа (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3303,3 +3304,40 @@ checked collisions and captured 960×540 frames under Xvfb with llvmpipe.
 
 The 2D template references a missing `res://icon.svg`. Xvfb warned that V-Sync
 was unavailable. H05 «Ходьба одного персонажа» is next.
+
+## H05 — Ходьба одного персонажа (2026-12-23)
+
+### What landed
+
+The v3 builder binds one walker to the player. A separate input node projects
+the existing movement actions onto the camera's XZ axes. With a mode graph,
+direct input requires `character` controls and `move` in the start mode.
+SignalBus carries `module_desired_move_3d(body, source, world_direction)`.
+Each physics tick consumes one request. Active `player` input takes priority
+over `ai`. Only the body applies the 3 m/s cap, gravity and collisions.
+
+### Files touched
+
+`backend/services/godot_v3/{__init__.py,walk_3d.gd,walk_input_3d.gd}`,
+`tests/test_ir3_{scene,walk}.py`, `tests/live/ir3_walk.{gd,py}`,
+[worker logs](tests/live/artifacts/h05/), Makefile and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-walk test-integrator-geometry test-worker-dispatch` passed 13, 33 and 15.
+Untagged, v1 and golden v2 trees matched `c1128c9` byte for byte.
+Network-isolated `make verify-offline` passed 871 Python tests, 11/11 mocked
+agent contracts and 34/34 frontend tests. The live PostgreSQL checkpoint
+skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+`make test-ir3-walk-live test-ir3-scene-live` with `GODOT_WORKER_SOCKET` set to the private socket
+passed 1/1 and 3/3 on the isolated Godot 4.3 worker with Xvfb and llvmpipe.
+The [measurements](tests/live/artifacts/h05/bot.log) show 1 m in 20 ticks at 60 Hz
+for W at 22° and 112°, W+D, an AI order alone and simultaneous orders in either
+arrival order. No drift after release or against the east wall at x = 4.650 m.
+The player landed from y = 0.5 m and stayed grounded.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Core InputManager lists arrow keys but its key-event filter skips their names.
+H06 «Действие у стойки и одноразовый жетон» is next.
