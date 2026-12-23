@@ -251,6 +251,7 @@ The accepted 2D version and payments keep their separate queue above.
 ```text
 [x] H01 — Проверка принятой 2D-версии (DONE)
 [x] H02 — Версия GameIR для трёх координат (DONE)
+[x] H03 — Режимы и переходы в данных (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3243,3 +3244,30 @@ H02 covers data contracts and requires no live engine or model run.
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H03 «Режимы и переходы в данных» is next.
+
+## H03 — Режимы и переходы в данных (2026-12-23)
+
+### What landed
+
+In the optional v3 `mode_graph`, modes combine controls, camera, UI and allowed actions.
+Each trigger binds a source (zone, mode) pair to one destination. A same-zone
+switch can preserve position. Zone changes require a target-zone entry entity.
+The validator checks references, conflicts, required zones or states and routes
+to an explicit ending or, in open-ended maps, back to the start. Runtime flags
+produce `transitions.runtime_check_required`. Physical access remains for H16 and H25.
+
+### Files touched
+
+`backend/schemas/agent_schemas.py`, `backend/services/ir_validator.py`, [cafe loop](tests/fixtures/cafe_ir_v3.json),
+`tests/test_ir3_transitions.py`, `Makefile` and `HANDOFF.md`.
+
+### Verification commands
+
+Extended `make test-ir-validator` passed 103 tests. With networking disabled and
+Godot off PATH, `make verify-offline` passed 843 Python tests, 11/11 mocked agent
+contracts and 34/34 frontend tests. The live PostgreSQL checkpoint skipped without
+`KOTODAMA_TEST_POSTGRES_DSN`. H03 requires no live engine or model run.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H04 «Сборка комнаты и сущностей Godot 3D» is next.

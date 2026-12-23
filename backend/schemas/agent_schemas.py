@@ -720,7 +720,7 @@ def require_2d_ir(data: Any) -> None:
         raise UnsupportedGameIRVersionError("2D assembly cannot consume GameIR v3")
     # Old checkpoints include files/validation. Keep tolerating those extras
     # without silently turning an untagged 3D world into an empty 2D game.
-    if isinstance(data, Mapping) and {"zones", "start_zone_id", "spawn_transform"}.intersection(data):
+    if isinstance(data, Mapping) and {"zones", "start_zone_id", "spawn_transform", "mode_graph"}.intersection(data):
         raise UnsupportedGameIRVersionError("3D world fields require schema_version 3")
 
 
@@ -816,6 +816,9 @@ class GameIR(BaseModel):
 
 MAX_IR3_ZONES = 64
 MAX_IR3_ENTITIES = 4096
+MAX_IR3_MODES = 64
+MAX_IR3_STATES = MAX_IR3_ZONES * MAX_IR3_MODES
+MAX_IR3_TRANSITIONS = 8192
 WorldId = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_-]*$")]
 
 
@@ -848,6 +851,63 @@ class Entity3D(_IR3Model):
     transform: LocalTransform3D = Field(description="Relative to the zone identified by zone_id.")
 
 
+class Mode3D(_IR3Model):
+    """Named control, camera and UI presets can vary independently."""
+
+    mode_id: WorldId
+    controls: WorldId
+    camera: WorldId
+    ui: WorldId
+    allowed_actions: list[WorldId] = Field(max_length=64)
+
+
+class ModeState3D(_IR3Model, frozen=True):
+    """A graph node is a (zone, mode) pair. Position is independent."""
+
+    zone_id: WorldId
+    mode_id: WorldId
+
+
+class RequiredGoal3D(_IR3Model):
+    """Omit mode_id to accept a visit in any mode."""
+
+    zone_id: WorldId
+    mode_id: WorldId | None = None
+
+
+class RuntimeFlag3D(_IR3Model):
+    """A boolean game-state flag to check at runtime. No expressions or scripts."""
+
+    flag: WorldId
+
+
+class Transition3D(_IR3Model):
+    """A trigger has at most one destination in each source state."""
+
+    trigger_id: WorldId = Field(description="Entity in the source zone.")
+    source: ModeState3D
+    target: ModeState3D
+    entry_point_id: WorldId | None = Field(
+        default=None, description="Target-zone entity transform. Omit only to keep position in the same zone."
+    )
+    action: WorldId | None = Field(default=None, description="Required player action, if any, in the source mode.")
+    condition: bool | RuntimeFlag3D = True
+
+
+class ModeGraph3D(_IR3Model):
+    """Start in the world's start_zone_id. Each required goal needs a path from there.
+
+    Every reachable state needs a path to an ending, or back to the start in
+    an open-ended game. A terminal state ends play and has no outgoing triggers.
+    """
+
+    start_mode_id: WorldId
+    modes: list[Mode3D] = Field(min_length=1, max_length=MAX_IR3_MODES)
+    transitions: list[Transition3D] = Field(default_factory=list, max_length=MAX_IR3_TRANSITIONS)
+    required_goals: list[RequiredGoal3D] = Field(default_factory=list, max_length=MAX_IR3_STATES + MAX_IR3_ZONES)
+    terminal_states: list[ModeState3D] = Field(default_factory=list, max_length=MAX_IR3_STATES)
+
+
 class GameIRV3(_IR3Model):
     """3D world with a required version tag and explicit, game-wide IDs."""
 
@@ -859,6 +919,7 @@ class GameIRV3(_IR3Model):
     entities: list[Entity3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
     start_zone_id: WorldId
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
+    mode_graph: ModeGraph3D | None = None
 
 
 def parse_game_ir(data: dict[str, Any] | str | bytes | GameIR | GameIRV3) -> GameIR | GameIRV3:

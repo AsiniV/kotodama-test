@@ -40,7 +40,7 @@ help:
 	@echo "  test-workspace       Phase 4 offline workspace paths/git tests"
 	@echo "  test-orchestration   Phase 5 offline orchestrator dry-run tests (stub agents)"
 	@echo "  test-status-health   Phase 7 offline real status/health endpoint tests"
-	@echo "  test-ir-validator    Check GameIR v1/v2 compatibility, v3 schema and references offline"
+	@echo "  test-ir-validator    Check GameIR v1/v2 compatibility, v3 schema, references and transitions offline"
 	@echo "  test-levelgen        Phase 10 deterministic levelgen + agent wrapper offline tests"
 	@echo "  test-ir-assembler    Phase 11 GameIR assembler + error attribution offline tests"
 	@echo "  test-repo-hygiene    Check Git ignores and example credentials offline"
@@ -188,10 +188,10 @@ test-status-health:
 	@echo "Running offline status/health API tests (mocked Redis/DB)..."
 	python -m pytest tests/test_generation_status_health.py -v -p no:libtmux
 
-# Phase 9 / H02: GameIR versions, coordinates and cross-reference checks (offline).
+# Phase 9 / H02–H03: GameIR versions, coordinates, references and mode graphs (offline).
 test-ir-validator:
 	@echo "Running offline GameIR schema and validator tests..."
-	python -m pytest tests/test_ir_validator.py tests/test_ir3_schema.py -v -p no:libtmux
+	python -m pytest tests/test_ir_validator.py tests/test_ir3_schema.py tests/test_ir3_transitions.py -v -p no:libtmux
 
 # Phase 10: deterministic levelgen (4 algorithms) + LevelGeneratorAgent wrapper.
 test-levelgen:
