@@ -1,0 +1,9 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+H07 {"initial":{"actor":"player_0","hud":"Tokens: 0","position":[0,0,3.20000004768372],"registered":true,"room":"28437382426","state":{"applied_operations":{},"entities":{"desk-7":{"interactable":{"action":"grant_token","one_shot":true,"radius":1.8,"token_id":"ferry-ticket"},"zone_id":"pier"},"player":{"interactable":{"action":"grant_token","one_shot":true,"radius":1.8,"token_id":"other"},"zone_id":"pier"},"player_0":{"inventory":{},"zone_id":"pier"}},"flags":{},"player_id":"player_0","version":1,"world_id":"kiosk","zone_snapshot":{"positions":{"desk-7":[-0.5,0,0],"player":[0.5,0,0],"player_0":[0,0,3.2]},"zone_id":"pier"}},"view":"28806481228"}}
