@@ -7,12 +7,13 @@ import tempfile
 from pathlib import Path
 
 from backend.core import paths
-from backend.schemas.agent_schemas import Entity3D, GameIRV3, LocalTransform3D, Room3D, Vector3
+from backend.schemas.agent_schemas import Entity3D, GameIRV3, LocalTransform3D, Mode3D, ModeGraph3D, Room3D, Vector3
 from backend.services.ir_validator import validate_game_ir
 
 MAIN_SCENE = "scenes/room_3d.tscn"
 SIGNAL_BUS = "scripts/core/signal_bus.gd"
 INPUT_MANAGER = "scripts/core/input_manager.gd"
+STATE_MACHINE = "scripts/core/state_machine.gd"
 WORLD_STATE = "scripts/modules/world_state.gd"
 PROJECT = f"""config_version=5
 
@@ -23,6 +24,7 @@ run/main_scene="res://{MAIN_SCENE}"
 [autoload]
 SignalBus="*res://{SIGNAL_BUS}"
 InputManager="*res://{INPUT_MANAGER}"
+StateMachine="*res://{STATE_MACHINE}"
 WorldState="*res://{WORLD_STATE}"
 
 [display]
@@ -150,6 +152,8 @@ class _Scene:
         # Camera3D's orthographic size and clipping distances are world-space lengths.
         extent = max(scale.x, scale.y, scale.z)
         view_size = 1.15 * extent * max(horizontal * 9 / 16, depth * math.sin(pitch) + h * math.cos(pitch))
+        # At isometric pitch and 45° yaw the vertical span bounds both axes at 16:9.
+        iso_size = 1.15 * extent * (w + d + 2 * h) / math.sqrt(6)
         distance = w + d + h
         pivot = self.node(
             "View", "Node3D", parent, f"position = Vector3(0, {h/2}, 0)", "rotation_degrees = Vector3(-50, 22, 0)"
@@ -161,6 +165,7 @@ class _Scene:
             "current = true",
             "projection = 1",
             f"size = {view_size}",
+            f"metadata/isometric_size = {iso_size}",
             f"position = Vector3(0, 0, {distance})",
             f"far = {distance * 2 * extent}",
         )
@@ -208,8 +213,21 @@ class _Scene:
             )
         return path
 
-    def token_hud(self) -> None:
+    def hud(self, *, tokens: bool, modes: bool) -> None:
         layer = self.node("HUD", "CanvasLayer", ".")
+        if modes:
+            self.node(
+                "Mode",
+                "Label",
+                layer,
+                "offset_left = 24.0",
+                "offset_top = 486.0",
+                "theme_override_font_sizes/font_size = 22",
+                "theme_override_constants/outline_size = 5",
+                "mouse_filter = 2",
+            )
+        if not tokens:
+            return
         self.node(
             "Tokens",
             "Label",
@@ -261,7 +279,37 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
     )
 
 
-def _scene(ir: GameIRV3, player: Entity3D, scripts: dict[str, str]) -> str:
+def _modes(ir: GameIRV3) -> ModeGraph3D:
+    if ir.mode_graph:
+        return ir.mode_graph
+    # Graphless rooms keep the original H04 view and direct H05/H06 controls.
+    default = Mode3D(
+        mode_id="default", controls="character", camera="overhead", ui="hud", allowed_actions=["move", "interact"]
+    )
+    return ModeGraph3D(start_mode_id=default.mode_id, modes=[default])
+
+
+def _mode_data(graph: ModeGraph3D, zone_id: str) -> str:
+    # Only switches which keep the room and position belong to the mode manager.
+    routes: dict[str, dict[str, dict]] = {}
+    for edge in graph.transitions:
+        if edge.source.zone_id == edge.target.zone_id == zone_id and edge.entry_point_id is None:
+            routes.setdefault(edge.source.mode_id, {})[edge.trigger_id] = {
+                "target": edge.target.mode_id,
+                "action": edge.action or "",
+                "condition": edge.model_dump()["condition"],
+            }
+    return json.dumps(
+        {
+            "start": graph.start_mode_id,
+            "modes": {mode.mode_id: mode.model_dump() for mode in graph.modes},
+            "routes": routes,
+        },
+        sort_keys=True,
+    )
+
+
+def _scene(ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str]) -> str:
     scene = _Scene(scripts)
     scene.node(
         "World",
@@ -285,19 +333,17 @@ def _scene(ir: GameIRV3, player: Entity3D, scripts: dict[str, str]) -> str:
             scene.room(path, zone.room, zone.transform.scale)
 
     player_path = scene.entity(player, "actor", player=True)
-    graph = ir.mode_graph
-    start = next(mode for mode in graph.modes if mode.mode_id == graph.start_mode_id) if graph else None
-    if start is None or start.controls == "character":
-        for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
-            if script in scripts and (start is None or action in start.allowed_actions):
-                scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
-    edges = graph.transitions if graph else []
+    for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
+        if script in scripts and any(m.controls == "character" and action in m.allowed_actions for m in graph.modes):
+            scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
+    edges = graph.transitions
     inferred = {edge.entry_point_id: "entry" for edge in edges if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in edges})
     for entity in ir.entities:
         scene.entity(entity, entity.components.body or inferred.get(entity.entity_id, "static"))
-    if "TokenHUD" in scripts:
-        scene.token_hud()
+    if "TokenHUD" in scripts or ir.mode_graph:
+        scene.hud(tokens="TokenHUD" in scripts, modes=ir.mode_graph is not None)
+    scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
 
 
@@ -305,11 +351,17 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())
-    scripts = {"Room": "room_3d.gd", "Walk": "walk_3d.gd", "WalkInput": "walk_input_3d.gd"}
+    scripts = {
+        "Room": "room_3d.gd",
+        "Walk": "walk_3d.gd",
+        "WalkInput": "walk_input_3d.gd",
+        "GameModeManager": "game_mode_manager.gd",
+    }
     if any(entity.components.interactable for entity in ir.entities):
         scripts.update(INTERACTION_SCRIPTS)
     player = _player(ir)
-    scene = _scene(ir, player, scripts)
+    graph = _modes(ir)
+    scene = _scene(ir, player, graph, scripts)
     if not isinstance(game_id, str) or not game_id:
         raise ValueError("Invalid project ID")
     if workspace_path is None and (game_id in (".", "..") or Path(game_id).name != game_id):
@@ -327,6 +379,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         for source, target in (
             (core / SIGNAL_BUS, SIGNAL_BUS),
             (core / INPUT_MANAGER, INPUT_MANAGER),
+            (core / STATE_MACHINE, STATE_MACHINE),
             (modules / "world_state.gd", WORLD_STATE),
             *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
             (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
@@ -339,6 +392,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         (project / MAIN_SCENE).write_text(scene, encoding="utf-8")
         (project / "data").mkdir()
         (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
+        (project / "data/modes_3d.json").write_text(_mode_data(graph, ir.start_zone_id), encoding="utf-8")
         (project / "project.godot").write_text(PROJECT, encoding="utf-8")
         return project
     except Exception:

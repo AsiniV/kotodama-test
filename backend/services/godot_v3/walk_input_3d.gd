@@ -5,8 +5,11 @@ extends Node
 @onready var _bus := get_node("/root/SignalBus")
 
 
-func _physics_process(_delta: float) -> void:
-	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+func _ready() -> void:
+	_bus.connect(&"module_move_input_3d", _move)
+
+
+func _move(stick: Vector2) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if stick.is_zero_approx() or camera == null:
 		return

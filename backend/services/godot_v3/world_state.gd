@@ -9,6 +9,7 @@ signal module_interact_target_3d(owner_id: String, actor_id: String)
 signal module_check_interaction_3d(owner_id: String, actor_id: String, result: Dictionary)
 signal module_token_granted(owner_id: String, actor_id: String, action: String, token_id: String, operation_id: String)
 signal module_token_count_3d(count: int)
+signal module_check_flag_3d(flag: String, result: Dictionary)
 
 var _state: Dictionary
 
@@ -28,6 +29,13 @@ func _ready() -> void:
 	bus.connect(&"module_record_position_3d", _record_position)
 	bus.connect(&"module_interact_target_3d", _request_token)
 	bus.connect(&"module_level_loaded", _publish_count)
+	bus.connect(&"module_check_flag_3d", _check_flag)
+	# Bootstrap once per session. A room reload must never resume a paused game.
+	get_node("/root/StateMachine").start_game()
+
+
+func _check_flag(flag: String, result: Dictionary) -> void:
+	result.value = _state.flags.get(flag, false)
 
 
 func serialize() -> Dictionary:
@@ -77,7 +85,9 @@ func apply_grant(operation_id: String, owner_id: String, actor_id: String, token
 	var result := {}
 	bus.emit_signal(&"module_check_interaction_3d", owner_id, actor_id, result)
 	var position: Vector3 = result.get("position", Vector3.INF)
-	if not position.is_finite() or _state.flags.has(owner_id) or operation_id != _operation_id(owner_id, owner):
+	if not result.get("allowed", false) or not position.is_finite():
+		return false
+	if _state.flags.has(owner_id) or operation_id != _operation_id(owner_id, owner):
 		return false
 
 	# All checks precede these synchronous writes. No callbacks until the full commit.

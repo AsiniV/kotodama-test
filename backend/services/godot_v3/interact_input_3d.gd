@@ -1,5 +1,5 @@
 extends Node
-## One arbiter per controlled body. Only direct modes allowing interact get this node.
+## Resolve only interactions routed by the room's active input context.
 const Interactable := preload("res://scripts/modules/interactable_3d.gd")
 const TARGET := &"module_interact_target_3d"
 
@@ -7,8 +7,12 @@ const TARGET := &"module_interact_target_3d"
 @onready var _bus := get_node("/root/SignalBus")
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact"):
+func _ready() -> void:
+	_bus.connect(&"module_mode_action_3d", _on_action)
+
+
+func _on_action(_mode: String, action: String, _position: Vector2) -> void:
+	if action != "interact":
 		return
 	var nearest: Interactable
 	var best := INF
@@ -21,5 +25,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			best = distance
 	if nearest != null:
 		# A spent one-shot keeps focus. Repeated presses cannot cascade to its neighbors.
-		get_viewport().set_input_as_handled()
 		_bus.emit_signal(TARGET, nearest.owner_id, _player.get_meta("entity_id"))
