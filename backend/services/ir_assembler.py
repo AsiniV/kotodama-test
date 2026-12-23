@@ -30,6 +30,7 @@ from typing import Any, Iterable, Mapping, Optional, Union
 from pydantic import ValidationError
 
 from backend.schemas.agent_schemas import (
+    GAME_IR_SCHEMA_VERSION,
     AudioMap,
     AudioMapZone,
     AudioRequest,
@@ -44,6 +45,8 @@ from backend.schemas.agent_schemas import (
     QuestGraph,
     QuestGiverComponent,
     SpriteComponent,
+    UnsupportedGameIRVersionError,
+    require_2d_ir,
 )
 from backend.validators import DialogueTreeValidator, QuestGraphValidator
 from backend.services.godot_integrator import primary_player, room_rect_pixels
@@ -640,6 +643,12 @@ def assemble_game_ir(
     failures come from :func:`validate_game_ir` (run with ``check_files=False``
     by default — generated files may not be persisted yet at assembly time).
     """
+    try:
+        require_2d_ir(state)
+    except UnsupportedGameIRVersionError as exc:
+        error = IRError("schema.version_unsupported", "schema_version", str(exc))
+        return AssemblyResult(ir=None, report=ValidationReport(errors=[error], warnings=[]))
+
     def get(key: str, default: Any = None) -> Any:
         if isinstance(state, Mapping):
             return state.get(key, default)
@@ -719,7 +728,7 @@ def assemble_game_ir(
     audio_map = _build_audio_map(layout, [a for a in audio_requests if a.id not in effects.values()])
 
     payload: dict[str, Any] = {
-        "schema_version": 2,
+        "schema_version": GAME_IR_SCHEMA_VERSION,
         "genre_template_id": genre_template_id,
         "design_document": design_document,
         "audio_requests": audio_requests,

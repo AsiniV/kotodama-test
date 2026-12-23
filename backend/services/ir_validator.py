@@ -1,7 +1,7 @@
-"""GameIR v2 validator (Phase 9) — deterministic, offline cross-reference checks.
+"""GameIR validator — deterministic, offline cross-reference checks.
 
-``backend/schemas/agent_schemas.py`` guarantees *structural* validity of a
-GameIR via pydantic; this module guarantees *semantic* validity:
+``parse_game_ir`` selects the structural contract. The 3D checks cover
+game-wide IDs, zone membership and the start zone. The 2D checks cover:
 
 - referential integrity: unique ids everywhere; entity ``dialogue_id`` /
   ``sfx_ids``, quest ``npcs_involved`` / ``items_required`` / ``dependencies``,
@@ -28,7 +28,7 @@ errors instead of one opaque exception.
 
 Usage::
 
-    report = validate_game_ir(ir)            # GameIR | dict
+    report = validate_game_ir(ir)            # GameIR | GameIRV3 | dict
     if not report.ok:
         raise ValueError(report.render())
 """
@@ -42,7 +42,7 @@ from typing import Any, Iterable, Optional, Union
 
 from pydantic import ValidationError
 
-from backend.schemas.agent_schemas import GAME_IR_SCHEMA_VERSION, GameIR
+from backend.schemas.agent_schemas import GameIR, GameIRV3, UnsupportedGameIRVersionError, parse_game_ir
 from backend.services.animation_assets import check_atlas
 
 __all__ = [
@@ -126,12 +126,12 @@ def _dedupe(items: Iterable[Union[IRError, IRWarning]]) -> list[Any]:
 
 
 def validate_game_ir(
-    ir: Union[GameIR, dict[str, Any], None],
+    ir: GameIR | GameIRV3 | dict[str, Any] | str | bytes | None,
     *,
     project_root: Optional[Path] = None,
     check_files: bool = True,
 ) -> ValidationReport:
-    """Validate a GameIR (v1- or v2-shaped dict, or a GameIR instance).
+    """Validate a 2D or 3D GameIR model, dictionary or JSON document.
 
     Args:
         ir: the intermediate representation to check.
@@ -150,33 +150,25 @@ def validate_game_ir(
         warnings.append(IRWarning(code=code, path=path, message=message))
 
     # ------------------------------------------------------------------ #
-    # Structural load (pydantic) — everything below assumes a GameIR.
+    # Select the schema before interpreting any coordinates.
     # ------------------------------------------------------------------ #
     if ir is None:
         err("schema.invalid", "$", "GameIR is missing (None)")
         return ValidationReport(errors=_dedupe(errors), warnings=_dedupe(warnings))
 
-    if isinstance(ir, GameIR):
-        model = ir
-    elif isinstance(ir, dict):
-        try:
-            model = GameIR.model_validate(ir)
-        except ValidationError as exc:
-            for issue in exc.errors():
-                loc = ".".join(str(p) for p in issue["loc"]) or "$"
-                err("schema.invalid", loc, str(issue["msg"]))
-            return ValidationReport(errors=_dedupe(errors), warnings=_dedupe(warnings))
-    else:
-        err("schema.invalid", "$", f"Expected GameIR or dict, got {type(ir).__name__}")
-        return ValidationReport(errors=_dedupe(errors), warnings=_dedupe(warnings))
-
-    if model.schema_version > GAME_IR_SCHEMA_VERSION:
-        err(
-            "schema.version_unsupported",
-            "schema_version",
-            f"IR schema_version={model.schema_version} is newer than the supported "
-            f"v{GAME_IR_SCHEMA_VERSION}; refuse to guess semantics",
-        )
+    try:
+        model = parse_game_ir(ir)
+    except UnsupportedGameIRVersionError as exc:
+        err("schema.version_unsupported", "schema_version", str(exc))
+        return ValidationReport(errors, warnings)
+    except ValidationError as exc:
+        for issue in exc.errors():
+            loc = ".".join(str(p) for p in issue["loc"]) or "$"
+            err("schema.invalid", loc, str(issue["msg"]))
+        return ValidationReport(_dedupe(errors), warnings)
+    except ValueError as exc:
+        err("schema.invalid", "$", str(exc))
+        return ValidationReport(errors, warnings)
 
     # ------------------------------------------------------------------ #
     # Local id registries + duplicate detection
@@ -196,6 +188,16 @@ def validate_game_ir(
             else:
                 registry[oid] = i
         return registry
+
+    if isinstance(model, GameIRV3):
+        zone_ids = collect_ids(model.zones, "zones", "zone_id")
+        collect_ids(model.entities, "entities", "entity_id")
+        if model.start_zone_id not in zone_ids:
+            err("level.unknown_start_zone", "start_zone_id", f"unknown start zone {model.start_zone_id!r}")
+        for i, entity in enumerate(model.entities):
+            if entity.zone_id not in zone_ids:
+                err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
+        return ValidationReport(errors, warnings)
 
     entity_ids = collect_ids(model.entities, "entities")
     audio_ids = collect_ids(model.audio_requests, "audio_requests")

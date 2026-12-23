@@ -27,11 +27,17 @@ Phase 9 schema contract (verified by tests/test_ir_validator.py):
 - Cross-referential consistency of a GameIR is checked by
   ``backend/services/ir_validator.py`` (not by pydantic), which reports precise
   machine-readable errors instead of raising on the first problem.
+
+H02: ``parse_game_ir`` selects the 2D contract or the separate metric
+``GameIRV3`` by version. Generation still produces v2 by default.
 """
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from typing import Any, List, Literal, Optional
+import json
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Annotated, Any, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ============================================================================
@@ -689,8 +695,33 @@ class LocalizationInput(BaseModel):
 # Game IR — корневая схема (объявлена после всех зависимых схем)
 # ============================================================================
 
-#: Текущая версия схемы GameIR (GameIR v2 — Phase 9).
+# The default is the 2D generation format, independent of newer readers.
 GAME_IR_SCHEMA_VERSION = 2
+GAME_IR_V3_SCHEMA_VERSION = 3
+
+
+class UnsupportedGameIRVersionError(ValueError):
+    """A reader or builder cannot process the declared GameIR version."""
+
+
+def _game_ir_version(data: Any) -> int:
+    if isinstance(data, Mapping):
+        version = data.get("schema_version", GAME_IR_SCHEMA_VERSION)
+    else:
+        version = getattr(data, "schema_version", GAME_IR_SCHEMA_VERSION)
+    if type(version) is not int or version not in (1, GAME_IR_SCHEMA_VERSION, GAME_IR_V3_SCHEMA_VERSION):
+        raise UnsupportedGameIRVersionError(f"Unsupported GameIR schema_version={version!r}")
+    return version
+
+
+def require_2d_ir(data: Any) -> None:
+    """Check both serialized IR and agent state before dropping unknown fields."""
+    if _game_ir_version(data) == GAME_IR_V3_SCHEMA_VERSION:
+        raise UnsupportedGameIRVersionError("2D assembly cannot consume GameIR v3")
+    # Old checkpoints include files/validation. Keep tolerating those extras
+    # without silently turning an untagged 3D world into an empty 2D game.
+    if isinstance(data, Mapping) and {"zones", "start_zone_id", "spawn_transform"}.intersection(data):
+        raise UnsupportedGameIRVersionError("3D world fields require schema_version 3")
 
 
 class CameraConfig(BaseModel):
@@ -759,7 +790,7 @@ class GameIR(BaseModel):
     имеют безопасные значения по умолчанию, поэтому сериализованные IR версии 1
     загружаются без изменений (backward compatibility).
     """
-    schema_version: int = GAME_IR_SCHEMA_VERSION
+    schema_version: Literal[1, 2] = GAME_IR_SCHEMA_VERSION
     genre_template_id: Optional[str] = None
     design_document: Optional[GameDesignDocument] = None
     audio_requests: List[AudioRequest] = Field(default_factory=list)
@@ -771,6 +802,76 @@ class GameIR(BaseModel):
     asset_manifest: List[AssetManifestEntry] = Field(default_factory=list)
     localization_table: LocalizationTable = Field(default_factory=LocalizationTable)
     audio_map: AudioMap = Field(default_factory=AudioMap)
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_version(cls, data: Any) -> Any:
+        require_2d_ir(data)
+        return data
+
+
+# ============================================================================
+# GameIR v3 — metric 3D data, independent of 2D pixel and tile coordinates
+# ============================================================================
+
+MAX_IR3_ZONES = 64
+MAX_IR3_ENTITIES = 4096
+WorldId = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_-]*$")]
+
+
+class _IR3Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, revalidate_instances="always")
+
+
+class Vector3(_IR3Model):
+    x: float
+    y: float
+    z: float
+
+
+class LocalTransform3D(_IR3Model):
+    """Local position in meters, Euler angles in YXZ order and dimensionless scale."""
+
+    position: Vector3
+    rotation_degrees: Vector3 = Field(default_factory=lambda: Vector3(x=0, y=0, z=0))
+    scale: Vector3 = Field(default_factory=lambda: Vector3(x=1, y=1, z=1))
+
+
+class Zone3D(_IR3Model):
+    zone_id: WorldId
+    transform: LocalTransform3D = Field(description="Relative to the world root.")
+
+
+class Entity3D(_IR3Model):
+    entity_id: WorldId = Field(description="Stable across zones and independent of list order.")
+    zone_id: WorldId
+    transform: LocalTransform3D = Field(description="Relative to the zone identified by zone_id.")
+
+
+class GameIRV3(_IR3Model):
+    """3D world with a required version tag and explicit, game-wide IDs."""
+
+    schema_version: Literal[3]
+    units: Literal["meters"] = "meters"
+    up_axis: Literal["Y"] = "Y"
+    ground_plane: Literal["XZ"] = "XZ"
+    zones: list[Zone3D] = Field(min_length=1, max_length=MAX_IR3_ZONES)
+    entities: list[Entity3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
+    start_zone_id: WorldId
+    spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
+
+
+def parse_game_ir(data: dict[str, Any] | str | bytes | GameIR | GameIRV3) -> GameIR | GameIRV3:
+    """Read the declared shape. Use validate_game_ir for IDs and references.
+
+    Missing versions are historical v1-shaped 2D data with v2 defaults.
+    Explicit v1 retains its tag. Never infer a version from coordinates.
+    """
+    if isinstance(data, str | bytes):
+        data = json.loads(data)
+    if _game_ir_version(data) == GAME_IR_V3_SCHEMA_VERSION:
+        return GameIRV3.model_validate(data)
+    return GameIR.model_validate(data)
 
 
 # ============================================================================

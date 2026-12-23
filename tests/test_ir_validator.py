@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-from backend.schemas.agent_schemas import GAME_IR_SCHEMA_VERSION, EntityComponents, GameIR
+from backend.schemas.agent_schemas import GAME_IR_SCHEMA_VERSION, GAME_IR_V3_SCHEMA_VERSION, EntityComponents, GameIR
 from backend.services.ir_validator import ValidationReport, validate_game_ir
 
 
@@ -269,12 +269,13 @@ def test_v1_dict_backward_compatible() -> None:
 
 
 def test_future_schema_version_rejected(good_ir_dict: dict[str, Any]) -> None:
-    bad = dict(good_ir_dict, schema_version=GAME_IR_SCHEMA_VERSION + 1)
+    future = GAME_IR_V3_SCHEMA_VERSION + 1
+    bad = dict(good_ir_dict, schema_version=future)
     report = validate_game_ir(bad)
     assert not report.ok
     err = _find(report, "schema.version_unsupported")[0]
     assert err.path == "schema_version"
-    assert str(GAME_IR_SCHEMA_VERSION + 1) in err.message
+    assert str(future) in err.message
 
 
 # --------------------------------------------------------------------------- #
