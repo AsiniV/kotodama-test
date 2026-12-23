@@ -854,11 +854,21 @@ class Zone3D(_IR3Model):
     room: Room3D = Field(default_factory=Room3D)
 
 
+class Interactable3D(_IR3Model):
+    """The enclosing entity owns the action. Each radius is in world meters."""
+
+    action: Literal["grant_token"]
+    token_id: WorldId
+    radius: float = Field(default=1.5, gt=0)
+    one_shot: bool = True
+
+
 class EntityComponents3D(_IR3Model):
     """Omitted bodies use graph trigger/entry bindings, otherwise a static box."""
 
     body: Literal["actor", "static", "trigger"] | None = None
     visible: bool = True
+    interactable: Interactable3D | None = None
 
 
 class Entity3D(_IR3Model):
