@@ -56,12 +56,20 @@ def _transform(t: LocalTransform3D) -> list[str]:
     ]
 
 
+INTERACTION_SCRIPTS = {
+    "Interactable": "interactable_3d.gd",
+    "InteractInput": "interact_input_3d.gd",
+    "TokenHUD": "token_hud.gd",
+}
+
+
 class _Scene:
-    def __init__(self) -> None:
+    def __init__(self, scripts: dict[str, str]) -> None:
         self.resources = [
-            '[ext_resource type="Script" path="res://scripts/modules/room_3d.gd" id="Room"]',
-            '[ext_resource type="Script" path="res://scripts/modules/walk_3d.gd" id="Walk"]',
-            '[ext_resource type="Script" path="res://scripts/modules/walk_input_3d.gd" id="WalkInput"]',
+            *[
+                f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
+                for key, file in scripts.items()
+            ],
             '[ext_resource type="Shader" path="res://scripts/modules/floor.gdshader" id="Grid"]',
             '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")',
         ]
@@ -184,15 +192,41 @@ class _Scene:
                 feet=True,
                 visible=entity.components.visible,
             )
+        if interaction := entity.components.interactable:
+            self.node(
+                "Interactable",
+                "Area3D",
+                path,
+                'script = ExtResource("Interactable")',
+                f"radius = {interaction.radius}",
+                f'action = "{interaction.action}"',
+                f'token_id = "{interaction.token_id}"',
+                f"one_shot = {str(interaction.one_shot).lower()}",
+            )
         return path
+
+    def token_hud(self) -> None:
+        layer = self.node("HUD", "CanvasLayer", ".")
+        self.node(
+            "Tokens",
+            "Label",
+            layer,
+            'script = ExtResource("TokenHUD")',
+            "offset_left = 24.0",
+            "offset_top = 18.0",
+            "theme_override_font_sizes/font_size = 24",
+            "theme_override_colors/font_color = Color(1, 0.84, 0.45, 1)",
+            "theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.14, 1)",
+            "theme_override_constants/outline_size = 6",
+        )
 
     def render(self) -> str:
         header = f"[gd_scene load_steps={len(self.resources) + 1} format=3]"
         return "\n\n".join([header, *self.resources, *self.nodes]) + "\n"
 
 
-def _scene(ir: GameIRV3) -> str:
-    scene = _Scene()
+def _scene(ir: GameIRV3, scripts: dict[str, str]) -> str:
+    scene = _Scene(scripts)
     scene.node(
         "World",
         "Node3D",
@@ -223,13 +257,17 @@ def _scene(ir: GameIRV3) -> str:
     player_path = scene.entity(player, "actor", player=True)
     graph = ir.mode_graph
     start = next(mode for mode in graph.modes if mode.mode_id == graph.start_mode_id) if graph else None
-    if start is None or (start.controls == "character" and "move" in start.allowed_actions):
-        scene.node("WalkInput", "Node", player_path, 'script = ExtResource("WalkInput")')
+    if start is None or start.controls == "character":
+        for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
+            if script in scripts and (start is None or action in start.allowed_actions):
+                scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
     edges = graph.transitions if graph else []
     inferred = {edge.entry_point_id: "entry" for edge in edges if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in edges})
     for entity in ir.entities:
         scene.entity(entity, entity.components.body or inferred.get(entity.entity_id, "static"))
+    if "TokenHUD" in scripts:
+        scene.token_hud()
     return scene.render()
 
 
@@ -237,7 +275,10 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())
-    scene = _scene(ir)
+    scripts = {"Room": "room_3d.gd", "Walk": "walk_3d.gd", "WalkInput": "walk_input_3d.gd"}
+    if any(entity.components.interactable for entity in ir.entities):
+        scripts.update(INTERACTION_SCRIPTS)
+    scene = _scene(ir, scripts)
     if workspace_path is None and (game_id in ("", ".", "..") or Path(game_id).name != game_id):
         raise ValueError("Invalid project ID")
     workspace = workspace_path or paths.project_workspace(game_id)
@@ -253,9 +294,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         for source, target in (
             (core / SIGNAL_BUS, SIGNAL_BUS),
             (core / INPUT_MANAGER, INPUT_MANAGER),
-            (modules / "walk_3d.gd", "scripts/modules/walk_3d.gd"),
-            (modules / "walk_input_3d.gd", "scripts/modules/walk_input_3d.gd"),
-            (modules / "room_3d.gd", "scripts/modules/room_3d.gd"),
+            *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
             (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
         ):
             if source.resolve() != source or not source.is_file():

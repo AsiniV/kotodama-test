@@ -1,0 +1,9 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+H06 {"actor":"player","after":{"events":1,"grants":1,"hud":"Tokens: 1","overlaps":{"counter":1.20000195503235}},"before":{"events":0,"grants":0,"hud":"Tokens: 0","overlaps":{"counter":1.20000195503235}},"edge":{"events":0,"grants":0,"hud":"Tokens: 0","overlaps":{"counter":1.80000138282776}},"exited":{"events":2,"grants":2,"hud":"Tokens: 2","overlaps":{}},"far":{"events":0,"grants":0,"hud":"Tokens: 0","overlaps":{}},"grants":[["counter","player","grant_token","cafe_pass","grant_token:counter:cafe_pass:1"],["counter","player","grant_token","cafe_pass","grant_token:counter:cafe_pass:2"],["counter","player","grant_token","cafe_pass","grant_token:counter:cafe_pass:3"]],"owners":["counter","counter","counter"],"reentry":{"events":3,"grants":3,"hud":"Tokens: 3","overlaps":{"counter":1.20000195503235}},"repeat":{"events":2,"grants":2,"hud":"Tokens: 2","overlaps":{"counter":1.20000195503235}},"scene":"res://scenes/room_3d.tscn","sources":["counter","counter","counter"]}

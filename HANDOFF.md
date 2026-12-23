@@ -254,6 +254,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H03 — Режимы и переходы в данных (DONE)
 [x] H04 — Сборка комнаты и сущностей Godot 3D (DONE)
 [x] H05 — Ходьба одного персонажа (DONE)
+[x] H06 — Действие у стойки и одноразовый жетон (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3341,3 +3342,41 @@ The player landed from y = 0.5 m and stayed grounded.
 
 Core InputManager lists arrow keys but its key-event filter skips their names.
 H06 «Действие у стойки и одноразовый жетон» is next.
+
+## H06 — Действие у стойки и одноразовый жетон (2026-12-23)
+
+### What landed
+
+The optional v3 `interactable` adds a trusted Area3D to its owning entity.
+One `interact` press selects the nearest in-range owner, breaking ties by ID.
+A spent one-shot keeps focus so a repeat cannot activate a neighbor.
+The object emits `module_interacted(entity_id)` and
+`module_token_granted(owner_id, actor_id, action, token_id, operation_id)`
+on SignalBus. The HUD counts distinct operations within the scene.
+
+### Files touched
+
+`backend/schemas/agent_schemas.py`, `backend/services/godot_v3/`, Makefile,
+counter and kiosk fixtures, `tests/test_ir3_interact.py`, `tests/live/ir3_interact.{py,gd}`,
+[worker logs and frames](tests/live/artifacts/h06/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-interact` passed 28 offline checks. Untagged, v1, golden v2 and
+three existing v3 builds matched `3cdb6b4` byte for byte.
+Network-isolated `make verify-offline` passed 899 Python tests, 11/11 mocked
+agent contracts and 34/34 frontend tests. The live PostgreSQL checkpoint
+skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+The initial worker exited with code 137. On a fresh worker with
+`GODOT_WORKER_SOCKET` set, `make test-ir3-interact-live test-ir3-walk-live test-ir3-scene-live`
+passed 5/5, 1/1 and 3/3 in the isolated Godot 4.3 worker with Xvfb and llvmpipe.
+E gave zero at distance and at the capsule edge. At 1.2 m the
+[counter](tests/live/artifacts/h06/counter/bot.log) changed the HUD from
+[0](tests/live/artifacts/h06/counter/frame-1.png) to [1](tests/live/artifacts/h06/counter/frame-180.png).
+With [two overlapping triggers](tests/live/artifacts/h06/kiosk/bot.log), only
+`desk-7` granted a token to `player_0`. Repeats and re-entry kept both totals at one.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H07 «WorldState и постоянная идентичность» is next.

@@ -1,0 +1,26 @@
+{
+  "schema_version": 3,
+  "zones": [
+    {"zone_id": "pier", "transform": {"position": {"x": 8, "y": 0, "z": -4}}}
+  ],
+  "start_zone_id": "pier",
+  "spawn_transform": {"position": {"x": 0, "y": 0, "z": 3.2}},
+  "entities": [
+    {
+      "entity_id": "player", "zone_id": "pier",
+      "transform": {"position": {"x": 0.5, "y": 0, "z": 0}},
+      "components": {
+        "body": "trigger",
+        "interactable": {"action": "grant_token", "token_id": "other", "radius": 1.8}
+      }
+    },
+    {
+      "entity_id": "desk-7", "zone_id": "pier",
+      "transform": {"position": {"x": -0.5, "y": 0, "z": 0}},
+      "components": {
+        "body": "trigger",
+        "interactable": {"action": "grant_token", "token_id": "ferry-ticket", "radius": 1.8}
+      }
+    }
+  ]
+}
