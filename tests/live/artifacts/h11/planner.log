@@ -1,0 +1,53 @@
+H11 local model run, completed 2026-12-28T00:34:03+05:00
+Fedora release 45 (Forty Five)
+Loopback only (unshare -Urn, ip link set lo up). Temporary SQLite and in-process ASGI.
+llama-server --host 127.0.0.1 --port 18011 -m qwen.gguf --alias qwen3-h11 -dev Vulkan1 -sm none -ngl 99 -fa on -c 8192 -np 1 -lv 4
+KOTODAMA_IR3_PLANNER_PORT=18011 LLM_DESIGNER_MODEL=qwen3-h11 PYTEST_ADDOPTS=--log-cli-level=WARNING /usr/bin/time -v make test-ir3-planner-live
+
+Server log excerpts
+0.00.037.605 I cmn  common_param: common_params_print_info: build 13533 (1e74fb875) with GNU 11.4.0 for Linux x86_64
+0.00.038.854 I cmn  common_param:   - CPU     : AMD RYZEN AI MAX+ 395 w/ Radeon 8060S (63916 MiB, 63916 MiB free)
+0.00.181.255 I print_info: file type   = Q4_K - Medium
+0.00.181.388 I llama_prepare_model_devices: using device Vulkan1 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c9:00.0) - 129278 MiB free
+0.00.234.764 I print_info: general.name          = Qwen3-30B-A3B-Instruct-2507
+0.00.241.886 I load_tensors: offloaded 49/49 layers to GPU
+0.03.459.536 I srv  server_on_li: listening on http://localhost:18011
+0.07.680.682 I slot print_timing: id  0 | task 0 |       total time =    2455.58 ms /  1010 tokens
+0.09.333.991 I slot print_timing: id  0 | task 144 |       total time =    1637.06 ms /   201 tokens
+0.11.085.391 I slot print_timing: id  0 | task 280 |       total time =    1736.62 ms /   246 tokens
+0.12.845.614 I slot print_timing: id  0 | task 422 |       total time =    1744.91 ms /   228 tokens
+0.13.103.009 I slot print_timing: id  0 | task 566 |       total time =     242.26 ms /    42 tokens
+
+Test and time output (pytest-asyncio deprecation warning omitted)
+python -m pytest tests/live/ir3_planner.py -q -s -rs -p no:libtmux
+tests/live/ir3_planner.py::test_live_local_planner {"start_zone_id": "cafe", "zones": ["cafe", "cellar"], "entities": [{"entity_id": "Desk-7", "zone_id": "cafe", "body": "static"}, {"entity_id": "hatch", "zone_id": "cafe", "body": "trigger"}, {"entity_id": "stairs", "zone_id": "cellar", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "Desk-7", "token_id": "pass_1"}], "transitions": [{"trigger_id": "hatch", "target_zone_id": "cellar", "action": "interact", "requires_entity_id": "Desk-7"}, {"trigger_id": "stairs", "target_zone_id": "cafe", "action": "interact", "requires_entity_id": null}]}
+{"start_zone_id": "lobby", "zones": ["lobby", "gallery"], "entities": [{"entity_id": "Kiosk42", "zone_id": "lobby", "body": "static"}, {"entity_id": "lift", "zone_id": "lobby", "body": "trigger"}, {"entity_id": "arch", "zone_id": "gallery", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "Kiosk42", "token_id": "Ticket-A"}], "transitions": [{"trigger_id": "lift", "target_zone_id": "gallery", "action": "interact", "requires_entity_id": "Kiosk42"}, {"trigger_id": "arch", "target_zone_id": "lobby", "action": "interact", "requires_entity_id": null}]}
+{"start_zone_id": "station", "zones": ["station", "platform"], "entities": [{"entity_id": "Turnstile", "zone_id": "station", "body": "trigger"}, {"entity_id": "vending_3", "zone_id": "station", "body": "static"}, {"entity_id": "exit_2", "zone_id": "platform", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "vending_3", "token_id": "rail_card"}], "transitions": [{"trigger_id": "Turnstile", "target_zone_id": "platform", "action": "interact", "requires_entity_id": "vending_3"}, {"trigger_id": "exit_2", "target_zone_id": "station", "action": "interact", "requires_entity_id": null}]}
+{"start_zone_id": "cafe", "zones": ["cafe", "cellar"], "entities": [{"entity_id": "Desk-7", "zone_id": "cafe", "body": "static"}, {"entity_id": "hatch", "zone_id": "cafe", "body": "trigger"}, {"entity_id": "stairs", "zone_id": "cellar", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "Desk-7", "token_id": "pass_1"}], "transitions": [{"trigger_id": "hatch", "target_zone_id": "cellar", "action": "interact", "requires_entity_id": "Desk-7"}, {"trigger_id": "stairs", "target_zone_id": "cafe", "action": "interact", "requires_entity_id": null}]}
+{"code": "UNSUPPORTED_3D_MECHANIC", "unsupported": ["flight", "combat"]}
+PASSED
+
+============================== 1 passed in 8.91s ===============================
+	Command being timed: "make test-ir3-planner-live"
+	User time (seconds): 1.97
+	System time (seconds): 2.24
+	Percent of CPU this job got: 44%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:09.45
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 156504
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 55184
+	Voluntary context switches: 1348
+	Involuntary context switches: 278262
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 440
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

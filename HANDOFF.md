@@ -259,6 +259,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H08 — Переключение управления и камеры (DONE)
 [x] H09 — Переход между зонами с откатом (DONE)
 [x] H10 — Независимый маршрут проверки 3D (DONE)
+[x] H11 — Один промпт превращается в план v3 (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3535,3 +3536,39 @@ with `movement`, `zone_change` and `duplicate_token` respectively.
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H11 «Один промпт превращается в план v3» is next.
+
+## H11 — Один промпт превращается в план v3 (2026-12-28)
+
+### What landed
+
+Explicit 3D requests to `POST /api/v1/generation/start-prompt` return the original
+`text_description`, a closed component plan and validated GameIR v3. The builder
+assigns stable object positions and entry IDs, binds one-shot grants and checks
+door flags against local owners. The form shows the plan without creating a job
+or reserving a token. Unsupported mechanics return 422. Ordinary 2D starts keep
+the WizardInput path.
+
+### Files touched
+
+Generation API, agent and API schemas, `backend/services/{prompt_start,ir3_planner}.py`,
+studio form, client and form test, Makefile, [offline tests](tests/generation/test_ir3_planner.py),
+[live check](tests/live/ir3_planner.py), [run log](tests/live/artifacts/h11/planner.log) and HANDOFF.
+
+### Verification commands
+
+Extended `make test-prompt-start` passed 62 checks including malformed JSON, ID repair
+and real v3 assembly with mocked transport. `make test-ir-validator test-ir3-zone-change test-one-prompt-ui`
+passed 103, 31 and 6. With Godot off PATH, `unshare -Urn make verify-offline` passed
+1,063 Python tests, 11/11 mocked agent contracts and 35/35 frontend tests. The live
+PostgreSQL checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+`KOTODAMA_IR3_PLANNER_PORT=18011 LLM_DESIGNER_MODEL=qwen3-h11 /usr/bin/time -v make test-ir3-planner-live`
+passed against local Qwen3-30B-A3B on the Radeon 8060S. All three prompts preserved
+object, token and passage IDs. The repeat produced identical v3 and flight/combat
+returned 422. Earlier trials exposed duplicate passages and unstable entry IDs.
+No game or browser ran.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI warns of a duplicate OpenAPI operation ID for the GET/HEAD `game_file`
+route in `backend/api/preview.py`. H12 «Первая игра из браузера целиком» is next.

@@ -39,9 +39,10 @@ from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
+from backend.services.ir3_planner import UnsupportedMechanicError, plan_from_prompt
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
-from backend.services.prompt_start import wizard_from_prompt
+from backend.services.prompt_start import requests_3d, wizard_from_prompt
 from backend.services.workspace_manager import get_workspace_manager
 from backend.services.billing_service import get_billing_service
 from backend.services.progress_service import GenerationProgress, ProgressEvent, get_progress_service
@@ -49,7 +50,7 @@ from backend.core import paths
 from backend.db.generation import Lease, LeaseLost, current_lease
 from backend.db.session import get_db_session
 from backend.schemas.api_schemas import (
-    GenerationResponse, ProjectStatusResponse, PromptStartRequest, WebExportStatus,
+    GenerationResponse, PlannedGame3D, ProjectStatusResponse, PromptStartRequest, WebExportStatus,
 )
 # Canonical WizardInput lives in backend.schemas.agent_schemas (single source).
 from backend.schemas.agent_schemas import AudioRequest, WizardInput
@@ -78,11 +79,11 @@ async def start_generation(
     return await _start_generation(request, background_tasks, user, db)
 
 
-@router.post("/start-prompt", response_model=GenerationResponse)
+@router.post("/start-prompt", response_model=GenerationResponse | PlannedGame3D)
 async def start_from_prompt(
     request: PromptStartRequest, background_tasks: BackgroundTasks, user: CurrentUser, db: Database,
 ):
-    """Start from one description. The original is saved as the project's description.
+    """Return a validated plan for explicit 3D requests. Only 2D requests start a generation job.
 
     Defaults are adventure, top_down (side_scroller for platformer), pixel_art,
     fantasy and small. The first 80 characters of the first nonblank line supply
@@ -90,10 +91,16 @@ async def start_from_prompt(
     """
     # Avoid inference for ineligible users. _queue_run checks again under the account lock.
     await require_available_token(get_billing_service(), db, user.id, "generation")
+    is_3d = requests_3d(request.text_description)
     try:
+        if is_3d:
+            return await plan_from_prompt(request)
         wizard = await wizard_from_prompt(request)
+    except UnsupportedMechanicError as exc:
+        raise HTTPException(422, {"code": "UNSUPPORTED_3D_MECHANIC", "unsupported": exc.names}) from exc
     except (LLMSchemaValidationError, ValidationError, json.JSONDecodeError) as exc:
-        raise HTTPException(502, "Invalid game preferences from the model") from exc
+        detail = "Invalid 3D plan from the model" if is_3d else "Invalid game preferences from the model"
+        raise HTTPException(502, detail) from exc
     except LLMError as exc:
         raise HTTPException(503, "Game description service unavailable") from exc
     return await _start_generation(wizard, background_tasks, user, db, request.text_description)

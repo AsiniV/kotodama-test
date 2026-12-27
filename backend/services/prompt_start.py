@@ -51,6 +51,27 @@ _GENRES = {
 _GENRES.update({genre: genre for genre in _GENRES.values()})
 _GENRE_NAME = re.compile(r"(?<![\w-])(" + "|".join(map(re.escape, _GENRES)) + r")(?![\w-])")
 
+_DIMENSION = re.compile(
+    r"\b(?:(?P<two>2-?[dд]|двухмерн[а-яё]*|two[ -]dimensional)|"
+    r"(?P<three>3-?[dд]|тр[её]хмерн[а-яё]*|three[ -]dimensional))\b"
+)
+_NEGATED = re.compile(
+    r"\b(?:не|без|никак(?:их|ого|ой)|not|no|without|don't)"
+    r"(?:\s+(?:хочу|нужна?|делай|игру|в|want|a|game|in)){0,4}\s*$"
+)
+_OBJECT_ONLY = re.compile(r"[-\s]+(?:модел|принтер|печат|model|print|asset)")
+
+
+def requests_3d(text: str) -> bool:
+    """Keep ambiguous, mixed and negated descriptions on the existing 2D path."""
+    text = text.casefold()
+    dimensions = {
+        match.lastgroup
+        for match in _DIMENSION.finditer(text)
+        if not _NEGATED.search(text[:match.start()]) and not _OBJECT_ONLY.match(text, match.end())
+    }
+    return dimensions == {"three"}
+
 
 def _explicit_genre(text: str) -> str | None:
     """Keep an unambiguous genre ID. Leave negations and mixed genres to the interpreter."""

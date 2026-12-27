@@ -13,6 +13,7 @@ function PromptForm({ client }: { client: GameClient }) {
   const router = useRouter();
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [plan, setPlan] = useState<object | null>(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
 
@@ -23,24 +24,33 @@ function PromptForm({ client }: { client: GameClient }) {
     submitting.current = true;
     setBusy(true);
     setError('');
+    setPlan(null);
     try {
-      const { project_id } = await client.startPrompt(text);
-      router.push('/projects?project=' + encodeURIComponent(project_id));
+      const result = await client.startPrompt(text);
+      if ('project_id' in result) {
+        router.push('/projects?project=' + encodeURIComponent(result.project_id));
+        return;
+      }
+      setPlan(result.plan);
     } catch (reason) {
       setError(messageOf(reason));
-      submitting.current = false;
-      setBusy(false);
     }
+    submitting.current = false;
+    setBusy(false);
   }
 
   return <form className="grid gap-5 rounded-xl border bg-card p-5 shadow-sm sm:p-8" onSubmit={submit}>
     <label className="field">Описание игры
       <Textarea name="text_description" required maxLength={4000} rows={6} readOnly={busy}
         className="resize-y p-4 text-base font-normal" value={text}
-        onChange={event => setText(event.target.value)}
+        onChange={event => { setText(event.target.value); setPlan(null); }}
         placeholder="Например, лисёнок собирает светлячков в ночном лесу, чтобы зажечь маяк до рассвета." />
     </label>
     {error && <p className="error" role="alert">{error}</p>}
+    {plan && <details className="min-w-0 text-sm">
+      <summary className="cursor-pointer">План 3D готов. Сборка игры не запускалась, токен сохранён.</summary>
+      <pre className="mt-2 overflow-auto">{JSON.stringify(plan, null, 2)}</pre>
+    </details>}
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="max-w-sm text-sm text-muted-foreground">Нужна активная подписка. Один токен генерации спишется после успешного плейтеста. Веб-экспорт бесплатный.</p>
       <Button type="submit" size="lg" disabled={busy || !text.trim()}>

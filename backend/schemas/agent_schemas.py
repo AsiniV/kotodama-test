@@ -37,7 +37,8 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic.functional_validators import ModelWrapValidatorHandler
 
 
 # ============================================================================
@@ -947,6 +948,52 @@ class GameIRV3(_IR3Model):
     start_zone_id: WorldId
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
+
+
+# The prompt planner can name objects and actions. Geometry, controls, resource
+# paths and the player belong to the trusted builder.
+class PlannedEntity3D(_IR3Model):
+    entity_id: WorldId
+    zone_id: WorldId
+    body: Literal["static", "actor", "trigger"]
+
+
+class PlannedAction3D(_IR3Model):
+    action: Literal["grant_token"]
+    entity_id: WorldId
+    token_id: WorldId
+
+
+class PlannedDoor3D(_IR3Model):
+    trigger_id: WorldId
+    target_zone_id: WorldId
+    action: Literal["interact"]
+    requires_entity_id: WorldId | None = None
+
+
+class GamePlan3D(_IR3Model):
+    start_zone_id: WorldId
+    zones: list[WorldId] = Field(min_length=1, max_length=MAX_IR3_ZONES)
+    entities: list[PlannedEntity3D] = Field(max_length=MAX_IR3_ENTITIES)
+    actions: list[PlannedAction3D] = Field(max_length=MAX_IR3_ENTITIES)
+    transitions: list[PlannedDoor3D] = Field(max_length=MAX_IR3_TRANSITIONS)
+
+
+class PlannerReply3D(_IR3Model):
+    unsupported: list[WorldId] = Field(max_length=32)
+    plan: GamePlan3D | None = None
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def unsupported_capabilities(cls, data: Any, handler: ModelWrapValidatorHandler) -> "PlannerReply3D":
+        """Never let schema repair silently replace an unknown action or body with a supported one."""
+        try:
+            return handler(data)
+        except ValidationError as exc:
+            issues = exc.errors()
+            if all(e["type"] == "literal_error" and e["loc"][-1] in {"action", "body"} for e in issues):
+                return handler({"unsupported": [e["input"] for e in issues]})
+            raise
 
 
 def parse_game_ir(data: dict[str, Any] | str | bytes | GameIR | GameIRV3) -> GameIR | GameIRV3:
