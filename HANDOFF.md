@@ -258,6 +258,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H07 — WorldState и постоянная идентичность (DONE)
 [x] H08 — Переключение управления и камеры (DONE)
 [x] H09 — Переход между зонами с откатом (DONE)
+[x] H10 — Независимый маршрут проверки 3D (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3499,3 +3500,38 @@ Core `SceneManager.transition_with_fade` returns before fade-in on a failed load
 The H03 example uses `inspect` and `select`. Its map has no keyboard binding for
 `inspect` in H08. The H09 doors use the existing `interact` action.
 H09 leaves Core untouched. H10 «Независимый маршрут проверки 3D» is next.
+
+## H10 — Независимый маршрут проверки 3D (2026-12-27)
+
+### What landed
+
+The v3 route driver replays timed player key presses in a private worker snapshot.
+The test alone decides the outcome from body positions, collisions, area overlaps,
+SignalBus events and WorldState. It requires a complete trace at normal speed and
+checks both logs through process exit. The 2D driver, score and Phase 41 stay unchanged.
+
+### Files touched
+
+`backend/services/godot_v3/route.{gd,py}`, `tests/live/ir3_route.py`,
+`tests/test_ir3_route.py`, [worker evidence](tests/live/artifacts/h10/), Makefile and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-route test-ir3-zone-change test-worker-dispatch test-playtest-offline test-prompt-benchmark test-hybrid-baseline`
+passed 45, 31, 15, 23, 12 and 6 checks. The first offline run stopped with exit 143.
+With Godot off PATH, a fresh `unshare -Urn make verify-offline` passed 1,026 Python
+tests, 11/11 mocked agent contracts and 34/34 frontend tests. The PostgreSQL checkpoint
+skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+With `GODOT_CORE_PATH="$PWD/godot_core"` and `GODOT_WORKER_SOCKET` set, the isolated
+Godot 4.3 worker passed `make test-ir3-zone-change-live` (6/6) and
+`/usr/bin/time -v make test-ir3-route-live` (4/4) on Fedora 45 with Xvfb/X11 and llvmpipe.
+At `time_scale=1`, [player_0](tests/live/artifacts/h10/loop/bot.log) touched the H09 counter,
+entered the cellar, walked 1.60 m off the stairs and back, returned to the cafe
+and retried the counter. The [final frame](tests/live/artifacts/h10/loop/frame-190.png)
+shows one token. Disabled controls, a locked door and a repeatable reward failed
+with `movement`, `zone_change` and `duplicate_token` respectively.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H11 «Один промпт превращается в план v3» is next.
