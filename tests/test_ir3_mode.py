@@ -61,25 +61,29 @@ def test_one_room_router_fixed_bindings_and_one_camera(tmp_path):
         assert [p for p, n in nodes.items() if n.get("script") == f'ExtResource("{script}")'] == [path]
     assert plan["start"] == "overview"
     assert plan["modes"] == {m["mode_id"]: m for m in payload["mode_graph"]["modes"]}
-    assert plan["routes"]["overview"]["switch"] == {"target": "direct", "action": "interact", "condition": True}
-    assert plan["routes"]["direct"]["switch"]["target"] == "overview"
-    assert plan["routes"]["overview"]["panel"]["condition"] == {"flag": "panel"}
+    assert plan["routes"]["studio"]["overview"]["switch"] == {
+        "target": "direct",
+        "action": "interact",
+        "condition": True,
+    }
+    assert plan["routes"]["studio"]["direct"]["switch"]["target"] == "overview"
+    assert plan["routes"]["studio"]["overview"]["panel"]["condition"] == {"flag": "panel"}
     assert "missing_panel" in json.dumps(plan)
     assert all(
         b"missing_panel" not in p.read_bytes() for p in project.rglob("*") if p.is_file() and p.suffix != ".json"
     )
 
 
-def test_only_local_position_preserving_edges_and_stable_order(tmp_path):
+def test_local_position_preserving_edges_and_stable_order(tmp_path):
     payload = _payload("cafe")
     graph = payload["mode_graph"]
     _, plan = build(tmp_path, payload)
-    assert plan["routes"] == {"direct": {"map": {"action": "inspect", "target": "overview", "condition": True}}}
+    assert plan["routes"]["cafe"]["direct"] == {"map": {"action": "inspect", "target": "overview", "condition": True}}
     graph["modes"].reverse()
     graph["transitions"].reverse()
     assert build(tmp_path, payload)[1] == plan
     graph["transitions"][-1]["entry_point_id"] = "cafe_entry"
-    assert build(tmp_path, payload)[1]["routes"] == {}
+    assert "direct" not in build(tmp_path, payload)[1]["routes"]["cafe"]
 
 
 def test_graphless_keeps_original_view_and_controls(tmp_path):

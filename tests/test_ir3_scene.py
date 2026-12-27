@@ -23,14 +23,22 @@ def _payload(name):
     return json.loads((FIXTURES / f"{name}_ir_v3.json").read_bytes())
 
 
-def _tree(project):
+def _tree(project, resource=None):
     """Resolve the actual main scene and check references in load order, including all parents."""
     settings = (project / "project.godot").read_text()
     (main,) = re.findall(r'^run/main_scene="res://([^"]+)"$', settings, re.M)
-    assert list(project.rglob("*.tscn")) == [project / main]
+    plan = json.loads((project / "data/modes_3d.json").read_bytes())
+    targets = {
+        project / "scenes" / f"zone_{edge['zone']}.tscn"
+        for zone in plan["routes"].values()
+        for routes in zone.values()
+        for edge in routes.values()
+        if "zone" in edge
+    }
+    assert set(project.rglob("*.tscn")) == {project / main, *targets}
     assert 'SignalBus="*res://scripts/core/signal_bus.gd"' in settings
     nodes, resources = {}, {}
-    scene = (project / main).read_text()
+    scene = (project / (resource or main)).read_text()
     for block in scene.strip().split("\n\n")[1:]:
         header, *lines = block.splitlines()
         attrs = dict(re.findall(r'(\w+)="([^"]+)"', header))
@@ -117,17 +125,18 @@ def test_h03_graph_entities_and_inactive_zone():
     world = _payload("cafe")
     world["zones"].reverse()
     world["entities"][0]["components"] = {"visible": False}
-    nodes, _ = _tree(Path(integrate_godot_project("cafe", json.dumps(world))))
-    assert nodes["Zone_cellar"]["process_mode"] == "4" and nodes["Zone_cellar"]["visible"] == "false"
-    assert nodes["Zone_cellar"]["position"] == "Vector3(0.0, -4.0, 0.0)"
-    assert "Zone_cafe/Floor" in nodes and "Zone_cellar/Floor" not in nodes
+    project = Path(integrate_godot_project("cafe", json.dumps(world)))
+    nodes, _ = _tree(project)
+    assert "Zone_cafe/Floor" in nodes and "Zone_cellar" not in nodes
     assert "Zone_cafe/Entity_map/Visual" not in nodes and "Zone_cafe/Entity_map/Collision" in nodes
+    cellar, _ = _tree(project, "scenes/zone_cellar.tscn")
+    assert cellar["."]["position"] == "Vector3(0.0, -4.0, 0.0)"
     for edge in world["mode_graph"]["transitions"]:
-        path = f"Zone_{edge['source']['zone_id']}/Entity_{edge['trigger_id']}"
-        assert nodes[path]["type"] == "Area3D"
-        if edge["entry_point_id"]:
-            path = f"Zone_{edge['target']['zone_id']}/Entity_{edge['entry_point_id']}"
-            assert nodes[path]["type"] == "Marker3D"
+        for key, state, kind in (("trigger_id", "source", "Area3D"), ("entry_point_id", "target", "Marker3D")):
+            if edge[key]:
+                entity = "Entity_" + edge[key]
+                node = nodes["Zone_cafe/" + entity] if edge[state]["zone_id"] == "cafe" else cellar[entity]
+                assert node["type"] == kind
 
 
 def _files(project):
@@ -159,6 +168,7 @@ def test_candidates_are_private_and_reproducible(tmp_path):
         "scripts/modules/walk_input_3d.gd",
         "scripts/modules/room_3d.gd",
         "scripts/modules/world_state.gd",
+        "scripts/modules/zone_candidate.gd",
         "scripts/modules/floor.gdshader",
     }
     bus = "scripts/core/signal_bus.gd"
