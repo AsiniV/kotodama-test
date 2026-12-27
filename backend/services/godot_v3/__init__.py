@@ -1,4 +1,4 @@
-"""One metric room in a fresh Godot project. Only fixed, trusted files enter the candidate."""
+"""Metric rooms in a fresh Godot project. Only fixed, trusted files enter the candidate."""
 
 import json
 import math
@@ -181,12 +181,12 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
         )
 
-    def entity(self, entity: Entity3D, body: str, *, player: bool = False) -> str:
+    def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False) -> str:
         kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
         path = self.node(
             "Player" if player else f"Entity_{entity.entity_id}",
             kind[body],
-            f"Zone_{entity.zone_id}",
+            parent,
             *_transform(entity.transform),
             f'metadata/entity_id = "{entity.entity_id}"',
             *(['script = ExtResource("Walk")'] if player else []),
@@ -289,16 +289,20 @@ def _modes(ir: GameIRV3) -> ModeGraph3D:
     return ModeGraph3D(start_mode_id=default.mode_id, modes=[default])
 
 
-def _mode_data(graph: ModeGraph3D, zone_id: str) -> str:
-    # Only switches which keep the room and position belong to the mode manager.
-    routes: dict[str, dict[str, dict]] = {}
+def _mode_data(graph: ModeGraph3D) -> str:
+    routes: dict[str, dict[str, dict[str, dict]]] = {}
     for edge in graph.transitions:
-        if edge.source.zone_id == edge.target.zone_id == zone_id and edge.entry_point_id is None:
-            routes.setdefault(edge.source.mode_id, {})[edge.trigger_id] = {
-                "target": edge.target.mode_id,
-                "action": edge.action or "",
-                "condition": edge.model_dump()["condition"],
-            }
+        route = {
+            "target": edge.target.mode_id,
+            "action": edge.action or "",
+            "condition": edge.model_dump()["condition"],
+        }
+        if edge.source.zone_id != edge.target.zone_id:
+            route.update(zone=edge.target.zone_id, entry=edge.entry_point_id)
+        elif edge.entry_point_id is not None:
+            continue  # Same-room teleport is distinct from a position-preserving mode switch.
+        zone = routes.setdefault(edge.source.zone_id, {})
+        zone.setdefault(edge.source.mode_id, {})[edge.trigger_id] = route
     return json.dumps(
         {
             "start": graph.start_mode_id,
@@ -309,38 +313,42 @@ def _mode_data(graph: ModeGraph3D, zone_id: str) -> str:
     )
 
 
-def _scene(ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str]) -> str:
-    scene = _Scene(scripts)
-    scene.node(
-        "World",
-        "Node3D",
-        "",
-        'script = ExtResource("Room")',
-        f'player_path = NodePath("Zone_{ir.start_zone_id}/Player")',
-    )
-    for zone in ir.zones:
-        active = zone.zone_id == ir.start_zone_id
-        inactive = [] if active else ["visible = false", "process_mode = 4"]
-        path = scene.node(
-            f"Zone_{zone.zone_id}",
+def _scene(
+    ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str], zone_id: str | None = None
+) -> str:
+    # Main owns the session views. A door loads only the target zone, even on the way back.
+    main = zone_id is None
+    zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
+    scene = _Scene(scripts if main else {key: file for key, file in scripts.items() if key == "Interactable"})
+    if main:
+        scene.node(
+            "World",
             "Node3D",
-            ".",
-            *_transform(zone.transform),
-            f'metadata/zone_id = "{zone.zone_id}"',
-            *inactive,
+            "",
+            'script = ExtResource("Room")',
+            f'player_path = NodePath("Zone_{zone.zone_id}/Player")',
         )
-        if active:
-            scene.room(path, zone.room, zone.transform.scale)
+    scene.node(
+        f"Zone_{zone.zone_id}",
+        "Node3D",
+        "." if main else "",
+        *_transform(zone.transform),
+        f'metadata/zone_id = "{zone.zone_id}"',
+    )
+    parent = f"Zone_{zone.zone_id}" if main else "."
+    scene.room(parent, zone.room, zone.transform.scale)
+    inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
+    inferred.update({edge.trigger_id: "trigger" for edge in graph.transitions})
+    for entity in ir.entities:
+        if entity.zone_id == zone.zone_id:
+            scene.entity(entity, entity.components.body or inferred.get(entity.entity_id, "static"), parent)
+    if not main:
+        return scene.render()
 
-    player_path = scene.entity(player, "actor", player=True)
+    player_path = scene.entity(player, "actor", parent, player=True)
     for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
         if script in scripts and any(m.controls == "character" and action in m.allowed_actions for m in graph.modes):
             scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
-    edges = graph.transitions
-    inferred = {edge.entry_point_id: "entry" for edge in edges if edge.entry_point_id}
-    inferred.update({edge.trigger_id: "trigger" for edge in edges})
-    for entity in ir.entities:
-        scene.entity(entity, entity.components.body or inferred.get(entity.entity_id, "static"))
     if "TokenHUD" in scripts or ir.mode_graph:
         scene.hud(tokens="TokenHUD" in scripts, modes=ir.mode_graph is not None)
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
@@ -362,6 +370,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     player = _player(ir)
     graph = _modes(ir)
     scene = _scene(ir, player, graph, scripts)
+    targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}
     if not isinstance(game_id, str) or not game_id:
         raise ValueError("Invalid project ID")
     if workspace_path is None and (game_id in (".", "..") or Path(game_id).name != game_id):
@@ -381,6 +390,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
             (core / INPUT_MANAGER, INPUT_MANAGER),
             (core / STATE_MACHINE, STATE_MACHINE),
             (modules / "world_state.gd", WORLD_STATE),
+            (modules / "zone_candidate.gd", "scripts/modules/zone_candidate.gd"),
             *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
             (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
         ):
@@ -390,9 +400,12 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
             shutil.copyfile(source, project / target)
         (project / MAIN_SCENE).parent.mkdir()
         (project / MAIN_SCENE).write_text(scene, encoding="utf-8")
+        for zone_id in sorted(targets):
+            path = project / "scenes" / f"zone_{zone_id}.tscn"
+            path.write_text(_scene(ir, player, graph, scripts, zone_id), encoding="utf-8")
         (project / "data").mkdir()
         (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
-        (project / "data/modes_3d.json").write_text(_mode_data(graph, ir.start_zone_id), encoding="utf-8")
+        (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
         (project / "project.godot").write_text(PROJECT, encoding="utf-8")
         return project
     except Exception:

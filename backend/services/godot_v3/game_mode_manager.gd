@@ -3,8 +3,11 @@ extends Node
 signal module_request_mode_3d(mode_id: String, trigger_id: String, action: String, result: Dictionary)
 signal module_mode_changed_3d(previous: String, current: String)
 signal module_mode_action_3d(mode_id: String, action: String, position: Vector2)
+signal module_install_zone_3d(zone: Node3D, spawn: Transform3D, result: Dictionary)
+signal module_zone_finished_3d(source: String, target: String, reason: String)
 signal module_move_input_3d(stick: Vector2)
 
+const ZoneCandidate := preload("res://scripts/modules/zone_candidate.gd")
 const DIRECTIONS := ["move_left", "move_right", "move_up", "move_down"]
 
 var _bus: Node
@@ -77,6 +80,14 @@ func _clear_input() -> void:
 		_bus.emit_signal(&"module_desired_move_3d", body, &"player", Vector3.ZERO)
 
 
+func _routes() -> Dictionary:
+	var body := _player()
+	if body == null:
+		return {}
+	var zone_id: String = body.get_parent().get_meta("zone_id")
+	return _plan.routes.get(zone_id, {}).get(_active.mode_id, {})
+
+
 func _request(target: String, trigger: String, action: String, result: Dictionary) -> void:
 	result.ok = false
 	if not _enabled():
@@ -85,10 +96,18 @@ func _request(target: String, trigger: String, action: String, result: Dictionar
 	if not _plan.modes.has(target):
 		result.reason = "unknown_mode"
 		return
-	var routes: Dictionary = _plan.routes.get(_active.mode_id, {})
+	var routes := _routes()
 	var edge: Dictionary = routes.get(trigger, {})
 	if edge.is_empty() or edge.target != target or edge.action != action or not _condition_met(edge.condition):
 		result.reason = "unavailable"
+		return
+	if edge.has("zone"):
+		var body := _player()
+		var area := body.get_parent().get_node_or_null("Entity_" + trigger) as Area3D
+		if area == null or not area.overlaps_body(body):
+			result.reason = "out_of_reach"
+			return
+		_change_zone(edge, result)
 		return
 	result.ok = _switch(target)
 	result.reason = "ok" if result.ok else "prepare_failed"
@@ -108,42 +127,118 @@ func _switch(target: String) -> bool:
 	var next: Dictionary = _plan.modes[target]
 	# Stage both views before touching the current camera, UI or routing table.
 	# Failure only needs to reopen the previous input context.
-	var prepared := _prepare(next)
+	var body := _player()
+	var prepared := _prepare(next, _camera, body.position) if body != null else {}
 	if prepared.is_empty():
 		_switching = false
 		return false
+	_apply_camera(_camera, prepared)
+	_activate(next, prepared)
+	_switching = false
+	return true
+
+
+func _change_zone(edge: Dictionary, result: Dictionary) -> void:
+	_switching = true
+	result.reason = "pending"
+	var body := _player()
+	var source := body.get_parent()
+	var source_id: String = source.get_meta("zone_id")
+	body.set_physics_process(false)
+	_clear_input()
+	# Hold the lock through key repeats, reentrant requests and the completion callbacks.
+	await get_tree().process_frame
+	var candidate := ZoneCandidate.new()
+	var failure: String = await candidate.prepare(_room, body, edge)
+	if failure.is_empty():
+		if get_tree().paused or not _state.is_game_active() or _player() != body:
+			failure = "inactive"
+		else:
+			failure = _install(candidate, edge.target)
+	candidate.discard()
+	if failure.is_empty():
+		source.free()
+		_bus.emit_signal(&"module_level_loaded", edge.zone)
+	if is_instance_valid(body):
+		_clear_input()
+		_bus.emit_signal(&"module_desired_move_3d", body, &"ai", Vector3.ZERO)
+		body.set_physics_process(true)
+	result.ok = failure.is_empty()
+	result.reason = "ok" if result.ok else failure
+	_bus.emit_signal(&"module_zone_finished_3d", source_id, edge.zone, result.reason)
+	_switching = false
+
+
+func _install(candidate: ZoneCandidate, target: String) -> String:
+	var next: Dictionary = _plan.modes[target]
+	var camera := candidate.camera
+	var prepared := _prepare(next, camera, candidate.spawn.origin)
+	if prepared.is_empty():
+		return "context"
+	var overview: Transform3D = camera.get_parent().transform
+	var size := camera.size
+	var distance := camera.position.z
+	_apply_camera(camera, prepared)
+	if not camera.is_position_in_frustum(candidate.zone.to_global(candidate.spawn.origin + Vector3.UP)):
+		return "context"
+
+	# This final swap is synchronous. Keep the previous camera and room until WorldState accepts.
+	candidate.zone.reparent(_room, false)
+	camera.make_current()
+	var installed := {}
+	if get_viewport().get_camera_3d() == camera:
+		_bus.emit_signal(&"module_install_zone_3d", candidate.zone, candidate.spawn, installed)
+	if not installed.get("ok", false):
+		_camera.make_current()
+		candidate.zone.free()
+		return "install"
+	_camera = camera
+	_view = camera.get_parent()
+	_overview = overview
+	_size = size
+	_distance = distance
+	_activate(next, prepared)
+	return ""
+
+
+func _apply_camera(camera: Camera3D, prepared: Dictionary) -> void:
+	camera.get_parent().transform = prepared.view
+	camera.position.z = prepared.distance
+	camera.size = prepared.size
+	camera.projection = prepared.projection
+
+
+func _activate(next: Dictionary, prepared: Dictionary) -> void:
 	var previous: String = _active.get("mode_id", "")
-	_view.transform = prepared.view
-	_camera.position.z = prepared.distance
-	_camera.size = prepared.size
-	_camera.projection = prepared.projection
 	if _tokens != null:
 		_tokens.visible = next.ui == "hud"
 	if _label != null:
 		_label.text = prepared.caption
 	_active = next
-	_bus.emit_signal(&"module_mode_changed_3d", previous, target)
-	_switching = false
-	return true
+	_bus.emit_signal(&"module_mode_changed_3d", previous, next.mode_id)
 
 
-func _prepare(mode: Dictionary) -> Dictionary:
+func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 	if mode.controls not in ["character", "pointer"] or _player() == null:
 		return {}
-	if not is_instance_valid(_camera) or not _camera.is_current():
+	if mode.controls == "character" and "move" in mode.allowed_actions and not _player().has_node("WalkInput"):
 		return {}
-	var view := _overview
-	var size := _size
-	var distance := _distance
+	if not is_instance_valid(camera) or not camera.is_current():
+		return {}
+	var view: Transform3D = _overview if camera == _camera else camera.get_parent().transform
+	var size := _size if camera == _camera else camera.size
+	var distance := _distance if camera == _camera else camera.position.z
 	var projection := Camera3D.PROJECTION_ORTHOGONAL
 	match mode.camera:
 		"overhead":
 			pass
 		"isometric":
 			view.basis = Basis.from_euler(Vector3(-atan(1.0 / sqrt(2.0)), PI / 4.0, 0))
-			size = _camera.get_meta("isometric_size")
+			size = camera.get_meta("isometric_size", 0.0)
+			if size <= 0.0:
+				return {}
 		"follow":
-			view = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-35)), _player().position + Vector3.UP)
+			view = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-35)), spawn + Vector3.UP)
 			distance = 6.0
 			projection = Camera3D.PROJECTION_PERSPECTIVE
 		_:
@@ -236,8 +331,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _use_trigger() -> bool:
-	# E at a local mode trigger consumes the press before the H06 interaction.
-	var routes: Dictionary = _plan.routes.get(_active.mode_id, {})
+	# E at a mode trigger or door consumes the press before the H06 interaction.
+	var routes := _routes()
 	var body := _player()
 	if body == null:
 		return false

@@ -9,6 +9,7 @@ signal module_interact_target_3d(owner_id: String, actor_id: String)
 signal module_check_interaction_3d(owner_id: String, actor_id: String, result: Dictionary)
 signal module_token_granted(owner_id: String, actor_id: String, action: String, token_id: String, operation_id: String)
 signal module_token_count_3d(count: int)
+signal module_commit_zone_3d(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary)
 signal module_check_flag_3d(flag: String, result: Dictionary)
 
 var _state: Dictionary
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_state = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_3d.json"))
 	_state.version = VERSION
 	_state.flags = {}
+	_state.inactive_zones = {}
 	_state.applied_operations = {}
 	_state.entities[_state.player_id].inventory = {}
 
@@ -26,6 +28,7 @@ func _ready() -> void:
 		if String(channel.name).begins_with("module_") and not bus.has_signal(channel.name):
 			bus.add_user_signal(channel.name, channel.args)
 	bus.connect(&"module_restore_position_3d", _restore_position)
+	bus.connect(&"module_commit_zone_3d", _commit_zone)
 	bus.connect(&"module_record_position_3d", _record_position)
 	bus.connect(&"module_interact_target_3d", _request_token)
 	bus.connect(&"module_level_loaded", _publish_count)
@@ -44,9 +47,35 @@ func serialize() -> Dictionary:
 
 func _restore_position(zone_id: String, entity_id: String, result: Dictionary) -> void:
 	var zone: Dictionary = _state.zone_snapshot
-	if zone.zone_id == zone_id and zone.positions.has(entity_id):
-		var xyz: Array = zone.positions[entity_id]
+	var positions: Dictionary = zone.positions if zone.zone_id == zone_id else _state.inactive_zones.get(zone_id, {})
+	if positions.has(entity_id):
+		var xyz: Array = positions[entity_id]
 		result.position = Vector3(xyz[0], xyz[1], xyz[2])
+
+
+func _commit_zone(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary) -> void:
+	# Accept complete local snapshots only. No nodes, stale player copies or callbacks during commit.
+	var actor: String = _state.player_id
+	if source != _state.zone_snapshot.zone_id or source == target or not entering.has(actor):
+		return
+	var saved := {source: {}, target: {}}
+	for id: String in _state.entities:
+		var zone_id: String = target if id == actor else _state.entities[id].zone_id
+		if not saved.has(zone_id):
+			continue
+		var pos = (leaving if zone_id == source else entering).get(id)
+		if not pos is Vector3 or not pos.is_finite():
+			return
+		saved[zone_id][id] = [pos.x, pos.y, pos.z]
+	if leaving.size() != saved[source].size() or entering.size() != saved[target].size():
+		return
+	if entering.size() < 2:  # Every zone change needs at least the actor and a destination entry.
+		return
+	_state.inactive_zones[source] = saved[source]
+	_state.inactive_zones.erase(target)
+	_state.zone_snapshot = {"zone_id": target, "positions": saved[target]}
+	_state.entities[actor].zone_id = target
+	result.ok = true
 
 
 func _record_position(zone_id: String, entity_id: String, position: Vector3) -> void:

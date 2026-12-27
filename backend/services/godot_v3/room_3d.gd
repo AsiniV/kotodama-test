@@ -14,6 +14,7 @@ func _ready() -> void:
 	var player := get_node(player_path) as CharacterBody3D
 	var bus := get_node("/root/SignalBus")
 	bus.connect(&"module_check_interaction_3d", _check_interaction)
+	bus.connect(&"module_install_zone_3d", _install_zone)
 	bus.emit_signal("module_level_loaded", player.get_parent().get_meta("zone_id"))
 
 
@@ -54,3 +55,34 @@ func _unbind(view: Node) -> void:
 	_views.erase(entity_id)
 	var zone_id: String = view.get_parent().get_meta("zone_id")
 	get_node("/root/SignalBus").emit_signal(&"module_record_position_3d", zone_id, entity_id, view.position)
+
+
+func _install_zone(zone: Node3D, spawn: Transform3D, result: Dictionary) -> void:
+	var player := get_node(player_path) as CharacterBody3D
+	var source := player.get_parent()
+	var leaving := {}
+	var entering := {}
+	for id: String in _views:
+		if _views[id] != player:
+			leaving[id] = _views[id].position
+	for entity in zone.get_children():
+		if entity.has_meta("entity_id"):
+			entering[entity.get_meta("entity_id")] = entity.position
+	entering[player.get_meta("entity_id")] = spawn.origin
+	get_node("/root/SignalBus").emit_signal(&"module_commit_zone_3d",
+		source.get_meta("zone_id"), zone.get_meta("zone_id"), leaving, entering, result)
+	if not result.get("ok", false):
+		return
+
+	# The incoming snapshot now owns the player. Never record the old body's exit into it.
+	source.child_entered_tree.disconnect(_bind)
+	source.child_exiting_tree.disconnect(_unbind)
+	_views.clear()
+	player.reparent(zone, false)
+	player.transform = spawn
+	player.velocity = Vector3.ZERO
+	player_path = get_path_to(player)
+	zone.child_entered_tree.connect(_bind)
+	zone.child_exiting_tree.connect(_unbind)
+	for child in zone.get_children():
+		_bind(child)

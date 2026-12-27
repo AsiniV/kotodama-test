@@ -257,6 +257,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H06 — Действие у стойки и одноразовый жетон (DONE)
 [x] H07 — WorldState и постоянная идентичность (DONE)
 [x] H08 — Переключение управления и камеры (DONE)
+[x] H09 — Переход между зонами с откатом (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3453,3 +3454,48 @@ moved 0.10 m against held W. Unknown mode and failed UI preparation preserved co
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H09 «Переход между зонами с откатом» is next.
+
+## H09 — Переход между зонами с откатом (2026-12-27)
+
+### What landed
+
+The v3 builder emits a PackedScene per door destination. GameModeManager locks
+input and keeps the source visible while an isolated World3D checks the entry,
+floor, capsule clearance, camera and controls. WorldState accepts complete local
+snapshots before the room moves the same player and releases the previous zone.
+Failures discard the candidate and restore the original camera and input.
+
+### Files touched
+
+`backend/services/godot_v3/`, Makefile, [door fixture](tests/fixtures/door_ir_v3.json),
+`tests/test_ir3_{mode,scene,zone_change}.py`, `tests/live/ir3_zone_change.{gd,py}`,
+[worker evidence](tests/live/artifacts/h09/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-zone-change test-ir3-mode test-ir3-state test-ir3-interact test-ir3-walk test-integrator-geometry test-ir-validator test-worker-dispatch`
+passed 31, 25, 26, 28, 13, 33, 103 and 15 checks. Untagged, v1 and golden v2
+builds matched `6f1da717a72954fa3ac2d10096132f05d64d92ff` byte for byte.
+With IP networking disabled and Godot off PATH, `make verify-offline` passed 981 Python
+tests, 11/11 mocked contracts and 34/34 frontend tests. The live PostgreSQL checkpoint
+skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+With `GODOT_CORE_PATH="$PWD/godot_core"` and `GODOT_WORKER_SOCKET` set,
+`/usr/bin/time -v make test-ir3-zone-change-live`
+passed 6/6 in a fresh isolated Godot 4.3 worker on Fedora 45 with Xvfb and llvmpipe.
+An earlier interrupted run (exit 143) is excluded. [Ten round trips](tests/live/artifacts/h09/loop/bot.log)
+kept `player_0`, one grant in 11 attempts, stable handler counts and zero orphan
+nodes. Double E caused one switch. From E to completion, the median was 17.57 ms
+and the maximum was 18.48 ms. The longest gap between `frame_post_draw` events
+was 24.20 ms. All five failures (missing [resource](tests/live/artifacts/h09/resource/bot.log),
+no floor under the entry, blocked capsule, invalid UI and stale registry) kept the original
+snapshot and frame. Fresh movement worked after each rejection.
+`make test-ir3-mode-live test-ir3-state-live test-ir3-interact-live test-ir3-walk-live test-ir3-scene-live`
+passed 1, 1, 5, 1 and 3 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Core `SceneManager.transition_with_fade` returns before fade-in on a failed load.
+The H03 example uses `inspect` and `select`. Its map has no keyboard binding for
+`inspect` in H08. The H09 doors use the existing `interact` action.
+H09 leaves Core untouched. H10 «Независимый маршрут проверки 3D» is next.
