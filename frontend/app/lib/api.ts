@@ -24,6 +24,7 @@ export type WebExport = {
 // Older servers can omit the estimate. A null value means no comparable measurements yet.
 type Estimate = { estimated_time_seconds?: number | null };
 type GenerationStart = Estimate & { project_id: string; run_id: string; estimated_credits: number };
+type PlannedGame3D = { status: 'planned'; text_description: string; plan: object; game_ir: { schema_version: 3 } };
 export type GenerationStatus = Estimate & {
   run_id?: string | null;
   web_export: WebExport;
@@ -101,6 +102,9 @@ export function messageOf(error: unknown) {
 async function checked(response: Response) {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
+    if (response.status === 422 && body?.detail?.code === 'UNSUPPORTED_3D_MECHANIC') {
+      throw new ApiError(422, 'В 3D пока не поддерживаются ' + body.detail.unsupported.join(', ') + '.');
+    }
     const detail = typeof body?.detail === 'string' ? body.detail : body?.detail?.message;
     const fallback: Record<number, string> = {
       401: 'Сеанс истёк. Войдите снова.',
@@ -216,7 +220,7 @@ export function gameClient(token: string, expired: () => void) {
     start: (input: WizardInput) => json<GenerationStart>(generation + '/start', post(input)),
     edit: (id: string, input: WizardInput) => json<GenerationStart>(project(id) + '/edit', post(input)),
     startPrompt: (text: string) =>
-      json<GenerationStart>(generation + '/start-prompt', post({ text_description: text })),
+      json<GenerationStart | PlannedGame3D>(generation + '/start-prompt', post({ text_description: text })),
     status: (id: string, signal?: AbortSignal) =>
       json<GenerationStatus>(generation + '/status/' + encodeURIComponent(id) + '?include_thumbnail=true', { signal }),
     preview: (id: string, signal?: AbortSignal) =>

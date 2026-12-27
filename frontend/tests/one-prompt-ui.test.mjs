@@ -70,6 +70,26 @@ test('one description and a double submit start once and open only the returned 
   assert.equal(page.root.findByProps({ role: 'progressbar' }).props['aria-valuenow'], 37);
 });
 
+test('a 3D plan keeps the original text and never navigates to a missing project', async t => {
+  const text = '  3D: стойка в кафе.\n';
+  const plan = { zones: ['cafe'] };
+  const { page, calls, field, button, fill, submit } = openHome(t,
+    Response.json({ detail: { code: 'UNSUPPORTED_3D_MECHANIC', unsupported: ['flight'] } }, { status: 422 }),
+    Response.json({ status: 'planned', text_description: text, plan, game_ir: { schema_version: 3 } }));
+  fill(text + 'Полёты.');
+  await act(submit);
+  assert.match(page.root.findByProps({ role: 'alert' }).children[0], /flight/);
+  fill(text);
+  await act(submit);
+  assert.deepEqual(JSON.parse(page.root.findByType('pre').children[0]), plan);
+  assert.equal(field().value, text);
+  assert.equal(button().disabled, false);
+  assert.equal(calls.length, 2);
+  assert.equal(router.push.mock.callCount(), 0);
+  fill(idea);
+  assert.equal(page.root.findAllByType('pre').length, 0);
+});
+
 test('empty and whitespace-only input cannot start generation', async t => {
   const { calls, button, fill, submit } = openHome(t);
   for (const text of ['', ' \t\n ']) {
