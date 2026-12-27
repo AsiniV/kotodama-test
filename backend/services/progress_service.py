@@ -18,7 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.db.generation import LeaseLost, current_lease
 from backend.models.schemas import ArchivedGenerationRun, GenerationProgressRecord
 from backend.schemas.agent_schemas import WizardInput
-from backend.services.stage_eta import RunTiming, profile_key, recent_medians
+from backend.schemas.api_schemas import PlannedGame3D
+from backend.services.stage_eta import GRAPH_NODES, IR3_NODES, RunTiming, profile_key, recent_medians
 
 logger = logging.getLogger("kotodama.services.progress")
 
@@ -303,16 +304,20 @@ class ProgressService:
         return progress
 
     async def queue_run(
-        self, db: AsyncSession, *, project_id: str, user_id: str, run_id: str, operation: str, wizard: WizardInput,
+        self, db: AsyncSession, *, project_id: str, user_id: str, run_id: str, operation: str, wizard: WizardInput | PlannedGame3D,
     ) -> GenerationProgress:
         profile = profile_key(wizard, operation)
         estimates = await recent_medians(db, profile)
         now = self.clock()
         timing = RunTiming(run_id=run_id, profile=profile, since=now, estimates=estimates)
-        if wizard.quest_complexity == "none":
-            timing.skipped.add("quest_designer")
-        if wizard.dialogue_depth == "none":
-            timing.skipped.add("dialogue_writer")
+        if isinstance(wizard, PlannedGame3D):
+            timing.is_3d = True
+            timing.skipped = set(GRAPH_NODES).difference(IR3_NODES)
+        else:
+            if wizard.quest_complexity == "none":
+                timing.skipped.add("quest_designer")
+            if wizard.dialogue_depth == "none":
+                timing.skipped.add("dialogue_writer")
         progress = GenerationProgress(
             project_id=project_id, user_id=user_id, status=STATUS_PENDING, timing=timing, durable_job=True,
             run_id=run_id, operation=operation,

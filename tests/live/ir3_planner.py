@@ -13,7 +13,7 @@ from backend.services import llm_client
 from backend.services.billing_service import BillingService
 from backend.services.ir_validator import validate_game_ir
 
-START = "/api/v1/generation/start-prompt"
+START = "/api/v1/generation/start-prompt?plan_only=true"
 UNSUPPORTED = "Сделай 3D-игру с полётами на драконе и воздушным боем."
 
 

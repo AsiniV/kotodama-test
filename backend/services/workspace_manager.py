@@ -52,7 +52,7 @@ class WorkspaceManager:
     # Workspace lifecycle
     # ------------------------------------------------------------------
     async def create_workspace(
-        self, project_id: str, user_id: str, *, workspace_path: Path | None = None,
+        self, project_id: str, user_id: str, *, workspace_path: Path | None = None, copy_template: bool = True,
     ) -> Path:
         """Create a new workspace from the godot_core template.
 
@@ -67,12 +67,13 @@ class WorkspaceManager:
         # Deterministic subdirectories of the canonical layout.
         (workspace_path / paths.STAGING_ASSETS_DIR_NAME).mkdir(parents=True, exist_ok=True)
 
-        # Copy Godot core template into godot_project/
-        if self.templates_path.is_dir():
-            await self._copy_template(workspace_path)
-        godot_project = workspace_path / paths.GODOT_PROJECT_DIR_NAME
-        (godot_project / "assets").mkdir(parents=True, exist_ok=True)
-        (godot_project / "data").mkdir(parents=True, exist_ok=True)
+        # v3 installs a complete trusted candidate into the private workspace.
+        if copy_template:
+            if self.templates_path.is_dir():
+                await self._copy_template(workspace_path)
+            godot_project = workspace_path / paths.GODOT_PROJECT_DIR_NAME
+            (godot_project / "assets").mkdir(parents=True, exist_ok=True)
+            (godot_project / "data").mkdir(parents=True, exist_ok=True)
 
         # Initialize git repo and create the tagged baseline commit.
         await self._init_git(workspace_path)

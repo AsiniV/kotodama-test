@@ -39,6 +39,7 @@ function Details({ client, id, runId }: Source & { runId: string }) {
     <Summary run={run} detail />
     {run.run_id !== 'legacy' && <code className="break-all text-xs">{run.run_id}</code>}
     {run.current_agent && <span>Этап · {run.current_agent}</span>}
+    {run.result?.rooms_visited && <span>Проверенный маршрут · {run.result.rooms_visited.join(' → ')}</span>}
     {run.result?.stability_score != null && <span>Стабильность · {run.result.stability_score}/100</span>}
     {run.error_message && <span className="error">{run.error_message}</span>}
     <h3 className="border-t pt-3 font-semibold">События · {run.events.length}</h3>

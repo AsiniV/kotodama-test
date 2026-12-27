@@ -260,6 +260,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H09 — Переход между зонами с откатом (DONE)
 [x] H10 — Независимый маршрут проверки 3D (DONE)
 [x] H11 — Один промпт превращается в план v3 (DONE)
+[x] H12 — Первая игра из браузера целиком (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3572,3 +3573,39 @@ No game or browser ran.
 
 FastAPI warns of a duplicate OpenAPI operation ID for the GET/HEAD `game_file`
 route in `backend/api/preview.py`. H12 «Первая игра из браузера целиком» is next.
+
+## H12 — Первая игра из браузера целиком (2026-12-28)
+
+### What landed
+
+`POST /api/v1/generation/start-prompt` queues the H11 two-room, one-token plan
+through the existing job, private workspace, settlement and automatic Web export.
+The H10 input replay checks both cameras, the return trip, HUD and second E press
+before publication. The 3D path uses trusted shapes and skips 2D media and code
+generation. Cold Web starts bind the room after WorldState is ready. Other 3D
+plans and `?plan_only=true` keep the unbilled preview.
+
+### Files touched
+
+Generation API and schemas, planner, orchestration, workspace, progress and ETA,
+`godot_v3` runtime and route, studio form, project status and history, Makefile,
+generation and UI tests, [live evidence](tests/live/artifacts/h12/live.log) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-web test-prompt-start test-ir3-route` passed 8, 63 and 45 tests.
+`unshare -Urn make verify-offline` passed 1,072 Python tests, 11/11 agent contracts
+and 36 frontend tests. The live PostgreSQL test skipped without a DSN.
+
+On Fedora 45, `/usr/bin/time -v make test-ir3-web-live` passed 3/3 with local
+Qwen3 on Radeon 8060S, SQLite, isolated Godot 4.3 and Chromium. Both home-page
+runs played through «Играть» with mirrored layouts, matching ZIP hashes and IDs,
+one debit and zero holds each. The broken door blocked export with no debit or hold.
+`make test-auto-web-export-live` ran the 2D forest separately with scripted model
+and media providers, real Godot and Chromium (900 frames, zero errors, 73 px movement).
+
+### Adjacent bugs noticed (NOT fixed)
+
+Chromium blocked a cross-port preview on 127.0.0.1 despite HTTP 200.
+The localhost setup worked with the existing headers.
+H13 «Инвентарь и обмен ресурсами» is next.

@@ -972,6 +972,7 @@ class PlannedDoor3D(_IR3Model):
 
 
 class GamePlan3D(_IR3Model):
+    counter_side: Literal["left", "right"] = "left"
     start_zone_id: WorldId
     zones: list[WorldId] = Field(min_length=1, max_length=MAX_IR3_ZONES)
     entities: list[PlannedEntity3D] = Field(max_length=MAX_IR3_ENTITIES)

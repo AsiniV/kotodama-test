@@ -214,6 +214,10 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 		_tokens.visible = next.ui == "hud"
 	if _label != null:
 		_label.text = prepared.caption
+		if next.ui == "hud" and _tokens != null and _plan.modes.has("isometric") and _plan.modes.has("follow"):
+			var zone: String = _player().get_parent().get_meta("zone_id")
+			_label.text = "%s    ·    WASD  Move    ·    E  Token / Door" % zone.left(24)
+			print("Room: ", zone, " / ", next.camera)
 	_active = next
 	_bus.emit_signal(&"module_mode_changed_3d", previous, next.mode_id)
 

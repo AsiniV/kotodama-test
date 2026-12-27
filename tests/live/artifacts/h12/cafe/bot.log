@@ -1,0 +1,17 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Room: cafe / isometric
+Tokens: 0
+Tokens: 1
+Room: warehouse / follow
+Tokens: 1
+Room: cafe / isometric
+Tokens: 1
+Route3D:report {"display":"X11","samples":[{"action":"","actor":"player","areas":[],"camera":"isometric","contacts":[],"events":[["load","cafe"]],"hud":"Tokens: 0","inventory":{},"operations":[],"position":[0,0,0],"state_zone":"cafe","ticks":0,"zone":"cafe"},{"action":"move_left","actor":"player","areas":["counter"],"camera":"isometric","contacts":["counter"],"events":[],"hud":"Tokens: 0","inventory":{},"operations":[],"position":[-1.25249028205872,0,1.25249028205872],"state_zone":"cafe","ticks":46,"zone":"cafe"},{"action":"interact","actor":"player","areas":["counter"],"camera":"isometric","contacts":[],"events":[["grant","counter","player","grant_token","token","grant_token:counter:token:1"],["target","counter","player"]],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[-1.25249028205872,0,1.25249028205872],"state_zone":"cafe","ticks":10,"zone":"cafe"},{"action":"move_right","actor":"player","areas":["door"],"camera":"isometric","contacts":[],"events":[],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[2.00020027160645,0.000826869567390531,-2.00020027160645],"state_zone":"cafe","ticks":92,"zone":"cafe"},{"action":"interact","actor":"player","areas":[],"camera":"follow","contacts":[],"events":[["load","warehouse"],["zone","cafe","warehouse","ok"]],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[0,0,0],"state_zone":"warehouse","ticks":24,"zone":"warehouse"},{"action":"move_left","actor":"player","areas":["return_path"],"camera":"follow","contacts":[],"events":[],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[-2.40000915527344,0,0],"state_zone":"warehouse","ticks":48,"zone":"warehouse"},{"action":"interact","actor":"player","areas":[],"camera":"isometric","contacts":[],"events":[["load","cafe"],["zone","warehouse","cafe","ok"]],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[0,0,0],"state_zone":"cafe","ticks":24,"zone":"cafe"},{"action":"move_left","actor":"player","areas":["counter"],"camera":"isometric","contacts":["counter"],"events":[],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[-1.25249028205872,0,1.25249028205872],"state_zone":"cafe","ticks":46,"zone":"cafe"},{"action":"interact","actor":"player","areas":["counter"],"camera":"isometric","contacts":[],"events":[["target","counter","player"]],"hud":"Tokens: 1","inventory":{"token":1},"operations":["grant_token:counter:token:1"],"position":[-1.25249028205872,0,1.25249028205872],"state_zone":"cafe","ticks":10,"zone":"cafe"}],"scene":"res://scenes/room_3d.tscn","time_scales":[1],"trailing_events":[]}

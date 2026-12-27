@@ -100,9 +100,9 @@ async def test_prompt_to_ir_and_trusted_rooms(case, planner, tmp_path, monkeypat
     root = Path(integrate_godot_project("test", ir, workspace_path=tmp_path))
     modes = json.loads((root / "data/modes_3d.json").read_bytes())
     entry = next(d.entry_point_id for d in ir.mode_graph.transitions if d.trigger_id == case.door)
-    assert modes["routes"][case.start]["walk"][case.door] == {
+    assert modes["routes"][case.start]["isometric"][case.door] == {
         "action": "interact",
-        "target": "walk",
+        "target": "follow",
         "zone": case.target,
         "entry": entry,
         "condition": {"flag": case.owner},
@@ -163,7 +163,8 @@ async def test_single_room_and_user_text_are_data(planner):
             },
         }
     )
-    response = await api.post(START, json={"text_description": text})
+    # A plan outside the Web profile still costs nothing on the default route.
+    response = await api.post("/api/v1/generation/start-prompt", json={"text_description": text})
     assert response.status_code == 200 and response.json()["text_description"] == text
     assert calls[0]["messages"][1] == {"role": "user", "content": text}
     ir = response.json()["game_ir"]
@@ -234,6 +235,7 @@ def test_generated_entry_ids_cannot_shadow_requested_objects():
         "owner",
         "flag",
         "wrong_zone",
+        "missing_destination",
         "entry",
         "no_return",
         "unreachable",
@@ -253,6 +255,8 @@ def test_reject_inconsistent_plan(problem):
         door["requires_entity_id"] = "pass_1"
     elif problem == "wrong_zone":
         back["requires_entity_id"] = "Desk-7"
+    elif problem == "missing_destination":
+        door["target_zone_id"] = "nowhere"
     elif problem == "entry":
         door["entry_point_id"] = "Desk-7"
     elif problem == "orphan":

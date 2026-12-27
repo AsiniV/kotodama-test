@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
 from backend.schemas.agent_schemas import WizardInput
+from backend.schemas.api_schemas import PlannedGame3D
 
 logger = logging.getLogger(__name__)
 
@@ -24,13 +25,17 @@ GRAPH_NODES = (
     "art_director", "coder", "persist_files", "ir_assembler", "qa", "localization",
     "generate_audio", "integrate_godot", "playtest", "commit",
 )
+IR3_NODES = ("integrate_godot", "playtest", "commit")
 STAGES = ("queue", "setup", *GRAPH_NODES, "prepare_export", "export_queue", "export")
 WINDOW = 31
 
 
-def profile_key(wizard: WizardInput, operation: str) -> str:
+def profile_key(wizard: WizardInput | PlannedGame3D, operation: str) -> str:
     """Group comparable workloads without storing prompts, project IDs or credentials."""
     settings = get_settings()
+    if isinstance(wizard, PlannedGame3D):
+        # The planner already finished before admission. Only the worker affects this profile.
+        return hashlib.sha256(f"ir3-round-trip-v1:{operation}:{settings.godot_worker_socket}".encode()).hexdigest()
     backend = settings.llm_backend.lower()
     if backend == "auto":
         backend = "openai" if settings.openai_api_key else "ollama"
@@ -89,6 +94,7 @@ class RunTiming(BaseModel):
 
     run_id: str
     profile: str
+    is_3d: bool = False
     stage: str = "queue"
     since: datetime
     skipped: set[str] = Field(default_factory=set)

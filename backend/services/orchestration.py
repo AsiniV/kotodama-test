@@ -6,6 +6,7 @@ Pipeline:
 START → designer → architect → quest_designer → dialogue_writer → level_generator
       → art_director → coder → persist_files → ir_assembler → qa → localization
       → generate_audio → integrate_godot → playtest → commit → END
+      Validated 3D round trips enter at integrate_godot and never retry from coder.
       IR validation may retry the responsible agent. Playtest may retry from coder.
       Failures route to fail or rollback.
 
@@ -77,7 +78,11 @@ from backend.services.progress_service import (
     ProgressEvent,
     ProgressService,
 )
-from backend.services.stage_eta import GRAPH_NODES
+from backend.services.stage_eta import GRAPH_NODES, IR3_NODES
+from backend.schemas.api_schemas import PlannedGame3D
+from backend.services.godot_v3 import MAIN_SCENE as MAIN_SCENE_3D
+from backend.services.godot_v3.round_trip import RoundTripReport, play_round_trip
+from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from backend.schemas.agent_schemas import (
     ArchitectInput,
     CoderInput,
@@ -87,6 +92,7 @@ from backend.schemas.agent_schemas import (
     EntityRequest,
     GameDesignDocument,
     GameIR,
+    GameIRV3,
     GeneratedAsset,
     GeneratedFile,
     LevelGeneratorInput,
@@ -145,8 +151,7 @@ def checkpoint_postgres_dsn(database_url: str) -> str:
 class GenerationState(TypedDict):
     """State passed through the generation pipeline."""
     messages: Annotated[list, add_messages]
-    # Canonical WizardInput (raw dicts are normalized in run_generation).
-    wizard_input: WizardInput
+    wizard_input: WizardInput | PlannedGame3D
     gdd: GameDesignDocument | None
     architecture_plan: Any | None  # ArchitecturePlan (duck-typed for stub agents)
     quest_graphs: list[Any]        # list[QuestGraph]
@@ -156,7 +161,7 @@ class GenerationState(TypedDict):
     asset_paths: list[str]
     level_layout: LevelLayout | dict | None
     entities: list[EntityRequest]
-    game_ir: GameIR | dict | None
+    game_ir: GameIR | GameIRV3 | dict | None
     #: Latest validation, including the final localization check.
     game_ir_validation: dict[str, Any] | None
     #: Phase 11: IR-repair retries consumed so far (bounded by MAX_IR_RETRIES).
@@ -169,7 +174,7 @@ class GenerationState(TypedDict):
     persist_errors: list[str]
     qa_report: QAReport | None
     godot_project_path: str | None
-    playtest_report: PlaytestReport | None
+    playtest_report: PlaytestReport | RoundTripReport | None
     localization_output: LocalizationOutput | None
     attempt_number: int
     success: bool
@@ -184,6 +189,9 @@ def _after_playtest_router(state: GenerationState) -> Literal["retry", "continue
     report = state.get("playtest_report")
     if state.get("error_message") or report is None:
         return "rollback"
+
+    if isinstance(state.get("wizard_input"), PlannedGame3D):
+        return "continue" if isinstance(report, RoundTripReport) else "rollback"
 
     attempts_left = state.get("attempt_number", 0) < MAX_ATTEMPTS
     qa = state.get("qa_report")
@@ -309,7 +317,7 @@ def _coder_repair_context(state: GenerationState) -> str:
     """Pair Godot diagnostics with the previous coder output, never open paths from logs."""
     feedback = _ir_repair_context(state)
     report = state.get("playtest_report")
-    if not report or not report.import_errors:
+    if not report or isinstance(report, RoundTripReport) or not report.import_errors:
         return feedback
 
     sources = {
@@ -426,6 +434,8 @@ def _build_game_ir(state: GenerationState) -> AssemblyResult:
 
 def _skipped_nodes(state: GenerationState) -> set[str]:
     """Refine the initial wizard plan once the GDD and architecture are known."""
+    if isinstance(state.get("wizard_input"), PlannedGame3D):
+        return set(GRAPH_NODES).difference(IR3_NODES)
     skipped = set(state.get("skip_agents") or [])
     design = state.get("gdd") or state.get("wizard_input")
     if getattr(design, "quest_complexity", "none") == "none":
@@ -445,6 +455,8 @@ def compute_progress_pct(node_name: str, state: GenerationState) -> int:
     ``skip_agents``) contribute 0% so optional work never inflates progress;
     terminal nodes map to their outcome (commit→100, fail/rollback→as-is).
     """
+    if isinstance(state.get("wizard_input"), PlannedGame3D):
+        return {"integrate_godot": 35, "playtest": 90, "commit": 100}.get(node_name, 0)
     if node_name == "persist_files":
         return STAGE_COMPLETION_PCT["coder"] + 5
     if node_name in ("fail", "rollback"):
@@ -645,7 +657,10 @@ class OrchestratorService:
         for node_name in self._PROGRESS_NODES:
             builder.add_node(node_name, self._with_progress(node_name))
 
-        builder.add_edge(START, "designer")
+        builder.add_conditional_edges(
+            START, lambda state: "integrate_godot" if isinstance(state.get("wizard_input"), PlannedGame3D) else "designer",
+            ["designer", "integrate_godot"],
+        )
 
         # Every production node gets an explicit error edge via the router:
         # error_message set -> fail/rollback, otherwise continue the pipeline.
@@ -827,7 +842,7 @@ class OrchestratorService:
     # ------------------------------------------------------------------
     # Entry point
     # ------------------------------------------------------------------
-    async def run_generation(self, wizard_input: dict | WizardInput, user_id: str, project_id: str) -> GenerationState:
+    async def run_generation(self, wizard_input: dict | WizardInput | PlannedGame3D, user_id: str, project_id: str) -> GenerationState:
         """Run the full generation pipeline (checkpointed under a stable thread id)."""
         lease = current_lease.get()
         config = self._run_config(user_id, project_id)
@@ -835,7 +850,11 @@ class OrchestratorService:
             await self._progress.start_run(project_id, user_id=user_id)
         guarded = recovery.GenerationSaver(await self.ensure_checkpointer(), lease)
         config["configurable"][CONFIG_KEY_CHECKPOINTER] = guarded
+        planned = wizard_input if isinstance(wizard_input, PlannedGame3D) else None
+        if planned and (not is_web_plan(planned.plan) or assemble_game_ir_v3(planned.plan) != planned.game_ir):
+            raise ValueError("Invalid 3D round trip")
         snapshot = None
+        options = {"copy_template": False} if planned else {}
         if lease:
             config["configurable"].update(thread_id=self.thread_id(user_id, lease.operation_id), checkpoint_ns="")
             await guarded.restore(config)
@@ -847,16 +866,16 @@ class OrchestratorService:
                 await self._finalize_progress(project_id, result)
                 return result
             work = await asyncio.to_thread(recovery.prepare, lease)
-            await self.workspace_manager.create_workspace(project_id, user_id, workspace_path=work)
+            await self.workspace_manager.create_workspace(project_id, user_id, workspace_path=work, **options)
             snapshot = await asyncio.to_thread(recovery.freeze, lease)
             workspace_path = paths.project_workspace(project_id)
         else:
-            workspace_path = await self.workspace_manager.create_workspace(project_id, user_id)
+            workspace_path = await self.workspace_manager.create_workspace(project_id, user_id, **options)
 
         initial_state: GenerationState = {
             "messages": [],
             # Normalize once so every node sees the canonical validated model.
-            "wizard_input": _wizard_input_from_dict(wizard_input),
+            "wizard_input": planned or _wizard_input_from_dict(wizard_input),
             "gdd": None,
             "architecture_plan": None,
             "quest_graphs": [],
@@ -866,7 +885,7 @@ class OrchestratorService:
             "asset_paths": [],
             "level_layout": None,
             "entities": [],
-            "game_ir": None,
+            "game_ir": planned.game_ir if planned else None,
             "game_ir_validation": None,
             "ir_repair_attempts": 0,
             "ir_repair_target": None,
@@ -878,7 +897,7 @@ class OrchestratorService:
             "godot_project_path": None,
             "playtest_report": None,
             "localization_output": None,
-            "attempt_number": 0,
+            "attempt_number": 1 if planned else 0,
             "success": False,
             "error_message": None,
             "workspace_path": str(workspace_path),
@@ -937,6 +956,8 @@ class OrchestratorService:
                     "generated_files": len(result.get("generated_files") or []),
                     "workspace_path": result.get("workspace_path"),
                 }
+                if isinstance(report, RoundTripReport):
+                    progress.result_snapshot["rooms_visited"] = report.rooms_visited
                 await self._progress._write_backend(progress)
 
     async def get_status(self, project_id: str) -> dict[str, Any] | None:
@@ -1528,15 +1549,26 @@ class OrchestratorService:
         """Build the localized IR in the same workspace that will be committed."""
         try:
             workspace = Path(state["workspace_path"])
-            ir = GameIR.model_validate(state["game_ir"])
+            is_3d = isinstance(state.get("wizard_input"), PlannedGame3D)
+            ir = (GameIRV3 if is_3d else GameIR).model_validate(state["game_ir"])
             project = Path(await asyncio.to_thread(
                 integrate_godot_project, workspace.name, ir, workspace_path=workspace,
             ))
+            if is_3d:
+                # Promote only inside this lease. The shared workspace still waits for settlement.
+                candidate = project.parent
+                if (candidate.parent != workspace or not candidate.name.startswith("candidate-")
+                        or project.name != paths.GODOT_PROJECT_DIR_NAME or project.resolve() != project):
+                    raise ValueError("Unexpected 3D candidate path")
+                project = project.rename(workspace / paths.GODOT_PROJECT_DIR_NAME)
+                candidate.rmdir()
             if project != workspace / paths.GODOT_PROJECT_DIR_NAME or project.is_symlink():
                 raise ValueError(f"Unexpected Godot project path: {project}")
-            if not (project / "project.godot").is_file() or not (project / MAIN_SCENE_PATH).is_file():
+            main_scene = MAIN_SCENE_3D if is_3d else MAIN_SCENE_PATH
+            if not (project / "project.godot").is_file() or not (project / main_scene).is_file():
                 raise ValueError(f"Incomplete Godot project: {project}")
-            await asyncio.to_thread(check_project_audio, project, ir.audio_requests)
+            if isinstance(ir, GameIR):
+                await asyncio.to_thread(check_project_audio, project, ir.audio_requests)
             return {"godot_project_path": str(project), "messages": ["✓ Godot project assembled"]}
         except Exception as e:
             logger.exception("Godot integration failed")
@@ -1545,6 +1577,9 @@ class OrchestratorService:
     async def _run_playtest(self, state: GenerationState) -> dict:
         """Run AI Playtester agent (Godot headless; deterministic failure offline)."""
         try:
+            if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
+                report = await play_round_trip(Path(state["godot_project_path"]), planned.plan)
+                return {"playtest_report": report, "messages": ["✓ 3D round trip passed, one token after retry"]}
             config = PlaytestConfig(
                 workspace_path=str(Path(state["godot_project_path"]).parent),
                 max_frames=900,
@@ -1563,6 +1598,8 @@ class OrchestratorService:
         """Commit successful generation."""
         try:
             changes = _module_names(state["architecture_plan"]) if state.get("architecture_plan") else ["unknown"]
+            if isinstance(state.get("wizard_input"), PlannedGame3D):
+                changes = ["3D round trip"]
             commit_hash = await self.workspace_manager.save_result(
                 Path(state["workspace_path"]),
                 changes,
@@ -1588,7 +1625,7 @@ class OrchestratorService:
         attempts = state.get("attempt_number", 0)
         detail = state.get("error_message") or (
             f"playtest score {state['playtest_report'].stability_score}"
-            if state.get("playtest_report") else "quality gate failed"
+            if isinstance(state.get("playtest_report"), PlaytestReport) else "quality gate failed"
         )
         return {
             "success": False,

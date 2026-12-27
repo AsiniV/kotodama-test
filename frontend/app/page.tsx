@@ -46,6 +46,7 @@ function PromptForm({ client }: { client: GameClient }) {
         onChange={event => { setText(event.target.value); setPlan(null); }}
         placeholder="Например, лисёнок собирает светлячков в ночном лесу, чтобы зажечь маяк до рассвета." />
     </label>
+    <p className="text-sm text-muted-foreground">Для 3D-прототипа опишите две комнаты, где по E взять один жетон и как вернуться. В игре используются простые фигуры. Другие 3D-планы можно посмотреть без сборки.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {plan && <details className="min-w-0 text-sm">
       <summary className="cursor-pointer">План 3D готов. Сборка игры не запускалась, токен сохранён.</summary>
@@ -54,7 +55,7 @@ function PromptForm({ client }: { client: GameClient }) {
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="max-w-sm text-sm text-muted-foreground">Нужна активная подписка. Один токен генерации спишется после успешного плейтеста. Веб-экспорт бесплатный.</p>
       <Button type="submit" size="lg" disabled={busy || !text.trim()}>
-        <Play />{busy ? 'Запускаем…' : 'Создать игру'}
+        <Play />{busy ? 'Готовим план…' : 'Создать игру'}
       </Button>
     </div>
   </form>;

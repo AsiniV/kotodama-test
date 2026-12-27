@@ -1,0 +1,17 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Room: museum / isometric
+Tokens: 0
+Tokens: 1
+Room: gallery / follow
+Tokens: 1
+Room: museum / isometric
+Tokens: 1
+Route3D:report {"display":"X11","samples":[{"action":"","actor":"player","areas":[],"camera":"isometric","contacts":[],"events":[["load","museum"]],"hud":"Tokens: 0","inventory":{},"operations":[],"position":[0,0,0],"state_zone":"museum","ticks":0,"zone":"museum"},{"action":"move_right","actor":"player","areas":["kiosk"],"camera":"isometric","contacts":["kiosk"],"events":[],"hud":"Tokens: 0","inventory":{},"operations":[],"position":[1.25249028205872,0,-1.25249028205872],"state_zone":"museum","ticks":46,"zone":"museum"},{"action":"interact","actor":"player","areas":["kiosk"],"camera":"isometric","contacts":[],"events":[["grant","kiosk","player","grant_token","ticket","grant_token:kiosk:ticket:1"],["target","kiosk","player"]],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[1.25249028205872,0,-1.25249028205872],"state_zone":"museum","ticks":10,"zone":"museum"},{"action":"move_left","actor":"player","areas":["door"],"camera":"isometric","contacts":[],"events":[],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[-2.00020027160645,0.000826869567390531,2.00020027160645],"state_zone":"museum","ticks":92,"zone":"museum"},{"action":"interact","actor":"player","areas":[],"camera":"follow","contacts":[],"events":[["load","gallery"],["zone","museum","gallery","ok"]],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[0,0,0],"state_zone":"gallery","ticks":24,"zone":"gallery"},{"action":"move_right","actor":"player","areas":["return_path"],"camera":"follow","contacts":[],"events":[],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[2.40000915527344,0,0],"state_zone":"gallery","ticks":48,"zone":"gallery"},{"action":"interact","actor":"player","areas":[],"camera":"isometric","contacts":[],"events":[["load","museum"],["zone","gallery","museum","ok"]],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[0,0,0],"state_zone":"museum","ticks":24,"zone":"museum"},{"action":"move_right","actor":"player","areas":["kiosk"],"camera":"isometric","contacts":["kiosk"],"events":[],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[1.25249028205872,0,-1.25249028205872],"state_zone":"museum","ticks":46,"zone":"museum"},{"action":"interact","actor":"player","areas":["kiosk"],"camera":"isometric","contacts":[],"events":[["target","kiosk","player"]],"hud":"Tokens: 1","inventory":{"ticket":1},"operations":["grant_token:kiosk:ticket:1"],"position":[1.25249028205872,0,-1.25249028205872],"state_zone":"museum","ticks":10,"zone":"museum"}],"scene":"res://scenes/room_3d.tscn","time_scales":[1],"trailing_events":[]}

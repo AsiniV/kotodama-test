@@ -39,7 +39,7 @@ from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
-from backend.services.ir3_planner import UnsupportedMechanicError, plan_from_prompt
+from backend.services.ir3_planner import UnsupportedMechanicError, is_web_plan, plan_from_prompt
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
 from backend.services.prompt_start import requests_3d, wizard_from_prompt
@@ -82,8 +82,9 @@ async def start_generation(
 @router.post("/start-prompt", response_model=GenerationResponse | PlannedGame3D)
 async def start_from_prompt(
     request: PromptStartRequest, background_tasks: BackgroundTasks, user: CurrentUser, db: Database,
+    plan_only: bool = False,
 ):
-    """Return a validated plan for explicit 3D requests. Only 2D requests start a generation job.
+    """Queue 2D games and supported 3D round trips. Other 3D plans remain unbilled previews.
 
     Defaults are adventure, top_down (side_scroller for platformer), pixel_art,
     fantasy and small. The first 80 characters of the first nonblank line supply
@@ -92,10 +93,10 @@ async def start_from_prompt(
     # Avoid inference for ineligible users. _queue_run checks again under the account lock.
     await require_available_token(get_billing_service(), db, user.id, "generation")
     is_3d = requests_3d(request.text_description)
+    if plan_only and not is_3d:
+        raise HTTPException(422, "Plan preview requires an explicit 3D request")
     try:
-        if is_3d:
-            return await plan_from_prompt(request)
-        wizard = await wizard_from_prompt(request)
+        payload = await plan_from_prompt(request) if is_3d else await wizard_from_prompt(request)
     except UnsupportedMechanicError as exc:
         raise HTTPException(422, {"code": "UNSUPPORTED_3D_MECHANIC", "unsupported": exc.names}) from exc
     except (LLMSchemaValidationError, ValidationError, json.JSONDecodeError) as exc:
@@ -103,7 +104,13 @@ async def start_from_prompt(
         raise HTTPException(502, detail) from exc
     except LLMError as exc:
         raise HTTPException(503, "Game description service unavailable") from exc
-    return await _start_generation(wizard, background_tasks, user, db, request.text_description)
+    if isinstance(payload, PlannedGame3D):
+        if plan_only or not is_web_plan(payload.plan):
+            return payload
+        return await _queue_run(
+            payload, background_tasks, user.id, str(uuid.uuid4()), "generation", description=request.text_description,
+        )
+    return await _start_generation(payload, background_tasks, user, db, request.text_description)
 
 
 async def _start_generation(
@@ -125,7 +132,7 @@ async def edit_project(
 
 
 async def _queue_run(
-    request: WizardInput, tasks: BackgroundTasks, user_id: int, project_id: str, token: TokenType,
+    request: WizardInput | PlannedGame3D, tasks: BackgroundTasks, user_id: int, project_id: str, token: TokenType,
     *, description: str | None = None,
 ):
     billing = get_billing_service()
@@ -134,11 +141,16 @@ async def _queue_run(
         if token == "edit" and await db.get(ProjectTokenReservation, project_id):
             raise HTTPException(409, "A run is already in progress for this project")
         await require_available_token(billing, db, user_id, token)
+        if isinstance(request, PlannedGame3D):
+            name, genre, lore_id = request.text_description.strip().splitlines()[0][:80], "3D", None
+            wizard = request
+        else:
+            name, genre, lore_id = request.project_name[:255], request.genre[:100], request.lore_collection_id
+            wizard = request.model_copy(update={"project_name": project_id})
         if token == "generation":
             await db.execute(insert(Project).values(
-                id=project_id, user_id=user_id, name=request.project_name[:255], genre=request.genre[:100],
-                description=description,
-                **({"lore_collection_id": request.lore_collection_id} if request.lore_collection_id is not None else {}),
+                id=project_id, user_id=user_id, name=name, genre=genre, description=description,
+                **({"lore_collection_id": lore_id} if lore_id is not None else {}),
             ))
         else:
             status = await db.scalar(select(Project.status).where(Project.id == project_id, Project.user_id == user_id))
@@ -146,9 +158,13 @@ async def _queue_run(
                 raise HTTPException(404, "Project not found")
             if status in {"failed", "generating"}:
                 raise HTTPException(409, "Generate the game successfully before editing it")
+            original = await db.scalar(select(GenerationJob.wizard).where(
+                GenerationJob.project_id == project_id,
+            ).order_by(GenerationJob.created_at).limit(1))
+            if original and original.get("status") == "planned":
+                raise HTTPException(409, "The 2D wizard cannot edit a 3D project")
         # Invalidate the previous publication in the very transaction that admits the edit.
         await db.merge(ProjectWebBuild(project_id=project_id, run_id=operation_id, job_id=None, status="waiting"))
-        wizard = request.model_copy(update={"project_name": project_id})
         db.add(GenerationJob(
             operation_id=operation_id, project_id=project_id, wizard=wizard.model_dump(mode="json"),
         ))
@@ -186,8 +202,9 @@ async def _run_and_settle(lease: Lease) -> None:
     context = current_lease.set(lease)
     try:
         try:
+            model = PlannedGame3D if lease.wizard.get("status") == "planned" else WizardInput
             result = await get_orchestrator().run_generation(
-                wizard_input=WizardInput.model_validate(lease.wizard), user_id=str(user_id), project_id=project_id,
+                wizard_input=model.model_validate(lease.wizard), user_id=str(user_id), project_id=project_id,
             )
         except LeaseLost:
             raise
@@ -458,6 +475,8 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
         error_message=view.get("error_message"),
         result=view.get("result"),
     )
+    if view.get("timing") and view["timing"].is_3d:
+        response.is_3d = True
     if include_thumbnail and response.status in ("completed", "failed"):
         try:
             response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id)

@@ -1,0 +1,111 @@
+"""Acceptance for the small two-room Web profile. Only key presses cross into the H10 driver."""
+
+import math
+from pathlib import Path
+
+from PIL import Image
+from pydantic import BaseModel
+
+from backend.schemas.agent_schemas import GamePlan3D
+from backend.services.godot_v3 import MAIN_SCENE
+from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
+
+
+class RoundTripReport(BaseModel):
+    """Only recorded after the H10 route and both frames have passed."""
+
+    rooms_visited: list[str]
+    log_paths: list[str]
+    screenshots: list[str]
+
+
+def inputs(plan: GamePlan3D) -> RoutePlan:
+    toward, across = ("move_left", "move_right") if plan.counter_side == "left" else ("move_right", "move_left")
+    return RoutePlan(
+        route=[
+            Step(action=toward, ticks=46),
+            Step(action="interact", ticks=10),
+            Step(action=across, ticks=92),
+            Step(action="interact", ticks=24),
+            Step(action=toward, ticks=48),
+            Step(action="interact", ticks=24),
+            Step(action=toward, ticks=46),
+            Step(action="interact", ticks=10),
+        ]
+    )
+
+
+def verify(plan: GamePlan3D, trace: Trace) -> None:
+    if (
+        trace.scene != f"res://{MAIN_SCENE}"
+        or trace.display != "X11"
+        or trace.time_scales != [1]
+        or trace.trailing_events
+    ):
+        raise ValueError("Invalid 3D route environment or late events")
+    home = plan.start_zone_id
+    away = next(zone for zone in plan.zones if zone != home)
+    doors = {edge.target_zone_id: edge.trigger_id for edge in plan.transitions}
+    (grant,) = plan.actions
+    owner, token = grant.entity_id, grant.token_id
+    operation = f"grant_token:{owner}:{token}:1"
+    target = ["target", owner, "player"]
+    first, touch, paid, outward, arrival, inward, returned, retry, end = trace.samples
+    for i, sample in enumerate(trace.samples):
+        zone = away if i in (4, 5) else home
+        if sample.actor != "player" or sample.zone != zone or sample.state_zone != zone:
+            raise ValueError(f"3D transition or identity failed at step {i}, expected {zone}")
+        if sample.camera != ("follow" if zone == away else "isometric"):
+            raise ValueError(f"Wrong 3D camera at step {i}")
+        if (
+            sample.inventory != ({token: 1} if i >= 2 else {})
+            or sample.operations != ([operation] if i >= 2 else [])
+            or sample.hud != ("Tokens: 1" if i >= 2 else "Tokens: 0")
+        ):
+            raise ValueError(f"3D token or HUD mismatch at step {i}")
+    expected = [
+        [["load", home]],
+        [],
+        [["grant", owner, "player", "grant_token", token, operation], target],
+        [],
+        [["load", away], ["zone", home, away, "ok"]],
+        [],
+        [["load", home], ["zone", away, home, "ok"]],
+        [],
+        [target],
+    ]
+    if [s.events for s in trace.samples] != expected:
+        raise ValueError("Unexpected 3D grant, transition or retry events")
+    if any(math.dist(s.position, (0, 0, 0)) > 0.02 for s in (first, arrival, returned)):
+        raise ValueError("Wrong 3D arrival point")
+    if any(owner not in s.contacts or owner not in s.areas for s in (touch, retry)):
+        raise ValueError("Missing physical contact at 3D token owner")
+    if any(math.dist(touch.position, s.position) > 0.05 for s in (paid, retry, end)):
+        raise ValueError("3D counter positions diverged")
+    if (
+        doors[away] not in outward.areas
+        or doors[home] not in inward.areas
+        or math.dist(first.position, touch.position) < 1.65
+        or math.dist(paid.position, outward.position) < 4.4
+        or math.dist(arrival.position, inward.position) < 2.2
+    ):
+        raise ValueError("Incomplete 3D walk to counter or doors")
+
+
+async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
+    route = inputs(plan)
+    output = project.parent / "playtests" / "run-1"
+    output.parent.mkdir(exist_ok=True)
+    trace = await play_route(project, output, route)
+    verify(plan, trace)
+    screenshots = [output / f"frame-{frame}.png" for frame in (1, route.max_frames)]
+    for path in screenshots:
+        with Image.open(path, formats=["PNG"]) as image:
+            if image.size != (960, 540) or image.convert("RGB").getcolors(16) is not None:
+                raise ValueError("Missing or blank 3D viewport")
+    # Pass/fail only. No 2D scoring, VLM or code repair for this trusted scene.
+    return RoundTripReport(
+        rooms_visited=[trace.samples[i].zone for i in (0, 4, 6)],
+        log_paths=[str(output / name) for name in ("import.log", "bot.log")],
+        screenshots=[str(path) for path in screenshots],
+    )
