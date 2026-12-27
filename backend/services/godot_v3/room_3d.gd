@@ -4,18 +4,19 @@ extends Node3D
 var _views := {}
 
 
-func _enter_tree() -> void:
-	var zone := get_node(player_path).get_parent()
+func _ready() -> void:
+	# A cold Web launch enters the main scene before WorldState._ready connects
+	# the restore signal. Bind initial children only once all autoloads are ready.
+	var player := get_node(player_path) as CharacterBody3D
+	var zone := player.get_parent()
 	zone.child_entered_tree.connect(_bind)
 	zone.child_exiting_tree.connect(_unbind)
-
-
-func _ready() -> void:
-	var player := get_node(player_path) as CharacterBody3D
+	for child in zone.get_children():
+		_bind(child)
 	var bus := get_node("/root/SignalBus")
 	bus.connect(&"module_check_interaction_3d", _check_interaction)
 	bus.connect(&"module_install_zone_3d", _install_zone)
-	bus.emit_signal("module_level_loaded", player.get_parent().get_meta("zone_id"))
+	bus.emit_signal("module_level_loaded", zone.get_meta("zone_id"))
 
 
 func view_for(entity_id: String) -> Node3D:

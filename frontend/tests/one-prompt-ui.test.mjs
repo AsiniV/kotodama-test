@@ -133,3 +133,17 @@ test('401 goes back through the session gate without opening a project', async t
   assert.equal(page.root.findByType('h2').children[0], 'Вход в студию');
   assert.equal(router.push.mock.callCount(), 0);
 });
+
+test('a playable 3D request opens its project and shows only the worker pipeline', async t => {
+  const { page, fill, submit } = openHome(t,
+    Response.json({ project_id: 'two-rooms', run_id: 'two-rooms' }),
+    Response.json({ projects: [{ id: 'two-rooms', name: 'Кафе' }] }),
+    Response.json({ is_3d: true, status: 'running', progress: 35, current_agent: 'playtest', attempt_number: 1 }));
+  fill('3D. В кафе получи жетон, сходи на склад и вернись.');
+  await act(submit);
+  assert.equal(router.push.mock.calls[0].arguments[0], '/projects?project=two-rooms');
+  await act(async () => page.update(createElement(Projects)));
+  const steps = page.root.findByType('ol').findAllByType('li');
+  assert.deepEqual(steps.map(li => li.children[0]), ['Сборка 3D', 'Проверка маршрута', 'Сохранение']);
+  assert.equal(steps[1].props['aria-current'], 'step');
+});

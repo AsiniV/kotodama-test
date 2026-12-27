@@ -401,6 +401,7 @@ class ProjectStatusResponse(BaseModel):
     error_message: Optional[str] = None
     result: Optional[dict] = None
     thumbnail: Optional[str] = None
+    is_3d: bool = False
     web_export: WebExportStatus | None = None
 
 

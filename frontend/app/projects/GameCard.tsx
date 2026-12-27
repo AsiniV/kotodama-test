@@ -10,7 +10,9 @@ import { RunHistory } from '@/components/RunHistory';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 
-const stages = ['Дизайнер', 'Архитектор', 'Кодер', 'QA', 'Playtest'];
+const stages3D = ['Сборка 3D', 'Проверка маршрута', 'Сохранение'];
+const stageIndex3D: Record<string, number> = { integrate_godot: 0, playtest: 1, commit: 2 };
+const stages2D = ['Дизайнер', 'Архитектор', 'Кодер', 'QA', 'Playtest'];
 const stageIndex: Record<string, number> = {
   designer: 0, architect: 1, quest_designer: 1, dialogue_writer: 1, level_generator: 1, art_director: 1,
   coder: 2, persist_files: 2, ir_assembler: 2, qa: 3, playtest: 4, localization: 4, commit: 4,
@@ -30,7 +32,8 @@ function remainingTime(seconds: GenerationStatus['estimated_time_seconds']) {
 }
 
 function Pipeline({ status }: { status: GenerationStatus }) {
-  const step = stageIndex[status.current_agent ?? ''] ?? -1;
+  const stages = status.is_3d ? stages3D : stages2D;
+  const step = (status.is_3d ? stageIndex3D : stageIndex)[status.current_agent ?? ''] ?? -1;
   return <div className="grid gap-2">
     <div className="flex items-center justify-between text-xs font-medium">
       <span>{status.attempt_number > 1 ? `Попытка ${status.attempt_number}` : 'Ход генерации'}</span>

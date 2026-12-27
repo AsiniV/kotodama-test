@@ -39,10 +39,10 @@ def web_cli(monkeypatch):
     monkeypatch.setattr(export_service, "_export_service", export_service.GodotExportService())
 
 
-async def player_art(*, project_id, **kwargs):
+async def player_art(*, workspace_path, **kwargs):
     # Script the art provider's response with the actual Phase 34a player sprite.
     source = Path(__file__).parent / "artifacts/phase-34a/assets/player.png"
-    shutil.copyfile(source, paths.staging_assets_path(project_id) / "player.png")
+    shutil.copyfile(source, workspace_path / paths.STAGING_ASSETS_DIR_NAME / "player.png")
     return AssetPromptsOutput(prompts=[], assets=[GeneratedAsset(
         slot="player", path="assets/player.png", asset_type="sprite", dimensions=(48, 48),
         tags=[], used_in=[], prompt_used="courier", provider="local", generated_at="2026-12-13T00:00:00Z",

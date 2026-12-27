@@ -46,6 +46,8 @@ class Sample(_Record):
     events: list[list[str]]
     inventory: dict[str, int]
     operations: list[str]
+    camera: str = ""
+    hud: str = ""
 
 
 class Trace(_Record):

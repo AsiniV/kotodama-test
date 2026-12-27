@@ -1,0 +1,90 @@
+H12 local live runs, 2026-12-28 (+05:00). Selected output.
+Fedora release 45 (Forty Five)
+Model name: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Loopback only. Next.js on localhost:3012 rewrites /api to the test FastAPI on port 8000.
+Temporary SQLite ledger and LangGraph MemorySaver. Godot 4.3 via Unix socket in bwrap, Xvfb and llvmpipe.
+Playwright Chromium with SwiftShader. Each case signs in and submits once on the home page.
+
+llama-server --host 127.0.0.1 --port 18012 -m "$MODEL" --alias qwen3-h12 -dev Vulkan1 -sm none -ngl 99 -fa on -c 8192 -np 1 -lv 4
+0.00.213.354 I llama_prepare_model_devices: using device Vulkan1 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c9:00.0) - 129278 MiB free
+0.00.273.558 I print_info: general.name          = Qwen3-30B-A3B-Instruct-2507
+0.00.280.267 I load_tensors: offloaded 49/49 layers to GPU
+0.03.437.272 I srv  server_on_li: listening on http://localhost:18012
+0.08.785.750 I slot print_timing: id  0 | task 0 |       total time =    2595.56 ms /  1188 tokens
+0.50.481.548 I slot print_timing: id  0 | task 137 |       total time =    1728.14 ms /   242 tokens
+1.31.786.840 I slot print_timing: id  0 | task 277 |       total time =    1668.61 ms /   221 tokens
+
+KOTODAMA_PROMPT_UI_URL=http://localhost:3012 KOTODAMA_IR3_PLANNER_PORT=18012 LLM_DESIGNER_MODEL=qwen3-h12 GODOT_CORE_PATH="$PWD/godot_core" GODOT_WORKER_SOCKET="$SOCKET" /usr/bin/time -v make test-ir3-web-live
+ GET / 200 in 927ms
+ GET / 200 in 17ms
+ GET /projects?project=1beae7f3-3493-4f20-a781-2da4b86d9481 200 in 283ms
+ GET /preview/1beae7f3-3493-4f20-a781-2da4b86d9481 200 in 459ms
+ GET / 200 in 13ms
+ GET /projects?project=709cca93-683f-4faf-8110-1f91ca8e69ca 200 in 9ms
+ GET /preview/709cca93-683f-4faf-8110-1f91ca8e69ca 200 in 20ms
+ GET / 200 in 14ms
+ GET /projects?project=5ea84a06-11dc-4def-aee3-676226b313d9 200 in 7ms
+
+Web ZIP columns are project/run ID, export job ID, bytes and SHA-256. Browser and owner API downloads matched.
+cafe Chromium 161.0.8219.4 Сделай 3D-игру с двумя комнатами. Подойди к стойке в кафе, возьми один жетон по E, пройди через дверь на склад с камерой за спиной и вернись в кафе к изометрической камере. Показывай число жетонов. Второй жетон получать нельзя
+1beae7f3-3493-4f20-a781-2da4b86d9481 ('playtest', 'waiting') None
+1beae7f3-3493-4f20-a781-2da4b86d9481 ('commit', 'exporting') 57cec0ea-3eea-4171-875f-83df166733a9
+1beae7f3-3493-4f20-a781-2da4b86d9481 ('commit', 'ready') 57cec0ea-3eea-4171-875f-83df166733a9
+{"counter_side": "left", "start_zone_id": "cafe", "zones": ["cafe", "warehouse"], "entities": [{"entity_id": "counter", "zone_id": "cafe", "body": "static"}, {"entity_id": "door", "zone_id": "cafe", "body": "trigger"}, {"entity_id": "return_path", "zone_id": "warehouse", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "counter", "token_id": "token"}], "transitions": [{"trigger_id": "door", "target_zone_id": "warehouse", "action": "interact", "requires_entity_id": "counter"}, {"trigger_id": "return_path", "target_zone_id": "cafe", "action": "interact", "requires_entity_id": null}]}
+debits=1 holds=0 {'queue': [0.009413], 'setup': [0.026454], 'integrate_godot': [0.016592], 'playtest': [13.134123], 'commit': [0.014735]}
+Web ZIP 1beae7f3-3493-4f20-a781-2da4b86d9481 57cec0ea-3eea-4171-875f-83df166733a9 8253967 252fc0231ba7898654c66af45e66d4f3525d2d51247cdc1ea10b5acd5329ba28
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Room: cafe / isometric
+Tokens: 0
+Tokens: 1
+Room: warehouse / follow
+Tokens: 1
+Room: cafe / isometric
+Tokens: 1
+cafe played through Играть with matching html/js/wasm/pck IDs
+museum Chromium 161.0.8219.4 Сделай 3D-игру из двух зон. Начни в музее (ID museum) с изометрической камерой. Справа у киоска по E получи один билет. Слева через дверь по E пройди в галерею (ID gallery) с камерой за спиной. Вернись в музей. Показывай счётчик билетов. Повторно билет не выдавай.
+709cca93-683f-4faf-8110-1f91ca8e69ca ('playtest', 'waiting') None
+709cca93-683f-4faf-8110-1f91ca8e69ca ('commit', 'exporting') 9cdbc917-5c3b-4f52-93f1-4e402d8abe4f
+709cca93-683f-4faf-8110-1f91ca8e69ca ('commit', 'ready') 9cdbc917-5c3b-4f52-93f1-4e402d8abe4f
+{"counter_side": "right", "start_zone_id": "museum", "zones": ["museum", "gallery"], "entities": [{"entity_id": "kiosk", "zone_id": "museum", "body": "static"}, {"entity_id": "door", "zone_id": "museum", "body": "trigger"}, {"entity_id": "return_path", "zone_id": "gallery", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "kiosk", "token_id": "ticket"}], "transitions": [{"trigger_id": "door", "target_zone_id": "gallery", "action": "interact", "requires_entity_id": "kiosk"}, {"trigger_id": "return_path", "target_zone_id": "museum", "action": "interact", "requires_entity_id": null}]}
+debits=1 holds=0 {'queue': [0.010362], 'setup': [0.018483], 'integrate_godot': [0.014256], 'playtest': [13.129693], 'commit': [0.014141]}
+Web ZIP 709cca93-683f-4faf-8110-1f91ca8e69ca 9cdbc917-5c3b-4f52-93f1-4e402d8abe4f 8253997 24b94b0978f2560e1ccefed24aae17d515c95e14031661edae3717e97af0cc3e
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Room: museum / isometric
+Tokens: 0
+Tokens: 1
+Room: gallery / follow
+Tokens: 1
+Room: museum / isometric
+Tokens: 1
+museum played through Играть with matching html/js/wasm/pck IDs
+broken Chromium 161.0.8219.4 Сделай 3D-игру с двумя комнатами. Подойди к стойке в кафе, возьми один жетон по E, пройди через дверь на склад с камерой за спиной и вернись в кафе к изометрической камере. Показывай число жетонов. Второй жетон получать нельзя
+5ea84a06-11dc-4def-aee3-676226b313d9 ('playtest', 'waiting') None
+5ea84a06-11dc-4def-aee3-676226b313d9 ('failed', 'blocked') None
+{"counter_side": "left", "start_zone_id": "cafe", "zones": ["cafe", "warehouse"], "entities": [{"entity_id": "counter", "zone_id": "cafe", "body": "static"}, {"entity_id": "door", "zone_id": "cafe", "body": "trigger"}, {"entity_id": "return_path", "zone_id": "warehouse", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "counter", "token_id": "token"}], "transitions": [{"trigger_id": "door", "target_zone_id": "warehouse", "action": "interact", "requires_entity_id": "counter"}, {"trigger_id": "return_path", "target_zone_id": "cafe", "action": "interact", "requires_entity_id": null}]}
+Generation failed after 1 attempts. Rollback successful. Last error: Playtest failed: 3D transition or identity failed at step 4, expected warehouse debits=0 holds=0 preview/download=501 retry=409
+================== 3 passed, 15 warnings in 99.96s (0:01:39) ===================
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:41.31
+	Exit status: 0
+
+sha256sum on the saved downloads
+252fc0231ba7898654c66af45e66d4f3525d2d51247cdc1ea10b5acd5329ba28  1beae7f3-3493-4f20-a781-2da4b86d9481_web.zip
+24b94b0978f2560e1ccefed24aae17d515c95e14031661edae3717e97af0cc3e  709cca93-683f-4faf-8110-1f91ca8e69ca_web.zip
+
+Separate 2D check. An intermediate repeat lost its worker (exit 143). Fresh isolated worker below.
+KOTODAMA_PROMPT_UI_URL=http://localhost:3012 GODOT_CORE_PATH="$PWD/godot_core" GODOT_WORKER_SOCKET="$SOCKET" /usr/bin/time -v make test-auto-web-export-live
+Chromium 161.0.8219.4 | Лесная тропа. Проведи героя к воротам.
+Scripted LLM, sprite and audio providers, local SQLite. Real Godot bot, Web export and iframe.
+GET status running {'status': 'waiting', 'run_id': '695ebee4-fd34-42ad-8fb5-90578c1fb9d1', 'job_id': None}
+GET status completed {'status': 'exporting', 'run_id': '695ebee4-fd34-42ad-8fb5-90578c1fb9d1', 'job_id': '32652a7d-08a6-4452-a3bc-786542cdc649'}
+GET status completed {'status': 'ready', 'run_id': '695ebee4-fd34-42ad-8fb5-90578c1fb9d1', 'job_id': '32652a7d-08a6-4452-a3bc-786542cdc649'}
+Godot bot: 900 frames, score 100.0, zero errors
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+GET /games/695ebee4-fd34-42ad-8fb5-90578c1fb9d1/32652a7d-08a6-4452-a3bc-786542cdc649/695ebee4-fd34-42ad-8fb5-90578c1fb9d1_web.html 200
+GET /games/695ebee4-fd34-42ad-8fb5-90578c1fb9d1/32652a7d-08a6-4452-a3bc-786542cdc649/695ebee4-fd34-42ad-8fb5-90578c1fb9d1_web.js 200
+GET /games/695ebee4-fd34-42ad-8fb5-90578c1fb9d1/32652a7d-08a6-4452-a3bc-786542cdc649/695ebee4-fd34-42ad-8fb5-90578c1fb9d1_web.wasm 200
+GET /games/695ebee4-fd34-42ad-8fb5-90578c1fb9d1/32652a7d-08a6-4452-a3bc-786542cdc649/695ebee4-fd34-42ad-8fb5-90578c1fb9d1_web.pck 200
+D held 1.4s | room edges moved 73px left | one token | no manual export
+1 passed, 8 warnings in 38.97s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:40.41
+	Exit status: 0

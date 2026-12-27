@@ -26,6 +26,7 @@ type Estimate = { estimated_time_seconds?: number | null };
 type GenerationStart = Estimate & { project_id: string; run_id: string; estimated_credits: number };
 type PlannedGame3D = { status: 'planned'; text_description: string; plan: object; game_ir: { schema_version: 3 } };
 export type GenerationStatus = Estimate & {
+  is_3d?: boolean;
   run_id?: string | null;
   web_export: WebExport;
   status: 'pending' | 'running' | 'completed' | 'failed';
@@ -51,7 +52,7 @@ export type RunSummary = Pick<GenerationStatus, 'status' | 'progress' | 'current
 };
 export type RunDetail = RunSummary & {
   error_message: string | null;
-  result: { stability_score?: number | null } | null;
+  result: { stability_score?: number | null; rooms_visited?: string[] } | null;
   events: {
     run_id: string | null; stage: string; message: string; error_message: string | null;
     timestamp: string | null; progress_pct: number; attempt_number: number | null;

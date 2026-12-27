@@ -40,7 +40,16 @@ func _observe(action: String, ticks: int) -> Dictionary:
 		var body := player.get_slide_collision(i).get_collider() as Node
 		if body != null and body.has_meta("entity_id"):
 			contacts.append(body.get_meta("entity_id"))
+	var camera := root.get_camera_3d()
+	var view := ""
+	if camera != null:
+		if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+			view = "follow"
+		elif is_equal_approx(camera.global_basis.z.y, 1.0 / sqrt(3.0)):
+			view = "isometric"
+	var hud := current_scene.get_node_or_null("HUD/Tokens") as Label
 	var sample := {
+		"camera": view, "hud": hud.text if hud != null and hud.is_visible_in_tree() else "",
 		"action": action, "ticks": ticks, "actor": actor, "zone": zone.get_meta("zone_id"),
 		"state_zone": state.zone_snapshot.zone_id, "position": [player.position.x, player.position.y, player.position.z],
 		"areas": areas, "contacts": contacts, "events": events,

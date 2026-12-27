@@ -8,3 +8,4 @@ func _ready() -> void:
 
 func _refresh(count: int) -> void:
 	text = "Tokens: %d" % count
+	print(text)
