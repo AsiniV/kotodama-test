@@ -1102,6 +1102,7 @@ class GamePlan3D(_IR3Model):
     player_combat: Combat3D | None = None
     combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
     navigation: bool = False
+    rts: bool = False
 
 
 class CafeLoop3D(_IR3Model):

@@ -269,6 +269,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H18 — Добыча связывает два режима (DONE)
 [x] H19 — Сохранение и миграция состояния (DONE)
 [x] H20 — Приёмка кафе и подземелья (DONE)
+[x] H21 — Камера RTS и выделение (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3933,3 +3934,43 @@ without a debit or hold.
 The legacy cafe token case also failed on `52006da`. Local Qwen3 chose
 `navigation=true` on both revisions, so H12 returned an unbilled preview.
 H21 «Камера RTS и выделение» is next.
+
+## H21 — Камера RTS и выделение (2026-12-28)
+
+### What landed
+
+The v3 planner accepts `rts: true` for preview. E at the starting room's center
+switches H08 to a top view. WASD pans and the wheel zooms. Click or drag selects
+visible allies by H07 ID and H15 team. SignalBus publishes sorted IDs. E clears
+selection and restores character controls. No group orders or new AI.
+
+### Files touched
+
+Makefile, agent schemas, v3 planner, validator, builder, `game_mode_manager.gd`,
+`rts_selection.gd`, [plan](tests/fixtures/selection_plan_v3.json),
+`tests/test_ir3_selection.py`, `tests/live/ir3_selection.{gd,py}`,
+[worker evidence](tests/live/artifacts/h21/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-selection test-ir3-mode test-ir3-navigation test-ir3-cafe-loop`
+passed 37, 25, 31 and 27 offline checks. Untagged, v1 and golden v2 trees
+matched `2935385` byte for byte.
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,505 Python
+tests, 11/11 mocked contracts and 36 frontend tests. The live PostgreSQL
+checkpoint skipped without a DSN.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-selection-live`
+passed in isolated Godot 4.3 on Fedora 45 with Xvfb and llvmpipe. Both
+[960 × 540](tests/live/artifacts/h21/frame-1.png) and
+[1000 × 750](tests/live/artifacts/h21/frame-2.png) selected archer, guard
+and scout. The [trace](tests/live/artifacts/h21/bot.log) excludes the enemy,
+the ally under the HUD and the ally behind the camera. HUD clicks made zero
+changes. Camera and bindings returned with zero drift and 0.10 m on fresh W.
+`make test-ir3-mode-live test-ir3-navigation-live test-ir3-walk-live test-ir3-melee-live`
+passed 1, 1, 1 and 2 checks. Both H20 worker routes passed with fixture terms.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff still reports the same 79 findings in the agent schemas and IR validator
+as at the base revision. H22 «Групповой приказ трём юнитам» is next.

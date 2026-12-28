@@ -1,0 +1,18 @@
+{
+  "zones": ["field"],
+  "start_zone_id": "field",
+  "rts": true,
+  "navigation": true,
+  "player_combat": {"team": "blue", "max_health": 12},
+  "entities": [
+    {"entity_id": "scout", "zone_id": "field", "body": "actor", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "archer", "zone_id": "field", "body": "actor", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "guard", "zone_id": "field", "body": "actor", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "foe", "zone_id": "field", "body": "actor", "combat": {"team": "red", "max_health": 8}},
+    {"entity_id": "rear", "zone_id": "field", "body": "actor", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "watch", "zone_id": "field", "body": "actor", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "visitor", "zone_id": "field", "body": "actor"}
+  ],
+  "actions": [],
+  "transitions": []
+}

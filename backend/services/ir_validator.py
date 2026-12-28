@@ -228,10 +228,13 @@ def validate_game_ir(
                 scale = frame.scale
                 if frame.rotation_degrees.x or frame.rotation_degrees.z or (scale.x, scale.y, scale.z) != (1, 1, 1):
                     err("navigation.transform", path, "navigation requires an upright, unit-scale room and walker")
-        if model.player_combat:
+        rts = {m.mode_id for m in graph.modes if m.camera == "rts"} if graph else set()
+        attack = graph and any(m.controls == "character" and "attack" in m.allowed_actions for m in graph.modes)
+        # A selection-only room uses H15 teams and health without granting the player an attack.
+        if model.player_combat and (not rts or attack or model.player_combat.melee):
             if not model.player_combat.melee:
                 err("combat.missing_melee", "player_combat.melee", "player combat requires a melee attack")
-            if not graph or not any(m.controls == "character" and "attack" in m.allowed_actions for m in graph.modes):
+            if not attack:
                 err("combat.missing_mode", "mode_graph", "player combat requires a character mode allowing attack")
         order = model.ledger.order if model.ledger else None
         station = model.entities[entity_ids[order.station_id]] if order and order.station_id in entity_ids else None
@@ -342,6 +345,8 @@ def validate_game_ir(
             # Missing or ambiguous edges would produce misleading path errors.
             if not errors:
                 reached = _check_mode_paths(graph, model.start_zone_id, err)
+            if rts and not errors:
+                _check_selection(model, graph, rts, reached, err)
         if not errors and ledger and ledger.rewards:
             _check_rewards(model, reached, err)
         return ValidationReport(errors, warnings)
@@ -874,6 +879,50 @@ def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue)
         if state in trapped:
             err("transitions.dead_end", path, f"no route from {state.zone_id}/{state.mode_id} to {destination}")
     return reached
+
+
+def _check_selection(
+    model: GameIRV3, graph: ModeGraph3D, rts: set[str], reached: set[ModeState3D], err: _ReportIssue
+) -> None:
+    direct = {
+        m.mode_id
+        for m in graph.modes
+        if m.controls == "character"
+        and "move" in m.allowed_actions
+        and m.camera in {"overhead", "follow", "isometric"}
+        and m.ui in {"map", "hud"}
+    }
+    active = {state for state in reached if state.mode_id in rts}
+    reachable = {state.mode_id for state in active}
+    for i, mode in enumerate(graph.modes):
+        if mode.mode_id not in rts:
+            continue
+        if mode.mode_id not in reachable:
+            err("selection.unreachable", f"mode_graph.modes[{i}]", "RTS requires a reachable context")
+        if mode.controls != "pointer" or mode.ui != "map" or set(mode.allowed_actions) != {"select", "interact"}:
+            err("selection.mode", f"mode_graph.modes[{i}]", "RTS requires pointer, map, select and interact")
+    rooms = {
+        e.zone_id
+        for e in model.entities
+        if e.components.visible
+        and e.components.combat
+        and model.player_combat
+        and e.components.combat.team == model.player_combat.team
+    }
+    exits = {
+        e.source
+        for e in graph.transitions
+        if e.target.mode_id in direct
+        and e.source.zone_id == e.target.zone_id
+        and not e.entry_point_id
+        and e.action == "interact"
+        and e.condition is True
+    }
+    for state in sorted(active, key=lambda s: (s.zone_id, s.mode_id)):
+        if state.zone_id not in rooms:
+            err("selection.team", "entities", f"RTS needs a visible player-team actor in {state.zone_id}")
+        if state not in exits:
+            err("selection.exit", "mode_graph.transitions", "RTS needs a local return to character controls")
 
 
 def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue) -> None:

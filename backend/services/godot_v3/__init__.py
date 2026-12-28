@@ -78,9 +78,10 @@ INTERACTION_SCRIPTS = {
 
 
 class _Scene:
-    def __init__(self, scripts: dict[str, str], player_team: str | None, rewards: bool) -> None:
+    def __init__(self, scripts: dict[str, str], player_team: str | None, rewards: bool, selection: bool) -> None:
         self.player_team = player_team
         self.rewards = rewards
+        self.selection = selection
         self.resources = [
             *[
                 f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
@@ -90,6 +91,8 @@ class _Scene:
             '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")',
         ]
         materials = {**MATERIALS, "Ally": "0.24, 0.66, 0.98, 1"} if player_team else MATERIALS
+        if selection:
+            materials = {**materials, "Neutral": "0.69, 0.74, 0.81, 1"}
         for name, color in materials.items():
             settings = ["transparency = 1"] if name in ("Glass", "Trigger") else []
             self.resources.append(
@@ -215,6 +218,8 @@ class _Scene:
             material = body.title()
             if combat and combat.team == self.player_team:
                 material = "Ally"
+            elif self.selection and body == "actor" and not combat:
+                material = "Neutral"
             self.geometry(
                 path,
                 "Player" if player else material,
@@ -228,6 +233,8 @@ class _Scene:
                 "Label3D",
                 path,
                 'script = ExtResource("Combat")',
+                # The top camera hides overhead stats, which would cover the projected capsule.
+                *(["layers = 2"] if self.selection else []),
                 "position = Vector3(0, 2.25, 0)",
                 "billboard = 1",
                 "font_size = 34",
@@ -276,14 +283,44 @@ class _Scene:
 
     def hud(self, *, tokens: bool, modes: bool, inventory: bool, order: bool) -> None:
         layer = self.node("HUD", "CanvasLayer", ".")
+        if self.selection:
+            self.node(
+                "Selection",
+                "Control",
+                layer,
+                'script = ExtResource("Selection")',
+                "visible = false",
+                "mouse_filter = 2",
+                "anchor_right = 1.0",
+                "anchor_bottom = 1.0",
+            )
+            self.resources.append(
+                '[sub_resource type="StyleBoxFlat" id="ModeBar"]\n'
+                "bg_color = Color(0.035, 0.075, 0.12, 0.96)\n"
+                "content_margin_left = 16.0\ncontent_margin_right = 16.0\n"
+                "content_margin_top = 9.0\ncontent_margin_bottom = 9.0\n"
+                "corner_radius_top_left = 8\ncorner_radius_top_right = 8\n"
+                "corner_radius_bottom_left = 8\ncorner_radius_bottom_right = 8"
+            )
         if modes:
+            placement = (
+                [
+                    "anchor_top = 1.0",
+                    "anchor_bottom = 1.0",
+                    "offset_top = -62.0",
+                    "offset_bottom = -18.0",
+                    'theme_override_styles/normal = SubResource("ModeBar")',
+                    "theme_override_font_sizes/font_size = 18",
+                ]
+                if self.selection
+                else ["offset_top = 486.0", "theme_override_font_sizes/font_size = 22"]
+            )
             self.node(
                 "Mode",
                 "Label",
                 layer,
                 "offset_left = 24.0",
-                "offset_top = 486.0",
-                "theme_override_font_sizes/font_size = 22",
+                *placement,
                 "theme_override_constants/outline_size = 5",
                 "mouse_filter = 2",
             )
@@ -455,6 +492,7 @@ def _scene(
         scripts if main else {k: v for k, v in scripts.items() if k in zone_scripts},
         ir.player_combat.team if ir.player_combat else None,
         rewards=bool(ir.ledger and ir.ledger.rewards),
+        selection="Selection" in scripts,
     )
     if main:
         scene.node(
@@ -536,6 +574,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         components=EntityComponents3D(body="actor", combat=ir.player_combat),
     )
     graph = _modes(ir)
+    if any(m.camera == "rts" for m in graph.modes):
+        scripts["Selection"] = "rts_selection.gd"
     scene = _scene(ir, player, graph, scripts)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}
     if not isinstance(game_id, str) or not game_id:
