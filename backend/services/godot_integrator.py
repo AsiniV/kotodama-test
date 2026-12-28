@@ -996,9 +996,12 @@ func play_sfx(path_or_id: String) -> void:
 # ============================================================================
 def integrate_godot_project(
     game_id: str, game_ir: GameIR | GameIRV3 | dict | str | bytes, *, workspace_path: Path | None = None,
+    modules_root: Path | None = None,
 ) -> str:
-    """Build 2D in place or return a separate, unpublished v3 candidate."""
+    """Build 2D in place or return an unpublished v3 candidate. Only the host selects modules_root."""
     ir = parse_game_ir(game_ir)
     if isinstance(ir, GameIRV3):
-        return str(build_candidate(game_id, ir, workspace_path=workspace_path))
+        return str(build_candidate(game_id, ir, workspace_path=workspace_path, modules_root=modules_root))
+    if modules_root is not None:
+        raise ValueError("Extension modules require GameIR v3")
     return GodotIntegrator(game_id, ir, workspace_path=workspace_path).integrate()

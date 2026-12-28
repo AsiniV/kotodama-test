@@ -820,6 +820,7 @@ class GameIR(BaseModel):
 
 MAX_IR3_ZONES = 64
 MAX_IR3_ENTITIES = 4096
+MAX_IR3_ASSET_RECIPES = 64
 MAX_IR3_MODES = 64
 MAX_IR3_STATES = MAX_IR3_ZONES * MAX_IR3_MODES
 MAX_IR3_TRANSITIONS = 8192
@@ -920,7 +921,7 @@ class AssetRecipe(_IR3Model):
         return self
 
 
-AssetRecipes3D = Annotated[list[AssetRecipe], Field(max_length=64)]
+AssetRecipes3D = Annotated[list[AssetRecipe], Field(max_length=MAX_IR3_ASSET_RECIPES)]
 
 
 class LocalTransform3D(_IR3Model):
@@ -1217,6 +1218,45 @@ class GameIRV3(_IR3Model):
         if "player" not in ids:
             return "player"
         return next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
+
+
+# Installed separately by the trusted v3 builder. No host paths in planner or world input.
+ModuleId3D = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,30}$")]
+ModuleStateValue3D = bool | Annotated[int, Field(ge=-2_147_483_648, le=2_147_483_647)]
+ModuleVersion3D = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$")]
+
+
+class ModulePoint3D(_IR3Model):
+    """Local identity and position in a host zone. Only the builder chooses the node type."""
+
+    entity_id: WorldId
+    zone_id: WorldId
+    position: AssetOffset3D
+
+
+class ModuleObject3D(ModulePoint3D):
+    body: Literal["static", "actor", "rigid"]
+    asset_id: WorldId | None = None
+    interactable: Interactable3D | None = None
+
+
+class ModuleResource3D(_IR3Model):
+    """H28 recipes only. The filename must also match the recipe's local asset ID."""
+
+    path: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,63}\.json$")
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class ModuleManifest3D(_IR3Model):
+    module_id: ModuleId3D
+    version: ModuleVersion3D
+    api_version: str
+    requires: dict[ModuleId3D, ModuleVersion3D] = Field(max_length=64)
+    entry_points: list[ModulePoint3D] = Field(max_length=64)
+    exit_points: list[ModulePoint3D] = Field(max_length=64)
+    objects: list[ModuleObject3D] = Field(max_length=256)
+    local_state: dict[WorldId, ModuleStateValue3D] = Field(max_length=256)
+    resources: list[ModuleResource3D] = Field(max_length=MAX_IR3_ASSET_RECIPES)
 
 
 # The prompt planner can name objects and describe assets. Placement, controls, resource

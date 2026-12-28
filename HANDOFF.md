@@ -287,6 +287,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H36 — Процедурные звуки действий (DONE)
 [x] H37 — Процедурная музыка и переходы (DONE)
 [x] H38 — Версионированный контракт расширений (DONE)
+[x] H39 — Манифест одного расширения (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4663,3 +4664,34 @@ No model or browser ran.
 
 Ruff still flags import order in `ir3_planner.py`. FastAPI still warns about
 the duplicate `game_file` operation ID. H39 «Манифест одного расширения» is next.
+
+## H39 — Манифест одного расширения (2026-12-29)
+
+### What landed
+
+Started clean on `h38-ir3-module-api` at `42067949cdacb22ae9e4095e06ba585773ab5661`.
+The host passes `modules_root` to the v3 integrator or model builder. Each module
+owns its markers, exit triggers, objects, tokens, state and H28 recipes. Admission
+checks H38 compatibility, exact dependency versions, cycles and directory contents
+before reading recipes. Only verified JSON enters a private candidate. Dispatch
+rechecks manifests, SHA-256 digests and recipe bindings before worker import.
+
+### Files touched
+
+Makefile, agent schemas, Godot integrator, v3 builder and [loader](backend/services/godot_v3/module_manifest.py),
+Godot dispatch, [fixtures](tests/fixtures/modules_v3/), [tests](tests/test_ir3_module_manifest.py) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-module-manifest` passed 55 checks, including duplicate
+local IDs across modules, tampering and a failed write with the active tree intact.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,042 Python tests, 11/11 mocked agent contracts and 36 frontend tests. The live
+PostgreSQL checkpoint skipped without a DSN. H39 requires offline checks only.
+Model and engine calls were mocked. Untagged, v1, golden v2 and three unextended
+v3 project trees matched BASE byte for byte.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI still reports a duplicate `game_file` operation ID. Existing Ruff findings
+in agent schemas and the integrator are unchanged. H40 «Добавление этажа через edit» is next.

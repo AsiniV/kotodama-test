@@ -1,0 +1,23 @@
+{
+  "module_id": "west",
+  "version": "1.0.0",
+  "api_version": "1.0",
+  "requires": {},
+  "entry_points": [
+    {"entity_id": "landing", "zone_id": "courtyard", "position": {"x": -3, "y": 0, "z": -2}}
+  ],
+  "exit_points": [
+    {"entity_id": "stairs", "zone_id": "courtyard", "position": {"x": -3, "y": 0, "z": 2}}
+  ],
+  "objects": [
+    {
+      "entity_id": "crate", "zone_id": "courtyard", "position": {"x": -3, "y": 0, "z": 0},
+      "body": "static", "asset_id": "oak_box",
+      "interactable": {"action": "grant_token", "token_id": "key"}
+    }
+  ],
+  "local_state": {"visited": false, "score": 0},
+  "resources": [
+    {"path": "oak_box.json", "sha256": "136ab9b228f312b6c8ad5fe53fe284d992c707ac40a08d552f6e5c2f869a8a45"}
+  ]
+}
