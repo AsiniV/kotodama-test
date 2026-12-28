@@ -191,4 +191,6 @@ func _run() -> void:
 		"scene": current_scene.scene_file_path, "display": DisplayServer.get_name(),
 		"time_scales": scales, "samples": samples, "trailing_events": events,
 	}))
+	if current_scene.has_node("ActionSFX"):
+		await current_scene.get_node("ActionSFX").drain()
 	quit()

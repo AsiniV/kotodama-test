@@ -1,0 +1,194 @@
+{
+  "godot": "4.3.stable.official.77dcf97d8",
+  "chromium": "161.0.8219.4",
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [
+      960,
+      540
+    ]
+  },
+  "events": [
+    {
+      "action": "cook",
+      "input": 82080,
+      "observed": 110400,
+      "cue": null,
+      "order": "ready",
+      "shells": 0,
+      "hp": 5,
+      "benches": []
+    },
+    {
+      "action": "serve",
+      "input": 208800,
+      "observed": 209760,
+      "cue": "coin",
+      "order": "served",
+      "shells": 7,
+      "hp": 5,
+      "benches": [],
+      "onset": 211456,
+      "gain": 0.631,
+      "correlation": 1.0,
+      "offset_ms": 35.33
+    },
+    {
+      "action": "serve twice",
+      "input": 236160,
+      "observed": 257760,
+      "cue": null,
+      "order": "served",
+      "shells": 7,
+      "hp": 5,
+      "benches": []
+    },
+    {
+      "action": "preview",
+      "input": 315840,
+      "observed": 337440,
+      "cue": null,
+      "order": "served",
+      "shells": 7,
+      "hp": 5,
+      "benches": []
+    },
+    {
+      "action": "place",
+      "input": 337440,
+      "observed": 338880,
+      "cue": "place",
+      "order": "served",
+      "shells": 2,
+      "hp": 5,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ],
+      "onset": 340992,
+      "gain": 0.7944,
+      "correlation": 1.0,
+      "offset_ms": 44.0
+    },
+    {
+      "action": "occupied",
+      "input": 365280,
+      "observed": 386880,
+      "cue": null,
+      "order": "served",
+      "shells": 2,
+      "hp": 5,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ]
+    },
+    {
+      "action": "leave preview",
+      "input": 386880,
+      "observed": 408480,
+      "cue": null,
+      "order": "served",
+      "shells": 2,
+      "hp": 5,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ]
+    },
+    {
+      "action": "door",
+      "input": 494400,
+      "observed": 516480,
+      "cue": null,
+      "order": "served",
+      "shells": 2,
+      "hp": 5,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ]
+    },
+    {
+      "action": "miss",
+      "input": 516480,
+      "observed": 538080,
+      "cue": null,
+      "order": "served",
+      "shells": 2,
+      "hp": 5,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ]
+    },
+    {
+      "action": "strike",
+      "input": 581280,
+      "observed": 582240,
+      "cue": "hit",
+      "order": "served",
+      "shells": 2,
+      "hp": 2,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ],
+      "onset": 584192,
+      "gain": 0.8913,
+      "correlation": 1.0,
+      "offset_ms": 40.67
+    },
+    {
+      "action": "cooldown",
+      "input": 599040,
+      "observed": 620640,
+      "cue": null,
+      "order": "served",
+      "shells": 2,
+      "hp": 2,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ]
+    },
+    {
+      "action": "defeat",
+      "input": 621120,
+      "observed": 621600,
+      "cue": "hit",
+      "order": "served",
+      "shells": 2,
+      "hp": 0,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ],
+      "onset": 623616,
+      "gain": 0.8913,
+      "correlation": 1.0,
+      "offset_ms": 42.0
+    },
+    {
+      "action": "already defeated",
+      "input": 638400,
+      "observed": 660000,
+      "cue": null,
+      "order": "served",
+      "shells": 2,
+      "hp": 0,
+      "benches": [
+        "build:workbench:cafe:1:2"
+      ]
+    }
+  ],
+  "rate": 48000,
+  "clock": "PCM frame offsets at input, first observed matching save and fitted waveform onset",
+  "clips_ms": {
+    "coin": 320.0,
+    "hit": 160.0,
+    "place": 240.0
+  },
+  "capture": "parec, private Chromium sink after canvas click",
+  "sha256": {
+    "coin.wav": "4703994b17166141db0da3ccc6088a4a75387289db0501282f6d42bfcb684594",
+    "hit.wav": "a167f89efe0b8808df701d4660cad38ee142a1f880435531eb9be11aeb4d5679",
+    "place.wav": "cf2004b2df4b911cebcdf640e3ac0a41c6831f7fc88a46039e17603025ee5307",
+    "index.pck": "4f7550a979d6525991a9383d1beeec1568fe920b5261e96e2c8e4abf7ca51b39",
+    "browser.wav": "07347ac1429f88f4130a268ab5171d5ce34da5163655c75748fd4437577f2354"
+  },
+  "outside_peak": 0.0
+}

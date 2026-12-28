@@ -284,6 +284,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H33 — Читаемый стиль в WebGL 2 (DONE)
 [x] H34 — Скелет и клипы персонажа (DONE)
 [x] H35 — Анимация по действию игрока (DONE)
+[x] H36 — Процедурные звуки действий (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4540,3 +4541,41 @@ the H34 Chromium WebGL 2 probe on Radeon 8060S.
 
 Ruff still reports the pre-existing import order issue in `ir3_planner.py`.
 H36 «Процедурные звуки действий» is next.
+
+## H36 — Процедурные звуки действий (2026-12-28)
+
+### What landed
+
+Started clean on `h35-ir3-clip-control` at `03677b6af7f13d22de32a3b8d2104a1ef270b1b1`.
+The v3 builder renders seeded mono PCM16 at 48 kHz before import. CPU is the
+default and fallback for optional `IR3_SFX_PROVIDER=stable`. One three-voice pool
+uses Web Sample and an 80 ms repeat limit per sound and source. Only paid orders,
+player sales, confirmed damage and new placements trigger cues. The v3 worker
+route drains active playback after reporting to prevent a mixer leak on exit.
+
+### Files touched
+
+Makefile, settings, audio generator, v3 planner, [builder and runtime](backend/services/godot_v3/),
+[fixture](tests/fixtures/sfx_plan_v3.json), [offline tests](tests/test_ir3_sfx.py),
+`tests/live/ir3_sfx.{py,gd}`, [evidence](tests/live/artifacts/h36/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-sfx` passed 33 checks. With Godot off PATH,
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+1,936 Python tests, 11/11 mocked contracts and 36 frontend tests. The live
+PostgreSQL check skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+`ffprobe` and FFmpeg `astats` measured 320/160/240 ms for coin/hit/place, each peaking at −10.66 dBFS.
+
+With `GODOT_CORE_PATH`, `GODOT_WORKER_SOCKET` and `IR3_WEB_GPU=8060S` set,
+`/usr/bin/time -v make test-ir3-sfx-live` passed 2/2 on Fedora 45.
+[Godot 4.3](tests/live/artifacts/h36/pool.log) rejected wrong sources and capped a burst.
+[Chromium after a click](tests/live/artifacts/h36/browser.wav) matched all four
+[events](tests/live/artifacts/h36/report.json) 35–44 ms after observed save changes.
+The monitor was silent elsewhere. H14, H15 and H24 live regressions passed 5/2/2.
+The H27 lighthouse fixture also passed `play_round_trip` in the isolated worker.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff still reports pre-existing import order in the planner and audio generator
+and redundant decorator parentheses in settings. H37 «Процедурная музыка и переходы» is next.
