@@ -15,6 +15,8 @@ signal module_token_count_3d(count: int)
 signal module_exchanged_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_inventory_3d(resources: Dictionary, inventory: Dictionary)
 signal module_build_3d(point: Vector3, turn: int, commit: bool, result: Dictionary)
+signal module_edit_build_3d(action: String, id: String, point: Vector3, turn: int, commit: bool, result: Dictionary)
+signal module_install_build_3d(record: Dictionary, mesh: NavigationMesh, result: Dictionary)
 signal module_check_build_3d(zone: String, center: Vector3, turn: int, result: Dictionary)
 signal module_built_3d(record: Dictionary)
 signal module_read_build_3d(result: Dictionary)
@@ -98,6 +100,7 @@ func _enter_tree() -> void:
 	if _state.has("build"):
 		bus.connect(&"module_build_3d", _build)
 		bus.connect(&"module_read_build_3d", _read_build)
+		bus.connect(&"module_edit_build_3d", _edit_build)
 	bus.connect(&"module_mode_changed_3d", _mode_changed)
 	bus.connect(&"module_restore_position_3d", _restore_position)
 	bus.connect(&"module_commit_zone_3d", _commit_zone)
@@ -206,13 +209,15 @@ func _replay(journal: Dictionary) -> bool:
 			if not _state.applied_operations.has(key):
 				return false
 			continue
-		if record.action == "build":
-			if not _state.has("build") or not record.get("x") is float or not record.get("z") is float \
+		if record.action in ["build", "move_build", "remove_build"]:
+			if not _state.has("build") or not record.get("instance_id") is String \
+					or not record.get("x") is float or not record.get("z") is float \
 					or not record.get("turn") is float or record.turn not in [0.0, 1.0, 2.0, 3.0]:
 				return false
-			# Recompute the footprint, ID and cost. H19 compares the complete rebuilt record.
+			# Replay in commit order. Never accept a balance or refund amount from disk.
 			var point := Vector3(record.x, 0, record.z)
-			if _place(point, int(record.turn), true, false).get("instance_id") != key:
+			var id: String = "" if record.action == "build" else record.instance_id
+			if _change_build(record.action, id, point, int(record.turn), true, false).get("operation_id") != key:
 				return false
 			continue
 		var owner_id = record.get("owner_id")
@@ -479,12 +484,16 @@ func _read_build(result: Dictionary) -> void:
 
 
 func _build(point: Vector3, turn: int, commit: bool, result: Dictionary) -> void:
+	_edit_build("build", "", point, turn, commit, result)
+
+
+func _edit_build(action: String, id: String, point: Vector3, turn: int, commit: bool, result: Dictionary) -> void:
 	result.clear()
 	if _building or _state.zone_snapshot.zone_id != _state.build.zone_id:
 		result.reason = "inactive"
 		return
 	_building = true
-	result.merge(_place(point, turn, commit, true))
+	result.merge(_change_build(action, id, point, turn, commit, true))
 	_building = false
 
 
@@ -501,8 +510,20 @@ func _plot() -> Rect2:
 	return Rect2(-limit, 2 * limit)
 
 
-func _place(point: Vector3, turn: int, commit: bool, live: bool) -> Dictionary:
+func _change_build(action: String, id: String, point: Vector3, turn: int, commit: bool, live: bool) -> Dictionary:
 	var rule: Dictionary = _state.build
+	var current: Dictionary = _state.placements
+	var journal: Dictionary = _state.applied_operations
+	if action == "build":
+		if not id.is_empty():
+			return {"reason": "invalid"}
+	elif action not in ["move_build", "remove_build"] or not current.has(id):
+		return {"reason": "missing"}
+	if action == "remove_build":
+		# The live instance, not the caller, owns the refund and the location.
+		var old: Dictionary = current[id]
+		point = Vector3(old.x, 0, old.z)
+		turn = old.turn
 	if not point.is_finite() or turn < 0 or turn > 3:
 		return {"reason": "invalid"}
 	var rect := _footprint(point, turn)
@@ -515,41 +536,60 @@ func _place(point: Vector3, turn: int, commit: bool, live: bool) -> Dictionary:
 	elif not _plot().encloses(rect):
 		result.reason = "wall"
 	else:
-		for placed: Dictionary in _state.placements.values():
-			if rect.intersects(_footprint(Vector3(placed.x, 0, placed.z), placed.turn)):
+		for placed: Dictionary in current.values():
+			if placed.instance_id != id and rect.intersects(_footprint(Vector3(placed.x, 0, placed.z), placed.turn)):
 				result.reason = "occupied"
 				break
 	if result.has("reason"):
 		return result
+
+	var site := {"id": id, "action": action, "commit": commit}
 	if live:
-		var site := {}
 		get_node("/root/SignalBus").emit_signal(&"module_check_build_3d", rule.zone_id, center, turn, site)
 		result.reason = site.get("reason", "inactive") if site.get("allowed", false) else "inactive"
 		if result.reason != "ok":
 			return result
 	var player: Dictionary = _state.entities[_state.player_id]
-	var paid: Dictionary = player.inventory.duplicate()
-	if not _adjust(paid, rule.price, -1):
-		result.reason = "funds"
+	var budget: Dictionary = player.inventory.duplicate()
+	# Moving is free. Demolition refunds 100% once, or fails atomically on overflow.
+	if action != "move_build" and not _adjust(budget, rule.price, -1 if action == "build" else 1):
+		result.reason = "funds" if action == "build" else "overflow"
 		return result
 	result.reason = "ok"
 	if not commit:
 		return result
 
-	# No deletion in this catalog. Zone + grid origin uniquely identifies a permanent instance.
-	var id := "build:%s:%s:%d:%d" % [rule.object_id, rule.zone_id, rect.position.x, rect.position.y]
+	# Keep H24 IDs for first use. Reusing the same cells must never resurrect
+	# a demolished ID or overwrite a purchase needed by ordered H19 replay.
+	var key := "%s:%s:%d" % [action, id, journal.size()]
+	if action == "build":
+		id = "build:%s:%s:%d:%d" % [rule.object_id, rule.zone_id, rect.position.x, rect.position.y]
+		if journal.has(id):
+			id += ":%d" % journal.size()
+		key = id
 	var record := {
-		"action": "build", "actor_id": _state.player_id, "instance_id": id, "object_id": rule.object_id,
+		"action": action, "actor_id": _state.player_id, "instance_id": id, "object_id": rule.object_id,
 		"zone_id": rule.zone_id, "x": pos.x, "z": pos.y, "turn": turn,
 	}
-	# No notifications or awaits between the debit, occupancy and journal writes.
-	player.inventory = paid
-	_state.placements[id] = record
-	_state.applied_operations[id] = record
+	if live:
+		# The installer only swaps a validated mesh and collider. Until it
+		# succeeds, the original budget, occupancy and journal remain intact.
+		var installed := {}
+		get_node("/root/SignalBus").emit_signal(&"module_install_build_3d", record.duplicate(), site.mesh, installed)
+		if not installed.get("ok", false):
+			result.reason = "inactive"
+			return result
+	player.inventory = budget
+	if action == "remove_build":
+		current.erase(id)
+	else:
+		current[id] = record
+	journal[key] = record
 	result.instance_id = id
+	result.operation_id = key
 	if live:
 		_save()
-		get_node("/root/SignalBus").emit_signal(&"module_built_3d", record.duplicate(true))
+		get_node("/root/SignalBus").emit_signal(&"module_built_3d", record.duplicate())
 		_publish_inventory(rule.zone_id)
 	return result
 

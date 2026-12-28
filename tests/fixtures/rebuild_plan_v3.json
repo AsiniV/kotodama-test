@@ -1,0 +1,31 @@
+{
+  "zones": ["workshop", "yard"],
+  "start_zone_id": "workshop",
+  "build": {"object_id": "workbench", "price": {"resource_id": "coins", "quantity": 5}},
+  "entities": [
+    {"entity_id": "north", "zone_id": "workshop", "body": "static"},
+    {"entity_id": "south", "zone_id": "workshop", "body": "static"},
+    {"entity_id": "worker", "zone_id": "workshop", "body": "actor", "brain": "worker"},
+    {"entity_id": "bar", "zone_id": "workshop", "body": "static"},
+    {"entity_id": "guest", "zone_id": "workshop", "body": "actor"},
+    {"entity_id": "door", "zone_id": "workshop", "body": "trigger"},
+    {"entity_id": "return_gate", "zone_id": "yard", "body": "trigger"}
+  ],
+  "actions": [],
+  "transitions": [
+    {"trigger_id": "door", "target_zone_id": "yard", "action": "interact"},
+    {"trigger_id": "return_gate", "target_zone_id": "workshop", "action": "interact"}
+  ],
+  "ledger": {
+    "resources": [
+      {"resource_id": "coins", "kind": "currency"},
+      {"resource_id": "leaves", "kind": "item"},
+      {"resource_id": "tea", "kind": "item"}
+    ],
+    "initial": [{"owner_id": "player", "items": [{"resource_id": "coins", "quantity": 10}]}],
+    "recipes": [{"recipe_id": "brew", "product_id": "tea", "duration_ms": 2400,
+                 "ingredients": [{"resource_id": "leaves", "quantity": 2}]}],
+    "order": {"order_id": "A1", "recipe_id": "brew", "station_id": "bar", "customer_id": "guest",
+              "payment": {"resource_id": "coins", "quantity": 7}}
+  }
+}
