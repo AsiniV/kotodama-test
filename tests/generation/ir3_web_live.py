@@ -47,8 +47,7 @@ MUSEUM = (
     "Справа у киоска по E получи один билет. Слева через дверь по E пройди в галерею (ID gallery) "
     "с камерой за спиной. Вернись в музей. Показывай счётчик билетов. Повторно билет не выдавай."
 )
-pytestmark = [
-    pytest.mark.skipif(not PORT, reason="Set KOTODAMA_IR3_PLANNER_PORT for a local OpenAI-compatible model"),
+PLAYER_REQUIREMENTS = [
     pytest.mark.skipif(
         urlsplit(FRONTEND).hostname != "localhost", reason="Start Next.js and set KOTODAMA_PROMPT_UI_URL on localhost"
     ),
@@ -58,6 +57,37 @@ pytestmark = [
     ),
     pytest.mark.skipif(not CHROMIUM, reason="Install Chromium on PATH for the browser round trip"),
 ]
+pytestmark = [
+    *PLAYER_REQUIREMENTS,
+    pytest.mark.skipif(not PORT, reason="Set KOTODAMA_IR3_PLANNER_PORT for a local OpenAI-compatible model"),
+]
+
+
+def watch_renderer(page, log, errors):
+    def console(message):
+        line = message.text
+        if any(word in line.lower() for word in ("godot engine", "opengl api", "webgl", "shader", "style3d")):
+            log.append(line)
+            print(line, flush=True)
+            if message.type == "error" or "failed" in line.lower() or "error" in line.lower():
+                errors.append(line)
+
+    page.on("console", console)
+
+
+async def renderer(frame, log):
+    info = await frame.locator("canvas").evaluate("""canvas => {
+        const gl = canvas.getContext("webgl2");
+        const debug = gl.getExtension("WEBGL_debug_renderer_info");
+        return {version: gl.getParameter(gl.VERSION), gpu: debug && gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+                pixels: [gl.drawingBufferWidth, gl.drawingBufferHeight]};
+    }""")
+    print(info, flush=True)
+    assert info["version"].startswith("WebGL 2.")
+    assert any("WebGL 2." in line and "Compatibility" in line for line in log), log
+    if expected := os.getenv("IR3_WEB_GPU"):
+        assert expected in info["gpu"], info
+    return info
 
 
 async def play(page, folder, home, away, side):
@@ -168,14 +198,15 @@ async def studio(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progres
         progress_service=memory_progress,
     )
     monkeypatch.setattr(generation, "get_orchestrator", lambda: graph)
-    client = llm_client.LLMClient(
-        backend="openai", openai_base_url=f"http://127.0.0.1:{int(PORT)}/v1", openai_api_key=""
-    )
+    if PORT:
+        client = llm_client.LLMClient(
+            backend="openai", openai_base_url=f"http://127.0.0.1:{int(PORT)}/v1", openai_api_key=""
+        )
 
-    async def local_client():
-        return client
+        async def local_client():
+            return client
 
-    monkeypatch.setattr(llm_client, "get_llm_client", local_client)
+        monkeypatch.setattr(llm_client, "get_llm_client", local_client)
     backend = "http://localhost:8000"
     monkeypatch.setattr(get_settings(), "preview_origin", HttpUrl(backend))
     with socket.socket() as sock:
@@ -193,9 +224,10 @@ async def studio(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progres
                     trust_env=False,
                 ) as api,
             ):
-                browser = await playwright.chromium.launch(
-                    executable_path=CHROMIUM, args=["--enable-unsafe-swiftshader"]
-                )
+                args = ["--enable-unsafe-swiftshader"]
+                if os.getenv("IR3_WEB_GPU"):
+                    args = ["--use-angle=gl", "--ozone-platform=x11", "--ignore-gpu-blocklist", "--enable-gpu"]
+                browser = await playwright.chromium.launch(executable_path=CHROMIUM, args=args)
                 try:
                     yield browser, api, password
                 finally:

@@ -281,6 +281,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H30 — Нормализация моделей и коллизий (DONE)
 [x] H31 — Первый комплект моделей из промпта (DONE)
 [x] H32 — Повторное использование GLB (DONE)
+[x] H33 — Читаемый стиль в WebGL 2 (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4421,3 +4422,42 @@ byte determinism. H29 and H30 live targets passed.
 
 FastAPI still warns about the duplicate OpenAPI operation ID for `game_file`.
 H33 «Читаемый стиль в WebGL 2» is next.
+
+## H33 — Читаемый стиль в WebGL 2 (2026-12-28)
+
+### What landed
+
+One trusted v3 profile paints primitives, validated GLB instances and built benches.
+Warm café, cool combat and neutral RTS light share a matte shader, metric details
+and distinct silhouettes. High contrast or a missing effect selects StandardMaterial3D.
+Started clean on `h32-ir3-model-cache` at `e01c8b7b2bcee06a025500fb834a4e91cbefc784`.
+
+### Files touched
+
+Makefile, [v3 builder and modules](backend/services/godot_v3/), H04 scene checks,
+H12/H27 browser probes, H33 fixture, tests, [captures and logs](tests/live/artifacts/h33/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-style` passed 12 checks, including a broken ribbon with identical
+color counts. `MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline`
+passed 1,867 Python tests, 11/11 mocked contracts and 36 frontend tests. The live
+PostgreSQL check skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+
+On Fedora 45 with local workers, Next.js and `IR3_WEB_GPU=8060S`,
+[`/usr/bin/time -v make test-ir3-style-live`](tests/live/artifacts/h33/live.log)
+passed 2/2. Chromium ran Godot 4.3 Compatibility on WebGL 2 without shader errors.
+The [two rooms and zooms](tests/live/artifacts/h33/report.json) retained the table,
+gift outline and crossed ribbon (8.04:1 against the floor). Both high contrast
+and a [missing shader](tests/live/artifacts/h33/missing/report.json) retained pickup.
+`make test-ir3-model-pipeline-live test-ir3-model-cache-live test-ir3-geometry-live test-ir3-scene-live` passed.
+
+Fresh [H27 and H33 runs](tests/live/artifacts/h33/cost.json) of
+`/usr/bin/time -v make test-ir3-hybrid-loop-live` completed both 26-step routes
+with the same player and probes. Browser frame interval p95 stayed at 16.67 ms.
+Web ZIP grew by 4,096 and 4,051 bytes. This compares whole builds across revisions.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The first cold Next.js sign-in timed out. A warm retry passed.
+H34 «Скелет и клипы персонажа» is next.

@@ -1,6 +1,8 @@
 extends Label3D
 ## A disposable combat view on the existing body. Only the player consumes H08 input.
 
+@export var compact := false
+
 @onready var _body := get_parent() as CharacterBody3D
 @onready var _id: String = _body.get_meta("entity_id")
 @onready var _bus := get_node("/root/SignalBus")
@@ -29,7 +31,11 @@ func _on_damage(target: String, _actor: String, _damage: int, _health: int) -> v
 func _refresh() -> void:
 	var stats := {}
 	_bus.emit_signal(&"module_read_combat_3d", _id, stats)
-	text = "%s [%s]  %d/%d" % [_id, stats.team, stats.health, stats.max_health]
+	var hp := "%d/%d" % [stats.health, stats.max_health]
+	if compact:
+		text = hp if _body.is_in_group("player") else "%s  %s" % [_id, hp]
+	else:
+		text = "%s [%s]  %s" % [_id, stats.team, hp]
 	if stats.health == 0:
 		# H09 needs the ID and position even after defeat. Retire only the physical view.
 		_body.hide()

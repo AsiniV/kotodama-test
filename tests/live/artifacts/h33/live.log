@@ -1,0 +1,159 @@
+H33 local live runs. Selected renderer, measurement and test output from completed runs.
+Fedora X11, DRI_PRIME=pci-0000_c9_00_0 IR3_WEB_GPU=8060S
+KOTODAMA_PROMPT_UI_URL=http://localhost:3033 KOTODAMA_IR3_PLANNER_PORT=18033 LLM_DESIGNER_MODEL=qwen3-h33
+The browser used ANGLE. The isolated Godot export and native tests ran under Xvfb.
+H27 and H33 used the same Next.js player and the H33 copies of ir3_web_live.py and ir3_hybrid_loop_live.py.
+Each H27 build used a git archive of 1f879573e70ca5c3b506f60331c8ab3e29d804c0 with those two test files.
+Both routes matched the 26-step fixture. Plans matched after GamePlan3D validation.
+cost.json groups active iframe requestAnimationFrame intervals by duration in ms. It includes reloads
+only in the game checks. No GPU timer query was used. ZIP sizes include the full Web release.
+
+=== Fresh H27 reference ===
+2026-12-28T19:30:29+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_hybrid_loop_live.py -q -s -rs -p no:libtmux
+Web ZIP 0f683fb3-c727-4230-88e8-fb2c33f74e54 9faac730-611d-4058-90db-70c75a28726e 8340111 2376455ca83dbbbfef34b37faabc07937552de6161dc57006d11447c56e66b8d
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Web ZIP 9de17d06-78fa-4f46-a085-17849d8bc95c 220669ea-6a50-4210-8408-5d05946db9da 8340155 de524354ec0bcd7cff1eb17d2d817789ff18c0105b9ea623194ef281f6f0e0c2
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+2 passed, 14 warnings in 179.28s (0:02:59)
+Command being timed: "make test-ir3-hybrid-loop-live"
+Elapsed (wall clock) time (h:mm:ss or m:ss): 3:00.64
+Exit status: 0
+
+=== H33 on H27 routes ===
+2026-12-28T19:43:23+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_hybrid_loop_live.py -q -s -rs -p no:libtmux
+Web ZIP 7c147e1d-bb55-4a88-b787-48c5ceb6e615 d73c4d11-b556-4d06-8064-6ddce24bd06b 8344207 69f70cf13800f2bef2a52ff5948f9daaa9695fb75bc0652b8d560979ed4baeac
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+Web ZIP 0861cf8d-3ef2-4a52-9793-b1b643b5059b b5321e6a-67a2-465e-9cf7-d59f600bd7b4 8344206 e0be87985f1d07b9784b8d630c2b3c6e22f95d404582db5d7855b7dc9baa6fbf
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+2 passed, 14 warnings in 169.41s (0:02:49)
+Command being timed: "make test-ir3-hybrid-loop-live"
+Elapsed (wall clock) time (h:mm:ss or m:ss): 2:51.01
+Exit status: 0
+
+=== H31 recipes and owner releases ===
+2026-12-28T19:42:24+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_model_pipeline_live.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Web ZIP ed2f7413-4a24-4a61-bee6-d797c8cd1b3b 5ba73427-7ef5-42a3-9095-a08205e8cd6c 8308862 9d6e30ff60f680396f14034b7f10284eb3cd253f4ca12fa98f817cb21ea8e7f6
+Web ZIP 4de3046c-9668-46da-879f-bf3d287301bb a2555cca-6a17-4fdf-9c01-29077da3cd38 8308780 ccf4906e886d547a4004100ce634334de36e4079c685356c302e53f7760f9b17
+Local model HTTP calls [('127.0.0.1', 18033, '/v1/chat/completions'), ('127.0.0.1', 18033, '/v1/chat/completions')] ComfyUI calls 0
+1 passed, 14 warnings in 57.49s
+Command being timed: "make test-ir3-model-pipeline-live"
+Elapsed (wall clock) time (h:mm:ss or m:ss): 0:59.13
+Exit status: 0
+
+=== H33 published fixture in normal and high contrast, then a release missing the shader ===
+2026-12-28T19:46:15+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_style_live.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+ink-cafe-far {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.63, 'ribbon_floor': 8.04, 'frames': 90, 'raf_p95_ms': 16.67}
+ink-cafe-near {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [155, 78], 'gift_px': [71, 71], 'parcel_floor': 2.63, 'ribbon_floor': 8.04, 'frames': 90, 'raf_p95_ms': 16.67}
+ink-dungeon-far {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.63, 'ribbon_floor': 8.04, 'frames': 90, 'raf_p95_ms': 16.67}
+ink-dungeon-near {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [155, 78], 'gift_px': [71, 71], 'parcel_floor': 2.63, 'ribbon_floor': 8.04, 'frames': 90, 'raf_p95_ms': 16.67}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: basic
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+basic-cafe-far {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-cafe-near {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [155, 78], 'gift_px': [71, 71], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-dungeon-far {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-dungeon-near {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [155, 78], 'gift_px': [71, 71], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: basic
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1182, 665]}
+basic-cafe-far {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-cafe-near {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [155, 78], 'gift_px': [71, 71], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-dungeon-far {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-dungeon-near {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [155, 78], 'gift_px': [71, 71], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+2 passed, 8 warnings in 71.93s (0:01:11)
+Command being timed: "make test-ir3-style-live"
+Elapsed (wall clock) time (h:mm:ss or m:ss): 1:13.55
+Exit status: 0
+
+=== H32 cache and H30 geometry ===
+python -m pytest tests/live/ir3_model_cache.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+cold build 451.78 ms, Blender jobs 1, 1 GLB (2572 bytes)
+warm build 71.18 ms, Blender jobs 0, 1 GLB (2572 bytes)
+1 passed in 24.03s
+python -m pytest tests/live/ir3_geometry.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+Style3D: ink
+1 passed in 11.16s
+
+=== H04 with the gold body area check ===
+2026-12-28T19:48:28+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/live/ir3_scene.py -q -s -rs -p no:libtmux
+3 passed in 25.11s
+Command being timed: "make test-ir3-scene-live"
+Elapsed (wall clock) time (h:mm:ss or m:ss): 0:25.39
+Exit status: 0

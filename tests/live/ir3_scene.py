@@ -51,9 +51,15 @@ async def test_ir3_scene(fixture, tmp_path):
     with Image.open(output / "frame-1.png") as frame:
         assert frame.size == (960, 540)
         rgb = frame.convert("RGB")
-        # Check that the projected capsule center is actually visible in gold.
-        red, green, blue = rgb.getpixel(tuple(report["player_pixel"]))
-        assert red > green > blue and red - blue > 80
+        # A dark eye can project onto the exact center. Require a solid gold body
+        # around that point, even on the smallest of the three projected capsules.
+        x, y = report["player_pixel"]
+        gold = sum(
+            red > green > blue and red - blue > 80
+            for row in range(y - 6, y + 7)
+            for red, green, blue in (rgb.getpixel((col, row)) for col in range(x - 6, x + 7))
+        )
+        assert gold >= 0.75 * 13 * 13
         colors = rgb.getcolors(frame.width * frame.height)
         # Reject a clear buffer, including a flat frame with only a few noisy pixels.
         foreground = frame.width * frame.height - max(n for n, _ in colors)
