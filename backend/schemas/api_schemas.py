@@ -404,6 +404,7 @@ class ProjectStatusResponse(BaseModel):
     thumbnail: Optional[str] = None
     is_3d: bool = False
     web_export: WebExportStatus | None = None
+    playable: WebExportStatus | None = None
 
 
 class APIResponse(BaseModel):

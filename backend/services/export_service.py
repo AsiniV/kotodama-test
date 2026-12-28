@@ -16,7 +16,7 @@ import os
 import shutil
 import signal
 from contextlib import suppress
-from datetime import datetime
+from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
@@ -29,7 +29,9 @@ from backend.core import paths
 from backend.services import godot_dispatch
 from backend.services.progress_service import get_progress_service
 from backend.services.stage_eta import RunTiming
-from backend.services.web_build import complete_bundle, finish_web_build, source_root, web_entry
+from backend.services.web_build import (
+    complete_bundle, complete_module_bundle, finish_web_build, source_root, web_entry,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +127,7 @@ class GodotExportService:
         self.active_jobs: dict[str, ExportJob] = {}
         self.completed_jobs: dict[str, ExportJob] = {}
     
-    async def export_project(self, config: ExportConfig) -> ExportResult:
+    async def export_project(self, config: ExportConfig, *, private_web: bool = False) -> ExportResult:
         """
         Export a Godot project to the specified platform.
         
@@ -154,7 +156,7 @@ class GodotExportService:
             )
         
         try:
-            godot_version = await self._build(config)
+            godot_version = await self._build(config, private_web=private_web)
 
             duration = (datetime.utcnow() - start_time).total_seconds()
             # Verify output file exists
@@ -193,8 +195,8 @@ class GodotExportService:
                 duration_seconds=(datetime.utcnow() - start_time).total_seconds(),
             )
     
-    async def _build(self, config: ExportConfig) -> str:
-        root = paths.exports_dir().resolve()
+    async def _build(self, config: ExportConfig, *, private_web: bool = False) -> str:
+        root = paths.workspace_root() / ".generation" if private_web else paths.exports_dir().resolve()
         output = config.output_path.absolute()
         web = config.platform == "web"
         if web and (not output.is_relative_to(root) or output.resolve() != output or output.suffix != ".html"):
@@ -242,6 +244,22 @@ class GodotExportService:
                 entry.replace(output)
             return result["version"]
 
+    async def prepare_module(self, job: ExportJob, staged: Path) -> Path:
+        """Run within the generation lease. No public files or independent queue callback."""
+        entry = staged.parent / "bundle" / job.config.output_path.name
+        config = job.config.model_copy(update={"project_path": staged / job.run_id, "output_path": entry})
+        job.started_at = datetime.now(UTC)
+        job.result = await self.export_project(config, private_web=True)
+        if not job.result.success or not complete_module_bundle(entry):
+            raise ValueError("Invalid module Web bundle")
+        return entry
+
+    def record_module(self, job: ExportJob) -> None:
+        job.result.output_file = job.config.output_path
+        job.status = "completed"
+        job.completed_at = datetime.now(UTC)
+        self.completed_jobs[job.job_id] = job
+
     async def queue_export(self, job: ExportJob) -> str:
         """Add an export job to the queue."""
         self.export_queue.append(job)
@@ -281,8 +299,12 @@ class GodotExportService:
     async def _process_job(self, job: ExportJob) -> None:
         try:
             result = await self.export_project(job.config)
-            if job.run_id and result.success and not complete_bundle(job.config.output_path, check_magic=True):
-                result = ExportResult(success=False, platform="web", error_message="Invalid Web bundle")
+            if job.run_id and result.success:
+                entry = job.config.output_path
+                module = (job.config.project_path / "data/extensions_3d.json").is_file()
+                valid = complete_module_bundle(entry) if module else complete_bundle(entry, check_magic=True)
+                if not valid:
+                    result = ExportResult(success=False, platform="web", error_message="Invalid Web bundle")
         except Exception:
             logger.exception("Export failed for job %s", job.job_id)
             result = ExportResult(success=False, platform=job.config.platform, error_message="Exporter failed")

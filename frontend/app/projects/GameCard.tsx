@@ -60,10 +60,12 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
   const [deleteError, setDeleteError] = useState('');
   const generating = status && generatingGame(status);
   const web = status?.status === 'completed' && !error ? status.web_export : null;
-  const ready = web?.status === 'ready';
+  const current = web?.status === 'ready';
+  const playable = !error && status?.playable?.status === 'ready' ? status.playable : null;
+  const ready = current || !!playable;
   const exporting = web?.status === 'exporting';
-  const badge = ready ? 'Готова к игре' : exporting ? 'Идёт веб-экспорт' : web?.status === 'failed' ? 'Сбой экспорта' : null;
-  const color = ready ? 'completed' : web?.status === 'failed' ? 'failed' : web ? 'running' : status?.status;
+  const badge = current ? 'Готова к игре' : exporting ? 'Идёт веб-экспорт' : web?.status === 'failed' ? 'Сбой экспорта' : null;
+  const color = current ? 'completed' : web?.status === 'failed' ? 'failed' : web ? 'running' : status?.status;
   async function edit(event: React.FormEvent) {
     event.preventDefault();
     if (submitting.current || !description.trim()) return;
@@ -71,7 +73,8 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
     setEditing(true);
     setEditError('');
     try {
-      await client.edit(game.id, { text_description: description });
+      const save = playable && await client.saveCopy(game.id);
+      await client.edit(game.id, { text_description: description, save_copy: save ?? undefined });
       setDescription('');
       retry();
     } catch (reason) {
@@ -105,11 +108,12 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       {exporting && <p className="text-sm text-muted-foreground">Генерация завершена. Собираем игру для браузера…</p>}
       {status && !error && active(status) &&
         <p className="text-sm font-medium tabular-nums">{remainingTime(status.estimated_time_seconds)}</p>}
+      {playable && !current && <p className="text-sm">Доступна предыдущая версия игры с её сохранением.</p>}
       {web && <WebBuildAction id={game.id} client={client} web={web} refresh={retry} />}
       {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
         <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
-      {ready && status?.is_3d && status.run_id === game.id && <form onSubmit={edit} className="grid gap-2">
+      {ready && status?.is_3d && !active(status) && (playable?.run_id ?? status.run_id) === game.id && <form onSubmit={edit} className="grid gap-2">
         <label className="grid gap-2 text-sm font-medium">Описание изменения
           <Textarea required maxLength={4000} value={description} disabled={editing} rows={3}
             placeholder="Опишите второй этаж и лестницу"

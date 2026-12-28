@@ -15,7 +15,7 @@ from backend.models.schemas import GenerationJob, Project, ProjectTokenReservati
 from tests.generation import ir3_hybrid_loop_live as hybrid
 from tests.generation import ir3_model_pipeline_live as h31
 from tests.generation import ir3_web_live as web
-from tests.live.ir3_save import snapshot
+from tests.live.ir3_save import key, snapshot
 
 studio, web_cli, pytestmark = web.studio, web.web_cli, web.pytestmark
 worker = h31.worker
@@ -68,9 +68,13 @@ async def open_game(page, pid, job, *, reload=False):
     return frame
 
 
-async def walk(page, frame, pid, keys, target):
+async def revision_save(frame, pid, rid):
+    return await frame.evaluate("k => JSON.parse(JSON.parse(localStorage[k]).payload)", key(pid) + "." + rid)
+
+
+async def walk(page, frame, pid, rid, keys, target):
     for _ in range(12):
-        pos = (await snapshot(frame, pid))["zone_snapshot"]["positions"]["player"]
+        pos = (await revision_save(frame, pid, rid))["zone_snapshot"]["positions"]["player"]
         delta = target - pos[0 if keys == "ad" else 2]
         if abs(delta) < 0.21:
             return
@@ -92,16 +96,7 @@ def check_save(old, current, zone):
         assert current["health"][member] > 0
 
 
-async def test_edit(studio, ownership_db, bearer_for):
-    browser, api, password = studio
-    folder = Path(os.getenv("IR3_EDIT_ARTIFACTS", paths.REPO_ROOT / "workspace/ir3-module-edit"))
-    folder.mkdir(parents=True, exist_ok=True)
-    page = await browser.new_page(viewport={"width": 1366, "height": 900})
-    calls, events, errors = [], [], []
-    page.on("request", lambda r: calls.append(urlsplit(r.url).path))
-    page.on("console", lambda m: events.append(m.text) if "Restored bench:" in m.text else None)
-    page.on("console", lambda m: errors.append(m.text) if "ERROR:" in m.text else None)
-    page.on("pageerror", lambda e: errors.append(str(e)))
+async def saved_cafe(page, api, password, ownership_db, folder):
     await page.goto(web.FRONTEND + "/")
     await page.get_by_label("Электронная почта").fill("alice@example.org")
     await page.get_by_label("Пароль").fill(password)
@@ -129,6 +124,21 @@ async def test_edit(studio, ownership_db, bearer_for):
     hybrid.check_web(CASE, game)
     frame = await (await page.locator("iframe").element_handle()).content_frame()
     old = await snapshot(frame, pid)
+    return pid, original, before, game, old
+
+
+async def test_edit(studio, ownership_db, bearer_for):
+    browser, api, password = studio
+    folder = Path(os.getenv("IR3_EDIT_ARTIFACTS", paths.REPO_ROOT / "workspace/ir3-module-edit"))
+    folder.mkdir(parents=True, exist_ok=True)
+    page = await browser.new_page(viewport={"width": 1366, "height": 900})
+    calls, events, errors = [], [], []
+    page.on("request", lambda r: calls.append(urlsplit(r.url).path))
+    page.on("console", lambda m: events.append(m.text) if "Restored bench:" in m.text else None)
+    page.on("console", lambda m: errors.append(m.text) if "ERROR:" in m.text else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    pid, original, before, game, old = await saved_cafe(page, api, password, ownership_db, folder)
+    project = paths.godot_project_path(pid)
     await page.goto(web.FRONTEND + "/projects?project=" + pid)
     url = f"{web.GEN}/{pid}/edit"
     async with ownership_db.begin() as db:
@@ -174,7 +184,7 @@ async def test_edit(studio, ownership_db, bearer_for):
 
     async def sample(name, zone):
         for _ in range(100):
-            current = await snapshot(frame, pid)
+            current = await revision_save(frame, pid, rid)
             if current["zone_snapshot"]["zone_id"] == zone:
                 break
             await page.wait_for_timeout(100)
@@ -190,13 +200,13 @@ async def test_edit(studio, ownership_db, bearer_for):
         frame = await open_game(page, pid, job)
         loaded = await sample("loaded", "cafe")
         assert old["zone_snapshot"]["positions"].items() <= loaded["zone_snapshot"]["positions"].items()
-        await walk(page, frame, pid, "ad", -5.8)
-        await walk(page, frame, pid, "ws", 2.8)
+        await walk(page, frame, pid, rid, "ad", -5.8)
+        await walk(page, frame, pid, rid, "ws", 2.8)
         await page.keyboard.press("e")
         await sample("upstairs", "upper_hall")
         frame = await open_game(page, pid, job, reload=True)
         await sample("reopened", "upper_hall")
-        await walk(page, frame, pid, "ws", 2.2)
+        await walk(page, frame, pid, rid, "ws", 2.2)
         await page.keyboard.press("e")
         await sample("returned", "cafe")
         assert len(events) == 2 and events[0] == events[1], events

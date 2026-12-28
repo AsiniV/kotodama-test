@@ -29,6 +29,7 @@ export type GenerationStatus = Estimate & {
   is_3d?: boolean;
   run_id?: string | null;
   web_export: WebExport;
+  playable?: WebExport;
   status: 'pending' | 'running' | 'completed' | 'failed';
   progress: number;
   current_agent: string | null;
@@ -128,6 +129,33 @@ export async function login(email: string, password: string): Promise<string> {
   return (await (await checked(response)).json()).access_token;
 }
 
+// The H19 slots live on the isolated preview origin. Copy only on explicit edit.
+async function readSave(url: string, nonce: string): Promise<string | null> {
+  const iframe = document.createElement('iframe');
+  const channel = new MessageChannel();
+  const error = new ApiError(409, 'Не удалось прочитать сохранение. Откройте игру и повторите попытку.');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<string | null>((resolve, reject) => {
+      timer = setTimeout(() => reject(error), 10000);
+      channel.port1.onmessage = ({ data }) => {
+        if (data?.raw === null || typeof data?.raw === 'string') resolve(data.raw);
+        else reject(error);
+      };
+      iframe.hidden = true;
+      iframe.title = 'Чтение сохранения';
+      iframe.src = url;
+      iframe.onload = () => iframe.contentWindow?.postMessage(nonce, new URL(url).origin, [channel.port2]);
+      iframe.onerror = () => reject(error);
+      document.body.appendChild(iframe);
+    });
+  } finally {
+    clearTimeout(timer);
+    channel.port1.close();
+    iframe.remove();
+  }
+}
+
 export function gameClient(token: string, expired: () => void) {
   async function request(url: string, init?: RequestInit) {
     const response = await fetch(url, {
@@ -219,7 +247,13 @@ export function gameClient(token: string, expired: () => void) {
       return collection(result.collection_id, name, description);
     },
     start: (input: WizardInput) => json<GenerationStart>(generation + '/start', post(input)),
-    edit: (id: string, input: WizardInput | { text_description: string }) => json<GenerationStart>(project(id) + '/edit', post(input)),
+    async saveCopy(id: string) {
+      const ticket = await json<{ copy_url: string; copy_nonce: string }>(
+        project(id) + '/preview?for_edit=true', { method: 'POST' });
+      return readSave(ticket.copy_url, ticket.copy_nonce);
+    },
+    edit: (id: string, input: WizardInput | { text_description: string; save_copy?: string }) =>
+      json<GenerationStart>(project(id) + '/edit', post(input)),
     startPrompt: (text: string) =>
       json<GenerationStart | PlannedGame3D>(generation + '/start-prompt', post({ text_description: text })),
     status: (id: string, signal?: AbortSignal) =>

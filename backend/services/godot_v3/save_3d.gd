@@ -13,12 +13,19 @@ var _flush: JavaScriptObject
 var _last := ""
 var _payload := ""
 var _locked := false
+var _revision := ""
 
 
 func _stop(reason: String, notice: String) -> void:
 	_locked = true
 	status = reason
 	message = notice
+	# A second profile may have a different save, or storage may have filled
+	# since the worker checked the copy. Leave both base slots untouched.
+	if not _revision.is_empty() and OS.has_feature("web"):
+		var location := JavaScriptBridge.get_interface("location")
+		if location != null and String(location.pathname).begins_with("/games/"):
+			location.replace("../previous/" + _id + "_web.html")
 
 
 func _read(key: String) -> String:
@@ -53,9 +60,11 @@ func _write(key: String, text: String) -> bool:
 	return FileAccess.get_file_as_string(temp) == text and DirAccess.rename_absolute(temp, path) == OK
 
 
-func open(world_id: String, flush: Callable, decode: Callable) -> Dictionary:
+func open(world_id: String, flush: Callable, decode: Callable, revision := "") -> Dictionary:
 	_id = world_id
-	_key = "kotodama.ir3." + _id.sha256_text()
+	_revision = revision
+	var base := "kotodama.ir3." + _id.sha256_text()
+	_key = base if revision.is_empty() else base + "." + revision
 	if OS.has_feature("web"):
 		_web = JavaScriptBridge.get_interface("KotodamaSave")
 		_flush = JavaScriptBridge.create_callback(func(_args): flush.call())
@@ -63,9 +72,23 @@ func open(world_id: String, flush: Callable, decode: Callable) -> Dictionary:
 			_stop("unavailable", UNAVAILABLE)
 			return {}
 
+	# Fork once. An existing revision (including a corrupt one) never silently
+	# restarts from the original journal. The old primary and backup stay paired.
+	var restored := _restore(_key, decode)
+	if _key != base and status == "new":
+		return _restore(base, decode)
+	return restored
+
+
+func check_copy(world_id: String, raw: String, decode: Callable) -> Dictionary:
+	_id = world_id
+	return _restore("", decode, raw)
+
+
+func _restore(source: String, decode: Callable, copy := "") -> Dictionary:
 	var damaged := false
-	for slot in [_key, _key + ".previous"]:
-		var raw := _read(slot)
+	for slot in ([source] if source.is_empty() else [source, source + ".previous"]):
+		var raw := copy if source.is_empty() else _read(slot)
 		if _locked:
 			return {}
 		if raw.is_empty():
@@ -104,13 +127,13 @@ func open(world_id: String, flush: Callable, decode: Callable) -> Dictionary:
 		if restored.is_empty():
 			continue
 		status = "loaded"
-		if slot != _key:
+		if slot != source:
 			status = "recovered"
 			message = "Recovered the previous save."
 		elif version == 1:
 			status = "migrated"
 			_last = raw
-		else:
+		elif source == _key:
 			_last = raw
 			_payload = doc.payload
 		return restored
@@ -119,16 +142,20 @@ func open(world_id: String, flush: Callable, decode: Callable) -> Dictionary:
 	return {}
 
 
+static func envelope(world_id: String, payload: String) -> String:
+	return JSON.stringify({
+		"version": VERSION, "project_id": world_id, "world_id": world_id,
+		"payload": payload, "checksum": payload.sha256_text(),
+	})
+
+
 func save(data: Dictionary) -> void:
 	if _locked:
 		return
 	var payload := JSON.stringify(data, "", false, true)
 	if payload == _payload:
 		return
-	var raw := JSON.stringify({
-		"version": VERSION, "project_id": _id, "world_id": _id,
-		"payload": payload, "checksum": payload.sha256_text(),
-	})
+	var raw := envelope(_id, payload)
 	if raw.to_utf8_buffer().size() > MAX_BYTES or (not _last.is_empty() and not _write(_key + ".previous", _last)) \
 			or not _write(_key, raw):
 		_stop("unavailable", UNAVAILABLE)

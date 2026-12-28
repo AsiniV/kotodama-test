@@ -60,6 +60,8 @@ from backend.agents.qa import QAAgent
 from backend.agents.quest_designer import QuestDesignerAgent
 from backend.core import paths
 from backend.db.generation import LeaseLost, current_lease
+from backend.db.session import get_db_session
+from backend.models.schemas import ModuleRollback
 from backend.services import generation_checkpoint as recovery
 from backend.services.audio_generator import check_project_audio, prepare_audio
 from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
@@ -1556,7 +1558,10 @@ class OrchestratorService:
             edit = isinstance(state.get("wizard_input"), FloorEdit)
             if edit:
                 project = workspace / paths.GODOT_PROJECT_DIR_NAME
-                await asyncio.to_thread(install_floor, project, workspace.name, state["wizard_input"])
+                lease = current_lease.get()
+                await asyncio.to_thread(
+                    install_floor, project, workspace.name, state["wizard_input"], lease.operation_id if lease else None,
+                )
             elif is_3d and ir.asset_recipes:
                 lease = current_lease.get()
                 project = await build_model_candidate(
@@ -1593,7 +1598,12 @@ class OrchestratorService:
                 project = Path(state["godot_project_path"])
                 check_required_models(project, planned.game_ir)
                 if isinstance(planned, FloorEdit):
-                    report = await play_round_trip(project, planned.plan, floor=True)
+                    lease = current_lease.get()
+                    async with get_db_session() as db:
+                        pin = await db.get(ModuleRollback, lease.project_id)
+                        if not pin or pin.edit_id != lease.operation_id:
+                            raise LeaseLost(lease.operation_id)
+                    report = await play_round_trip(project, planned.plan, floor=True, save_copy=pin.save_copy or "")
                     return {"playtest_report": report, "messages": ["✓ 3D stairs verified in both directions"]}
                 report = await play_round_trip(project, planned.plan)
                 outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"

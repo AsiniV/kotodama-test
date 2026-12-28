@@ -289,6 +289,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H38 — Версионированный контракт расширений (DONE)
 [x] H39 — Манифест одного расширения (DONE)
 [x] H40 — Добавление этажа через edit (DONE)
+[x] H41 — Возврат к рабочей версии (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4730,3 +4731,47 @@ token. [H31](tests/live/artifacts/h40/models.json) kept all three GLBs with a co
 
 Existing edit admission invalidates the previous Web publication. A failed
 playtest leaves the original files intact but blocks Play. H41 «Возврат к рабочей версии» is next.
+
+## H41 — Возврат к рабочей версии (2026-12-29)
+
+### What landed
+
+Started clean on `h40-ir3-module-edit` at `5e16c7cd9920440526efd6f9a643a483e66d8cfe`.
+Studio copies the H19 envelope from the preview origin on edit. The worker replays
+it in a detached WorldState, or checks the host spawn for an unplayed game.
+The save stays out of model prompts, published sources and Web exports.
+Settlement clears the temporary SQL input.
+The lease keeps the module private through H39 validation, both stairs and Web
+export. Publication checks the Godot loader footer and configured file sizes,
+then commits the release with the existing token settlement. Play and download
+retain the last verified job.
+Each edit writes separate save slots. A newer local revision reopens the pinned base.
+
+### Files touched
+
+Generation, preview, Web export, checkpoints, SQL and response schemas, v3 loader,
+route and save adapters, Studio client and card, Makefile, [offline tests](tests/generation/test_ir3_module_rollback.py),
+[live test](tests/generation/ir3_module_rollback_live.py), H40 helpers, UI tests and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make -j3 --output-sync=target test-ir3-module-rollback test-ir3-module-edit test-ir3-save test-ir3-module-manifest test-auto-web-export test-preview-serving`
+passed 14, 28, 30, 55, 10 and 14 Python checks plus seven UI tests.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,084 Python tests, 11/11 mocked contracts and 38 UI tests.
+The PostgreSQL checkpoint test skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+
+With the isolated worker, local Qwen, Next.js and Chromium on Radeon 8060S,
+`/usr/bin/time -v make test-ir3-module-rollback-live` passed on Fedora 45.
+[Cancellation](tests/live/artifacts/h41/interrupted.png) after a real Godot 4.3
+export preserved the original save byte for byte. [Retry](tests/live/artifacts/h41/updated.png)
+retained two coins, one crystal and one bench with one edit debit.
+The [trace](tests/live/artifacts/h41/trace.json) covers version 99, an expired worker
+finishing last and a second browser profile. `make test-ir3-save-live` passed both checks.
+Both cases of `make test-ir3-module-edit-live` passed separately, including
+three existing GLBs with Blender 4.5.18.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Local Qwen missed the verbatim final phrase on all four attempts with the H12
+cafe prompt. H41 used the unchanged H40 saved hybrid instead. H42 «Проверка цепочки расширений» is next.
