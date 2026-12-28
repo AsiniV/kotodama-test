@@ -262,6 +262,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H11 — Один промпт превращается в план v3 (DONE)
 [x] H12 — Первая игра из браузера целиком (DONE)
 [x] H13 — Инвентарь и обмен ресурсами (DONE)
+[x] H14 — Один заказ в кафе (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3647,3 +3648,41 @@ negative quantities, retries inside and after the callback and
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H14 «Один заказ в кафе» is next.
+
+## H14 — Один заказ в кафе (2026-12-28)
+
+### What landed
+
+The v3 ledger accepts a recipe catalog and one order per session. The builder
+resolves the recipe and price from the validated plan. WorldState allows only
+`requested → cooking → ready → served`. E at the station debits ingredients.
+Godot physics `delta` advances production only while playing in the station zone.
+Leaving pauses the timer without catch-up. Completion adds one item. E at the
+customer consumes it and credits the game wallet once, before SignalBus callbacks.
+The HUD shows the request, next action, pause and payment. Ledger plans remain
+unbilled previews in the prompt API.
+
+### Files touched
+
+Agent schemas, v3 planner, IR validator, `backend/services/godot_v3/`, Makefile,
+[order plan](tests/fixtures/order_plan_v3.json), `tests/test_ir3_order.py`,
+`tests/live/ir3_order.{gd,py}`, [worker evidence](tests/live/artifacts/h14/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-order` passed 70 checks. With Godot off PATH, `unshare -Urn make verify-offline`
+passed 1,210 Python tests, 11/11 mocked contracts and 36/36 frontend tests.
+The PostgreSQL checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+Untagged, v1 and golden v2 builds matched `e7e227016757330785f8e9cb5a311afc05a18e7b` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-order-live`
+passed 5/5 on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+[Tea](tests/live/artifacts/h14/tea/bot.log) paid 7 and [mocha](tests/live/artifacts/h14/mocha/bot.log)
+paid 13 with identical scripts. Both timers froze for 180 observed ticks and both
+products survived a second round trip. A cookie earned nothing. [Spare tea](tests/live/artifacts/h14/stock/bot.log)
+earned nothing before cooking or on repeat delivery. Missing milk and wallet overflow
+left balances intact. `make test-ir3-interact-live test-ir3-ledger-live` passed 5 and 3.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H15 «Ближний бой и получение урона» is next.

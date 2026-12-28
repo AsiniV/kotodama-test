@@ -28,7 +28,9 @@ func _ready() -> void:
 		bus.add_user_signal(&"module_interacted", [{"name": "entity_id", "type": TYPE_STRING}])
 	module_interacted.connect(Signal(bus, &"module_interacted").emit)
 	if action == "exchange":
-		bus.connect(&"module_exchanged_3d", _on_exchange)
+		bus.connect(&"module_exchanged_3d", _on_action)
+	elif action in ["cook", "serve"]:
+		bus.connect(&"module_order_action_3d", _on_action)
 	else:
 		bus.connect(&"module_token_granted", _on_grant)
 
@@ -39,7 +41,7 @@ func in_reach(player: CharacterBody3D) -> bool:
 		and global_position.distance_squared_to(player.global_position) <= radius * radius
 
 
-func _on_exchange(target_id: String, _actor_id: String, _operation_id: String) -> void:
+func _on_action(target_id: String, _actor_id: String, _operation_id: String) -> void:
 	if target_id == owner_id:
 		module_interacted.emit(owner_id)
 

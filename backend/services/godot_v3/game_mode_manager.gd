@@ -27,6 +27,7 @@ var _distance: float
 @onready var _label := _room.get_node_or_null("HUD/Mode") as Label
 @onready var _tokens := _room.get_node_or_null("HUD/Tokens") as Label
 @onready var _inventory := _room.get_node_or_null("HUD/Inventory") as Label
+@onready var _order := _room.get_node_or_null("HUD/Order") as Label
 
 
 func _enter_tree() -> void:
@@ -215,6 +216,8 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 		_tokens.visible = next.ui == "hud"
 	if _inventory != null:
 		_inventory.visible = next.ui == "hud"
+	if _order != null:
+		_order.visible = next.ui == "hud"
 	if _label != null:
 		_label.text = prepared.caption
 		if next.ui == "hud" and _inventory != null:
