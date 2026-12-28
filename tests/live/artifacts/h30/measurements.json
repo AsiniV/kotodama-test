@@ -1,0 +1,370 @@
+{
+  "assimp_bounds_m": {
+    "hero": [
+      [
+        -0.35,
+        0.0,
+        -0.23
+      ],
+      [
+        0.35,
+        1.8,
+        0.23
+      ]
+    ],
+    "hinged": [
+      [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      [
+        1.1,
+        2.1,
+        0.06
+      ]
+    ],
+    "oak": [
+      [
+        -0.9,
+        0.0,
+        -0.45
+      ],
+      [
+        0.9,
+        0.8,
+        0.45
+      ]
+    ],
+    "steel": [
+      [
+        -0.16,
+        -0.15,
+        -0.06
+      ],
+      [
+        0.16,
+        0.45,
+        0.06
+      ]
+    ]
+  },
+  "blender": [
+    {
+      "asset_id": "hero",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.7,
+        1.8,
+        0.46
+      ],
+      "elapsed_ms": 410,
+      "job_id": "3cd44531804c98156590efedee8213f5",
+      "owner_id": "player",
+      "pivot_m": [
+        0.0,
+        -0.9,
+        0.0
+      ],
+      "sha256": "8fbf0192d19553478c40f0d1d66f5f7a084e64465596dff6cb7d38123e96c06b",
+      "size": 2804,
+      "source_sha256": "f69b67bb5ef52ee67c1010d130a9abf1963555e40dd5208424ada6fe8031fbdb",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS"
+    },
+    {
+      "asset_id": "hinged",
+      "collision_owner": "room",
+      "dimensions_m": [
+        1.1,
+        2.1,
+        0.12
+      ],
+      "elapsed_ms": 405,
+      "job_id": "add09e95dc84b28e591d8834eba698f3",
+      "owner_id": "door",
+      "pivot_m": [
+        -0.55,
+        -1.05,
+        0.0
+      ],
+      "sha256": "5ba2744a2a27eda4fac5336ab31735f853bdc2b33e93b0cfa6cfcbf591a90591",
+      "size": 2312,
+      "source_sha256": "8eb7d4d9e3b5f82e11acc24762e7de9ef62686d3bb71a2ac833ca7dd39304d97",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS"
+    },
+    {
+      "asset_id": "oak",
+      "collision_owner": "room",
+      "dimensions_m": [
+        1.8,
+        0.8,
+        0.9
+      ],
+      "elapsed_ms": 409,
+      "job_id": "fa48d5f5cae3f37ef1c685fd8f3aae5a",
+      "owner_id": "desk",
+      "pivot_m": [
+        0.0,
+        -0.4,
+        0.0
+      ],
+      "sha256": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+      "size": 2408,
+      "source_sha256": "8a2ab660cb206473f4869fda00ca5a3776473968c1541ba7cb6943e76e79529b",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS"
+    },
+    {
+      "asset_id": "steel",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.32,
+        0.6,
+        0.12
+      ],
+      "elapsed_ms": 399,
+      "job_id": "edad0a9e631a07c61b4d4688486d80ab",
+      "owner_id": "hammer",
+      "pivot_m": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "sha256": "8b567c3c370eb1fbddd43bcce170521f7d8466f49c3e2aaeb168d943d758c2e8",
+      "size": 2084,
+      "source_sha256": "fd09bd57772af202cfa1b4bb35bfa2c2da77e841a18b638d74b519139de576c9",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS"
+    }
+  ],
+  "display": "X11",
+  "door": {
+    "aabb_m": [
+      1.09999990463257,
+      2.09999990463257,
+      0.119999997317791
+    ],
+    "body": "AnimatableBody3D",
+    "cleared": true,
+    "closed_edge_m": [
+      4.09999990463257,
+      1.04999995231628,
+      0
+    ],
+    "closed_hit": {
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "point_m": [
+        3.84999990463257,
+        1,
+        0.0600000023841858
+      ],
+      "shape_index": 0
+    },
+    "concave": false,
+    "glb": "res://models/hinged/model.glb",
+    "hinge_m": [
+      3,
+      1.04999995231628,
+      0
+    ],
+    "local_aabb_m": [
+      1.10000002384186,
+      2.09999990463257,
+      0.119999997317791
+    ],
+    "local_min_m": [
+      -8.940697e-08,
+      0,
+      -0.0599999986589
+    ],
+    "max_drift_m": 0,
+    "meshes": 4,
+    "min_m": [
+      3,
+      0,
+      -0.0599999986589
+    ],
+    "nested_physics": 0,
+    "open_aabb_m": [
+      0.119999885559082,
+      2.09999990463257,
+      1.0999995470047
+    ],
+    "open_edge_m": [
+      3,
+      1.04999995231628,
+      -1.0999995470047
+    ],
+    "open_hit": {
+      "normal": [
+        1,
+        0,
+        -4.371139e-08
+      ],
+      "point_m": [
+        3.05999994277954,
+        1,
+        -0.84999996423721
+      ],
+      "shape_index": 0
+    },
+    "shape": "BoxShape3D",
+    "shape_owners": 1,
+    "shapes": 1
+  },
+  "godot": "4.3.stable.official.77dcf97d8",
+  "hero": {
+    "aabb_m": [
+      0.700000047683716,
+      1.79999995231628,
+      0.460000067949295
+    ],
+    "body": "CharacterBody3D",
+    "boot_y_m": [
+      0,
+      0
+    ],
+    "concave": false,
+    "glb": "res://models/hero/model.glb",
+    "hit": {
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "point_m": [
+        0.350000023841858,
+        0.899999976158142,
+        0
+      ],
+      "shape_index": 0
+    },
+    "local_aabb_m": [
+      0.700000047683716,
+      1.79999995231628,
+      0.460000067949295
+    ],
+    "local_min_m": [
+      -0.34999999403954,
+      0,
+      -0.23000003397465
+    ],
+    "meshes": 7,
+    "min_m": [
+      -0.34999999403954,
+      0,
+      -0.23000003397465
+    ],
+    "nested_physics": 0,
+    "on_floor": true,
+    "shape": "CapsuleShape3D",
+    "shape_owners": 1,
+    "shapes": 1,
+    "visor_m": [
+      1.8096514509125e-08,
+      1.56599998474121,
+      0.207000002264977
+    ]
+  },
+  "rejected": {
+    "flipped_axes": true,
+    "material": true,
+    "second_body": true
+  },
+  "renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+  "table": {
+    "aabb_m": [
+      1.80000019073486,
+      0.799999952316284,
+      0.899999976158142
+    ],
+    "body": "StaticBody3D",
+    "concave": false,
+    "glb": "res://models/oak/model.glb",
+    "hit": {
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "point_m": [
+        -3,
+        0.799999952316284,
+        0
+      ],
+      "shape_index": 0
+    },
+    "local_aabb_m": [
+      1.79999995231628,
+      0.799999952316284,
+      0.899999976158142
+    ],
+    "local_min_m": [
+      -0.89999997615814,
+      0,
+      -0.44999998807907
+    ],
+    "meshes": 5,
+    "min_m": [
+      -3.90000009536743,
+      0,
+      -0.44999998807907
+    ],
+    "nested_physics": 0,
+    "shape": "BoxShape3D",
+    "shape_owners": 1,
+    "shapes": 1
+  },
+  "tolerance_m": 0.002,
+  "tool": {
+    "aabb_m": [
+      0.320021510124207,
+      0.600048303604126,
+      0.120027542114258
+    ],
+    "body": "RigidBody3D",
+    "concave": false,
+    "glb": "res://models/steel/model.glb",
+    "hit": {
+      "normal": [
+        0.970098555088043,
+        -0.24271149933338,
+        -2.183699871e-05
+      ],
+      "point_m": [
+        0.0775224193930626,
+        0.14996525645256,
+        -2.49997115135193
+      ],
+      "shape_index": 0
+    },
+    "local_aabb_m": [
+      0.319999992847443,
+      0.600000023841858,
+      0.119999997317791
+    ],
+    "local_min_m": [
+      -0.15999999642372,
+      -0.15000000596046,
+      -0.06000023707747
+    ],
+    "meshes": 2,
+    "min_m": [
+      -0.15993018448353,
+      -3.507733345e-05,
+      -2.55991888046265
+    ],
+    "nested_physics": 0,
+    "rise_m": 0.155818894505501,
+    "shape": "ConvexPolygonShape3D",
+    "shape_owners": 1,
+    "shapes": 1
+  },
+  "zone": "workshop"
+}

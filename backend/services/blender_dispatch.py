@@ -14,7 +14,7 @@ from backend.services import blender_protocol as protocol
 from backend.services import godot_protocol as wire
 
 
-def _check_glb(data: bytes, dimensions: list[float]) -> None:
+def _check_glb(data: bytes, dimensions: list[float], color: str) -> None:
     """Check the closed, self-contained box profile emitted by the pinned exporter."""
     try:
         magic, version, total, length, kind = struct.unpack_from("<4sIII4s", data)
@@ -30,13 +30,27 @@ def _check_glb(data: bytes, dimensions: list[float]) -> None:
         if (doc["asset"]["version"] != "2.0" or doc["buffers"] != [{"byteLength": size}]
                 or doc.keys() != {"asset", "scene", "scenes", "nodes", "materials", "meshes", "accessors",
                                   "bufferViews", "buffers"}
-                or doc["scene"] != 0 or scene["nodes"] != [0] or node["mesh"] != 0):
+                or doc["scene"] != 0 or scene["nodes"] != [0] or node != {"mesh": 0, "name": "Cube"}
+                or doc["asset"].keys() - {"generator", "version"}):
             raise ValueError("Expected one embedded glTF scene")
         mesh, = doc["meshes"]
         primitive, = mesh["primitives"]
         if (primitive["attributes"] != {"POSITION": 0, "NORMAL": 1} or primitive["indices"] != 2
+                or primitive.keys() - {"attributes", "indices", "mode", "material"}
                 or primitive.get("mode", 4) != 4 or primitive["material"] != 0 or len(doc["materials"]) != 1):
             raise ValueError("Expected indexed triangles")
+
+        # A material may omit white (the glTF default). No textures, import hints or extensions.
+        material, = doc["materials"]
+        pbr = material["pbrMetallicRoughness"]
+        rgba = pbr.get("baseColorFactor", [1, 1, 1, 1])
+        expected = [*((c / 255) ** 2.2 for c in bytes.fromhex(color[1:])), 1]
+        if (material.keys() - {"name", "doubleSided", "pbrMetallicRoughness"} or material["name"] != "Box"
+                or pbr.keys() - {"baseColorFactor", "metallicFactor", "roughnessFactor"}
+                or pbr.get("metallicFactor", 1) != 0 or not math.isclose(pbr["roughnessFactor"], 0.4, abs_tol=1e-6)
+                or any(type(c) not in (int, float) or not math.isclose(c, v, abs_tol=1e-6)
+                       for c, v in zip(rgba, expected, strict=True))):
+            raise ValueError("Wrong GLB material")
 
         # The box has 24 split vertices, normals and 12 triangles. No interleaving or external data.
         offset = 0
@@ -44,19 +58,30 @@ def _check_glb(data: bytes, dimensions: list[float]) -> None:
         for i, (view, accessor, spec) in enumerate(zip(doc["bufferViews"], doc["accessors"], layout, strict=True)):
             component, element, count, length = spec
             if (view["buffer"] != 0 or view.get("byteOffset", 0) != offset or view["byteLength"] != length
-                    or "byteStride" in view or accessor["bufferView"] != i or accessor.get("byteOffset", 0)
-                    or "sparse" in accessor or accessor["type"] != element or accessor["componentType"] != component
+                    or view.keys() - {"buffer", "byteOffset", "byteLength", "target"}
+                    or accessor.keys() - {"bufferView", "byteOffset", "componentType", "type", "count", "min", "max"}
+                    or accessor["bufferView"] != i or accessor.get("byteOffset", 0)
+                    or accessor["type"] != element or accessor["componentType"] != component
                     or accessor["count"] != count):
                 raise ValueError("Invalid GLB box layout")
             offset += length
         if offset != size or max(struct.unpack_from("<36H", data, len(data) - 72)) >= 24:
             raise ValueError("Invalid GLB indices")
-        vertices = list(struct.iter_unpack("<3f", data[end + 8:end + 8 + 288]))
-        for coords, extent in zip(zip(*vertices, strict=True), dimensions, strict=True):
-            if (not all(math.isfinite(v) for v in coords)
-                    or not math.isclose(max(coords) - min(coords), extent, rel_tol=1e-6)):
+        binary = data[end + 8:]
+        vertices = list(struct.iter_unpack("<3f", binary[:288]))
+        position = doc["accessors"][0]
+        for coords, extent, low, high in zip(zip(*vertices, strict=True), dimensions,
+                                            position["min"], position["max"], strict=True):
+            if (not math.isclose(min(coords), -extent / 2, rel_tol=1e-6)
+                    or not math.isclose(max(coords), extent / 2, rel_tol=1e-6)
+                    or not math.isclose(low, min(coords), rel_tol=1e-6)
+                    or not math.isclose(high, max(coords), rel_tol=1e-6)
+                    or any(not math.isclose(abs(v), extent / 2, rel_tol=1e-6) for v in coords)):
                 raise ValueError("Wrong GLB dimensions")
-    except (KeyError, IndexError, TypeError, RecursionError, struct.error) as exc:
+        for normal in struct.iter_unpack("<3f", binary[288:576]):
+            if not math.isclose(math.hypot(*normal), 1, abs_tol=1e-6):
+                raise ValueError("Wrong GLB normal")
+    except (AttributeError, KeyError, IndexError, TypeError, RecursionError, OverflowError, struct.error) as exc:
         raise ValueError("Incomplete GLB") from exc
 
 
@@ -101,5 +126,5 @@ async def render_box(recipe: AssetRecipe, *, timeout: float) -> tuple[dict, byte
         raise
     except (EOFError, OSError, asyncio.LimitOverrunError, RecursionError) as exc:
         raise ValueError("Incomplete or unavailable Blender worker") from exc
-    _check_glb(data, dimensions)
+    _check_glb(data, dimensions, box["color"])
     return report, data

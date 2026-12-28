@@ -888,7 +888,7 @@ class AssetRecipe(_IR3Model):
     asset_id: WorldId
     owner_id: WorldId
     slot: AssetSlot
-    shape: Literal["table", "mug", "tool", "box", "cylinder", "sphere", "capsule"]
+    shape: Literal["table", "door", "character", "mug", "tool", "box", "cylinder", "sphere", "capsule"]
     details: list[AssetDetail3D] = Field(max_length=8)
     dimensions_m: AssetSize3D
     rotation_degrees: AssetRotation3D
@@ -974,7 +974,7 @@ Brain3D = Literal["worker", "enemy"]
 class EntityComponents3D(_IR3Model):
     """Omitted bodies use graph trigger/entry bindings, otherwise a static box."""
 
-    body: Literal["actor", "static", "trigger"] | None = None
+    body: Literal["actor", "static", "rigid", "trigger"] | None = None
     asset_id: WorldId | None = None
     visible: bool = True
     interactable: Interactable3D | None = None
@@ -1224,7 +1224,7 @@ class GameIRV3(_IR3Model):
 class PlannedEntity3D(_IR3Model):
     entity_id: WorldId
     zone_id: WorldId
-    body: Literal["static", "actor", "trigger"]
+    body: Literal["static", "actor", "rigid", "trigger"]
     asset_id: WorldId | None = None
     combat: Combat3D | None = None
     brain: Brain3D | None = None

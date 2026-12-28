@@ -278,6 +278,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H27 — Черновая игра во всех четырёх режимах (DONE)
 [x] H28 — Рецепт модели вместо исполняемого текста (DONE)
 [x] H29 — Изолированное выполнение Blender (DONE)
+[x] H30 — Нормализация моделей и коллизий (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4296,3 +4297,44 @@ ended the next job with exit -9 and no publication. A fresh retry took 423 ms.
 
 The existing duplicate OpenAPI operation ID warning for `game_file` in
 `backend/api/preview.py` recurred. H30 «Нормализация моделей и коллизий» is next.
+
+## H30 — Нормализация моделей и коллизий (2026-12-28)
+
+### What landed
+
+The explicit v3 `build_model_candidate` step composes checked H29 Blender meshes
+into metric GLBs. Simple upright recipes use a base, left hinge, feet or handle
+grip. Godot checks the imported axes, bounds and materials before attaching
+visuals. Only the room creates physics. Planning still runs without Blender
+and does not spend a token. The starting tree was clean on `h29-ir3-blender-worker` at
+`6d68e03d4d8c97db6ad1a36b4b59a0dbb0dde58a`.
+
+### Files touched
+
+Makefile, asset and body schemas, v3 catalog and validator, Blender dispatch,
+`backend/services/godot_v3/`, geometry fixtures, offline and live tests,
+[measurements](tests/live/artifacts/h30/measurements.json), captures and HANDOFF.
+
+### Verification commands
+
+Extended `make test-integrator-geometry` passed 59 checks.
+`make test-ir3-asset-recipe test-ir3-blender-worker` passed 47 and 32.
+`make test-ir-validator test-worker-dispatch` passed 103 and 15.
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,815 Python tests,
+11/11 mocked contracts and 36 frontend tests. The live PostgreSQL checkpoint
+skipped with its DSN disabled. Untagged, v1, golden v2 and H04 workshop trees
+matched the base byte for byte.
+
+With `BLENDER_DIR` and `GODOT_WORKER_SOCKET` set, [the Fedora 45 run](tests/live/artifacts/h30/live.log)
+of `/usr/bin/time -v make test-ir3-geometry-live` passed on Blender 4.5.18 LTS
+and isolated Godot 4.3 under Xvfb with llvmpipe. Assimp and Godot agreed within
+2 mm. The [closed](tests/live/artifacts/h30/frame-1.png) door
+[opened 90°](tests/live/artifacts/h30/frame-2.png) with zero hinge drift.
+Rays confirmed the new collision and clear passage. Both boots touched the
+floor. Each body had one shape, including the hero capsule and the moving
+hammer's convex hull. Scene, selection, group order and Blender live targets passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI still warns about the duplicate OpenAPI operation ID for `game_file`.
+H31 «Первый комплект моделей из промпта» is next.

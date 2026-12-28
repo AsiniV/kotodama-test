@@ -101,7 +101,7 @@ func _pointer(event: InputEventMouse, can_attack: bool) -> void:
 			camera.size = clampf(camera.size * step, _base_size * 0.25, _base_size * 2.0)
 
 
-func _unit(id: String, hostile := false) -> MeshInstance3D:
+func _unit(id: String, hostile := false) -> CollisionShape3D:
 	var body := _room.view_for(id) as CharacterBody3D
 	var player := _room.get_node_or_null(_room.player_path) as CharacterBody3D
 	if body == null or player == null or body == player or body.get_parent() != player.get_parent():
@@ -111,8 +111,8 @@ func _unit(id: String, hostile := false) -> MeshInstance3D:
 	var ally: bool = body.get_meta("team") == player.get_meta("team")
 	if ally == hostile:
 		return null
-	var visual := body.get_node_or_null("Visual") as MeshInstance3D
-	return visual if visual != null and visual.is_visible_in_tree() else null
+	var visual := body.get_node_or_null("Visual") as Node3D
+	return body.get_node("Collision") if visual != null and visual.is_visible_in_tree() else null
 
 
 func _project(id: String, hostile := false) -> Vector3:
@@ -127,7 +127,7 @@ func _project(id: String, hostile := false) -> Vector3:
 	if _blocked(point):
 		return Vector3.ZERO
 	# Orthographic top view. Use the actual capsule radius at the current zoom.
-	var radius: float = unit.mesh.radius * unit.global_basis.x.length()
+	var radius: float = unit.shape.radius * unit.global_basis.x.length()
 	var edge := camera.unproject_position(center + camera.global_basis.x * radius)
 	return Vector3(point.x, point.y, maxf(6.0, point.distance_to(edge)))
 
