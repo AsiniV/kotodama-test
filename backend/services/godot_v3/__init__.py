@@ -193,16 +193,21 @@ class _Scene:
 
     def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False, action: str = "") -> str:
         kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
+        brain = entity.components.brain
+        combat = entity.components.combat
         path = self.node(
             "Player" if player else f"Entity_{entity.entity_id}",
             kind[body],
             parent,
             *_transform(entity.transform),
             f'metadata/entity_id = "{entity.entity_id}"',
-            *(['script = ExtResource("Walk")'] if player else []),
+            *([f'metadata/team = "{combat.team}"'] if combat else []),
+            *([f'metadata/brain = "{brain}"'] if brain else []),
+            *(['script = ExtResource("Walk")'] if player or brain else []),
             player=player,
         )
-        combat = entity.components.combat
+        if brain:
+            self.node("Navigator", "NavigationAgent3D", path, 'script = ExtResource("Brain")')
         if body != "entry":
             material = body.title()
             if combat and combat.team == self.player_team:
@@ -341,6 +346,8 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
             record["interactable"] = interaction.model_dump()
         if combat := entity.components.combat:
             record["combat"] = combat.model_dump(exclude_none=True)
+        if brain := entity.components.brain:
+            record["brain"] = brain
         entities[entity.entity_id] = record
         if entity.zone_id == ir.start_zone_id:
             pos = entity.transform.position
@@ -371,6 +378,9 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
                 "product_id": recipe.product_id,
                 "duration_ms": recipe.duration_ms,
             }
+            for entity in ir.entities:
+                if entity.components.brain == "worker":
+                    seed["order"]["worker_id"] = entity.entity_id
     return json.dumps(seed, allow_nan=False, sort_keys=True)
 
 
@@ -414,8 +424,11 @@ def _scene(
     # Main owns the session views. A door loads only the target zone, even on the way back.
     main = zone_id is None
     zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
+    zone_scripts = {"Interactable", "Combat"}
+    if any(e.zone_id == zone.zone_id and e.components.brain for e in ir.entities):
+        zone_scripts.update(("Walk", "Brain"))
     scene = _Scene(
-        scripts if main else {k: v for k, v in scripts.items() if k in ("Interactable", "Combat")},
+        scripts if main else {k: v for k, v in scripts.items() if k in zone_scripts},
         ir.player_combat.team if ir.player_combat else None,
     )
     if main:
@@ -489,6 +502,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         scripts["Combat"] = "combat_3d.gd"
     if ir.navigation:
         scripts["Navigator"] = "navigation_3d.gd"
+    if any(entity.components.brain for entity in ir.entities):
+        scripts["Brain"] = "brain_3d.gd"
     player = Entity3D(
         entity_id=ir.player_id,
         zone_id=ir.start_zone_id,

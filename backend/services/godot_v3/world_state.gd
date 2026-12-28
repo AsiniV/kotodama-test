@@ -21,9 +21,12 @@ signal module_request_melee_3d(actor_id: String)
 signal module_check_melee_3d(actor_id: String, result: Dictionary)
 signal module_damaged_3d(target_id: String, actor_id: String, damage: int, health: int)
 signal module_defeated_3d(target_id: String, actor_id: String, operation_id: String)
+signal module_brain_context_3d(body: CharacterBody3D, station_id: String, result: Dictionary)
+signal module_check_work_3d(worker_id: String, result: Dictionary)
 
 var _state: Dictionary
 var _recovering := {}
+var _order_paused := false
 
 
 func _ready() -> void:
@@ -124,7 +127,7 @@ func _melee(actor_id: String) -> void:
 		if distance <= rule.radius * rule.radius and (distance < best or (distance == best and id < nearest)):
 			nearest = id
 			best = distance
-	if nearest.is_empty():
+	if nearest.is_empty() or (actor.has("brain") and check.get("target_id", "") != nearest):
 		return
 
 	# A single synchronous commit per press. Reentrant callbacks see the cooldown and journal.
@@ -310,12 +313,24 @@ func apply_order(order_id: String, owner_id: String, actor_id: String, product_i
 
 
 func _station_active() -> bool:
-	return _state.entities[_state.order.station_id].zone_id == _state.zone_snapshot.zone_id
+	var order: Dictionary = _state.order
+	if _state.entities[order.station_id].zone_id != _state.zone_snapshot.zone_id:
+		return false
+	if not order.has("worker_id"):
+		return true
+	var result := {}
+	get_node("/root/SignalBus").emit_signal(&"module_check_work_3d", order.worker_id, result)
+	return result.get("working", false)
 
 
 func _physics_process(delta: float) -> void:
 	# Scaled Godot physics time only. No wall clock or catch-up after returning to the station zone.
-	if not _station_active() or not get_node("/root/StateMachine").is_game_active():
+	if not get_node("/root/StateMachine").is_game_active():
+		return
+	var paused := not _station_active()
+	if paused != _order_paused:
+		_publish_order()
+	if paused:
 		return
 	var order: Dictionary = _state.order
 	var previous: float = order.remaining_ms
@@ -347,8 +362,8 @@ func _commit_order(status: String, owner_id: String, staged: Dictionary) -> void
 
 func _publish_order(feedback := "") -> void:
 	var order: Dictionary = _state.order
-	var paused: bool = order.status == "cooking" and not _station_active()
-	get_node("/root/SignalBus").emit_signal(&"module_order_3d", order.duplicate(true), paused, feedback)
+	_order_paused = order.status == "cooking" and not _station_active()
+	get_node("/root/SignalBus").emit_signal(&"module_order_3d", order.duplicate(true), _order_paused, feedback)
 
 
 func apply_grant(operation_id: String, owner_id: String, actor_id: String, token_id: String) -> bool:

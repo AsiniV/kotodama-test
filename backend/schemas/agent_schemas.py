@@ -879,6 +879,9 @@ class Combat3D(_IR3Model):
     melee: Melee3D | None = None
 
 
+Brain3D = Literal["worker", "enemy"]
+
+
 class EntityComponents3D(_IR3Model):
     """Omitted bodies use graph trigger/entry bindings, otherwise a static box."""
 
@@ -886,6 +889,7 @@ class EntityComponents3D(_IR3Model):
     visible: bool = True
     interactable: Interactable3D | None = None
     combat: Combat3D | None = None
+    brain: Brain3D | None = None
 
 
 class Entity3D(_IR3Model):
@@ -1042,6 +1046,7 @@ class PlannedEntity3D(_IR3Model):
     zone_id: WorldId
     body: Literal["static", "actor", "trigger"]
     combat: Combat3D | None = None
+    brain: Brain3D | None = None
 
 
 class PlannedAction3D(_IR3Model):

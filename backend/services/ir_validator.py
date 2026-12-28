@@ -206,7 +206,7 @@ def validate_game_ir(
 
     if isinstance(model, GameIRV3):
         zone_ids = collect_ids(model.zones, "zones", "zone_id")
-        collect_ids(model.entities, "entities", "entity_id")
+        entity_ids = collect_ids(model.entities, "entities", "entity_id")
         if model.start_zone_id not in zone_ids:
             err("level.unknown_start_zone", "start_zone_id", f"unknown start zone {model.start_zone_id!r}")
         graph = model.mode_graph
@@ -222,7 +222,7 @@ def validate_game_ir(
                 if max(zone.room.width, zone.room.depth) > 100:
                     err("navigation.room_size", f"zones[{i}].room", "navigation supports floors up to 100 x 100 m")
             for i, entity in enumerate(model.entities):
-                if entity.entity_id in entries:
+                if entity.entity_id in entries or entity.components.brain:
                     frames[f"entities[{i}].transform"] = entity.transform
             for path, frame in frames.items():
                 scale = frame.scale
@@ -233,6 +233,9 @@ def validate_game_ir(
                 err("combat.missing_melee", "player_combat.melee", "player combat requires a melee attack")
             if not graph or not any(m.controls == "character" and "attack" in m.allowed_actions for m in graph.modes):
                 err("combat.missing_mode", "mode_graph", "player combat requires a character mode allowing attack")
+        order = model.ledger.order if model.ledger else None
+        station = model.entities[entity_ids[order.station_id]] if order and order.station_id in entity_ids else None
+        worker_assigned = False
         for i, entity in enumerate(model.entities):
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
@@ -247,6 +250,25 @@ def validate_game_ir(
                     err("combat.invalid_owner", path, "combat requires an actor body outside entry markers")
                 if not model.player_combat:
                     err("combat.missing_player", path, "declare player_combat for a world with combatants")
+            if brain := entity.components.brain:
+                path = f"entities[{i}].components.brain"
+                if entity.components.body != "actor" or entity.entity_id in entries:
+                    err("brain.invalid_owner", path, "a brain requires a mobile actor")
+                if not model.navigation:
+                    err("brain.navigation", path, "enable navigation for autonomous actors")
+                combat = entity.components.combat
+                hostile = bool(combat and model.player_combat and combat.team != model.player_combat.team)
+                if brain == "enemy":
+                    if not combat or not combat.melee or not hostile:
+                        err("brain.enemy", path, "an enemy needs opposing melee combat")
+                else:
+                    if (
+                        worker_assigned or hostile or not order or not station
+                        or entity.zone_id != station.zone_id
+                        or entity.entity_id == order.customer_id
+                    ):
+                        err("brain.worker", path, "assign a single local worker distinct from the customer")
+                    worker_assigned = True
         if ledger := model.ledger:
             resources = collect_ids(ledger.resources, "ledger.resources", "resource_id")
             collect_ids(ledger.initial, "ledger.initial", "owner_id")

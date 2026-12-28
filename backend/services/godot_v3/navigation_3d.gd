@@ -21,6 +21,7 @@ var _waiting := 0.0
 var _waypoint := -1
 var _best := INF
 var _stalled := 0.0
+var _move_source := &"ai"
 
 
 func _ready() -> void:
@@ -44,6 +45,10 @@ func _load_zone(zone_id: String) -> void:
 	var capsule := _body.get_node("Collision").shape as CapsuleShape3D
 	radius = capsule.radius
 	height = capsule.height
+	# All H05 capsules share one bake and one synchronization barrier per installed zone.
+	if _region.has_meta("before_sync"):
+		_before_sync = _region.get_meta("before_sync")
+		return
 	var mesh := NavigationMesh.new()
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	mesh.cell_size = CELL
@@ -63,6 +68,7 @@ func _load_zone(zone_id: String) -> void:
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
 	var map := _region.get_navigation_map()
 	_before_sync = NavigationServer3D.map_get_iteration_id(map)
+	_region.set_meta("before_sync", _before_sync)
 	NavigationServer3D.map_set_cell_size(map, mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(map, mesh.cell_height)
 	# A rotated zone can round two adjacent contour corners into the same map cell.
@@ -72,6 +78,7 @@ func _load_zone(zone_id: String) -> void:
 
 func _exit_tree() -> void:
 	# The player and this agent survive a successful H09 reparent.
+	_region = null
 	if _active:
 		_finish("zone_changed")
 
@@ -141,4 +148,4 @@ func _physics_process(delta: float) -> void:
 		if _stalled >= STALL_SECONDS:
 			_finish("stuck")
 			return
-	_bus.emit_signal(&"module_desired_move_3d", _body, &"ai", offset.normalized())
+	_bus.emit_signal(&"module_desired_move_3d", _body, _move_source, offset.normalized())

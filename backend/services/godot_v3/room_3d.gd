@@ -16,6 +16,7 @@ func _ready() -> void:
 	var bus := get_node("/root/SignalBus")
 	bus.connect(&"module_check_interaction_3d", _check_interaction)
 	bus.connect(&"module_check_melee_3d", _check_melee)
+	bus.connect(&"module_brain_context_3d", _brain_context)
 	bus.connect(&"module_install_zone_3d", _install_zone)
 	bus.emit_signal("module_level_loaded", zone.get_meta("zone_id"))
 
@@ -24,10 +25,39 @@ func view_for(entity_id: String) -> Node3D:
 	return _views.get(entity_id)
 
 
+func _brain_context(body: CharacterBody3D, station_id: String, result: Dictionary) -> void:
+	# Only installed views participate. No node references escape the room registry.
+	if view_for(body.get_meta("entity_id")) != body or not body.can_process() or body.is_queued_for_deletion():
+		return
+	result.installed = true
+	var station := view_for(station_id)
+	if station != null and not station.is_queued_for_deletion():
+		result.station = station.global_position
+		result.in_reach = station.get_node("Interactable").in_reach(body)
+	var sphere := body.get_node_or_null("Melee/Collision") as CollisionShape3D
+	if sphere == null:
+		return
+	var reach: float = sphere.shape.radius
+	var best := maxf(4.0, reach)
+	for id: String in _views:
+		var target := view_for(id)
+		if not target.has_meta("team") or target.get_meta("team") == body.get_meta("team"):
+			continue
+		if not target.can_process() or target.is_queued_for_deletion():
+			continue
+		var distance := body.global_position.distance_to(target.global_position)
+		if distance > best or (distance == best and result.has("enemy") and id > result.enemy):
+			continue
+		best = distance
+		result.enemy = id
+		result.point = target.global_position
+		result.in_range = distance <= reach
+
+
 func _check_melee(actor_id: String, result: Dictionary) -> void:
 	# Resolve actual overlaps only in the active registry, never in the staged World3D.
 	var actor := view_for(actor_id)
-	if actor == null or not actor.can_process():
+	if actor == null or not actor.can_process() or actor.is_queued_for_deletion():
 		return
 	var area := actor.get_node_or_null("Melee") as Area3D
 	if area == null or not area.monitoring:
@@ -37,7 +67,7 @@ func _check_melee(actor_id: String, result: Dictionary) -> void:
 		if target == actor or not target is CharacterBody3D or not target.has_meta("entity_id"):
 			continue
 		var id: String = target.get_meta("entity_id")
-		if view_for(id) == target and target.can_process():
+		if view_for(id) == target and target.can_process() and not target.is_queued_for_deletion():
 			distances[id] = actor.global_position.distance_squared_to(target.global_position)
 	result.distances = distances
 

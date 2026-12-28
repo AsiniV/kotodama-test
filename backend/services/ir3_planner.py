@@ -37,7 +37,7 @@ Return {"unsupported": [], "plan": {...}}. Use ONLY this component catalog:
 - zones: ONLY rooms where the player can walk around. A single room needs no transitions.
 - Built-in player: move (walk), interact (E). Never add a player entity.
 - Optional navigation: set "navigation":true for pathfinding on static room floors around solid props.
-  This enables point targets for the walker. No autonomous behavior, scripts or route lists.
+  This enables point targets for walkers. No scripts or route lists.
 - Two-room token game: isometric start/return, third-person follow camera in the other room,
   automatic token counter HUD. Camera views ("камера за спиной", "изометрическая камера"),
   player controls and HUD are built-in settings. NEVER declare a camera, HUD, player or counter
@@ -47,7 +47,7 @@ Return {"unsupported": [], "plan": {...}}. Use ONLY this component catalog:
   and two triggers (out and back). The token itself is an inventory ID, never a physical entity.
   If only one door is named, invent a distinct return trigger ID. Use the user's room names as IDs.
 - entities: declare every physical object once with entity_id, zone_id and body. Up to eight per room.
-  Use "static" for props, "actor" for stationary characters, "trigger" for each passage between rooms.
+  Use "static" for props, "actor" for characters, "trigger" for each passage between rooms.
   A passage belongs to the room the player is leaving. Include the return passage in the other room.
 - actions: {"action":"grant_token","entity_id":"desk","token_id":"pass"} gives one token ONCE
   on E near that static or actor entity. At most one action per entity.
@@ -55,8 +55,13 @@ Return {"unsupported": [], "plan": {...}}. Use ONLY this component catalog:
   {"team":"blue","max_health":10,"melee":{"damage":3,"radius":1.5,"cooldown_ms":500}}.
   Space or left click hits the nearest opposing actor once in those rooms only.
   Add combat to each participating actor, e.g. {"team":"red","max_health":5}.
-  Allies share the player's team. Actors stay stationary. Keep cafe service rooms peaceful.
+  Allies share the player's team. Keep cafe service rooms peaceful.
   Omit combat fields for non-combat games.
+- Optional actor brain requires "navigation":true. Without a brain actors stay stationary.
+  Add "brain":"worker" to one separate worker in the order's station room. After E starts cooking,
+  this actor works at the station. Right click sends it to a point, then it returns to finish.
+  Add "brain":"enemy" to a hostile actor with melee in a combat_zone to chase and attack
+  a nearby opponent. Never assign a brain to the player, a prop or a trigger.
 - Optional ledger for in-game inventory, fixed exchanges and one cafe order. Omit for a token game.
   resources declare unique resource_id and kind "item" or "currency". No grant_token IDs here.
   initial gives each owner_id its starting items. Omitted balances are zero.
@@ -121,7 +126,7 @@ def is_web_plan(plan: GamePlan3D) -> bool:
         and not plan.navigation
         and plan.player_combat is None
         and not plan.combat_zones
-        and not any(e.combat for e in plan.entities)
+        and not any(e.combat or e.brain for e in plan.entities)
         and len(plan.zones) == 2
         and len(plan.entities) == 3
         and len(plan.transitions) == 2
@@ -149,7 +154,9 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         grants[action.entity_id] = Interactable3D(action=action.action, token_id=action.token_id)
 
     bodies = {
-        e.entity_id: EntityComponents3D(body=e.body, interactable=grants.get(e.entity_id), combat=e.combat)
+        e.entity_id: EntityComponents3D(
+            body=e.body, interactable=grants.get(e.entity_id), combat=e.combat, brain=e.brain
+        )
         for e in plan.entities
     }
     # One central arrival marker per destination. Model-invented marker names drift between requests.
@@ -163,6 +170,8 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         raise ValueError("combat_zones must name distinct declared rooms")
     if bool(combat_zones) != bool(plan.player_combat):
         raise ValueError("Provide both player_combat and combat_zones for melee")
+    if any(e.brain == "enemy" and e.zone_id not in combat_zones for e in plan.entities):
+        raise ValueError("Enemies require a combat zone")
     if (
         plan.ledger
         and (order := plan.ledger.order)
