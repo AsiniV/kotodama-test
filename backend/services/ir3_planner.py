@@ -19,6 +19,7 @@ from backend.schemas.agent_schemas import (
     Mode3D,
     ModeGraph3D,
     ModeState3D,
+    ModelSetReply3D,
     PlannerReply3D,
     ProgressionCheck3D,
     RequiredGoal3D,
@@ -30,9 +31,10 @@ from backend.schemas.agent_schemas import (
     Zone3D,
 )
 from backend.schemas.api_schemas import PlannedGame3D, PromptStartRequest
-from backend.services import hybrid_plan, llm_client
+from backend.services import hybrid_plan, llm_client, model_set
 from backend.services.cafe_plan import cafe_terms, expand_cafe
 from backend.services.godot_v3 import OVERHEAD_YAW
+from backend.services.godot_v3.geometry import models_for
 from backend.services.ir_validator import validate_game_ir
 
 # Keep the middle of the default 10 x 8 m room clear for the player and entry markers.
@@ -216,7 +218,7 @@ def _ledger_ids(ledger: Ledger3D) -> set[str]:
 def is_web_plan(plan: GamePlan3D) -> bool:
     """Only profiles with a worker acceptance route can spend a generation token."""
     if plan.asset_recipes:
-        return False  # Recipe previews have no rendered model acceptance route yet.
+        return model_set.bindings(plan) is not None
     return _token_trip(plan) or cafe_terms(plan) is not None or hybrid_plan.hybrid_terms(plan) is not None
 
 
@@ -303,6 +305,9 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
     cafe = cafe_terms(plan)
     hybrid = hybrid_plan.hybrid_terms(plan)
     layout = hybrid_plan.layout(hybrid) if hybrid else {}
+    models = model_set.bindings(plan)
+    if models:
+        layout = {models["table"]: (0, -2.35), models["tool"]: (-2.4, 0), models["reward"]: (2.4, 0)}
     if web:
         for zone in plan.zones:
             camera = "isometric" if zone == plan.start_zone_id else "follow"
@@ -339,7 +344,7 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
         if not layout and occupied[zone] >= len(_SLOTS):
             raise ValueError(f"At most {len(_SLOTS)} objects and doors fit in zone {zone}")
         x, z = layout[entity_id] if layout else _SLOTS[occupied[zone]]
-        if cafe:
+        if cafe or models:
             yaw = radians(OVERHEAD_YAW)
             x, z = x * cos(yaw) + z * sin(yaw), z * cos(yaw) - x * sin(yaw)
         transform = _position(x, z)
@@ -396,6 +401,8 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
         Zone3D(zone_id=zone, transform=_position(-12 * side if web and zone != plan.start_zone_id else 0))
         for zone in sorted(plan.zones)
     ]
+    if models:
+        zones[0].room = Room3D(width=8, depth=7)
     if hybrid:
         next(z for z in zones if z.zone_id == plan.start_zone_id).room = Room3D(width=18, depth=10)
     # Graphless rooms already have H05 movement and H06 interactions. H03 graphs need an exit.
@@ -426,6 +433,8 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())
+    if models:
+        models_for(ir)  # Reject incompatible metric recipes before reserving a token.
     return ir, report.progression
 
 
@@ -439,11 +448,16 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         and re.search(r"\b(?:подземел\w*|dungeon)\b", text, re.IGNORECASE)
     )
 
-    def compile_reply(reply: PlannerReply3D | HybridReply3D) -> None:
+    def compile_reply(reply: PlannerReply3D | HybridReply3D | ModelSetReply3D) -> None:
         nonlocal result
         if reply.unsupported:
             raise UnsupportedMechanicError(reply.unsupported)
-        if isinstance(reply, HybridReply3D):
+        if isinstance(reply, ModelSetReply3D):
+            if not reply.models:
+                raise ValueError("Provide the three model owners or list unsupported mechanics")
+            model_set.check_request(text, reply.models)
+            plan = model_set.expand(reply.models)
+        elif isinstance(reply, HybridReply3D):
             plan = hybrid_plan.expand_hybrid(reply.hybrid_loop) if reply.hybrid_loop else None
         elif reply.cafe_loop:
             if reply.plan is not None:
@@ -506,8 +520,11 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         hints.append(_GOAL_HINT)
     if hints:
         catalog = catalog.replace("Omit combat fields for non-combat games.", "\n".join(hints))
+    schema = PlannerReply3D
     if workshop:
-        catalog = hybrid_plan.HINT
+        catalog, schema = hybrid_plan.HINT, HybridReply3D
+    elif model_set.requested(text):
+        catalog, schema = model_set.HINT, ModelSetReply3D
     client = await llm_client.get_llm_client()
     reply = await client.generate(
         prompt=text,
@@ -515,7 +532,7 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         model=get_settings().model_for_role("designer"),
         role="designer",
         temperature=0,
-        response_model=HybridReply3D if workshop else PlannerReply3D,
+        response_model=schema,
         retry_with_schema=True,
         validate_output=compile_reply,
     )

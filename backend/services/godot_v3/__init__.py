@@ -91,6 +91,7 @@ class _Scene:
         self.rewards = rewards
         self.selection = selection
         self.build = build
+        self.pickups = "Pickup" in scripts
         self.group_order = "GroupOrder" in scripts
         self.resources = [
             *[
@@ -239,6 +240,7 @@ class _Scene:
             kind[body],
             parent,
             *_transform(entity.transform),
+            *(["freeze = true"] if self.pickups and body == "rigid" else []),
             f'metadata/entity_id = "{entity.entity_id}"',
             *([f'metadata/team = "{combat.team}"'] if combat else []),
             *([f'metadata/brain = "{brain}"'] if brain else []),
@@ -667,6 +669,10 @@ def _scene(
         return scene.render()
 
     player_path = scene.entity(player, "actor", parent, player=True, model=models.get(player.entity_id))
+    if "Pickup" in scripts:
+        ids = {model.recipe.shape: owner for owner, model in models.items()}
+        scene.node("Grip", "Node3D", player_path, 'script = ExtResource("Pickup")',
+                   "position = Vector3(0.65, 0.9, 0)", f'tool_id = "{ids["tool"]}"', f'reward_id = "{ids["reward"]}"')
     if ir.navigation or ir.build:
         scene.node("Navigator", "NavigationAgent3D", player_path, 'script = ExtResource("Navigator")')
     for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
@@ -680,6 +686,10 @@ def _scene(
             order="OrderHUD" in scripts,
             combined=bool(ir.build and any("select" in m.allowed_actions for m in graph.modes)),
         )
+    if "Pickup" in scripts:
+        scene.node("Controls", "Label", "HUD", 'text = "WASD   Move     ·     E   Pick up"',
+                   "offset_left = 24.0", "offset_top = 486.0", "theme_override_font_sizes/font_size = 22",
+                   "theme_override_constants/outline_size = 5", "mouse_filter = 2")
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
 
@@ -688,13 +698,30 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     return _build_candidate(game_id, ir, workspace_path, normalized=False)
 
 
+def check_required_models(project: Path, ir: GameIRV3) -> None:
+    for recipe in ir.asset_recipes:
+        path = project / "models" / recipe.asset_id / "model.glb"
+        label = f"required GLB {path.relative_to(project)} for entity {recipe.owner_id}"
+        if path.resolve() != path or not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"Missing or unsafe {label}")
+        report = json.loads(path.with_name("report.json").read_bytes())
+        if (report["asset_id"] != recipe.asset_id or report["owner_id"] != recipe.owner_id
+                or report["sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()):
+            raise ValueError(f"Mismatched {label}")
+
+
 async def build_model_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None = None) -> Path:
     """Explicit local conversion. Return a private project only after all assets are published."""
     ir = GameIRV3.model_validate(ir)
     project = _build_candidate(game_id, ir, workspace_path, normalized=True)
     try:
         for recipe in ir.asset_recipes:
-            await produce_glb(project, recipe, normalized=True)
+            try:
+                await produce_glb(project, recipe, normalized=True)
+            except (ValueError, OSError, TimeoutError) as exc:
+                raise ValueError(f"Required GLB {recipe.asset_id} for entity {recipe.owner_id}: "
+                                 f"{str(exc) or type(exc).__name__}") from exc
+        check_required_models(project, ir)
         return project
     except BaseException:
         shutil.rmtree(project.parent)
@@ -742,6 +769,14 @@ def _build_candidate(game_id: str, ir: GameIRV3, workspace_path: Path | None, *,
             scripts["GroupOrder"] = "group_order_3d.gd"
     if models:
         scripts["Model"] = "model_3d.gd"
+        pickups = {
+            models[e.entity_id].recipe.shape for e in ir.entities
+            if e.entity_id in models and e.components.visible and e.components.interactable
+            and e.components.interactable.one_shot
+        }
+        if (len(ir.zones) == 1 and len(models) == 3 and pickups == {"tool", "reward"}
+                and any(model.recipe.shape == "table" for model in models.values())):
+            scripts["Pickup"] = "pickup_3d.gd"
     scene = _scene(ir, player, graph, scripts, models)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}
     if not isinstance(game_id, str) or not game_id:
