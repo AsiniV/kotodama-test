@@ -263,6 +263,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H12 — Первая игра из браузера целиком (DONE)
 [x] H13 — Инвентарь и обмен ресурсами (DONE)
 [x] H14 — Один заказ в кафе (DONE)
+[x] H15 — Ближний бой и получение урона (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3686,3 +3687,44 @@ left balances intact. `make test-ir3-interact-live test-ir3-ledger-live` passed 
 ### Adjacent bugs noticed (NOT fixed)
 
 No new adjacent defects found. H15 «Ближний бой и получение урона» is next.
+
+## H15 — Ближний бой и получение урона (2026-12-28)
+
+### What landed
+
+The v3 catalog and builder attach combat to the same actors that walk or trade.
+Space and left click use the active character mode. A swing selects the nearest
+living opponent inside both the Area3D and its metric radius, breaking ties by ID.
+WorldState applies the cooldown, health and defeat record before SignalBus callbacks.
+Rebuilt zones keep wounded actors and disable defeated bodies. Melee plans stay
+in the unbilled preview.
+
+### Files touched
+
+Agent schemas, v3 planner and validator, `backend/services/godot_v3/`, Makefile,
+[plan](tests/fixtures/melee_plan_v3.json), `tests/test_ir3_melee.py`,
+`tests/live/ir3_melee.{gd,py}`, [worker evidence](tests/live/artifacts/h15/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-melee` passed 70 offline checks. With Godot off PATH,
+both `unshare -Urn make verify-offline` and the final HUD rerun with
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,280 Python tests,
+11/11 mocked agent contracts and 36 frontend tests. The live PostgreSQL
+checkpoint skipped without
+`KOTODAMA_TEST_POSTGRES_DSN`. Untagged, v1 and golden v2 trees matched
+`58c3a0f4801cb7be946203fcb9691f88f0ac2a3d` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-melee-live`
+passed 2/2 on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+[Space and clicks](tests/live/artifacts/h15/win/bot.log) spared the clerk, ally and
+second opponent. A 3 m miss, pause, a retry at 400 ms of 600 ms, held input and
+callback retries dealt no extra damage. Two returns preserved 1 HP, then 0 HP
+and one defeat. A trusted enemy command also verified [player defeat](tests/live/artifacts/h15/loss/bot.log).
+`make test-ir3-walk-live test-ir3-mode-live test-ir3-ledger-live test-ir3-state-live test-ir3-zone-change-live`
+passed 1, 1, 3, 1 and 6 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff reported the same 79 pre-existing findings in the agent schemas and IR validator
+as at the base revision. H16 «Навигация по проходимой области» is next.

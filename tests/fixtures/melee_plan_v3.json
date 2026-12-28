@@ -1,0 +1,38 @@
+{
+  "zones": ["cafe", "arena"],
+  "start_zone_id": "cafe",
+  "combat_zones": ["arena"],
+  "player_combat": {
+    "team": "blue", "max_health": 10,
+    "melee": {"damage": 3, "radius": 2.25, "cooldown_ms": 600}
+  },
+  "entities": [
+    {"entity_id": "clerk", "zone_id": "cafe", "body": "actor",
+     "combat": {"team": "red", "max_health": 4}},
+    {"entity_id": "door", "zone_id": "cafe", "body": "trigger"},
+    {"entity_id": "arch", "zone_id": "arena", "body": "trigger"},
+    {"entity_id": "bandit", "zone_id": "arena", "body": "actor",
+     "combat": {"team": "red", "max_health": 7, "melee": {"damage": 2, "radius": 2.1, "cooldown_ms": 300}}},
+    {"entity_id": "friend", "zone_id": "arena", "body": "actor",
+     "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "rival", "zone_id": "arena", "body": "actor",
+     "combat": {"team": "red", "max_health": 6}}
+  ],
+  "actions": [],
+  "transitions": [
+    {"trigger_id": "door", "target_zone_id": "arena", "action": "interact"},
+    {"trigger_id": "arch", "target_zone_id": "cafe", "action": "interact"}
+  ],
+  "ledger": {
+    "resources": [
+      {"resource_id": "ore", "kind": "item"},
+      {"resource_id": "coins", "kind": "currency"}
+    ],
+    "initial": [{"owner_id": "player", "items": [{"resource_id": "ore", "quantity": 1}]}],
+    "exchanges": [{
+      "entity_id": "clerk", "source_id": "player", "recipient_id": "player",
+      "price": [{"resource_id": "ore", "quantity": 1}],
+      "grant": [{"resource_id": "coins", "quantity": 2}]
+    }]
+  }
+}

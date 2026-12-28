@@ -9,6 +9,7 @@ from pathlib import Path
 from backend.core import paths
 from backend.schemas.agent_schemas import (
     Entity3D,
+    EntityComponents3D,
     GameIRV3,
     LocalTransform3D,
     Mode3D,
@@ -76,7 +77,8 @@ INTERACTION_SCRIPTS = {
 
 
 class _Scene:
-    def __init__(self, scripts: dict[str, str]) -> None:
+    def __init__(self, scripts: dict[str, str], player_team: str | None) -> None:
+        self.player_team = player_team
         self.resources = [
             *[
                 f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
@@ -85,7 +87,8 @@ class _Scene:
             '[ext_resource type="Shader" path="res://scripts/modules/floor.gdshader" id="Grid"]',
             '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")',
         ]
-        for name, color in MATERIALS.items():
+        materials = {**MATERIALS, "Ally": "0.24, 0.66, 0.98, 1"} if player_team else MATERIALS
+        for name, color in materials.items():
             settings = ["transparency = 1"] if name in ("Glass", "Trigger") else []
             self.resources.append(
                 "\n".join(
@@ -199,15 +202,37 @@ class _Scene:
             *(['script = ExtResource("Walk")'] if player else []),
             player=player,
         )
+        combat = entity.components.combat
         if body != "entry":
+            material = body.title()
+            if combat and combat.team == self.player_team:
+                material = "Ally"
             self.geometry(
                 path,
-                "Player" if player else body.title(),
+                "Player" if player else material,
                 None if body == "actor" else (1, 1, 1),
                 feet=True,
                 visible=entity.components.visible,
             )
-        if action in ("cook", "serve"):
+        if combat:
+            self.node(
+                "Combat",
+                "Label3D",
+                path,
+                'script = ExtResource("Combat")',
+                "position = Vector3(0, 2.25, 0)",
+                "billboard = 1",
+                "font_size = 34",
+                "pixel_size = 0.012",
+                "outline_size = 10",
+                f"visible = {str(entity.components.visible).lower()}",
+            )
+            if melee := combat.melee:
+                shape = f"Melee{len(self.resources)}"
+                self.resources.append(f'[sub_resource type="SphereShape3D" id="{shape}"]\nradius = {melee.radius}')
+                area = self.node("Melee", "Area3D", path, "collision_layer = 0", "monitorable = false")
+                self.node("Collision", "CollisionShape3D", area, f'shape = SubResource("{shape}")')
+        elif action in ("cook", "serve"):
             self.node(
                 "Nameplate",
                 "Label3D",
@@ -314,6 +339,8 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
         record: dict[str, object] = {"zone_id": entity.zone_id}
         if interaction := entity.components.interactable:
             record["interactable"] = interaction.model_dump()
+        if combat := entity.components.combat:
+            record["combat"] = combat.model_dump(exclude_none=True)
         entities[entity.entity_id] = record
         if entity.zone_id == ir.start_zone_id:
             pos = entity.transform.position
@@ -387,7 +414,10 @@ def _scene(
     # Main owns the session views. A door loads only the target zone, even on the way back.
     main = zone_id is None
     zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
-    scene = _Scene(scripts if main else {key: file for key, file in scripts.items() if key == "Interactable"})
+    scene = _Scene(
+        scripts if main else {k: v for k, v in scripts.items() if k in ("Interactable", "Combat")},
+        ir.player_combat.team if ir.player_combat else None,
+    )
     if main:
         scene.node(
             "World",
@@ -451,7 +481,14 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         if ir.ledger.order:
             scripts["OrderHUD"] = "order_hud.gd"
         scripts["InventoryHUD"] = "inventory_hud.gd"
-    player = Entity3D(entity_id=ir.player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
+    if ir.player_combat:
+        scripts["Combat"] = "combat_3d.gd"
+    player = Entity3D(
+        entity_id=ir.player_id,
+        zone_id=ir.start_zone_id,
+        transform=ir.spawn_transform,
+        components=EntityComponents3D(body="actor", combat=ir.player_combat),
+    )
     graph = _modes(ir)
     scene = _scene(ir, player, graph, scripts)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}

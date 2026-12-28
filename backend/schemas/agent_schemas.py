@@ -721,7 +721,7 @@ def require_2d_ir(data: Any) -> None:
         raise UnsupportedGameIRVersionError("2D assembly cannot consume GameIR v3")
     # Old checkpoints include files/validation. Keep tolerating those extras
     # without silently turning an untagged 3D world into an empty 2D game.
-    world_fields = {"zones", "start_zone_id", "spawn_transform", "mode_graph", "ledger"}
+    world_fields = {"zones", "start_zone_id", "spawn_transform", "mode_graph", "ledger", "player_combat"}
     if isinstance(data, Mapping) and world_fields.intersection(data):
         raise UnsupportedGameIRVersionError("3D world fields require schema_version 3")
 
@@ -865,12 +865,27 @@ class Interactable3D(_IR3Model):
     one_shot: bool = True
 
 
+class Melee3D(_IR3Model):
+    """One successful swing consumes the cooldown. Radius is in world meters."""
+
+    damage: int = Field(ge=1, le=2_147_483_647)
+    radius: float = Field(ge=0.1, le=10)
+    cooldown_ms: int = Field(ge=1, le=2_147_483_647)
+
+
+class Combat3D(_IR3Model):
+    team: WorldId
+    max_health: int = Field(ge=1, le=2_147_483_647)
+    melee: Melee3D | None = None
+
+
 class EntityComponents3D(_IR3Model):
     """Omitted bodies use graph trigger/entry bindings, otherwise a static box."""
 
     body: Literal["actor", "static", "trigger"] | None = None
     visible: bool = True
     interactable: Interactable3D | None = None
+    combat: Combat3D | None = None
 
 
 class Entity3D(_IR3Model):
@@ -1008,6 +1023,7 @@ class GameIRV3(_IR3Model):
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
     ledger: Ledger3D | None = None
+    player_combat: Combat3D | None = None
 
     @property
     def player_id(self) -> str:
@@ -1024,6 +1040,7 @@ class PlannedEntity3D(_IR3Model):
     entity_id: WorldId
     zone_id: WorldId
     body: Literal["static", "actor", "trigger"]
+    combat: Combat3D | None = None
 
 
 class PlannedAction3D(_IR3Model):
@@ -1047,6 +1064,8 @@ class GamePlan3D(_IR3Model):
     actions: list[PlannedAction3D] = Field(max_length=MAX_IR3_ENTITIES)
     transitions: list[PlannedDoor3D] = Field(max_length=MAX_IR3_TRANSITIONS)
     ledger: Ledger3D | None = None
+    player_combat: Combat3D | None = None
+    combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
 
 
 class PlannerReply3D(_IR3Model):

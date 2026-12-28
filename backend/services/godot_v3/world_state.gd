@@ -16,8 +16,14 @@ signal module_order_3d(order: Dictionary, paused: bool, feedback: String)
 signal module_order_action_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_commit_zone_3d(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary)
 signal module_check_flag_3d(flag: String, result: Dictionary)
+signal module_read_combat_3d(entity_id: String, result: Dictionary)
+signal module_request_melee_3d(actor_id: String)
+signal module_check_melee_3d(actor_id: String, result: Dictionary)
+signal module_damaged_3d(target_id: String, actor_id: String, damage: int, health: int)
+signal module_defeated_3d(target_id: String, actor_id: String, operation_id: String)
 
 var _state: Dictionary
+var _recovering := {}
 
 
 func _ready() -> void:
@@ -31,6 +37,8 @@ func _ready() -> void:
 	if not player.has("inventory"):
 		player.inventory = {}
 	for entity: Dictionary in _state.entities.values():
+		if entity.has("combat"):
+			entity.health = int(entity.combat.max_health)
 		if entity.has("inventory") and not _decode_amounts(entity.inventory):
 			push_error("Invalid initial inventory")
 			return
@@ -59,6 +67,8 @@ func _ready() -> void:
 	bus.connect(&"module_interact_target_3d", _request_interaction)
 	bus.connect(&"module_level_loaded", _publish_inventory)
 	bus.connect(&"module_check_flag_3d", _check_flag)
+	bus.connect(&"module_read_combat_3d", _read_combat)
+	bus.connect(&"module_request_melee_3d", _melee)
 	# Bootstrap once per session. A room reload must never resume a paused game.
 	get_node("/root/StateMachine").start_game()
 
@@ -80,6 +90,59 @@ func _check_flag(flag: String, result: Dictionary) -> void:
 
 func serialize() -> Dictionary:
 	return _state.duplicate(true)
+
+
+func _read_combat(entity_id: String, result: Dictionary) -> void:
+	var entity: Dictionary = _state.entities.get(entity_id, {})
+	if entity.has("combat"):
+		result.health = entity.health
+		result.team = entity.combat.team
+		result.max_health = int(entity.combat.max_health)
+
+
+func _melee(actor_id: String) -> void:
+	var actor: Dictionary = _state.entities.get(actor_id, {})
+	if actor.get("health", 0) <= 0 or actor.zone_id != _state.zone_snapshot.zone_id or _recovering.has(actor_id):
+		return
+	var rule: Dictionary = actor.combat.get("melee", {})
+	if rule.is_empty():
+		return
+	var bus := get_node("/root/SignalBus")
+	var check := {}
+	bus.emit_signal(&"module_check_melee_3d", actor_id, check)
+	if not check.get("allowed", false) or not check.has("distances"):
+		return
+
+	# A capsule can overlap the sphere before the actor's origin is in range.
+	var nearest := ""
+	var best := INF
+	for id: String in check.distances:
+		var entity: Dictionary = _state.entities.get(id, {})
+		if entity.get("health", 0) <= 0 or entity.zone_id != actor.zone_id or entity.combat.team == actor.combat.team:
+			continue
+		var distance: float = check.distances[id]
+		if distance <= rule.radius * rule.radius and (distance < best or (distance == best and id < nearest)):
+			nearest = id
+			best = distance
+	if nearest.is_empty():
+		return
+
+	# A single synchronous commit per press. Reentrant callbacks see the cooldown and journal.
+	var target: Dictionary = _state.entities[nearest]
+	var damage := mini(target.health, int(rule.damage))
+	var health: int = target.health - damage
+	target.health = health
+	_recovering[actor_id] = true
+	var timer := get_tree().create_timer(rule.cooldown_ms / 1000.0, false, true)
+	timer.timeout.connect(func(): _recovering.erase(actor_id))
+	var operation := "defeat:" + nearest
+	if health == 0:
+		_state.applied_operations[operation] = {"action": "defeat", "actor_id": actor_id, "owner_id": nearest}
+		if nearest == _state.player_id:
+			get_node("/root/StateMachine").game_over("defeat")
+	bus.emit_signal(&"module_damaged_3d", nearest, actor_id, damage, health)
+	if health == 0:
+		bus.emit_signal(&"module_defeated_3d", nearest, actor_id, operation)
 
 
 func _restore_position(zone_id: String, entity_id: String, result: Dictionary) -> void:
@@ -150,6 +213,8 @@ func _request_interaction(owner_id: String, actor_id: String) -> void:
 
 func _interaction_position(owner_id: String, actor_id: String) -> Vector3:
 	# Only the current registry can confirm reach. The command cannot supply its own position.
+	if _state.entities[owner_id].get("health", 1) == 0 or _state.entities[actor_id].get("health", 1) == 0:
+		return Vector3.INF
 	var result := {}
 	get_node("/root/SignalBus").emit_signal(&"module_check_interaction_3d", owner_id, actor_id, result)
 	return result.get("position", Vector3.INF) if result.get("allowed", false) else Vector3.INF
