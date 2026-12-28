@@ -12,6 +12,7 @@ signal module_token_granted(owner_id: String, actor_id: String, action: String, 
 signal module_token_count_3d(count: int)
 signal module_exchanged_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_inventory_3d(resources: Dictionary, inventory: Dictionary)
+signal module_rewards_3d(damage: int, offers: Dictionary, feedback: String)
 signal module_order_3d(order: Dictionary, paused: bool, feedback: String)
 signal module_order_action_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_commit_zone_3d(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary)
@@ -27,6 +28,7 @@ signal module_check_work_3d(worker_id: String, result: Dictionary)
 var _state: Dictionary
 var _recovering := {}
 var _order_paused := false
+var _offers := {}
 
 
 func _ready() -> void:
@@ -39,7 +41,8 @@ func _ready() -> void:
 	var player: Dictionary = _state.entities[_state.player_id]
 	if not player.has("inventory"):
 		player.inventory = {}
-	for entity: Dictionary in _state.entities.values():
+	for id: String in _state.entities:
+		var entity: Dictionary = _state.entities[id]
 		if entity.has("combat"):
 			entity.health = int(entity.combat.max_health)
 		if entity.has("inventory") and not _decode_amounts(entity.inventory):
@@ -52,6 +55,8 @@ func _ready() -> void:
 					or not _decode_amounts(rule.price) or not _decode_amounts(rule.grant):
 				push_error("Invalid exchange terms")
 				return
+			if rule.has("requires"):
+				_offers[id] = rule
 	if _state.has("order"):
 		var order: Dictionary = _state.order
 		if not _decode_amounts(order.ingredients) or not _decode_amounts(order.payment):
@@ -141,11 +146,47 @@ func _melee(actor_id: String) -> void:
 	var operation := "defeat:" + nearest
 	if health == 0:
 		_state.applied_operations[operation] = {"action": "defeat", "actor_id": actor_id, "owner_id": nearest}
+		if actor_id == _state.player_id:
+			_resolve_rewards("defeated:" + nearest, operation)
 		if nearest == _state.player_id:
 			get_node("/root/StateMachine").game_over("defeat")
 	bus.emit_signal(&"module_damaged_3d", nearest, actor_id, damage, health)
 	if health == 0:
 		bus.emit_signal(&"module_defeated_3d", nearest, actor_id, operation)
+		if _state.has("rewards") and actor_id == _state.player_id:
+			_publish_inventory(actor.zone_id)
+
+
+func _resolve_rewards(event: String, operation: String) -> void:
+	# Consume committed facts here, before publishing them. Bus notifications are never commands.
+	var rules: Dictionary = _state.get("rewards", {})
+	if not rules.has(event):
+		return
+	var player: Dictionary = _state.entities[_state.player_id]
+	var journal: Dictionary = _state.applied_operations
+	var pending := [{"event": event, "cause": operation}]
+	while not pending.is_empty():
+		var fact: Dictionary = pending.pop_front()
+		for rule: Dictionary in rules.get(fact.event, []):
+			var key := "reward:" + String(rule.rule_id)
+			if journal.has(key):
+				continue
+			match rule.command:
+				"equip":
+					player.combat.melee.damage = int(player.combat.melee.damage) + int(rule.damage_bonus)
+				"grant":
+					# Dedicated loot items have no initial balance or other producer.
+					var items: Dictionary = player.inventory.duplicate()
+					if not _adjust(items, {rule.resource_id: int(rule.quantity)}, 1):
+						continue
+					player.inventory = items
+					pending.append({"event": "granted:" + String(rule.resource_id), "cause": key})
+				"unlock":
+					# The journal entry itself is the exchange prerequisite.
+					pass
+				_:
+					continue
+			journal[key] = {"action": rule.command, "cause": fact.cause, "actor_id": _state.player_id}
 
 
 func _restore_position(zone_id: String, entity_id: String, result: Dictionary) -> void:
@@ -246,11 +287,18 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 		return false
 
 	var rule: Dictionary = owner.exchange
+	if rule.has("requires") and (quantity != 1 or owner.has("exchanges")):
+		return false
 	var source: Dictionary = _state.entities[rule.source_id]
 	var recipient: Dictionary = _state.entities[rule.recipient_id]
 	# Stage the whole debit before any credit, even for the same account and resource.
 	var paid: Dictionary = source.get("inventory", {}).duplicate()
 	if not _adjust(paid, rule.price, -quantity):
+		if rule.has("requires"):
+			_publish_rewards("Insufficient funds")
+		return false
+	if rule.has("requires") and not _state.applied_operations.has(rule.requires):
+		_publish_rewards("Locked")
 		return false
 	var received: Dictionary = paid if rule.source_id == rule.recipient_id else recipient.get("inventory", {}).duplicate()
 	if not _adjust(received, rule.grant, quantity):
@@ -272,6 +320,7 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 		"action": "exchange", "owner_id": owner_id, "actor_id": actor_id, "quantity": quantity,
 		"source_id": rule.source_id, "recipient_id": rule.recipient_id,
 	}
+	_resolve_rewards("exchanged:" + owner_id, operation_id)
 	get_node("/root/SignalBus").emit_signal(&"module_exchanged_3d", owner_id, actor_id, operation_id)
 	_publish_inventory(owner.zone_id)
 	return true
@@ -409,5 +458,21 @@ func _publish_inventory(zone_id: String) -> void:
 	bus.emit_signal(&"module_token_count_3d", total)
 	if not resources.is_empty():
 		bus.emit_signal(&"module_inventory_3d", resources.duplicate(), inventory.duplicate())
+	if not _offers.is_empty():
+		_publish_rewards()
 	if _state.has("order"):
 		_publish_order()
+
+
+func _publish_rewards(feedback := "") -> void:
+	var offers := {}
+	for id: String in _offers:
+		var rule: Dictionary = _offers[id]
+		offers[id] = {
+			"price": rule.price.duplicate(), "grant": rule.grant.duplicate(),
+			"loot_id": rule.get("loot_id", ""),
+			"available": _state.applied_operations.has(rule.requires),
+			"used": _state.entities[id].has("exchanges"),
+		}
+	var damage := int(_state.entities[_state.player_id].combat.melee.damage)
+	get_node("/root/SignalBus").emit_signal(&"module_rewards_3d", damage, offers, feedback)

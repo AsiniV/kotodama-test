@@ -266,6 +266,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H15 — Ближний бой и получение урона (DONE)
 [x] H16 — Навигация по проходимой области (DONE)
 [x] H17 — Поведение работника и противника (DONE)
+[x] H18 — Добыча связывает два режима (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3809,3 +3810,39 @@ passed 5, 2, 1, 1, 1 and 6 checks.
 H09 requires a complete registry to leave a zone. Permanently deleting a view
 without replacement leaves an incomplete snapshot. H15 defeat retains the view.
 H18 «Добыча связывает два режима» is next.
+
+## H18 — Добыча связывает два режима (2026-12-28)
+
+### What landed
+
+Optional v3 ledger rules bind a paid order to a weapon purchase and a player's
+victory to loot and a cafe upgrade. WorldState journals each effect before
+SignalBus notifications. The HUD shows prices, damage and the unlock condition.
+Validation rejects unavailable resources and immediate grant cycles.
+
+### Files touched
+
+Agent schemas, v3 planner, IR validator, `backend/services/godot_v3/`, Makefile,
+[plan](tests/fixtures/rewards_plan_v3.json), `tests/test_ir3_rewards.py`,
+`tests/live/ir3_rewards.{gd,py}`, [worker evidence](tests/live/artifacts/h18/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-rewards` passed 58 checks. With Godot off PATH,
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,411 Python tests,
+11/11 mocked agent contracts and 36 frontend tests. The live PostgreSQL checkpoint
+skipped without a DSN. Untagged, v1 and golden v2 builds matched `1bac95f` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-rewards-live`
+passed twice on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+An [empty wallet](tests/live/artifacts/h18/5/frame-1.png) blocked purchase.
+After a 7-coin order, blades priced at [5](tests/live/artifacts/h18/5/bot.log)
+and [7](tests/live/artifacts/h18/7/bot.log) raised damage from 2 to 6.
+One fang [unlocked roasting](tests/live/artifacts/h18/5/frame-1800.png).
+Two arena reloads and repeated events left 6 and 4 coins respectively.
+`make test-ir3-brain-live test-ir3-order-live test-ir3-melee-live test-ir3-ledger-live` passed 1, 5, 2 and 3.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H16 plans around static props. A worker can block the player's automatic route
+beside the counter. H19 «Сохранение и миграция состояния» is next.
