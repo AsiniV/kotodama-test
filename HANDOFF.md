@@ -277,6 +277,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H26 — Цель гибрида и достижимость ресурсов (DONE)
 [x] H27 — Черновая игра во всех четырёх режимах (DONE)
 [x] H28 — Рецепт модели вместо исполняемого текста (DONE)
+[x] H29 — Изолированное выполнение Blender (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4253,3 +4254,45 @@ only. No live inference, GPU, browser, Godot or Blender run was required.
 
 FastAPI warned about a duplicate OpenAPI operation ID for `game_file` in
 `backend/api/preview.py`. H29 «Изолированное выполнение Blender» is next.
+
+## H29 — Изолированное выполнение Blender (2026-12-28)
+
+### What landed
+
+The v3 builder's explicit `produce_glb` step checks a staged H28 recipe for
+a centered, unrotated box without details. Only dimensions and color reach
+the fixed background script. Blender starts with factory settings and autoexec
+disabled. The API checks the job ID, digest, GLB layout and dimensions before
+publishing both files by directory rename. Planning and billing stay unchanged.
+
+Fedora uses Bubblewrap and a user systemd scope with no host network,
+2 CPUs, 2 GiB RAM, zero swap, 128 tasks, 64 MiB scratch and a 30 s deadline.
+Run `scripts/blender_worker_fedora.sh "$BLENDER_DIR" /tmp/new-private-ipc`
+and point `BLENDER_WORKER_SOCKET` at its `blender.sock`. Compose has a separate
+opt-in `blender` profile.
+
+### Files touched
+
+Backend settings, Blender protocol and dispatch, v3 builder, shared worker
+runtime, Godot and Blender images, Compose, Fedora launcher, Makefile,
+[fixture](tests/fixtures/box_plan_v3.json), [offline tests](tests/test_ir3_blender_worker.py),
+[live test](tests/live/ir3_blender_worker.py), [evidence](tests/live/artifacts/h29/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-blender-worker test-ir3-asset-recipe test-worker-dispatch test-worker-sandbox test-playtest-offline test-integrator-geometry`
+passed 32, 47, 15, 5, 23 and 33 checks. `unshare -Urn make -j4 --output-sync=target verify-offline`
+passed 1,789 Python tests, 11/11 mocked contracts and 36 frontend tests.
+The live PostgreSQL checkpoint skipped with its DSN disabled.
+
+With `BLENDER_DIR` set to the unpacked Linux x64 release,
+`/usr/bin/time -v make test-ir3-blender-worker-live` passed on Fedora 45.
+[Blender 4.5.18 LTS](tests/live/artifacts/h29/report.json) produced a
+[1,636-byte GLB](tests/live/artifacts/h29/model.glb) in 357 ms. Assimp imported
+24 vertices and 12 triangles. [SIGKILL](tests/live/artifacts/h29/live.log)
+ended the next job with exit -9 and no publication. A fresh retry took 423 ms.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The existing duplicate OpenAPI operation ID warning for `game_file` in
+`backend/api/preview.py` recurred. H30 «Нормализация моделей и коллизий» is next.

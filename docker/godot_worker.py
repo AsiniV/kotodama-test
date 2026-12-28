@@ -2,16 +2,13 @@
 import asyncio
 import json
 import os
-import signal
-import socket
 import subprocess
 import sys
-import tempfile
 import time
-from contextlib import suppress
 from pathlib import Path
 
 from backend.services import godot_protocol as wire
+from docker.worker_runtime import run_process, serve_one, supervise, until_disconnect
 
 GODOT = "/usr/local/bin/godot"
 
@@ -26,22 +23,6 @@ def job_environment(root: Path) -> dict[str, str]:
     data.mkdir()
     (data / "export_templates").symlink_to("/opt/templates", target_is_directory=True)
     return env
-
-
-async def run_process(command: list[str], project: Path, env: dict, log: Path) -> int:
-    with log.open("xb") as stream:
-        process = await asyncio.create_subprocess_exec(
-            *command, cwd=project, env=env, stdout=stream, stderr=asyncio.subprocess.STDOUT,
-            start_new_session=True,
-        )
-        try:
-            return await process.wait()
-        except asyncio.CancelledError:
-            # Include both Xvfb and Godot, even when the wrapper is still waiting.
-            with suppress(ProcessLookupError):
-                os.killpg(process.pid, signal.SIGKILL)
-            await process.wait()
-            raise
 
 
 async def run_job(job: dict, root: Path) -> dict:
@@ -95,18 +76,9 @@ async def handle(reader, writer, root: Path, version: str) -> None:
     try:
         job = await wire.receive(reader)
         await wire.receive_files(reader, root / "input")
-        # A cancelled API request closes the socket. Stop its process group promptly.
-        process = asyncio.create_task(run_job(job, root))
-        disconnected = asyncio.create_task(reader.read(1))
-        try:
-            done, _ = await asyncio.wait((process, disconnected), return_when=asyncio.FIRST_COMPLETED)
-            if disconnected in done:
-                return
-            result = process.result()
-        finally:
-            process.cancel()
-            disconnected.cancel()
-            await asyncio.gather(process, disconnected, return_exceptions=True)
+        result = await until_disconnect(reader, run_job(job, root))
+        if result is None:
+            return
         output = root / "output"
         if output.resolve() != output:
             raise ValueError("Invalid worker output directory")
@@ -126,68 +98,15 @@ async def handle(reader, writer, root: Path, version: str) -> None:
     await wire.send_files(writer, root / "output", files)
 
 
-async def serve_one(fd: int, root: Path, version: str) -> None:
-    reader, writer = await asyncio.open_unix_connection(sock=socket.socket(fileno=fd))
-    try:
-        await handle(reader, writer, root, version)
-    finally:
-        writer.close()
-        await writer.wait_closed()
-
-
-def reap_children() -> None:
-    # As container PID 1 we adopt even detached grandchildren. No survivor may see
-    # a subsequent input. Read only our own direct children, then repeat for orphans.
-    while True:
-        try:
-            if os.waitpid(-1, os.WNOHANG)[0]:
-                continue
-        except ChildProcessError:
-            return
-        for proc in Path("/proc").glob("[0-9]*/stat"):
-            try:
-                # The command in parentheses may itself contain spaces or parentheses.
-                if proc.read_bytes().rsplit(b")", 1)[1].split()[1] == b"1":
-                    pid = int(proc.parent.name)
-                    os.kill(pid, signal.SIGKILL)
-                    os.waitpid(pid, 0)
-            except (FileNotFoundError, ProcessLookupError, ChildProcessError):
-                continue
-
-
 def serve() -> None:
     if os.getpid() != 1:
         raise RuntimeError("Run as PID 1 in the dedicated Compose worker")
     version = subprocess.check_output([GODOT, "--version"], text=True, timeout=10).strip()
-    path = Path(wire.SOCKET)
-    if path.is_socket():
-        path.unlink()
-    with socket.socket(socket.AF_UNIX) as listener:
-        listener.bind(str(path))
-        path.chmod(0o666)  # Only the backend mounts this private volume.
-        listener.listen()
-        original = path.stat()
-        print(f"Godot {version} ready on {path}")
-        while True:
-            connection, _ = listener.accept()
-            with connection, tempfile.TemporaryDirectory(prefix="job-") as root:
-                fd = connection.fileno()
-                try:
-                    subprocess.run(
-                        [sys.executable, "-Bm", "docker.godot_worker", str(fd), root, version],
-                        pass_fds=(fd,), timeout=wire.MAX_SECONDS,
-                    )
-                except subprocess.TimeoutExpired:
-                    print("Godot worker deadline expired")
-                finally:
-                    reap_children()
-            # Never reuse a listener replaced by project code or a dirty IPC volume.
-            if path.lstat().st_ino != original.st_ino or set(path.parent.iterdir()) != {path}:
-                raise RuntimeError("Worker IPC directory changed during job")
+    supervise("docker.godot_worker", Path(wire.SOCKET), version, timeout=wire.MAX_SECONDS)
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         serve()
     else:
-        asyncio.run(serve_one(int(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]))
+        asyncio.run(serve_one(handle, int(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]))

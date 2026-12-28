@@ -1,0 +1,6 @@
+*
+!backend/services/godot_protocol.py
+!backend/services/blender_protocol.py
+!docker/worker_runtime.py
+!docker/blender_worker.py
+!docker/blender_box.py

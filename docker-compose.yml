@@ -164,6 +164,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:8000,http://nginx:80"
       # Only the API has the workspace. The worker sees one snapshot over a Unix socket.
+      BLENDER_WORKER_SOCKET: /run/kotodama-blender/blender.sock
       GODOT_WORKER_SOCKET: /run/kotodama/godot.sock
       WORKSPACE_ROOT: ${WORKSPACE_ROOT:-/app/workspace}
       GODOT_CORE_PATH: /app/godot_core
@@ -177,6 +178,7 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app/backend:ro
+      - blender_ipc:/run/kotodama-blender:ro
       - ${GODOT_IPC_BIND:-godot_ipc}:/run/kotodama:ro
       - ${WORKSPACE_BIND:-./workspace}:/app/workspace
       - ./godot_core:/app/godot_core:ro
@@ -232,6 +234,27 @@ services:
       interval: 3s
       timeout: 2s
       retries: 10
+
+  # Optional for 3D production. Existing games do not require Blender.
+  blender-worker:
+    profiles: ["blender"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.blender
+    restart: "no"
+    network_mode: none
+    user: "10002:10002"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2.0
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=0700,uid=10002,gid=10002
+    volumes:
+      - blender_ipc:/run/kotodama-blender
 
   # ---------------------------------------------------------------------------
   # Next.js Frontend Service
@@ -305,6 +328,8 @@ volumes:
   # ollama_data больше не используется — Ollama работает нативно в WSL2 (ЭТАП 1.3)
   # ollama_data:
   #   driver: local
+  blender_ipc:
+    driver: local
   godot_ipc:
     driver: local
   nginx_logs:
