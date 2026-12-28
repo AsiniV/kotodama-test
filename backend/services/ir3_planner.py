@@ -33,7 +33,7 @@ from backend.schemas.agent_schemas import (
 from backend.schemas.api_schemas import PlannedGame3D, PromptStartRequest
 from backend.services import hybrid_plan, llm_client, model_set
 from backend.services.cafe_plan import cafe_terms, expand_cafe
-from backend.services.godot_v3 import OVERHEAD_YAW
+from backend.services.godot_v3 import OVERHEAD_YAW, module_api
 from backend.services.godot_v3.geometry import models_for
 from backend.services.ir_validator import validate_game_ir
 
@@ -528,6 +528,9 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         catalog, schema = hybrid_plan.HINT, HybridReply3D
     elif model_set.requested(text):
         catalog, schema = model_set.HINT, ModelSetReply3D
+    else:
+        catalog += "\nPlayer actions map to these plan fields. Never output runtime commands or signals.\n"
+        catalog += module_api.API.planner_view()
     catalog += (
         "\nAction sounds are automatic: coin on paid service or sale, impact on confirmed melee damage,"
         " placement on a new build. Games with both peaceful and attack modes automatically crossfade"
