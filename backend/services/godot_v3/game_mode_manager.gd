@@ -46,6 +46,7 @@ func _ready() -> void:
 	_state.state_changed.connect(_state_changed)
 	_bus.connect(&"module_request_mode_3d", _request)
 	_bus.connect(&"module_check_interaction_3d", _check_interaction)
+	_bus.connect(&"module_check_melee_3d", _check_melee)
 	if not _switch(_plan.start):
 		push_error("Cannot prepare the initial 3D mode")
 
@@ -66,8 +67,14 @@ func _check_interaction(_owner: String, _actor: String, result: Dictionary) -> v
 	result.allowed = _enabled() and _direct("interact")
 
 
+func _check_melee(_actor: String, result: Dictionary) -> void:
+	result.allowed = _enabled() and _direct("attack")
+
+
 func _state_changed(_old: int, _new: int) -> void:
 	_clear_input()
+	if _label != null and _state.get_state_name() == "GAME_OVER":
+		_label.text = "Defeated"
 
 
 func _clear_input() -> void:
@@ -222,6 +229,8 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 		_label.text = prepared.caption
 		if next.ui == "hud" and _inventory != null:
 			_label.text = "%s    ·    WASD  Move    ·    E  Interact" % _player().get_parent().get_meta("zone_id").left(24)
+			if not prepared.caption.is_empty():
+				_label.text += "    ·    " + prepared.caption
 		elif next.ui == "hud" and _tokens != null and _plan.modes.has("isometric") and _plan.modes.has("follow"):
 			var zone: String = _player().get_parent().get_meta("zone_id")
 			_label.text = "%s    ·    WASD  Move    ·    E  Token / Door" % zone.left(24)

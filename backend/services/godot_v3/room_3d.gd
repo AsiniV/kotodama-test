@@ -15,12 +15,31 @@ func _ready() -> void:
 		_bind(child)
 	var bus := get_node("/root/SignalBus")
 	bus.connect(&"module_check_interaction_3d", _check_interaction)
+	bus.connect(&"module_check_melee_3d", _check_melee)
 	bus.connect(&"module_install_zone_3d", _install_zone)
 	bus.emit_signal("module_level_loaded", zone.get_meta("zone_id"))
 
 
 func view_for(entity_id: String) -> Node3D:
 	return _views.get(entity_id)
+
+
+func _check_melee(actor_id: String, result: Dictionary) -> void:
+	# Resolve actual overlaps only in the active registry, never in the staged World3D.
+	var actor := view_for(actor_id)
+	if actor == null or not actor.can_process():
+		return
+	var area := actor.get_node_or_null("Melee") as Area3D
+	if area == null or not area.monitoring:
+		return
+	var distances := {}
+	for target in area.get_overlapping_bodies():
+		if target == actor or not target is CharacterBody3D or not target.has_meta("entity_id"):
+			continue
+		var id: String = target.get_meta("entity_id")
+		if view_for(id) == target and target.can_process():
+			distances[id] = actor.global_position.distance_squared_to(target.global_position)
+	result.distances = distances
 
 
 func _check_interaction(owner_id: String, actor_id: String, result: Dictionary) -> void:

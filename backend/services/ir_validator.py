@@ -211,6 +211,12 @@ def validate_game_ir(
             err("level.unknown_start_zone", "start_zone_id", f"unknown start zone {model.start_zone_id!r}")
         graph = model.mode_graph
         trigger_ids = {edge.trigger_id for edge in graph.transitions} if graph else set()
+        entries = {edge.entry_point_id for edge in graph.transitions} if graph else set()
+        if model.player_combat:
+            if not model.player_combat.melee:
+                err("combat.missing_melee", "player_combat.melee", "player combat requires a melee attack")
+            if not graph or not any(m.controls == "character" and "attack" in m.allowed_actions for m in graph.modes):
+                err("combat.missing_mode", "mode_graph", "player combat requires a character mode allowing attack")
         for i, entity in enumerate(model.entities):
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
@@ -219,11 +225,16 @@ def validate_game_ir(
                     "transitions.conflicting_body", f"entities[{i}].components.body",
                     f"transition trigger {entity.entity_id!r} cannot have a {entity.components.body} body",
                 )
+            if entity.components.combat:
+                path = f"entities[{i}].components.combat"
+                if entity.components.body != "actor" or entity.entity_id in entries:
+                    err("combat.invalid_owner", path, "combat requires an actor body outside entry markers")
+                if not model.player_combat:
+                    err("combat.missing_player", path, "declare player_combat for a world with combatants")
         if ledger := model.ledger:
             resources = collect_ids(ledger.resources, "ledger.resources", "resource_id")
             collect_ids(ledger.initial, "ledger.initial", "owner_id")
             exchanges = collect_ids(ledger.exchanges, "ledger.exchanges", "entity_id")
-            entries = {edge.entry_point_id for edge in graph.transitions} if graph else set()
             owners = {
                 e.entity_id: e
                 for e in model.entities
