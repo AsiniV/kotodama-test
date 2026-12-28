@@ -16,7 +16,7 @@ from backend.core import paths
 from backend.main import app
 from backend.models.schemas import GenerationJob, ProjectTokenReservation, TokenLedger
 from backend.schemas.agent_schemas import GamePlan3D, ModelSet3D
-from backend.services import blender_dispatch, godot_v3, llm_client, model_set
+from backend.services import blender_dispatch, blender_protocol, godot_v3, llm_client, model_set
 from backend.services.billing_service import BillingService
 from backend.services.godot_integrator import integrate_godot_project
 from backend.services.godot_v3 import model_route, round_trip
@@ -41,10 +41,14 @@ def blender(monkeypatch):
         name = "oak" if size[0] == 1.8 else box.asset_id.removesuffix("_model")
         binary = (paths.REPO_ROOT / f"tests/fixtures/geometry/{name}.glb").read_bytes()
         blender_dispatch._check_glb(binary, size, box.palette[0])
-        return {"sha256": hashlib.sha256(binary).hexdigest()}, binary
+        return {
+            "status": "ok", "version": "Blender 4.5.18 LTS", "export": blender_protocol.EXPORT_SETTINGS,
+            "sha256": hashlib.sha256(binary).hexdigest(),
+        }, binary
 
     monkeypatch.setattr(paths, "template_path", lambda: paths.REPO_ROOT / "godot_core")
     render = AsyncMock(side_effect=recorded)
+    monkeypatch.setattr(godot_v3, "blender_version", AsyncMock(return_value="Blender 4.5.18 LTS"))
     monkeypatch.setattr(godot_v3, "render_box", render)
     return render
 
@@ -177,6 +181,8 @@ async def test_start_to_automatic_export(missing, ownership_db, bearer_for, prep
         pid = start.json()["project_id"]
         result = await web.status(api, pid)
         assert blender.await_count == 3
+        assert len(list((paths.workspace_root() / ".model-cache/user-1").glob("*/model.glb"))) == 3
+        assert not list(paths.project_workspace(pid).rglob(".model-cache"))
         graph.art_pipeline.generate_project_assets.assert_not_awaited()
         async with ownership_db() as db:
             job = await db.get(GenerationJob, pid)

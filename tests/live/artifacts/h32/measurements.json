@@ -1,0 +1,373 @@
+{
+  "cold": {
+    "blender_jobs": 1,
+    "build_ms": 456.43,
+    "model": {
+      "asset_id": "seat00",
+      "cache_hit": false,
+      "cache_key": "c54752f294edd2b92688bae9e533d9f7f40084f10c878bd0981298fc6d930d1f",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.62,
+        1.05,
+        0.58
+      ],
+      "elapsed_ms": 358,
+      "export": {
+        "export_animations": false,
+        "export_format": "GLB",
+        "export_texcoords": false,
+        "export_yup": true
+      },
+      "generator": 1,
+      "job_id": "f63f9898ee5e1a53eb6e34cb7f8307d6",
+      "owner_id": "chair00",
+      "pivot_m": [
+        0.0,
+        -0.525,
+        0.0
+      ],
+      "resource_id": "92c747fc6384392b9e7783fca747b0473e1db6dbc19b0cb29610561bdc68d034",
+      "sha256": "236eec664c779d5cdf81c840c21eb93184dbda5915e2ac71b6af182e126507d2",
+      "size": 2572,
+      "source_sha256": "00c3bde54d1832403b1ed18583ea85383023e5916c59494b067e3f943135b13e",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS"
+    }
+  },
+  "concurrent_metal": {
+    "blender_jobs": 1,
+    "requests": 2,
+    "sha256": "efee2e88eeb289f619fd1f783c18b90db47eccea61b68587be1481e826e86265"
+  },
+  "import": {
+    "changed": [
+      "chair00"
+    ],
+    "godot": "4.3.stable.official.77dcf97d8",
+    "instances": 20,
+    "renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+    "scenes": [
+      "res://models/seat00/model.glb"
+    ],
+    "seat_meshes": 1,
+    "transforms": {
+      "chair00": {
+        "axis_z": [
+          0.656058967113495,
+          0,
+          -0.75470966100693
+        ],
+        "parts": 6,
+        "position": [
+          -3.09999990463257,
+          0,
+          -2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair01": {
+        "axis_z": [
+          0.544639050960541,
+          0,
+          -0.83867055177689
+        ],
+        "parts": 6,
+        "position": [
+          -1.54999995231628,
+          0,
+          -2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair02": {
+        "axis_z": [
+          0.422618329524994,
+          0,
+          -0.90630775690079
+        ],
+        "parts": 6,
+        "position": [
+          0,
+          0,
+          -2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair03": {
+        "axis_z": [
+          0.292371839284897,
+          0,
+          -0.95630472898483
+        ],
+        "parts": 6,
+        "position": [
+          1.54999995231628,
+          0,
+          -2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair04": {
+        "axis_z": [
+          0.156434446573257,
+          0,
+          -0.98768836259842
+        ],
+        "parts": 6,
+        "position": [
+          3.09999990463257,
+          0,
+          -2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair05": {
+        "axis_z": [
+          0.656058967113495,
+          0,
+          -0.75470966100693
+        ],
+        "parts": 6,
+        "position": [
+          -3.09999990463257,
+          0,
+          -0.82499998807907
+        ],
+        "solid": true
+      },
+      "chair06": {
+        "axis_z": [
+          0.544639050960541,
+          0,
+          -0.83867055177689
+        ],
+        "parts": 6,
+        "position": [
+          -1.54999995231628,
+          0,
+          -0.82499998807907
+        ],
+        "solid": true
+      },
+      "chair07": {
+        "axis_z": [
+          0.422618329524994,
+          0,
+          -0.90630775690079
+        ],
+        "parts": 6,
+        "position": [
+          0,
+          0,
+          -0.82499998807907
+        ],
+        "solid": true
+      },
+      "chair08": {
+        "axis_z": [
+          0.292371839284897,
+          0,
+          -0.95630472898483
+        ],
+        "parts": 6,
+        "position": [
+          1.54999995231628,
+          0,
+          -0.82499998807907
+        ],
+        "solid": true
+      },
+      "chair09": {
+        "axis_z": [
+          0.156434446573257,
+          0,
+          -0.98768836259842
+        ],
+        "parts": 6,
+        "position": [
+          3.09999990463257,
+          0,
+          -0.82499998807907
+        ],
+        "solid": true
+      },
+      "chair10": {
+        "axis_z": [
+          0.656058967113495,
+          0,
+          -0.75470966100693
+        ],
+        "parts": 6,
+        "position": [
+          -3.09999990463257,
+          0,
+          0.824999988079071
+        ],
+        "solid": true
+      },
+      "chair11": {
+        "axis_z": [
+          0.544639050960541,
+          0,
+          -0.83867055177689
+        ],
+        "parts": 6,
+        "position": [
+          -1.54999995231628,
+          0,
+          0.824999988079071
+        ],
+        "solid": true
+      },
+      "chair12": {
+        "axis_z": [
+          0.422618329524994,
+          0,
+          -0.90630775690079
+        ],
+        "parts": 6,
+        "position": [
+          0,
+          0,
+          0.824999988079071
+        ],
+        "solid": true
+      },
+      "chair13": {
+        "axis_z": [
+          0.292371839284897,
+          0,
+          -0.95630472898483
+        ],
+        "parts": 6,
+        "position": [
+          1.54999995231628,
+          0,
+          0.824999988079071
+        ],
+        "solid": true
+      },
+      "chair14": {
+        "axis_z": [
+          0.156434446573257,
+          0,
+          -0.98768836259842
+        ],
+        "parts": 6,
+        "position": [
+          3.09999990463257,
+          0,
+          0.824999988079071
+        ],
+        "solid": true
+      },
+      "chair15": {
+        "axis_z": [
+          0.656058967113495,
+          0,
+          -0.75470966100693
+        ],
+        "parts": 6,
+        "position": [
+          -3.09999990463257,
+          0,
+          2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair16": {
+        "axis_z": [
+          0.544639050960541,
+          0,
+          -0.83867055177689
+        ],
+        "parts": 6,
+        "position": [
+          -1.54999995231628,
+          0,
+          2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair17": {
+        "axis_z": [
+          0.422618329524994,
+          0,
+          -0.90630775690079
+        ],
+        "parts": 6,
+        "position": [
+          0,
+          0,
+          2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair18": {
+        "axis_z": [
+          0.292371839284897,
+          0,
+          -0.95630472898483
+        ],
+        "parts": 6,
+        "position": [
+          1.54999995231628,
+          0,
+          2.47499990463257
+        ],
+        "solid": true
+      },
+      "chair19": {
+        "axis_z": [
+          0.156434446573257,
+          0,
+          -0.98768836259842
+        ],
+        "parts": 6,
+        "position": [
+          3.09999990463257,
+          0,
+          2.47499990463257
+        ],
+        "solid": true
+      }
+    },
+    "zone": "hall"
+  },
+  "input_sha256": "ce16a051bcdd5471998a8e121debe62d17e734eaccff6c24fa3d9ce815f3ea5c",
+  "warm": {
+    "blender_jobs": 0,
+    "build_ms": 48.47,
+    "model": {
+      "asset_id": "seat00",
+      "cache_hit": true,
+      "cache_key": "c54752f294edd2b92688bae9e533d9f7f40084f10c878bd0981298fc6d930d1f",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.62,
+        1.05,
+        0.58
+      ],
+      "export": {
+        "export_animations": false,
+        "export_format": "GLB",
+        "export_texcoords": false,
+        "export_yup": true
+      },
+      "generator": 1,
+      "owner_id": "chair00",
+      "pivot_m": [
+        0.0,
+        -0.525,
+        0.0
+      ],
+      "resource_id": "92c747fc6384392b9e7783fca747b0473e1db6dbc19b0cb29610561bdc68d034",
+      "sha256": "236eec664c779d5cdf81c840c21eb93184dbda5915e2ac71b6af182e126507d2",
+      "size": 2572,
+      "source_sha256": "00c3bde54d1832403b1ed18583ea85383023e5916c59494b067e3f943135b13e",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS"
+    }
+  }
+}

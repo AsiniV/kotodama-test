@@ -60,6 +60,9 @@ async def handle(reader, writer, root: Path, version: str) -> None:
     data = b""
     try:
         job = await wire.receive(reader)
+        if job == {"query": "profile"}:
+            await wire.send(writer, {"version": version, "export": protocol.EXPORT_SETTINGS})
+            return
         protocol.check_request(job)
         job_id = job["job_id"]
         result = await until_disconnect(reader, run_job(job, root))
@@ -73,7 +76,9 @@ async def handle(reader, writer, root: Path, version: str) -> None:
     except (OSError, ValueError, RecursionError, asyncio.LimitOverrunError):
         report = {"status": "error"}
     elapsed_ms = round((time.monotonic() - started) * 1000)
-    await wire.send(writer, dict(report, job_id=job_id, version=version, elapsed_ms=elapsed_ms))
+    await wire.send(writer, dict(
+        report, job_id=job_id, version=version, export=protocol.EXPORT_SETTINGS, elapsed_ms=elapsed_ms,
+    ))
     writer.write(data)
     await writer.drain()
 

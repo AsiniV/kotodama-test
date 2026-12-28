@@ -237,7 +237,8 @@ async def test_bad_reply_never_publishes(candidate, monkeypatch, bad):
             data = GLB[:-2] + b"\xff\xff"
         header = {
             "status": "ok", "job_id": "old" if bad == "stale" else json.loads(line)["job_id"],
-            "version": VERSION, "elapsed_ms": 3, "size": protocol.MAX_BYTES + 1 if bad == "size" else len(data),
+            "version": VERSION, "export": protocol.EXPORT_SETTINGS, "elapsed_ms": 3,
+            "size": protocol.MAX_BYTES + 1 if bad == "size" else len(data),
             "sha256": "bad" if bad == "checksum" else hashlib.sha256(data).hexdigest(),
         }
         reader.write(json.dumps(header).encode() + b"\n")

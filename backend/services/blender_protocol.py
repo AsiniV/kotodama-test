@@ -4,6 +4,9 @@ import re
 SOCKET = "/run/kotodama-blender/blender.sock"
 MAX_SECONDS = 30
 MAX_BYTES = 256 * 1024
+EXPORT_SETTINGS = {
+    "export_format": "GLB", "export_yup": True, "export_animations": False, "export_texcoords": False,
+}
 
 
 def check_request(job: dict) -> None:

@@ -1,15 +1,19 @@
 """Metric, Y-up models composed from the isolated H29 box mesh. Physics belongs to the room."""
 
+import hashlib
 import json
 import math
 import struct
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import product
 
 from backend.schemas.agent_schemas import AssetOffset3D, AssetRecipe, AssetRotation3D, GameIRV3
+from backend.services.blender_dispatch import read_mesh
 
 # Local X/Y/Z extents in meters. These profiles assume upright props and a human-scale room.
 LIMITS = {
+    "chair": ((0.3, 1), (0.6, 1.4), (0.3, 1)),
     "table": ((0.4, 4), (0.35, 1.3), (0.3, 2.5)),
     "door": ((0.5, 2.5), (1.2, 3), (0.025, 0.3)),
     "character": ((0.25, 1.2), (0.8, 2.5), (0.2, 1.2)),
@@ -25,6 +29,12 @@ PARTS = {
     "table": [
         ("Top", (0, 0.44, 0), (1, 0.12, 1), 0),
         *[(f"Leg{i}", (x, -0.06, z), (0.08, 0.88, 0.12), 1)
+          for i, (x, z) in enumerate(product((-0.41, 0.41), (-0.38, 0.38)))],
+    ],
+    "chair": [
+        ("Seat", (0, -0.035, 0), (1, 0.09, 1), 0),
+        ("Back", (0, 0.255, 0.445), (1, 0.49, 0.11), 0),
+        *[(f"Leg{i}", (x, -0.29, z), (0.11, 0.42, 0.11), 1)
           for i, (x, z) in enumerate(product((-0.41, 0.41), (-0.38, 0.38)))],
     ],
     "door": [
@@ -59,6 +69,20 @@ class Model:
     recipe: AssetRecipe
     size: tuple[float, float, float]
     pivot: tuple[float, float, float]
+
+    @cached_property
+    def resource_id(self) -> str:
+        # The strict schema normalizes numbers and defaults. Neither binding nor room transform makes a mesh.
+        recipe = self.recipe.model_dump(mode="json", exclude={"asset_id", "owner_id"})
+        recipe["palette"] = [color.upper() for color in recipe["palette"]]
+        for field in ("pivot", "rotation_degrees"):
+            recipe[field] = {axis: value or 0.0 for axis, value in recipe[field].items()}
+        canonical = json.dumps(recipe, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(canonical.encode()).hexdigest()
+
+    @property
+    def glb_path(self) -> str:
+        return f"models/{self.recipe.asset_id}/model.glb"
 
     def box_recipe(self) -> AssetRecipe:
         # Keep H29's export centered. Apply the pivot once in the GLB and yaw once in the room.
@@ -103,17 +127,15 @@ class Model:
             return "ConvexPolygonShape3D", f"points = PackedVector3Array({', '.join(map(str, points))})", (0, 0, 0)
         return "BoxShape3D", f"size = Vector3{self.size}", center
 
-    def compose(self, source: bytes) -> bytes:
-        """Instance the checked Blender mesh. Retain its vertex data, normals and indices."""
-        length, = struct.unpack_from("<I", source, 12)
-        doc = json.loads(source[20:20 + length])
-        binary = source[20 + length:]
+    def _scene(self) -> dict:
+        # H29 admits only this indexed primitive. Keep the vertex data and buffers unchanged.
+        primitive = {"attributes": {"POSITION": 0, "NORMAL": 1}, "indices": 2}
+        doc = {}
         doc["nodes"] = [
-            {"name": name, "mesh": index, "translation": offset, "scale": scale}
+            {"name": name, "mesh": index, "translation": offset, "scale": list(scale)}
             for name, (offset, scale, index) in self.parts.items()
         ]
         doc["scenes"] = [{"name": "Model", "nodes": list(range(len(doc["nodes"])))}]
-        primitive, = doc["meshes"][0]["primitives"]
         doc["meshes"] = []
         doc["materials"] = []
         for i, (material, color) in enumerate(zip(self.recipe.materials, self.materials, strict=True)):
@@ -125,6 +147,19 @@ class Model:
                     "roughnessFactor": 0.4,
                 },
             })
+        return doc
+
+    def check_glb(self, data: bytes) -> None:
+        doc = read_mesh(data, list(self.size))
+        if any(doc[key] != value for key, value in self._scene().items()):
+            raise ValueError("Wrong model parts or materials")
+
+    def compose(self, source: bytes) -> bytes:
+        """Instance the checked Blender mesh. Retain its vertex data, normals and indices."""
+        length, = struct.unpack_from("<I", source, 12)
+        doc = json.loads(source[20:20 + length])
+        binary = source[20 + length:]
+        doc.update(self._scene())
         payload = json.dumps(doc, separators=(",", ":"), allow_nan=False).encode()
         payload += b" " * (-len(payload) % 4)
         header = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(payload) + len(binary), len(payload), b"JSON")
@@ -165,7 +200,9 @@ def models_for(ir: GameIRV3) -> dict[str, Model]:
     owners[ir.player_id] = ("actor", ir.spawn_transform, ir.start_zone_id)
     zones = {z.zone_id: z.transform for z in ir.zones}
     models = {}
-    for recipe in ir.asset_recipes:
+    # Use one existing project-local path per resource, independent of input order.
+    resources = {}
+    for recipe in sorted(ir.asset_recipes, key=lambda recipe: recipe.asset_id):
         model = normalize(recipe)
         body, transform, zone = owners[recipe.owner_id]
         expected = {"character": "actor", "tool": "rigid"}.get(recipe.shape, "static")
@@ -175,5 +212,5 @@ def models_for(ir: GameIRV3) -> dict[str, Model]:
             scale = frame.scale.x, frame.scale.y, frame.scale.z
             if scale != (1, 1, 1) or frame.rotation_degrees.x or frame.rotation_degrees.z:
                 raise ValueError("Models require upright, unscaled metric frames")
-        models[recipe.owner_id] = model
+        models[recipe.owner_id] = resources.setdefault(model.resource_id, model)
     return models
