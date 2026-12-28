@@ -84,7 +84,9 @@ class LocalAudioEngine:
             options += ["-af", f"afade=t=in:d=0.5,afade=t=out:st={duration - 0.5}:d=0.5"]
         return _encode_audio(wav, Path(workspace_path) / f"{req_id}.ogg", options)
 
-    def generate_sfx(self, req_id: str, desc: str, workspace_path: str) -> str:
+    def generate_sfx(
+        self, req_id: str, desc: str, workspace_path: str, *, mono_rate: int | None = None,
+    ) -> str:
         """Request one Stable Audio 3 Small-SFX clip and encode it as PCM WAV."""
         with httpx.Client(timeout=_GENERATION_TIMEOUT) as client:
             response = client.post(str(get_settings().stable_audio_sfx_url), json={
@@ -93,7 +95,10 @@ class LocalAudioEngine:
                 "duration": _SFX_SECONDS,
             })
             wav = response.raise_for_status().content
-        return _encode_audio(wav, Path(workspace_path) / f"{req_id}.wav", ["-c:a", "pcm_s16le"])
+        options = ["-c:a", "pcm_s16le"]
+        if mono_rate:
+            options.extend(["-ac", "1", "-ar", str(mono_rate)])
+        return _encode_audio(wav, Path(workspace_path) / f"{req_id}.wav", options)
 
 
 _audio_engine: LocalAudioEngine | None = None

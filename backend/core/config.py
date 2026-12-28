@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AliasChoices, Field, HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -197,6 +198,7 @@ class Settings(BaseSettings):
 
     # Local audio inference services
     ace_step_base_url: HttpUrl = HttpUrl("http://localhost:8001")
+    ir3_sfx_provider: Literal["cpu", "stable"] = "cpu"
     stable_audio_sfx_url: HttpUrl = HttpUrl("http://localhost:8002/v1/audio/generations")
 
     # Fal.ai

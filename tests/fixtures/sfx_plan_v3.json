@@ -1,0 +1,34 @@
+{
+  "zones": ["cafe", "yard"],
+  "start_zone_id": "cafe",
+  "combat_zones": ["yard"],
+  "player_combat": {
+    "team": "blue", "max_health": 10,
+    "melee": {"damage": 3, "radius": 2.25, "cooldown_ms": 600}
+  },
+  "build": {"object_id": "workbench", "price": {"resource_id": "shells", "quantity": 5}},
+  "entities": [
+    {"entity_id": "bar", "zone_id": "cafe", "body": "static"},
+    {"entity_id": "guest", "zone_id": "cafe", "body": "actor"},
+    {"entity_id": "portal", "zone_id": "cafe", "body": "trigger"},
+    {"entity_id": "arch", "zone_id": "yard", "body": "trigger"},
+    {"entity_id": "target", "zone_id": "yard", "body": "actor", "combat": {"team": "red", "max_health": 5}}
+  ],
+  "actions": [],
+  "transitions": [
+    {"trigger_id": "portal", "target_zone_id": "yard", "action": "interact"},
+    {"trigger_id": "arch", "target_zone_id": "cafe", "action": "interact"}
+  ],
+  "ledger": {
+    "resources": [
+      {"resource_id": "shells", "kind": "currency"},
+      {"resource_id": "leaves", "kind": "item"},
+      {"resource_id": "tea", "kind": "item"}
+    ],
+    "initial": [{"owner_id": "player", "items": [{"resource_id": "leaves", "quantity": 1}]}],
+    "recipes": [{"recipe_id": "brew", "product_id": "tea", "duration_ms": 600,
+                 "ingredients": [{"resource_id": "leaves", "quantity": 1}]}],
+    "order": {"order_id": "A1", "recipe_id": "brew", "station_id": "bar", "customer_id": "guest",
+              "payment": {"resource_id": "shells", "quantity": 7}}
+  }
+}

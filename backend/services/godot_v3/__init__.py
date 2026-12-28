@@ -1,5 +1,6 @@
 """Metric rooms in a fresh Godot project. Only fixed, trusted files enter the candidate."""
 
+import asyncio
 import hashlib
 import json
 import math
@@ -21,7 +22,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
-from backend.services.godot_v3 import rig
+from backend.services.godot_v3 import rig, sfx
 from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
@@ -477,7 +478,9 @@ def _binding(recipe: AssetRecipe, model: Model | None) -> dict:
     return binding
 
 
-def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D, models: dict[str, Model]) -> str:
+def _world_seed(
+    game_id: str, ir: GameIRV3, player: Entity3D, models: dict[str, Model], cues: dict[str, list[str]],
+) -> str:
     """Initial session data. Keep even the project ID out of executable resources."""
     entities = {}
     positions = {}
@@ -509,6 +512,8 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D, models: dict[str, 
         "entities": entities,
         "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},
     }
+    if cues:
+        seed["sfx"] = cues
     if build := ir.build:
         room = next(z.room for z in ir.zones if z.zone_id == ir.start_zone_id)
         seed["build"] = {
@@ -688,6 +693,8 @@ def _scene(
         scene.node("Controls", "Label", "HUD", 'text = "WASD   Move     ·     E   Pick up"',
                    "offset_left = 24.0", "offset_top = 486.0", "theme_override_font_sizes/font_size = 22",
                    "theme_override_constants/outline_size = 5", "mouse_filter = 2")
+    if "ActionSFX" in scripts:
+        scene.node("ActionSFX", "Node", ".", 'script = ExtResource("ActionSFX")')
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
 
@@ -738,7 +745,7 @@ async def build_model_candidate(
 ) -> Path:
     """Explicit local conversion. Return a private project only after all assets are published."""
     ir = GameIRV3.model_validate(ir)
-    project, models = _build_candidate(game_id, ir, workspace_path, normalized=True)
+    project, models = await asyncio.to_thread(_build_candidate, game_id, ir, workspace_path, normalized=True)
     try:
         cache = None
         for recipe in ir.asset_recipes:
@@ -772,6 +779,9 @@ def _build_candidate(
         "WalkInput": "walk_input_3d.gd",
         "GameModeManager": "game_mode_manager.gd",
     }
+    cues = sfx.bindings(ir)
+    if cues:
+        scripts["ActionSFX"] = "action_sfx_3d.gd"
     if any(entity.components.interactable for entity in ir.entities):
         scripts.update(INTERACTION_SCRIPTS)
         scripts["TokenHUD"] = "token_hud.gd"
@@ -853,13 +863,15 @@ def _build_candidate(
         if "Rig" in scripts:
             (project / "models").mkdir()
             (project / rig.LIBRARY).write_bytes(rig.library())
+        if cues:
+            sfx.render(project, cues)
         (project / "data").mkdir()
         if ir.asset_recipes:
             (project / "data/asset_recipes").mkdir()
             for recipe in ir.asset_recipes:
                 # Stage the exact input required for explicit, isolated production.
                 (project / _recipe_path(recipe.asset_id)).write_text(recipe.model_dump_json(), encoding="utf-8")
-        (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player, models), encoding="utf-8")
+        (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player, models, cues), encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
         if report.progression:
             manifest = {
