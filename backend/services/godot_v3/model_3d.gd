@@ -5,6 +5,7 @@ extends Node3D
 @export var parts: Dictionary
 @export var materials: Array
 
+const Style := preload("res://scripts/modules/style_3d.gd")
 const EPS_M := 0.001
 
 
@@ -15,6 +16,10 @@ func _ready() -> void:
 			model.free()
 		push_error("Rejected imported model at " + str(get_path()))
 		return
+	# Validate the imported originals first. Never edit a shared GLB mesh or its materials.
+	for part: MeshInstance3D in model.get_children():
+		var original := part.get_active_material(0) as StandardMaterial3D
+		part.material_override = Style.model_paint(original.albedo_color)
 	add_child(model)
 
 

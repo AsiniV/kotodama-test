@@ -1,0 +1,277 @@
+{
+  "godot": "4.3.stable.official.77dcf97d8",
+  "chromium": "161.0.8219.4",
+  "project": "3230a074-760f-4f96-bf0b-9c210b508acc",
+  "job": "b52a6659-fdc2-4e61-9997-2447edd0ac99",
+  "missing_shader": false,
+  "preset": "[preset.0]\n\nname=\"Web\"\nplatform=\"Web\"\nrunnable=true\nexport_filter=\"all_resources\"\ninclude_filter=\"*.json\"\nexclude_filter=\"\"\nexport_path=\"\"\n\n[preset.0.options]\n\nvariant/extensions_support=false\nvariant/thread_support=false\n",
+  "pck_sha256": "916bf2c6b6d02cb15b192c136cb10139b240050f04c7ad779bd905bc13afdb41",
+  "models": {
+    "reward_model": "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+    "table_model": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640"
+  },
+  "ink": {
+    "renderer": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+      "pixels": [
+        1182,
+        665
+      ]
+    },
+    "log": [
+      "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+      "Style3D: ink"
+    ],
+    "errors": [],
+    "views": {
+      "ink-cafe": {
+        "zone": "cafe",
+        "mode": "walk",
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ink-cafe-far": {
+        "zone": "cafe",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          100,
+          50
+        ],
+        "gift_px": [
+          46,
+          45
+        ],
+        "parcel_floor": 2.63,
+        "ribbon_floor": 8.04,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "ink-cafe-near": {
+        "zone": "cafe",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          155,
+          78
+        ],
+        "gift_px": [
+          71,
+          71
+        ],
+        "parcel_floor": 2.63,
+        "ribbon_floor": 8.04,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "ink-dungeon": {
+        "zone": "dungeon",
+        "mode": "combat",
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ink-dungeon-far": {
+        "zone": "dungeon",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          100,
+          50
+        ],
+        "gift_px": [
+          46,
+          45
+        ],
+        "parcel_floor": 2.63,
+        "ribbon_floor": 8.04,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "ink-dungeon-near": {
+        "zone": "dungeon",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          155,
+          78
+        ],
+        "gift_px": [
+          71,
+          71
+        ],
+        "parcel_floor": 2.63,
+        "ribbon_floor": 8.04,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "ink-prize": {
+        "zone": "dungeon",
+        "mode": "combat",
+        "player": [
+          -0.95561498403549,
+          0,
+          0.386093616485596
+        ]
+      }
+    },
+    "inventory": {
+      "prize_dungeon": 1
+    }
+  },
+  "basic": {
+    "renderer": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+      "pixels": [
+        1182,
+        665
+      ]
+    },
+    "log": [
+      "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+      "Style3D: basic"
+    ],
+    "errors": [],
+    "views": {
+      "basic-cafe": {
+        "zone": "cafe",
+        "mode": "walk",
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "basic-cafe-far": {
+        "zone": "cafe",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          100,
+          50
+        ],
+        "gift_px": [
+          46,
+          45
+        ],
+        "parcel_floor": 2.81,
+        "ribbon_floor": 8.5,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "basic-cafe-near": {
+        "zone": "cafe",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          155,
+          78
+        ],
+        "gift_px": [
+          71,
+          71
+        ],
+        "parcel_floor": 2.81,
+        "ribbon_floor": 8.5,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "basic-dungeon": {
+        "zone": "dungeon",
+        "mode": "combat",
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "basic-dungeon-far": {
+        "zone": "dungeon",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          100,
+          50
+        ],
+        "gift_px": [
+          46,
+          45
+        ],
+        "parcel_floor": 2.81,
+        "ribbon_floor": 8.5,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "basic-dungeon-near": {
+        "zone": "dungeon",
+        "mode": "rts",
+        "player": [
+          0,
+          0,
+          0
+        ],
+        "table_px": [
+          155,
+          78
+        ],
+        "gift_px": [
+          71,
+          71
+        ],
+        "parcel_floor": 2.81,
+        "ribbon_floor": 8.5,
+        "frames": 90,
+        "raf_p95_ms": 16.67
+      },
+      "basic-prize": {
+        "zone": "dungeon",
+        "mode": "combat",
+        "player": [
+          -0.95561498403549,
+          0,
+          0.386093616485596
+        ]
+      }
+    },
+    "inventory": {
+      "prize_dungeon": 1
+    }
+  }
+}

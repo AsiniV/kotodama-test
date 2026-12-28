@@ -16,6 +16,7 @@ signal module_group_attack_3d(ids: PackedStringArray, target_id: String)
 signal module_group_control_3d(body: CharacterBody3D, held: bool, result: Dictionary)
 signal module_group_order_changed_3d(order: Dictionary)
 
+const Style := preload("res://scripts/modules/style_3d.gd")
 const ZoneCandidate := preload("res://scripts/modules/zone_candidate.gd")
 const DIRECTIONS := ["move_left", "move_right", "move_up", "move_down"]
 
@@ -291,6 +292,7 @@ func _apply_camera(camera: Camera3D, prepared: Dictionary) -> void:
 func _activate(next: Dictionary, prepared: Dictionary) -> void:
 	var previous: String = _active.get("mode_id", "")
 	_active = next
+	Style.apply(_view.get_parent(), next)
 	if _selection != null:
 		_camera.set_cull_mask_value(2, next.camera != "rts")
 		_selection.visible = next.camera == "rts" and (_construction == null or "select" in next.allowed_actions)

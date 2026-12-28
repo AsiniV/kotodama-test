@@ -35,6 +35,7 @@ PROJECT = f"""config_version=5
 
 [application]
 config/name="Kotodama 3D"
+config/features=PackedStringArray("4.3", "GL Compatibility")
 run/main_scene="res://{MAIN_SCENE}"
 
 [autoload]
@@ -49,18 +50,9 @@ window/size/viewport_height=540
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.06, 0.09, 0.14, 1)
 """
-
-# Cut away the two near walls visually. All four retain their full collision geometry.
-MATERIALS = {
-    "Wall": "0.61, 0.78, 0.83, 1",
-    "Glass": "0.53, 0.86, 0.95, 0.16",
-    "Player": "1, 0.62, 0.12, 1",
-    "Actor": "0.96, 0.36, 0.32, 1",
-    "Static": "0.39, 0.55, 0.84, 1",
-    "Trigger": "0.21, 0.98, 0.73, 0.65",
-}
 
 
 def _vector(v: Vector3) -> str:
@@ -94,29 +86,11 @@ class _Scene:
         self.build = build
         self.pickups = "Pickup" in scripts
         self.group_order = "GroupOrder" in scripts
+        self.courtyard = courtyard
         self.resources = [
-            *[
-                f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
-                for key, file in scripts.items()
-            ],
-            '[ext_resource type="Shader" path="res://scripts/modules/floor.gdshader" id="Grid"]',
-            '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")'
-            + ("\nshader_parameter/courtyard = true" if courtyard else ""),
+            f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
+            for key, file in scripts.items()
         ]
-        materials = {**MATERIALS, "Ally": "0.24, 0.66, 0.98, 1"} if player_team else MATERIALS
-        if selection:
-            materials = {**materials, "Neutral": "0.69, 0.74, 0.81, 1"}
-        for name, color in materials.items():
-            settings = ["transparency = 1"] if name in ("Glass", "Trigger") else []
-            self.resources.append(
-                "\n".join(
-                    [
-                        f'[sub_resource type="StandardMaterial3D" id="{name}"]',
-                        *settings,
-                        f"albedo_color = Color({color})",
-                    ]
-                )
-            )
         self.packed_scenes: dict[str, str] = {}
         self.nodes: list[str] = []
         self.shapes: dict[tuple[str, str], int] = {}
@@ -150,10 +124,10 @@ class _Scene:
         if key not in self.shapes:
             index = len(self.shapes)
             self.shapes[key] = index
-            # Bind to the mesh itself. Instance overrides cause null meshes on Godot 4.3 headless import.
+            # Only the builder selects paint keys. Keep the physics envelope independent of decoration.
             self.resources.append(
                 f'[sub_resource type="{primitive}Mesh" id="Mesh{index}"]\n{dimensions}\n'
-                f'material = SubResource("{material}")'
+                f'metadata/paint = "{material}"'
             )
             self.resources.append(f'[sub_resource type="{primitive}Shape3D" id="Shape3D{index}"]\n{dimensions}')
         index = self.shapes[key]
@@ -165,7 +139,7 @@ class _Scene:
     def room(self, parent: str, room: Room3D, scale: Vector3, yaw_degrees: int = OVERHEAD_YAW) -> None:
         w, d, h = room.width, room.depth, room.height
         for name, position, size, material in (
-            ("Floor", (0, -0.1, 0), (w, 0.2, d), "Floor"),
+            ("Floor", (0, -0.1, 0), (w, 0.2, d), "Courtyard" if self.courtyard else "Floor"),
             ("North", (0, h / 2, -(d + 0.2) / 2), (w + 0.4, h, 0.2), "Wall"),
             ("South", (0, h / 2, (d + 0.2) / 2), (w + 0.4, h, 0.2), "Glass"),
             ("West", (-(w + 0.2) / 2, h / 2, 0), (0.2, h, d), "Wall"),
@@ -203,12 +177,11 @@ class _Scene:
             "Sun",
             "DirectionalLight3D",
             parent,
-            "rotation_degrees = Vector3(-52, -25, 0)",
-            "light_energy = 1.3",
+            "rotation_degrees = Vector3(-60, -32, 0)",
             "shadow_enabled = true",
         )
         self.node(
-            "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
+            "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)"
         )
 
     def model_geometry(self, parent: str, model: Model, visible: bool) -> None:
@@ -262,7 +235,11 @@ class _Scene:
             material = "Static" if body == "rigid" else body.title()
             if combat and combat.team == self.player_team:
                 material = "Ally"
-            elif self.selection and body == "actor" and not combat:
+            elif body == "trigger" and self.selection:
+                material = "Pad"
+            elif body == "static" and (action or entity.components.interactable):
+                material = "Station"
+            elif body == "actor" and not combat:
                 material = "Neutral"
             self.geometry(
                 path,
@@ -278,10 +255,12 @@ class _Scene:
                 path,
                 'script = ExtResource("Combat")',
                 # The top camera hides overhead stats, which would cover the projected capsule.
-                *(["layers = 2"] if self.selection else []),
-                "position = Vector3(0, 2.25, 0)",
+                *(["layers = 2", "compact = true"] if self.selection else []),
+                # Keep the gold player's HP below the feet, clear of the crew's overhead names.
+                *(["offset = Vector2(0, -28)", "no_depth_test = true"] if player and self.selection
+                  else ["position = Vector3(0, 2.38, 0)"]),
                 "billboard = 1",
-                "font_size = 34",
+                "font_size = 26",
                 "pixel_size = 0.012",
                 "outline_size = 10",
                 f"visible = {str(entity.components.visible).lower()}",
@@ -299,7 +278,7 @@ class _Scene:
                 f'text = "{entity.entity_id}"',
                 f"position = Vector3(0, {2.35 if body == 'actor' else 1.55}, 0)",
                 "billboard = 1",
-                "font_size = 36",
+                "font_size = 30",
                 "pixel_size = 0.012",
                 "outline_size = 10",
             )
@@ -404,11 +383,12 @@ class _Scene:
                 'script = ExtResource("OrderHUD")',
                 "offset_left = 24.0",
                 "offset_right = 936.0",
-                "offset_bottom = 475.0",
+                *(["anchor_top = 1.0", "anchor_bottom = 1.0", "offset_bottom = -70.0", "horizontal_alignment = 2"]
+                  if combined else ["offset_bottom = 475.0"]),
                 "grow_vertical = 0",
                 "vertical_alignment = 2",
                 "autowrap_mode = 3",
-                "theme_override_font_sizes/font_size = 21",
+                f"theme_override_font_sizes/font_size = {18 if combined else 21}",
                 "theme_override_colors/font_color = Color(1, 0.86, 0.52, 1)",
                 "theme_override_constants/outline_size = 6",
                 "mouse_filter = 2",
@@ -672,8 +652,8 @@ def _scene(
                                 model=models.get(entity.entity_id))
             if workshop and (body == "trigger" or entity.entity_id == "gate"):
                 label = entity.entity_id.split("_switch")[0]
-                scene.node("Sign", "Label3D", path, f'text = "{label}"', "position = Vector3(0, 1.65, 0)",
-                           "billboard = 1", "font_size = 34", "pixel_size = 0.012", "outline_size = 10")
+                scene.node("Sign", "Label3D", path, f'text = "{label}"', "position = Vector3(0, 1.4, 0)",
+                           "billboard = 1", "font_size = 28", "pixel_size = 0.012", "outline_size = 10")
     if not main:
         return scene.render()
 
@@ -834,7 +814,8 @@ def _build_candidate(
             (modules / "save_adapter.gd", "scripts/modules/save_adapter.gd"),
             (modules / "zone_candidate.gd", "scripts/modules/zone_candidate.gd"),
             *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
-            (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
+            (modules / "style_3d.gd", "scripts/modules/style_3d.gd"),
+            (modules / "ink.gdshader", "scripts/modules/ink.gdshader"),
         ):
             if source.resolve() != source or not source.is_file():
                 raise ValueError(f"Missing or unsafe trusted resource: {target}")

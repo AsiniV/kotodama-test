@@ -1,0 +1,164 @@
+{
+  "H27_commit": "1f879573e70ca5c3b506f60331c8ab3e29d804c0",
+  "H33_base": "e01c8b7b2bcee06a025500fb834a4e91cbefc784",
+  "oracle_sha256": "b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229",
+  "lighthouse": {
+    "H27": {
+      "started": "2026-12-28T19:30:29+05:00",
+      "project_id": "0f683fb3-c727-4230-88e8-fb2c33f74e54",
+      "job_id": "9faac730-611d-4058-90db-70c75a28726e",
+      "chromium": "161.0.8219.4",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+        "pixels": [
+          1182,
+          665
+        ]
+      },
+      "generation_s": 46.208,
+      "first_control_ms": 1698.7,
+      "zip_bytes": 8340111,
+      "zip_sha256": "2376455ca83dbbbfef34b37faabc07937552de6161dc57006d11447c56e66b8d",
+      "frames": 1892,
+      "raf_p95_ms": 16.67,
+      "pck_bytes": 178464,
+      "pck_sha256": "d0049417bb0c0743220250acd5c1bf4d569c8a36adc917741f211ef858f613b4",
+      "steps": 26,
+      "starts": [
+        "new",
+        "loaded",
+        "loaded"
+      ],
+      "raf_mean_ms": 16.69242,
+      "raf_intervals_ms_counts": {
+        "16.66": 170,
+        "16.665": 1174,
+        "16.67": 547,
+        "66.665": 1
+      }
+    },
+    "H33": {
+      "started": "2026-12-28T19:43:23+05:00",
+      "project_id": "7c147e1d-bb55-4a88-b787-48c5ceb6e615",
+      "job_id": "d73c4d11-b556-4d06-8064-6ddce24bd06b",
+      "chromium": "161.0.8219.4",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+        "pixels": [
+          1182,
+          665
+        ]
+      },
+      "generation_s": 46.683,
+      "first_control_ms": 1625.0,
+      "zip_bytes": 8344207,
+      "zip_sha256": "69f70cf13800f2bef2a52ff5948f9daaa9695fb75bc0652b8d560979ed4baeac",
+      "frames": 1889,
+      "raf_p95_ms": 16.67,
+      "pck_bytes": 175456,
+      "pck_sha256": "0e0f6384df1f86273747c61c579f87e668e9959aff19447acb3d49bba481d287",
+      "steps": 26,
+      "starts": [
+        "new",
+        "loaded",
+        "loaded"
+      ],
+      "raf_mean_ms": 16.69247,
+      "raf_intervals_ms_counts": {
+        "16.66": 176,
+        "16.665": 1158,
+        "16.67": 554,
+        "66.66": 1
+      }
+    },
+    "delta": {
+      "pck_bytes": -3008,
+      "zip_bytes": 4096,
+      "first_control_ms": -73.7,
+      "raf_mean_ms": 5e-05,
+      "raf_p95_ms": 0.0
+    }
+  },
+  "harbor": {
+    "H27": {
+      "started": "2026-12-28T19:30:29+05:00",
+      "project_id": "9de17d06-78fa-4f46-a085-17849d8bc95c",
+      "job_id": "220669ea-6a50-4210-8408-5d05946db9da",
+      "chromium": "161.0.8219.4",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+        "pixels": [
+          1182,
+          665
+        ]
+      },
+      "generation_s": 54.327,
+      "first_control_ms": 1692.9,
+      "zip_bytes": 8340155,
+      "zip_sha256": "de524354ec0bcd7cff1eb17d2d817789ff18c0105b9ea623194ef281f6f0e0c2",
+      "frames": 1891,
+      "raf_p95_ms": 16.67,
+      "pck_bytes": 178384,
+      "pck_sha256": "2e3abf29a0fedfea04cb2208b14a0253b8da74d0b00c9874968bb89f6ad8f4ec",
+      "steps": 26,
+      "starts": [
+        "new",
+        "loaded",
+        "loaded"
+      ],
+      "raf_mean_ms": 16.69244,
+      "raf_intervals_ms_counts": {
+        "16.66": 169,
+        "16.665": 1175,
+        "16.67": 546,
+        "66.665": 1
+      }
+    },
+    "H33": {
+      "started": "2026-12-28T19:43:23+05:00",
+      "project_id": "0861cf8d-3ef2-4a52-9793-b1b643b5059b",
+      "job_id": "b5321e6a-67a2-465e-9cf7-d59f600bd7b4",
+      "chromium": "161.0.8219.4",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+        "pixels": [
+          1182,
+          665
+        ]
+      },
+      "generation_s": 45.097,
+      "first_control_ms": 1618.3,
+      "zip_bytes": 8344206,
+      "zip_sha256": "e0be87985f1d07b9784b8d630c2b3c6e22f95d404582db5d7855b7dc9baa6fbf",
+      "frames": 1890,
+      "raf_p95_ms": 16.67,
+      "pck_bytes": 175376,
+      "pck_sha256": "a65079e1b161a4a4fb3a1d5e516a2b5eb6b1bd5631aa3411fc452528a2954c43",
+      "steps": 26,
+      "starts": [
+        "new",
+        "loaded",
+        "loaded"
+      ],
+      "raf_mean_ms": 16.70127,
+      "raf_intervals_ms_counts": {
+        "16.66": 160,
+        "16.665": 1190,
+        "16.67": 538,
+        "33.33": 1,
+        "66.665": 1
+      }
+    },
+    "delta": {
+      "pck_bytes": -3008,
+      "zip_bytes": 4051,
+      "first_control_ms": -74.6,
+      "raf_mean_ms": 0.00883,
+      "raf_p95_ms": 0.0
+    }
+  }
+}

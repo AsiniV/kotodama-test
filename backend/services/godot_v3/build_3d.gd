@@ -1,5 +1,6 @@
 extends "res://scripts/modules/rts_selection.gd"
 ## H21's top camera, HUD exclusion and zoom, with a construction cursor instead of a marquee.
+const Style := preload("res://scripts/modules/style_3d.gd")
 const Navigation := preload("res://scripts/modules/navigation_3d.gd")
 const SIZE := Vector3(2, 1, 1)
 const REASONS := {
@@ -351,10 +352,8 @@ func _materialize(zone: Node3D, record: Dictionary) -> void:
 
 
 func _visual(parent: Node3D, preview: bool) -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("c27b45")
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("36546a")
+	var wood := Style.paint("Station")
+	var steel := Style.paint("Steel")
 	for x in [-0.84, 0.84]:
 		for z in [-0.34, 0.34]:
 			_box(parent, Vector3(x, 0.37, z), Vector3(0.14, 0.74, 0.14), steel)

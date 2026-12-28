@@ -94,6 +94,7 @@ def check_web(case, trace):
 async def play(page, folder, case, trace):
     pid = trace["project_id"]
     events, errors = trace["events"], []
+    web.watch_renderer(page, trace.setdefault("renderer_log", []), errors)
 
     def console(message):
         line = message.text
@@ -166,6 +167,7 @@ async def play(page, folder, case, trace):
     start = time.perf_counter()
     frame = await open_game("open")
     await sample("open")
+    trace["renderer"] = await web.renderer(frame, trace["renderer_log"])
     # Chromium frame callbacks inside the actual game frame, over the whole active play session.
     await frame.evaluate("""() => {
         window.intervals = [];

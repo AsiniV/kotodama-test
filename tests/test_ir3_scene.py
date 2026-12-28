@@ -172,7 +172,8 @@ def test_candidates_are_private_and_reproducible(tmp_path):
         "scripts/modules/save_3d.gd",
         "scripts/modules/save_adapter.gd",
         "scripts/modules/zone_candidate.gd",
-        "scripts/modules/floor.gdshader",
+        "scripts/modules/ink.gdshader",
+        "scripts/modules/style_3d.gd",
     }
     bus = "scripts/core/signal_bus.gd"
     assert _files(first)[bus] == (paths.template_path() / bus).read_bytes()
