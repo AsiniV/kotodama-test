@@ -222,7 +222,14 @@ def validate_game_ir(
             if e.components.body != "trigger" and e.entity_id not in trigger_ids and e.entity_id not in entries
         }
         asset_ids = collect_ids(model.asset_recipes, "asset_recipes", "asset_id")
+        # The built-in character has no entity record on the wire. Its ID is reserved by the builder.
+        player_asset = False
         for i, recipe in enumerate(model.asset_recipes):
+            if recipe.owner_id == model.player_id and recipe.shape == "character" and recipe.slot == "player":
+                if player_asset:
+                    err("asset.invalid_owner", f"asset_recipes[{i}].owner_id", "Only one built-in player model")
+                player_asset = True
+                continue
             owner = owners.get(recipe.owner_id)
             if owner is None or owner.components.asset_id != recipe.asset_id:
                 err(
@@ -277,6 +284,10 @@ def validate_game_ir(
                     "asset.invalid_binding", f"entities[{i}].components.asset_id",
                     f"expected recipe {asset_id!r} owned by {entity.entity_id!r}",
                 )
+            if entity.components.body == "rigid" and (
+                asset_id not in asset_ids or model.asset_recipes[asset_ids[asset_id]].shape != "tool"
+            ):
+                err("asset.invalid_binding", f"entities[{i}].components.body", "A rigid body requires a tool recipe")
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
             if entity.entity_id in trigger_ids and entity.components.body not in (None, "trigger"):

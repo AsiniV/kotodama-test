@@ -1,0 +1,52 @@
+{
+  "start_zone_id": "workshop",
+  "zones": ["workshop"],
+  "entities": [
+    {"entity_id": "desk", "zone_id": "workshop", "body": "static", "asset_id": "oak"},
+    {"entity_id": "door", "zone_id": "workshop", "body": "static", "asset_id": "hinged"},
+    {"entity_id": "hammer", "zone_id": "workshop", "body": "rigid", "asset_id": "steel"}
+  ],
+  "actions": [],
+  "transitions": [],
+  "asset_recipes": [
+    {
+      "schema_version": 1, "asset_id": "oak", "owner_id": "desk", "slot": "background",
+      "shape": "table", "details": [], "collision": "box", "seed": 1,
+      "dimensions_m": {"x": 1.8, "y": 0.8, "z": 0.9},
+      "rotation_degrees": {"x": 0, "y": 0, "z": 0},
+      "pivot": {"x": 0, "y": 0, "z": 0},
+      "palette": ["#D78940", "#774026"],
+      "materials": [{"kind": "wood", "color_index": 0}, {"kind": "wood", "color_index": 1}]
+    },
+    {
+      "schema_version": 1, "asset_id": "hinged", "owner_id": "door", "slot": "background",
+      "shape": "door", "details": [], "collision": "box", "seed": 2,
+      "dimensions_m": {"x": 1.1, "y": 2.1, "z": 0.12},
+      "rotation_degrees": {"x": 0, "y": 0, "z": 0},
+      "pivot": {"x": 0, "y": 0, "z": 0},
+      "palette": ["#168980", "#FEBF46"],
+      "materials": [{"kind": "wood", "color_index": 0}, {"kind": "metal", "color_index": 1}]
+    },
+    {
+      "schema_version": 1, "asset_id": "hero", "owner_id": "player", "slot": "player",
+      "shape": "character", "details": [], "collision": "capsule", "seed": 3,
+      "dimensions_m": {"x": 0.7, "y": 1.8, "z": 0.46},
+      "rotation_degrees": {"x": 0, "y": 180, "z": 0},
+      "pivot": {"x": 0, "y": 0, "z": 0},
+      "palette": ["#F44731", "#FFD369", "#263F76"],
+      "materials": [
+        {"kind": "fabric", "color_index": 0}, {"kind": "plastic", "color_index": 1},
+        {"kind": "rubber", "color_index": 2}
+      ]
+    },
+    {
+      "schema_version": 1, "asset_id": "steel", "owner_id": "hammer", "slot": "item",
+      "shape": "tool", "details": [], "collision": "convex_hull", "seed": 4,
+      "dimensions_m": {"x": 0.32, "y": 0.6, "z": 0.12},
+      "rotation_degrees": {"x": 0, "y": 0, "z": 0},
+      "pivot": {"x": 0, "y": -0.15, "z": 0},
+      "palette": ["#EC7539", "#7292AA"],
+      "materials": [{"kind": "wood", "color_index": 0}, {"kind": "metal", "color_index": 1}]
+    }
+  ]
+}

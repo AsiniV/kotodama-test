@@ -41,7 +41,7 @@ func _unit(id: String) -> CharacterBody3D:
 	if body.get_meta("team", "") != player.get_meta("team") or not body.can_process() or body.is_queued_for_deletion():
 		return null
 	var navigator := body.get_node_or_null("Navigator") as NavigationAgent3D
-	var visual := body.get_node_or_null("Visual") as MeshInstance3D
+	var visual := body.get_node_or_null("Visual") as Node3D
 	if navigator == null or not navigator.is_physics_processing() or not body.is_physics_processing():
 		return null
 	if visual == null or not visual.is_visible_in_tree():
@@ -80,7 +80,7 @@ func _opponent(id: String) -> CharacterBody3D:
 		return null
 	if not body.has_meta("team") or body.get_meta("team") == player.get_meta("team"):
 		return null
-	var visual := body.get_node_or_null("Visual") as MeshInstance3D
+	var visual := body.get_node_or_null("Visual") as Node3D
 	return body if visual != null and visual.is_visible_in_tree() else null
 
 

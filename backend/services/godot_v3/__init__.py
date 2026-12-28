@@ -1,5 +1,6 @@
 """Metric rooms in a fresh Godot project. Only fixed, trusted files enter the candidate."""
 
+import hashlib
 import json
 import math
 import shutil
@@ -20,6 +21,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import render_box
 from backend.services.blender_protocol import MAX_SECONDS
+from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.ir_validator import validate_game_ir
 
 OVERHEAD_YAW = 22
@@ -206,8 +208,30 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
         )
 
-    def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False, action: str = "") -> str:
-        kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
+    def model_geometry(self, parent: str, model: Model, visible: bool) -> None:
+        recipe = model.recipe
+        key = f"Model{len(self.resources)}"
+        kind, dimensions, offset = model.collision()
+        yaw = f"rotation_degrees = Vector3(0, {recipe.rotation_degrees.y}, 0)"
+        self.resources.append(f'[sub_resource type="{kind}" id="{key}"]\n{dimensions}')
+        self.node("Collision", "CollisionShape3D", parent, f"position = Vector3{offset}", yaw,
+                  f'shape = SubResource("{key}")')
+        if visible:
+            self.resources.append(
+                f'[ext_resource type="PackedScene" path="res://models/{recipe.asset_id}/model.glb" id="{key}"]'
+            )
+            self.node("Visual", "Node3D", parent, yaw, 'script = ExtResource("Model")',
+                      f'source = ExtResource("{key}")', f"dimensions = Vector3{model.size}",
+                      f"parts = {json.dumps(model.parts)}", f"materials = {json.dumps(model.materials)}")
+
+    def entity(
+        self, entity: Entity3D, body: str, parent: str, *, player: bool = False, action: str = "",
+        model: Model | None = None,
+    ) -> str:
+        kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "rigid": "RigidBody3D",
+                "trigger": "Area3D", "entry": "Marker3D"}
+        if model and model.recipe.shape == "door":
+            kind["static"] = "AnimatableBody3D"
         brain = entity.components.brain
         combat = entity.components.combat
         path = self.node(
@@ -225,8 +249,10 @@ class _Scene:
         )
         if brain:
             self.node("Navigator", "NavigationAgent3D", path, 'script = ExtResource("Brain")')
-        if body != "entry":
-            material = body.title()
+        if model:
+            self.model_geometry(path, model, entity.components.visible)
+        elif body != "entry":
+            material = "Static" if body == "rigid" else body.title()
             if combat and combat.team == self.player_team:
                 material = "Ally"
             elif self.selection and body == "actor" and not combat:
@@ -397,7 +423,9 @@ class _Scene:
 
     def render(self) -> str:
         header = f"[gd_scene load_steps={len(self.resources) + 1} format=3]"
-        return "\n\n".join([header, *self.resources, *self.nodes]) + "\n"
+        # Godot 4.3 requires every external resource before the first sub-resource.
+        resources = sorted(self.resources, key=lambda block: block.startswith("[sub_resource"))
+        return "\n\n".join([header, *resources, *self.nodes]) + "\n"
 
 
 def _recipe_path(asset_id: str) -> str:
@@ -405,7 +433,9 @@ def _recipe_path(asset_id: str) -> str:
     return f"data/asset_recipes/{asset_id}.json"
 
 
-async def produce_glb(project: Path, recipe: AssetRecipe, *, timeout: float = MAX_SECONDS) -> Path:
+async def produce_glb(
+    project: Path, recipe: AssetRecipe, *, timeout: float = MAX_SECONDS, normalized: bool = False,
+) -> Path:
     """Explicit production step on a private v3 candidate. Planning stays unbilled and offline."""
     recipe = AssetRecipe.model_validate(recipe)
     project = project.absolute()
@@ -422,7 +452,12 @@ async def produce_glb(project: Path, recipe: AssetRecipe, *, timeout: float = MA
             raise ValueError("Unsafe or occupied model destination")
 
     check_candidate()
-    report, data = await render_box(recipe, timeout=timeout)
+    model = normalize(recipe) if normalized else None
+    report, data = await render_box(model.box_recipe() if model else recipe, timeout=timeout)
+    if model:
+        data = model.compose(data)
+        report.update(source_sha256=report["sha256"], sha256=hashlib.sha256(data).hexdigest(),
+                      size=len(data), dimensions_m=model.size, pivot_m=model.pivot, collision_owner="room")
     check_candidate()  # A newer request may have replaced the recipe or won publication.
     report.update(asset_id=recipe.asset_id, owner_id=recipe.owner_id)
     # Keep both files out of the project until the entire reply has passed validation.
@@ -568,12 +603,13 @@ def _mode_data(graph: ModeGraph3D) -> str:
 
 
 def _scene(
-    ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str], zone_id: str | None = None
+    ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str], models: dict[str, Model],
+    zone_id: str | None = None,
 ) -> str:
     # Main owns the session views. A door loads only the target zone, even on the way back.
     main = zone_id is None
     zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
-    zone_scripts = {"Interactable", "Combat"}
+    zone_scripts = {"Interactable", "Combat", "Model"}
     if any(e.zone_id == zone.zone_id and e.components.brain for e in ir.entities):
         zone_scripts.update(("Walk", "Brain"))
     workshop = bool(ir.build and ir.build.requires_defeat)
@@ -621,7 +657,8 @@ def _scene(
     for entity in ir.entities:
         if entity.zone_id == zone.zone_id:
             body = entity.components.body or inferred.get(entity.entity_id, "static")
-            path = scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""))
+            path = scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""),
+                                model=models.get(entity.entity_id))
             if workshop and (body == "trigger" or entity.entity_id == "gate"):
                 label = entity.entity_id.split("_switch")[0]
                 scene.node("Sign", "Label3D", path, f'text = "{label}"', "position = Vector3(0, 1.65, 0)",
@@ -629,7 +666,7 @@ def _scene(
     if not main:
         return scene.render()
 
-    player_path = scene.entity(player, "actor", parent, player=True)
+    player_path = scene.entity(player, "actor", parent, player=True, model=models.get(player.entity_id))
     if ir.navigation or ir.build:
         scene.node("Navigator", "NavigationAgent3D", player_path, 'script = ExtResource("Navigator")')
     for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
@@ -648,9 +685,27 @@ def _scene(
 
 
 def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) -> Path:
+    return _build_candidate(game_id, ir, workspace_path, normalized=False)
+
+
+async def build_model_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None = None) -> Path:
+    """Explicit local conversion. Return a private project only after all assets are published."""
+    ir = GameIRV3.model_validate(ir)
+    project = _build_candidate(game_id, ir, workspace_path, normalized=True)
+    try:
+        for recipe in ir.asset_recipes:
+            await produce_glb(project, recipe, normalized=True)
+        return project
+    except BaseException:
+        shutil.rmtree(project.parent)
+        raise
+
+
+def _build_candidate(game_id: str, ir: GameIRV3, workspace_path: Path | None, *, normalized: bool) -> Path:
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())
+    models = models_for(ir) if normalized else {}
     scripts = {
         "Room": "room_3d.gd",
         "Walk": "walk_3d.gd",
@@ -685,7 +740,9 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
             scripts["Build"] = "build_3d.gd"
         if any(m.camera == "rts" and "move" in m.allowed_actions for m in graph.modes):
             scripts["GroupOrder"] = "group_order_3d.gd"
-    scene = _scene(ir, player, graph, scripts)
+    if models:
+        scripts["Model"] = "model_3d.gd"
+    scene = _scene(ir, player, graph, scripts, models)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}
     if not isinstance(game_id, str) or not game_id:
         raise ValueError("Invalid project ID")
@@ -720,12 +777,12 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         (project / MAIN_SCENE).write_text(scene, encoding="utf-8")
         for zone_id in sorted(targets):
             path = project / "scenes" / f"zone_{zone_id}.tscn"
-            path.write_text(_scene(ir, player, graph, scripts, zone_id), encoding="utf-8")
+            path.write_text(_scene(ir, player, graph, scripts, models, zone_id), encoding="utf-8")
         (project / "data").mkdir()
         if ir.asset_recipes:
             (project / "data/asset_recipes").mkdir()
             for recipe in ir.asset_recipes:
-                # Stage validated input only. H04 primitives still own rendering and physics.
+                # Stage the exact input required for explicit, isolated production.
                 (project / _recipe_path(recipe.asset_id)).write_text(recipe.model_dump_json(), encoding="utf-8")
         (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")

@@ -1,0 +1,52 @@
+2026-12-28T18:32:44+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+bubblewrap 0.13.1
+Version 6.0 -debug -shared -st (GIT commit 0)
+python -m pytest tests/live/ir3_geometry.py -q -s -rs -p no:libtmux
+lib64/python3.12/site-packages/pytest_asyncio/plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Fedora worker cgroup {'memory.max': '2147483648', 'memory.swap.max': '0', 'pids.max': '128', 'cpu.max': '200000 100000'}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Local save: new
+H30 {"display":"X11","door":{"aabb_m":[1.09999990463257,2.09999990463257,0.119999997317791],"body":"AnimatableBody3D","cleared":true,"closed_edge_m":[4.09999990463257,1.04999995231628,0],"closed_hit":{"normal":[0,0,1],"point_m":[3.84999990463257,1,0.0600000023841858],"shape_index":0},"concave":false,"glb":"res://models/hinged/model.glb","hinge_m":[3,1.04999995231628,0],"local_aabb_m":[1.10000002384186,2.09999990463257,0.119999997317791],"local_min_m":[-0.00000008940697,0,-0.0599999986589],"max_drift_m":0,"meshes":4,"min_m":[3,0,-0.0599999986589],"nested_physics":0,"open_aabb_m":[0.119999885559082,2.09999990463257,1.0999995470047],"open_edge_m":[3,1.04999995231628,-1.0999995470047],"open_hit":{"normal":[1,0,-0.00000004371139],"point_m":[3.05999994277954,1,-0.84999996423721],"shape_index":0},"shape":"BoxShape3D","shape_owners":1,"shapes":1},"hero":{"aabb_m":[0.700000047683716,1.79999995231628,0.460000067949295],"body":"CharacterBody3D","boot_y_m":[0,0],"concave":false,"glb":"res://models/hero/model.glb","hit":{"normal":[1,0,0],"point_m":[0.350000023841858,0.899999976158142,0],"shape_index":0},"local_aabb_m":[0.700000047683716,1.79999995231628,0.460000067949295],"local_min_m":[-0.34999999403954,0,-0.23000003397465],"meshes":7,"min_m":[-0.34999999403954,0,-0.23000003397465],"nested_physics":0,"on_floor":true,"shape":"CapsuleShape3D","shape_owners":1,"shapes":1,"visor_m":[0.000000018096514509125,1.56599998474121,0.207000002264977]},"rejected":{"flipped_axes":true,"material":true,"second_body":true},"renderer":"llvmpipe (LLVM 23.1.5, 256 bits)","table":{"aabb_m":[1.80000019073486,0.799999952316284,0.899999976158142],"body":"StaticBody3D","concave":false,"glb":"res://models/oak/model.glb","hit":{"normal":[0,1,0],"point_m":[-3,0.799999952316284,0],"shape_index":0},"local_aabb_m":[1.79999995231628,0.799999952316284,0.899999976158142],"local_min_m":[-0.89999997615814,0,-0.44999998807907],"meshes":5,"min_m":[-3.90000009536743,0,-0.44999998807907],"nested_physics":0,"shape":"BoxShape3D","shape_owners":1,"shapes":1},"tool":{"aabb_m":[0.320021510124207,0.600048303604126,0.120027542114258],"body":"RigidBody3D","concave":false,"glb":"res://models/steel/model.glb","hit":{"normal":[0.970098555088043,-0.24271149933338,-0.00002183699871],"point_m":[0.0775224193930626,0.14996525645256,-2.49997115135193],"shape_index":0},"local_aabb_m":[0.319999992847443,0.600000023841858,0.119999997317791],"local_min_m":[-0.15999999642372,-0.15000000596046,-0.06000023707747],"meshes":2,"min_m":[-0.15993018448353,-0.00003507733345,-2.55991888046265],"nested_physics":0,"rise_m":0.155818894505501,"shape":"ConvexPolygonShape3D","shape_owners":1,"shapes":1},"zone":"workshop"}
+
+.
+1 passed in 11.88s
+	Command being timed: "make test-ir3-geometry-live"
+	User time (seconds): 1.06
+	System time (seconds): 1.97
+	Percent of CPU this job got: 24%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:12.20
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 92252
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 30054
+	Voluntary context switches: 115
+	Involuntary context switches: 608508
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 536
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

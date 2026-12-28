@@ -6,7 +6,7 @@
 # все recipe-строки начинаются с НАСТОЯЩИХ табов.
 # =============================================================================
 
-.PHONY: test-ir3-blender-worker test-ir3-blender-worker-live test-ir3-asset-recipe test-ir3-hybrid-loop test-ir3-hybrid-loop-live test-ir3-progression test-ir3-progression-live test-ir3-rebuild test-ir3-rebuild-live test-ir3-build test-ir3-build-live test-ir3-squad-combat test-ir3-squad-combat-live \
+.PHONY: test-ir3-geometry-live test-ir3-blender-worker test-ir3-blender-worker-live test-ir3-asset-recipe test-ir3-hybrid-loop test-ir3-hybrid-loop-live test-ir3-progression test-ir3-progression-live test-ir3-rebuild test-ir3-rebuild-live test-ir3-build test-ir3-build-live test-ir3-squad-combat test-ir3-squad-combat-live \
         test-ir3-group-order test-ir3-group-order-live test-ir3-selection test-ir3-selection-live test-ir3-cafe-loop test-ir3-cafe-loop-live test-ir3-save test-ir3-save-live test-ir3-rewards test-ir3-rewards-live test-ir3-brain test-ir3-brain-live test-ir3-navigation test-ir3-navigation-live test-ir3-melee test-ir3-melee-live test-ir3-order test-ir3-order-live \
         test-ir3-ledger test-ir3-ledger-live test-ir3-web test-ir3-web-live test-ir3-planner-live test-ir3-route test-ir3-route-live test-ir3-zone-change test-ir3-zone-change-live test-ir3-mode test-ir3-mode-live test-ir3-state test-ir3-state-live test-ir3-interact test-ir3-interact-live test-ir3-walk test-ir3-walk-live test-ir3-scene-live test-hybrid-baseline test-prompt-benchmark test-prompt-benchmark-live help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         test-one-prompt-ui test-one-prompt-ui-live test-wizard-lore test-wizard-lore-live test-auto-web-export test-auto-web-export-live test-stage-eta test-stage-eta-live test-durable-generation test-durable-generation-live test-reservation-recovery test-run-history test-run-history-live test-fastlane-workdir \
@@ -55,7 +55,8 @@ help:
 	@echo "  test-module-quest    Check quest dependencies, cycles and reachability offline"
 	@echo "  test-module-interactable Check interaction triggers, prompts and quest references offline"
 	@echo "  test-module-combat   Check combat parameters and signal payloads offline"
-	@echo "  test-integrator-geometry Check 2D and v3 rooms, bodies, resources and cameras offline"
+	@echo "  test-integrator-geometry Check rooms, models, metric pivots and collisions offline"
+	@echo "  test-ir3-geometry-live  Import Blender models and probe physics via BLENDER_DIR and GODOT_WORKER_SOCKET"
 	@echo "  test-ir3-blender-worker       Check recipe dispatch, isolation and atomic GLB publication offline"
 	@echo "  test-ir3-blender-worker-live  Set BLENDER_DIR for a real Fedora sandbox, Assimp import and SIGKILL"
 	@echo "  test-ir3-asset-recipe     Validate 3D model recipes, ownership and local resources offline"
@@ -285,7 +286,10 @@ test-module-combat:
 	python -m pytest tests/test_module_combat.py -q -p no:libtmux
 
 test-integrator-geometry:
-	python -m pytest tests/test_integrator_geometry.py tests/test_ir3_scene.py -q -p no:libtmux
+	python -m pytest tests/test_integrator_geometry.py tests/test_ir3_scene.py tests/test_ir3_geometry.py -q -p no:libtmux
+
+test-ir3-geometry-live:
+	python -m pytest tests/live/ir3_geometry.py -q -s -rs -p no:libtmux
 
 test-ir3-blender-worker:
 	python -m pytest tests/test_ir3_blender_worker.py -q -p no:libtmux
