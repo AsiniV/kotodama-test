@@ -1,6 +1,7 @@
 extends Node
 ## One v3 autoload per game session. Only the room knows about live views.
 const VERSION := 1
+const MAX_QUANTITY := 2_147_483_647
 
 signal module_restore_position_3d(zone_id: String, entity_id: String, result: Dictionary)
 signal module_record_position_3d(zone_id: String, entity_id: String, position: Vector3)
@@ -9,6 +10,8 @@ signal module_interact_target_3d(owner_id: String, actor_id: String)
 signal module_check_interaction_3d(owner_id: String, actor_id: String, result: Dictionary)
 signal module_token_granted(owner_id: String, actor_id: String, action: String, token_id: String, operation_id: String)
 signal module_token_count_3d(count: int)
+signal module_exchanged_3d(owner_id: String, actor_id: String, operation_id: String)
+signal module_inventory_3d(resources: Dictionary, inventory: Dictionary)
 signal module_commit_zone_3d(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary)
 signal module_check_flag_3d(flag: String, result: Dictionary)
 
@@ -21,7 +24,20 @@ func _ready() -> void:
 	_state.flags = {}
 	_state.inactive_zones = {}
 	_state.applied_operations = {}
-	_state.entities[_state.player_id].inventory = {}
+	var player: Dictionary = _state.entities[_state.player_id]
+	if not player.has("inventory"):
+		player.inventory = {}
+	for entity: Dictionary in _state.entities.values():
+		if entity.has("inventory") and not _decode_amounts(entity.inventory):
+			push_error("Invalid initial inventory")
+			return
+		if entity.has("exchange"):
+			var rule: Dictionary = entity.exchange
+			if not _state.entities.has(rule.source_id) or not _state.entities.has(rule.recipient_id) \
+					or rule.price.is_empty() or rule.grant.is_empty() \
+					or not _decode_amounts(rule.price) or not _decode_amounts(rule.grant):
+				push_error("Invalid exchange terms")
+				return
 
 	var bus := get_node("/root/SignalBus")
 	for channel in get_signal_list():
@@ -30,11 +46,22 @@ func _ready() -> void:
 	bus.connect(&"module_restore_position_3d", _restore_position)
 	bus.connect(&"module_commit_zone_3d", _commit_zone)
 	bus.connect(&"module_record_position_3d", _record_position)
-	bus.connect(&"module_interact_target_3d", _request_token)
-	bus.connect(&"module_level_loaded", _publish_count)
+	bus.connect(&"module_interact_target_3d", _request_interaction)
+	bus.connect(&"module_level_loaded", _publish_inventory)
 	bus.connect(&"module_check_flag_3d", _check_flag)
 	# Bootstrap once per session. A room reload must never resume a paused game.
 	get_node("/root/StateMachine").start_game()
+
+
+func _decode_amounts(bundle: Dictionary) -> bool:
+	# Godot 4.3 reads JSON numbers as floats. Convert once, only after an exact check.
+	for id: String in bundle:
+		var amount = bundle[id]
+		if not _state.resources.has(id) or not (amount is float or amount is int) \
+				or amount < 1 or amount > MAX_QUANTITY or amount != int(amount):
+			return false
+		bundle[id] = int(amount)
+	return true
 
 
 func _check_flag(flag: String, result: Dictionary) -> void:
@@ -95,10 +122,67 @@ func _operation_id(owner_id: String, owner: Dictionary) -> String:
 	return "%s:%s:%s:%d" % [rule.action, owner_id, rule.token_id, ordinal]
 
 
-func _request_token(owner_id: String, actor_id: String) -> void:
+func _exchange_id(owner_id: String, owner: Dictionary) -> String:
+	return "exchange:%s:%d" % [owner_id, owner.get("exchanges", 0) + 1]
+
+
+func _request_interaction(owner_id: String, actor_id: String) -> void:
 	var owner: Dictionary = _state.entities.get(owner_id, {})
-	if owner.has("interactable"):
+	if owner.has("exchange"):
+		apply_exchange(_exchange_id(owner_id, owner), owner_id, actor_id, 1)
+	elif owner.has("interactable"):
 		apply_grant(_operation_id(owner_id, owner), owner_id, actor_id, owner.interactable.token_id)
+
+
+func _interaction_position(owner_id: String, actor_id: String) -> Vector3:
+	# Only the current registry can confirm reach. The command cannot supply its own position.
+	var result := {}
+	get_node("/root/SignalBus").emit_signal(&"module_check_interaction_3d", owner_id, actor_id, result)
+	return result.get("position", Vector3.INF) if result.get("allowed", false) else Vector3.INF
+
+
+func apply_exchange(operation_id: String, owner_id: String, actor_id: String, quantity: Variant) -> bool:
+	# The caller cannot supply a discount, a reward or an alternate account.
+	if not quantity is int or quantity < 1 or quantity > MAX_QUANTITY:
+		return false
+	var owner: Dictionary = _state.entities.get(owner_id, {})
+	if not owner.has("exchange") or actor_id != _state.player_id or _state.applied_operations.has(operation_id):
+		return false
+	var position := _interaction_position(owner_id, actor_id)
+	if not position.is_finite() or owner.zone_id != _state.zone_snapshot.zone_id \
+			or operation_id != _exchange_id(owner_id, owner):
+		return false
+
+	var rule: Dictionary = owner.exchange
+	var source: Dictionary = _state.entities[rule.source_id]
+	var recipient: Dictionary = _state.entities[rule.recipient_id]
+	# Stage the whole debit before any credit, even for the same account and resource.
+	# Each factor is at most 2^31 - 1, so the intermediate product fits a signed int64.
+	var paid: Dictionary = source.get("inventory", {}).duplicate()
+	for id: String in rule.price:
+		var balance: int = paid.get(id, 0) - rule.price[id] * quantity
+		if balance < 0:
+			return false
+		paid[id] = balance
+	var received: Dictionary = paid if rule.source_id == rule.recipient_id else recipient.get("inventory", {}).duplicate()
+	for id: String in rule.grant:
+		var balance: int = received.get(id, 0) + rule.grant[id] * quantity
+		if balance > MAX_QUANTITY:
+			return false
+		received[id] = balance
+
+	# No await or callback between the first write and the journal entry.
+	source.inventory = paid
+	recipient.inventory = received
+	owner.exchanges = owner.get("exchanges", 0) + 1
+	_state.zone_snapshot.positions[actor_id] = [position.x, position.y, position.z]
+	_state.applied_operations[operation_id] = {
+		"action": "exchange", "owner_id": owner_id, "actor_id": actor_id, "quantity": quantity,
+		"source_id": rule.source_id, "recipient_id": rule.recipient_id,
+	}
+	get_node("/root/SignalBus").emit_signal(&"module_exchanged_3d", owner_id, actor_id, operation_id)
+	_publish_inventory(owner.zone_id)
+	return true
 
 
 func apply_grant(operation_id: String, owner_id: String, actor_id: String, token_id: String) -> bool:
@@ -109,12 +193,8 @@ func apply_grant(operation_id: String, owner_id: String, actor_id: String, token
 		return false
 	if rule.is_empty() or owner.zone_id != zone.zone_id or rule.action != "grant_token" or rule.token_id != token_id:
 		return false
-	# Only the current registry can confirm reach. The command cannot supply its own position.
-	var bus := get_node("/root/SignalBus")
-	var result := {}
-	bus.emit_signal(&"module_check_interaction_3d", owner_id, actor_id, result)
-	var position: Vector3 = result.get("position", Vector3.INF)
-	if not result.get("allowed", false) or not position.is_finite():
+	var position := _interaction_position(owner_id, actor_id)
+	if not position.is_finite():
 		return false
 	if _state.flags.has(owner_id) or operation_id != _operation_id(owner_id, owner):
 		return false
@@ -130,15 +210,21 @@ func apply_grant(operation_id: String, owner_id: String, actor_id: String, token
 	_state.applied_operations[operation_id] = {
 		"owner_id": owner_id, "actor_id": actor_id, "action": rule.action, "token_id": token_id,
 	}
-	bus.emit_signal(&"module_token_granted", owner_id, actor_id, rule.action, token_id, operation_id)
-	_publish_count(zone.zone_id)
+	get_node("/root/SignalBus").emit_signal(&"module_token_granted", owner_id, actor_id, rule.action, token_id, operation_id)
+	_publish_inventory(zone.zone_id)
 	return true
 
 
-func _publish_count(zone_id: String) -> void:
+func _publish_inventory(zone_id: String) -> void:
 	if zone_id != _state.zone_snapshot.zone_id:
 		return
+	var bus := get_node("/root/SignalBus")
+	var inventory: Dictionary = _state.entities[_state.player_id].inventory
+	var resources: Dictionary = _state.get("resources", {})
 	var total := 0
-	for quantity: int in _state.entities[_state.player_id].inventory.values():
-		total += quantity
-	get_node("/root/SignalBus").emit_signal(&"module_token_count_3d", total)
+	for id: String in inventory:
+		if not resources.has(id):
+			total += inventory[id]
+	bus.emit_signal(&"module_token_count_3d", total)
+	if not resources.is_empty():
+		bus.emit_signal(&"module_inventory_3d", resources.duplicate(), inventory.duplicate())

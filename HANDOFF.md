@@ -261,6 +261,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H10 — Независимый маршрут проверки 3D (DONE)
 [x] H11 — Один промпт превращается в план v3 (DONE)
 [x] H12 — Первая игра из браузера целиком (DONE)
+[x] H13 — Инвентарь и обмен ресурсами (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3609,3 +3610,40 @@ and media providers, real Godot and Chromium (900 frames, zero errors, 73 px mov
 Chromium blocked a cross-port preview on 127.0.0.1 despite HTTP 200.
 The localhost setup worked with the existing headers.
 H13 «Инвентарь и обмен ресурсами» is next.
+
+## H13 — Инвентарь и обмен ресурсами (2026-12-28)
+
+### What landed
+
+The v3 planner and builder accept an optional game-only ledger of items, currencies,
+initial balances and fixed exchanges. E at a bound prop or actor submits one command.
+WorldState stages both sides, checks integer limits and records the operation before
+notifying SignalBus. The HUD reads session balances on exchange and zone load.
+Ledger plans stay in the H11 preview, outside H12's billed token route.
+
+### Files touched
+
+Agent schemas, IR validator, v3 planner, `backend/services/godot_v3/`, Makefile,
+[forge fixture](tests/fixtures/ledger_plan_v3.json), `tests/test_ir3_ledger.py`,
+`tests/live/ir3_ledger.{gd,py}`, [worker evidence](tests/live/artifacts/h13/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-ledger` passed 68 offline checks including mocked start-prompt,
+invalid prices and worker replay. Untagged, v1 and golden v2 builds matched
+`b3eb7ad2c6757f44c44e6134f2a11aee8e5b04ae` byte for byte.
+With Godot off PATH, `unshare -Urn make verify-offline` passed 1,140 Python tests,
+11/11 mocked agent contracts and 36/36 frontend tests. The live PostgreSQL
+checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-ledger-live test-ir3-state-live test-ir3-route-live`
+passed 3, 1 and 4 tests on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+The [initial HUD](tests/live/artifacts/h13/player/frame-1.png) showed 10 coins, 7 coal and 5 ore.
+[After returning](tests/live/artifacts/h13/player/frame-360.png) from the yard it showed
+14 coins, 5 coal, 3 ore and one ingot. [Insufficient ore](tests/live/artifacts/h13/short/bot.log),
+negative quantities, retries inside and after the callback and
+[recipient overflow](tests/live/artifacts/h13/split/bot.log) left the snapshot byte-identical.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new adjacent defects found. H14 «Один заказ в кафе» is next.

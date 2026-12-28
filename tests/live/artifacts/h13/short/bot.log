@@ -1,0 +1,10 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+H13 {"after":{"actor":"player","balances":{"anvil":{},"player":{"coal":7,"coins":10,"ore":1}},"hud":"Wallet     coins  10\nInventory     coal  7    ·    ingot  0    ·    ore  1","journal":{},"view":"forge","zone":"forge"},"away":{"actor":"player","balances":{"anvil":{},"player":{"coal":7,"coins":10,"ore":1}},"hud":"Wallet     coins  10\nInventory     coal  7    ·    ingot  0    ·    ore  1","journal":{},"view":"yard","zone":"yard"},"before":{"actor":"player","balances":{"anvil":{},"player":{"coal":7,"coins":10,"ore":1}},"hud":"Wallet     coins  10\nInventory     coal  7    ·    ingot  0    ·    ore  1","journal":{},"view":"forge","zone":"forge"},"checks":{"absent":{"accepted":false,"unchanged":true},"after_return":{"accepted":false,"unchanged":true},"bool":{"accepted":false,"unchanged":true},"far":{"accepted":false,"unchanged":true},"float":{"accepted":false,"unchanged":true},"forged":{"accepted":false,"unchanged":true},"negative":{"accepted":false,"unchanged":true},"retry":{"accepted":false,"unchanged":true},"short_ore":{"accepted":false,"unchanged":true},"wrong_actor":{"accepted":false,"unchanged":true},"wrong_owner":{"accepted":false,"unchanged":true},"zero":{"accepted":false,"unchanged":true}},"display":"X11","events":[],"interactions":[],"loads":["forge","yard","forge"],"returned":{"actor":"player","balances":{"anvil":{},"player":{"coal":7,"coins":10,"ore":1}},"hud":"Wallet     coins  10\nInventory     coal  7    ·    ingot  0    ·    ore  1","journal":{},"view":"forge","zone":"forge"},"scene":"res://scenes/room_3d.tscn","targets":[["anvil","player"]],"tokens":[0,0,0],"unchanged_on_press":true}

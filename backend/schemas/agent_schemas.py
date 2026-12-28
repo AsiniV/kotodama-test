@@ -721,7 +721,8 @@ def require_2d_ir(data: Any) -> None:
         raise UnsupportedGameIRVersionError("2D assembly cannot consume GameIR v3")
     # Old checkpoints include files/validation. Keep tolerating those extras
     # without silently turning an untagged 3D world into an empty 2D game.
-    if isinstance(data, Mapping) and {"zones", "start_zone_id", "spawn_transform", "mode_graph"}.intersection(data):
+    world_fields = {"zones", "start_zone_id", "spawn_transform", "mode_graph", "ledger"}
+    if isinstance(data, Mapping) and world_fields.intersection(data):
         raise UnsupportedGameIRVersionError("3D world fields require schema_version 3")
 
 
@@ -936,6 +937,43 @@ class ModeGraph3D(_IR3Model):
     terminal_states: list[ModeState3D] = Field(default_factory=list, max_length=MAX_IR3_STATES)
 
 
+class Resource3D(_IR3Model):
+    resource_id: WorldId
+    kind: Literal["item", "currency"]
+
+
+class ResourceAmount3D(_IR3Model):
+    resource_id: WorldId
+    # Sparse balances. Keep JSON numbers exact even when Godot decodes them as doubles.
+    quantity: int = Field(gt=0, le=2_147_483_647)
+
+
+ResourceBundle3D = Annotated[list[ResourceAmount3D], Field(min_length=1, max_length=64)]
+
+
+class Inventory3D(_IR3Model):
+    owner_id: WorldId
+    items: ResourceBundle3D
+
+
+class Exchange3D(_IR3Model):
+    """E at entity_id pays the full price from source_id and credits recipient_id."""
+
+    entity_id: WorldId
+    source_id: WorldId
+    recipient_id: WorldId
+    price: ResourceBundle3D
+    grant: ResourceBundle3D
+
+
+class Ledger3D(_IR3Model):
+    """Local to one game session. Omitted balances start at zero."""
+
+    resources: list[Resource3D] = Field(min_length=1, max_length=64)
+    initial: list[Inventory3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES + 1)
+    exchanges: list[Exchange3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
+
+
 class GameIRV3(_IR3Model):
     """3D world with a required version tag and explicit, game-wide IDs."""
 
@@ -948,6 +986,15 @@ class GameIRV3(_IR3Model):
     start_zone_id: WorldId
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
+    ledger: Ledger3D | None = None
+
+    @property
+    def player_id(self) -> str:
+        """Resolve the same implicit spawn ID for validation and scene creation."""
+        ids = {e.entity_id for e in self.entities}
+        if "player" not in ids:
+            return "player"
+        return next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
 
 
 # The prompt planner can name objects and actions. Geometry, controls, resource
@@ -978,6 +1025,7 @@ class GamePlan3D(_IR3Model):
     entities: list[PlannedEntity3D] = Field(max_length=MAX_IR3_ENTITIES)
     actions: list[PlannedAction3D] = Field(max_length=MAX_IR3_ENTITIES)
     transitions: list[PlannedDoor3D] = Field(max_length=MAX_IR3_TRANSITIONS)
+    ledger: Ledger3D | None = None
 
 
 class PlannerReply3D(_IR3Model):

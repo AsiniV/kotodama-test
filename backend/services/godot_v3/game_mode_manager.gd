@@ -26,6 +26,7 @@ var _distance: float
 @onready var _view := _camera.get_parent() as Node3D
 @onready var _label := _room.get_node_or_null("HUD/Mode") as Label
 @onready var _tokens := _room.get_node_or_null("HUD/Tokens") as Label
+@onready var _inventory := _room.get_node_or_null("HUD/Inventory") as Label
 
 
 func _enter_tree() -> void:
@@ -212,9 +213,13 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 	var previous: String = _active.get("mode_id", "")
 	if _tokens != null:
 		_tokens.visible = next.ui == "hud"
+	if _inventory != null:
+		_inventory.visible = next.ui == "hud"
 	if _label != null:
 		_label.text = prepared.caption
-		if next.ui == "hud" and _tokens != null and _plan.modes.has("isometric") and _plan.modes.has("follow"):
+		if next.ui == "hud" and _inventory != null:
+			_label.text = "%s    ·    WASD  Move    ·    E  Interact" % _player().get_parent().get_meta("zone_id").left(24)
+		elif next.ui == "hud" and _tokens != null and _plan.modes.has("isometric") and _plan.modes.has("follow"):
 			var zone: String = _player().get_parent().get_meta("zone_id")
 			_label.text = "%s    ·    WASD  Move    ·    E  Token / Door" % zone.left(24)
 			print("Room: ", zone, " / ", next.camera)
