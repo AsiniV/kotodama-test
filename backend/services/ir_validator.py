@@ -50,6 +50,7 @@ from backend.schemas.agent_schemas import (
     ModeGraph3D,
     ModeState3D,
     RequiredGoal3D,
+    ResourceBundle3D,
     RuntimeFlag3D,
     UnsupportedGameIRVersionError,
     parse_game_ir,
@@ -218,6 +219,48 @@ def validate_game_ir(
                     "transitions.conflicting_body", f"entities[{i}].components.body",
                     f"transition trigger {entity.entity_id!r} cannot have a {entity.components.body} body",
                 )
+        if ledger := model.ledger:
+            resources = collect_ids(ledger.resources, "ledger.resources", "resource_id")
+            collect_ids(ledger.initial, "ledger.initial", "owner_id")
+            collect_ids(ledger.exchanges, "ledger.exchanges", "entity_id")
+            entries = {edge.entry_point_id for edge in graph.transitions} if graph else set()
+            owners = {
+                e.entity_id: e
+                for e in model.entities
+                if e.components.body != "trigger" and e.entity_id not in trigger_ids and e.entity_id not in entries
+            }
+            accounts = {model.player_id, *owners}
+
+            def check_account(key: str, path: str) -> None:
+                if key not in accounts:
+                    err("ledger.unknown_account", path, f"unknown inventory owner {key!r}")
+
+            def check_bundle(bundle: ResourceBundle3D, path: str) -> None:
+                for key, index in collect_ids(bundle, path, "resource_id").items():
+                    if key not in resources:
+                        err("ledger.unknown_resource", f"{path}[{index}].resource_id", f"unknown resource {key!r}")
+
+            for i, entity in enumerate(model.entities):
+                if (rule := entity.components.interactable) and rule.token_id in resources:
+                    err(
+                        "ledger.token_conflict", f"entities[{i}].components.interactable.token_id",
+                        f"legacy token {rule.token_id!r} cannot also be a ledger resource",
+                    )
+            for i, inventory in enumerate(ledger.initial):
+                check_account(inventory.owner_id, f"ledger.initial[{i}].owner_id")
+                check_bundle(inventory.items, f"ledger.initial[{i}].items")
+            for i, exchange in enumerate(ledger.exchanges):
+                path = f"ledger.exchanges[{i}]"
+                owner = owners.get(exchange.entity_id)
+                if owner is None or owner.components.interactable:
+                    err(
+                        "ledger.invalid_owner", f"{path}.entity_id",
+                        f"exchange requires an unbound prop or actor, got {exchange.entity_id!r}",
+                    )
+                check_account(exchange.source_id, f"{path}.source_id")
+                check_account(exchange.recipient_id, f"{path}.recipient_id")
+                check_bundle(exchange.price, f"{path}.price")
+                check_bundle(exchange.grant, f"{path}.grant")
         if graph is not None:
             collect_ids(graph.modes, "mode_graph.modes", "mode_id")
             _check_mode_references(graph, zone_ids, {e.entity_id: e.zone_id for e in model.entities}, err, warn)

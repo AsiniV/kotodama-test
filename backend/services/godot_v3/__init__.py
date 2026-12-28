@@ -7,7 +7,15 @@ import tempfile
 from pathlib import Path
 
 from backend.core import paths
-from backend.schemas.agent_schemas import Entity3D, GameIRV3, LocalTransform3D, Mode3D, ModeGraph3D, Room3D, Vector3
+from backend.schemas.agent_schemas import (
+    Entity3D,
+    GameIRV3,
+    LocalTransform3D,
+    Mode3D,
+    ModeGraph3D,
+    Room3D,
+    Vector3,
+)
 from backend.services.ir_validator import validate_game_ir
 
 MAIN_SCENE = "scenes/room_3d.tscn"
@@ -64,7 +72,6 @@ def _transform(t: LocalTransform3D) -> list[str]:
 INTERACTION_SCRIPTS = {
     "Interactable": "interactable_3d.gd",
     "InteractInput": "interact_input_3d.gd",
-    "TokenHUD": "token_hud.gd",
 }
 
 
@@ -181,7 +188,7 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
         )
 
-    def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False) -> str:
+    def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False, exchange: bool = False) -> str:
         kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
         path = self.node(
             "Player" if player else f"Entity_{entity.entity_id}",
@@ -200,7 +207,16 @@ class _Scene:
                 feet=True,
                 visible=entity.components.visible,
             )
-        if interaction := entity.components.interactable:
+        if exchange:
+            self.node(
+                "Interactable",
+                "Area3D",
+                path,
+                'script = ExtResource("Interactable")',
+                'action = "exchange"',
+                "radius = 1.5",
+            )
+        elif interaction := entity.components.interactable:
             self.node(
                 "Interactable",
                 "Area3D",
@@ -213,7 +229,7 @@ class _Scene:
             )
         return path
 
-    def hud(self, *, tokens: bool, modes: bool) -> None:
+    def hud(self, *, tokens: bool, modes: bool, inventory: bool) -> None:
         layer = self.node("HUD", "CanvasLayer", ".")
         if modes:
             self.node(
@@ -224,6 +240,21 @@ class _Scene:
                 "offset_top = 486.0",
                 "theme_override_font_sizes/font_size = 22",
                 "theme_override_constants/outline_size = 5",
+                "mouse_filter = 2",
+            )
+        if inventory:
+            self.node(
+                "Inventory",
+                "Label",
+                layer,
+                'script = ExtResource("InventoryHUD")',
+                "offset_left = 24.0",
+                f"offset_top = {58.0 if tokens else 18.0}",
+                "offset_right = 936.0",
+                "autowrap_mode = 3",
+                "theme_override_font_sizes/font_size = 22",
+                "theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.14, 1)",
+                "theme_override_constants/outline_size = 6",
                 "mouse_filter = 2",
             )
         if not tokens:
@@ -246,15 +277,6 @@ class _Scene:
         return "\n\n".join([header, *self.resources, *self.nodes]) + "\n"
 
 
-def _player(ir: GameIRV3) -> Entity3D:
-    # H02 defines a separate player spawn, including for worlds with an empty entity list.
-    ids = {e.entity_id for e in ir.entities}
-    player_id = "player"
-    if player_id in ids:
-        player_id = next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
-    return Entity3D(entity_id=player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
-
-
 def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
     """Initial session data. Keep even the project ID out of executable resources."""
     entities = {}
@@ -267,16 +289,24 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
         if entity.zone_id == ir.start_zone_id:
             pos = entity.transform.position
             positions[entity.entity_id] = [pos.x, pos.y, pos.z]
-    return json.dumps(
-        {
-            "world_id": game_id,
-            "player_id": player.entity_id,
-            "entities": entities,
-            "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},
-        },
-        allow_nan=False,
-        sort_keys=True,
-    )
+    seed = {
+        "world_id": game_id,
+        "player_id": player.entity_id,
+        "entities": entities,
+        "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},
+    }
+    if ledger := ir.ledger:
+        seed["resources"] = {r.resource_id: r.kind for r in ledger.resources}
+        for inventory in ledger.initial:
+            entities[inventory.owner_id]["inventory"] = {r.resource_id: r.quantity for r in inventory.items}
+        for rule in ledger.exchanges:
+            entities[rule.entity_id]["exchange"] = {
+                "source_id": rule.source_id,
+                "recipient_id": rule.recipient_id,
+                "price": {r.resource_id: r.quantity for r in rule.price},
+                "grant": {r.resource_id: r.quantity for r in rule.grant},
+            }
+    return json.dumps(seed, allow_nan=False, sort_keys=True)
 
 
 def _modes(ir: GameIRV3) -> ModeGraph3D:
@@ -339,9 +369,11 @@ def _scene(
     scene.room(parent, zone.room, zone.transform.scale)
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in graph.transitions})
+    exchanges = {rule.entity_id for rule in ir.ledger.exchanges} if ir.ledger else set()
     for entity in ir.entities:
         if entity.zone_id == zone.zone_id:
-            scene.entity(entity, entity.components.body or inferred.get(entity.entity_id, "static"), parent)
+            body = entity.components.body or inferred.get(entity.entity_id, "static")
+            scene.entity(entity, body, parent, exchange=entity.entity_id in exchanges)
     if not main:
         return scene.render()
 
@@ -349,8 +381,8 @@ def _scene(
     for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
         if script in scripts and any(m.controls == "character" and action in m.allowed_actions for m in graph.modes):
             scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
-    if "TokenHUD" in scripts or ir.mode_graph:
-        scene.hud(tokens="TokenHUD" in scripts, modes=ir.mode_graph is not None)
+    if "TokenHUD" in scripts or ir.mode_graph or ir.ledger:
+        scene.hud(tokens="TokenHUD" in scripts, modes=ir.mode_graph is not None, inventory=ir.ledger is not None)
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
 
@@ -367,7 +399,12 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     }
     if any(entity.components.interactable for entity in ir.entities):
         scripts.update(INTERACTION_SCRIPTS)
-    player = _player(ir)
+        scripts["TokenHUD"] = "token_hud.gd"
+    if ir.ledger:
+        if ir.ledger.exchanges:
+            scripts.update(INTERACTION_SCRIPTS)
+        scripts["InventoryHUD"] = "inventory_hud.gd"
+    player = Entity3D(entity_id=ir.player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
     graph = _modes(ir)
     scene = _scene(ir, player, graph, scripts)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}

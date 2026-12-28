@@ -27,13 +27,21 @@ func _ready() -> void:
 	if not bus.has_signal(&"module_interacted"):
 		bus.add_user_signal(&"module_interacted", [{"name": "entity_id", "type": TYPE_STRING}])
 	module_interacted.connect(Signal(bus, &"module_interacted").emit)
-	bus.connect(&"module_token_granted", _on_grant)
+	if action == "exchange":
+		bus.connect(&"module_exchanged_3d", _on_exchange)
+	else:
+		bus.connect(&"module_token_granted", _on_grant)
 
 
 func in_reach(player: CharacterBody3D) -> bool:
 	# The capsule can touch the sphere while the player's origin is still outside.
 	return can_process() and overlaps_body(player) \
 		and global_position.distance_squared_to(player.global_position) <= radius * radius
+
+
+func _on_exchange(target_id: String, _actor_id: String, _operation_id: String) -> void:
+	if target_id == owner_id:
+		module_interacted.emit(owner_id)
 
 
 func _on_grant(target_id: String, actor_id: String, granted_action: String, token: String, operation_id: String) -> void:
