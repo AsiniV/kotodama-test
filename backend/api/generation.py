@@ -39,6 +39,7 @@ from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
+from backend.services.godot_v3.module_edit import EditInput, FloorEdit, fingerprint, plan_edit
 from backend.services.ir3_planner import UnsupportedMechanicError, is_web_plan, plan_from_prompt
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
@@ -123,10 +124,37 @@ async def _start_generation(
 
 @router.post("/{project_id}/edit", response_model=GenerationResponse)
 async def edit_project(
-    project_id: str, request: WizardInput, background_tasks: BackgroundTasks, user: CurrentUser, db: Database,
+    project_id: str, request: WizardInput | PromptStartRequest, background_tasks: BackgroundTasks,
+    user: CurrentUser, db: Database,
 ):
     await require_owner(project_id, user, db)
-    if request.lore_collection_id is not None:
+    if isinstance(request, PromptStartRequest):
+        await require_available_token(get_billing_service(), db, user.id, "edit")
+        build = await db.get(ProjectWebBuild, project_id)
+        if not build or build.status != "ready":
+            raise HTTPException(409, "Wait for a published 3D game before editing")
+        job = await db.get(GenerationJob, build.run_id)
+        if (not job or job.project_id != project_id or job.status != "completed"
+                or job.wizard.get("status") != "planned" or "extension" in job.wizard):
+            raise HTTPException(409, "This project has no available 3D floor attachment")
+        try:
+            base = PlannedGame3D.model_validate(job.wizard)
+            digest = await asyncio.to_thread(fingerprint, paths.godot_project_path(project_id), project_id, base.game_ir)
+        except (OSError, KeyError, ValueError) as exc:
+            raise HTTPException(409, "Invalid 3D project source") from exc
+        try:
+            addition = await plan_edit(EditInput(text_description=request.text_description, host=base.game_ir))
+        except (LLMSchemaValidationError, ValueError) as exc:
+            raise HTTPException(502, "Invalid 3D extension from the model") from exc
+        except LLMError as exc:
+            raise HTTPException(503, "Game description service unavailable") from exc
+        if not addition:
+            raise HTTPException(422, "Only a new hall with two-way stairs is supported")
+        request = FloorEdit(
+            text_description=request.text_description, plan=base.plan, game_ir=base.game_ir,
+            progression_check=base.progression_check, base_run_id=build.run_id, base_sha256=digest, extension=addition,
+        )
+    elif request.lore_collection_id is not None:
         await get_collection(request.lore_collection_id, user, db)
     return await _queue_run(request, background_tasks, user.id, project_id, "edit")
 
@@ -161,7 +189,12 @@ async def _queue_run(
             original = await db.scalar(select(GenerationJob.wizard).where(
                 GenerationJob.project_id == project_id,
             ).order_by(GenerationJob.created_at).limit(1))
-            if original and original.get("status") == "planned":
+            if isinstance(request, FloorEdit):
+                # Planning runs outside the lock. A competing edit may already have won admission.
+                current = await db.get(ProjectWebBuild, project_id)
+                if not current or current.status != "ready" or current.run_id != request.base_run_id:
+                    raise HTTPException(409, "Project changed during planning")
+            elif original and original.get("status") == "planned":
                 raise HTTPException(409, "The 2D wizard cannot edit a 3D project")
         # Invalidate the previous publication in the very transaction that admits the edit.
         await db.merge(ProjectWebBuild(project_id=project_id, run_id=operation_id, job_id=None, status="waiting"))
@@ -203,6 +236,8 @@ async def _run_and_settle(lease: Lease) -> None:
     try:
         try:
             model = PlannedGame3D if lease.wizard.get("status") == "planned" else WizardInput
+            if token == "edit" and model is PlannedGame3D:
+                model = FloorEdit
             result = await get_orchestrator().run_generation(
                 wizard_input=model.model_validate(lease.wizard), user_id=str(user_id), project_id=project_id,
             )

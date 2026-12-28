@@ -288,6 +288,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H37 — Процедурная музыка и переходы (DONE)
 [x] H38 — Версионированный контракт расширений (DONE)
 [x] H39 — Манифест одного расширения (DONE)
+[x] H40 — Добавление этажа через edit (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4695,3 +4696,37 @@ v3 project trees matched BASE byte for byte.
 
 FastAPI still reports a duplicate `game_file` operation ID. Existing Ruff findings
 in agent schemas and the integrator are unchanged. H40 «Добавление этажа через edit» is next.
+
+## H40 — Добавление этажа через edit (2026-12-29)
+
+### What landed
+
+Started clean on `h39-ir3-module-manifest` at `64308eecf5f03573b897b9bc434affbabf5445bb`.
+Owners can describe one upstairs hall on a published 3D project. The existing
+edit endpoint gives the planner the H38 contract, allowed IDs and attachment.
+The worker checks the source hash, adds an H39 module and two registered
+transitions, tests both stairs and runs the normal Web export. H19 restores
+the old save. H39 hosts also receive the trusted v3 loader and updated adapters.
+
+### Files touched
+
+Generation API and orchestration, [v3 builder and runtime](backend/services/godot_v3/module_edit.py),
+project card and client, Makefile, scene, UI and [edit tests](tests/generation/test_ir3_module_edit.py),
+[live evidence](tests/live/artifacts/h40/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-module-edit` passed 28 checks.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,070 Python tests, 11/11 mocked agent contracts and 37 frontend tests.
+The PostgreSQL checkpoint skipped without a DSN. Three 2D trees matched BASE.
+`make test-ir3-module-edit-live` passed both cases on Fedora 45 with local Qwen,
+Godot 4.3, Chromium WebGL 2 on Radeon 8060S and Blender 4.5.18. The [save trace](tests/live/artifacts/h40/trace.json)
+shows the cafe, upstairs reload and return with the same hero, crew, bench,
+two coins and 40 original hashes. A foreign owner got 404. Each edit cost one
+token. [H31](tests/live/artifacts/h40/models.json) kept all three GLBs with a cold cache.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Existing edit admission invalidates the previous Web publication. A failed
+playtest leaves the original files intact but blocks Play. H41 «Возврат к рабочей версии» is next.

@@ -147,3 +147,35 @@ test('a playable 3D request opens its project and shows only the worker pipeline
   assert.deepEqual(steps.map(li => li.children[0]), ['Сборка 3D', 'Проверка маршрута', 'Сохранение']);
   assert.equal(steps[1].props['aria-current'], 'step');
 });
+
+test('a published 3D card submits one edit description, preserves a rejected draft and refreshes the run', async t => {
+  const ready = { is_3d: true, run_id: 'chosen', status: 'completed', progress: 100,
+    web_export: { status: 'ready', run_id: 'chosen', job_id: 'first' } };
+  const { page, calls, fill, submit } = openHome(t,
+    Response.json({ project_id: 'chosen' }),
+    Response.json({ projects: [{ id: 'chosen', name: 'Кафе' }] }), Response.json(ready),
+    Response.json({ detail: 'Unsupported change' }, { status: 422 }),
+    Response.json({ project_id: 'chosen', run_id: 'updated' }),
+    Response.json({ ...ready, run_id: 'updated', web_export: { ...ready.web_export, run_id: 'updated', job_id: 'new' } }));
+  fill('3D кафе');
+  await act(submit);
+  await act(async () => page.update(createElement(Projects)));
+  const form = () => page.root.findByType('form');
+  const field = () => form().findByType('textarea').props;
+  const text = '  Добавь второй этаж и лестницу.  ';
+  assert.equal(form().findByType('button').props.disabled, true);
+  act(() => field().onChange({ target: { value: text } }));
+  await act(submit);
+  assert.equal(field().value, text);
+  assert.ok(form().findByProps({ role: 'alert' }));
+  await act(async () => { await Promise.all([submit(), submit()]); });
+  const edits = calls.filter(c => c.url.endsWith('/edit'));
+  assert.equal(edits.length, 2);
+  for (const edit of edits) {
+    assert.equal(edit.url, '/api/v1/generation/chosen/edit');
+    assert.equal(edit.method, 'POST');
+    assert.deepEqual(JSON.parse(edit.body), { text_description: text });
+  }
+  assert.equal(page.root.findAllByType('textarea').length, 0);
+  assert.equal(calls.at(-1).url, '/api/v1/generation/status/chosen?include_thumbnail=true');
+});

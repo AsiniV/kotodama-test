@@ -25,10 +25,15 @@ var _stalled := 0.0
 var _move_source := &"ai"
 
 
-func _ready() -> void:
+func _enter_tree() -> void:
+	# A cold start upstairs can ready the squad HUD before the restored player.
+	var bus := get_node("/root/SignalBus")
 	for channel in get_signal_list():
-		if String(channel.name).begins_with("module_") and not _bus.has_signal(channel.name):
-			_bus.add_user_signal(channel.name, channel.args)
+		if String(channel.name).begins_with("module_") and not bus.has_signal(channel.name):
+			bus.add_user_signal(channel.name, channel.args)
+
+
+func _ready() -> void:
 	_bus.connect(&"module_navigate_3d", _request)
 	_bus.connect(&"module_level_loaded", _load_zone)
 	_bus.connect(&"module_navigation_rebuilt_3d", _rebuilt)

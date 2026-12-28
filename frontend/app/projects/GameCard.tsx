@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Gamepad2, ImageOff, Play, Trash2 } from 'lucide-react';
 import { Game, GameClient, GenerationStatus, messageOf } from '@/lib/api';
@@ -8,6 +8,7 @@ import { usePolling } from '@/lib/usePolling';
 import { DownloadButton, Modal, WebBuildAction } from '@/components/GameActions';
 import { RunHistory } from '@/components/RunHistory';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 
 const stages3D = ['Сборка 3D', 'Проверка маршрута', 'Сохранение'];
@@ -50,6 +51,10 @@ function Pipeline({ status }: { status: GenerationStatus }) {
 export function GameCard({ game, client, removed }: { game: Game; client: GameClient; removed: () => void }) {
   const read = useCallback((signal: AbortSignal) => client.status(game.id, signal), [client, game.id]);
   const { data: status, error, retry } = usePolling(read, active);
+  const [description, setDescription] = useState('');
+  const [editError, setEditError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const submitting = useRef(false);
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -59,6 +64,24 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
   const exporting = web?.status === 'exporting';
   const badge = ready ? 'Готова к игре' : exporting ? 'Идёт веб-экспорт' : web?.status === 'failed' ? 'Сбой экспорта' : null;
   const color = ready ? 'completed' : web?.status === 'failed' ? 'failed' : web ? 'running' : status?.status;
+  async function edit(event: React.FormEvent) {
+    event.preventDefault();
+    if (submitting.current || !description.trim()) return;
+    submitting.current = true;
+    setEditing(true);
+    setEditError('');
+    try {
+      await client.edit(game.id, { text_description: description });
+      setDescription('');
+      retry();
+    } catch (reason) {
+      setEditError(messageOf(reason));
+    } finally {
+      submitting.current = false;
+      setEditing(false);
+    }
+  }
+
   async function remove() {
     setDeleting(true);
     try { await client.remove(game.id); removed(); }
@@ -86,13 +109,24 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
         <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
+      {ready && status?.is_3d && status.run_id === game.id && <form onSubmit={edit} className="grid gap-2">
+        <label className="grid gap-2 text-sm font-medium">Описание изменения
+          <Textarea required maxLength={4000} value={description} disabled={editing} rows={3}
+            placeholder="Опишите второй этаж и лестницу"
+            onChange={event => setDescription(event.target.value)} />
+        </label>
+        {editError && <p role="alert" className="error">{editError}</p>}
+        <Button type="submit" variant="outline" disabled={editing || !description.trim()}>
+          {editing ? 'Планируем изменение…' : 'Изменить игру · 1 токен редактирования'}
+        </Button>
+      </form>}
       <div className="mt-auto"><RunHistory client={client} id={game.id} name={game.name} /></div>
       <div className="flex flex-wrap items-center gap-2 border-t pt-4">
         {!ready ? <Button disabled><Play />Играть</Button> :
           <Button asChild><a href={'/preview/' + encodeURIComponent(game.id)}><Play />Играть</a></Button>}
         <DownloadButton id={game.id} client={client} disabled={!!status?.web_export?.run_id && !ready} />
         <Button size="icon" variant="ghost" className="ml-auto" title="Удалить" aria-label={`Удалить «${game.name}»`}
-          disabled={!!status && active(status)} onClick={() => { setDeleteError(''); setConfirm(true); }}><Trash2 /></Button>
+          disabled={editing || (!!status && active(status))} onClick={() => { setDeleteError(''); setConfirm(true); }}><Trash2 /></Button>
       </div>
     </div>
     {confirm && <Modal title="Удалить игру?" close={() => { if (!deleting) setConfirm(false); }}>

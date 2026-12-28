@@ -1,5 +1,6 @@
 extends Node
 ## One v3 autoload per game session. Only the room knows about live views.
+const Extensions := preload("res://scripts/modules/extension_registry.gd")
 const VERSION := 1
 const MODULE_API_VERSION := "1.0"
 const SaveStore := preload("res://scripts/modules/save_3d.gd")
@@ -63,6 +64,7 @@ var _building := false
 
 func _enter_tree() -> void:
 	_state = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_3d.json"))
+	Extensions.seed(_state)
 	_module_api = _state.module_api
 	_state.erase("module_api")
 	_state.version = VERSION
@@ -245,7 +247,9 @@ func _decode_save(data: Dictionary, version: int) -> Dictionary:
 	# Synchronous bootstrap only. No views, timers or notifications until acceptance.
 	var seed := _state
 	_state = seed.duplicate(true)
-	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/modes_3d.json"))
+	var plan: Dictionary = Extensions.modes()
+	if version == 2:
+		Extensions.migrate(data)
 	var restored := Adapter.decode(data, version, _state, plan, _replay)
 	if restored.is_empty():
 		_state = seed

@@ -82,6 +82,7 @@ from backend.services.stage_eta import GRAPH_NODES, IR3_NODES
 from backend.schemas.api_schemas import PlannedGame3D
 from backend.services.godot_v3 import MAIN_SCENE as MAIN_SCENE_3D
 from backend.services.godot_v3 import build_model_candidate, check_required_models
+from backend.services.godot_v3.module_edit import FloorEdit, install as install_floor
 from backend.services.godot_v3.round_trip import RoundTripReport, play_round_trip
 from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from backend.schemas.agent_schemas import (
@@ -1552,7 +1553,11 @@ class OrchestratorService:
             workspace = Path(state["workspace_path"])
             is_3d = isinstance(state.get("wizard_input"), PlannedGame3D)
             ir = (GameIRV3 if is_3d else GameIR).model_validate(state["game_ir"])
-            if is_3d and ir.asset_recipes:
+            edit = isinstance(state.get("wizard_input"), FloorEdit)
+            if edit:
+                project = workspace / paths.GODOT_PROJECT_DIR_NAME
+                await asyncio.to_thread(install_floor, project, workspace.name, state["wizard_input"])
+            elif is_3d and ir.asset_recipes:
                 lease = current_lease.get()
                 project = await build_model_candidate(
                     workspace.name, ir, workspace_path=workspace, account_id=lease.user_id if lease else None,
@@ -1561,7 +1566,7 @@ class OrchestratorService:
                 project = Path(await asyncio.to_thread(
                     integrate_godot_project, workspace.name, ir, workspace_path=workspace,
                 ))
-            if is_3d:
+            if is_3d and not edit:
                 # Promote only inside this lease. The shared workspace still waits for settlement.
                 candidate = project.parent
                 if (candidate.parent != workspace or not candidate.name.startswith("candidate-")
@@ -1587,6 +1592,9 @@ class OrchestratorService:
             if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
                 project = Path(state["godot_project_path"])
                 check_required_models(project, planned.game_ir)
+                if isinstance(planned, FloorEdit):
+                    report = await play_round_trip(project, planned.plan, floor=True)
+                    return {"playtest_report": report, "messages": ["✓ 3D stairs verified in both directions"]}
                 report = await play_round_trip(project, planned.plan)
                 outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"
                 if planned.plan.asset_recipes:
@@ -1611,7 +1619,7 @@ class OrchestratorService:
         try:
             changes = _module_names(state["architecture_plan"]) if state.get("architecture_plan") else ["unknown"]
             if isinstance(state.get("wizard_input"), PlannedGame3D):
-                changes = ["3D round trip"]
+                changes = ["3D floor"] if isinstance(state["wizard_input"], FloorEdit) else ["3D round trip"]
             commit_hash = await self.workspace_manager.save_result(
                 Path(state["workspace_path"]),
                 changes,

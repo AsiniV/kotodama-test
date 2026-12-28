@@ -1,0 +1,28 @@
+2026-12-29T01:45:40+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+c9:00.0 Display controller: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] (rev c1)
+  Vulkan1: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 109679 MiB free)
+./llama-server -m qwen.gguf -a qwen3-h40 --host 127.0.0.1 --port 18040 -ngl 99 -dev Vulkan1 -c 16384 -np 1 -t 16 --no-webui
+drm-pdev:	0000:c9:00.0
+drm-memory-vram:	19653044 KiB
+drm-pdev:	0000:c7:00.0
+drm-memory-vram:	68 KiB
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_module_edit_live.py -q -s -rs -p no:libtmux
+Web ZIP b0cc1a61-4986-4699-9b18-e68d3bd60b01 58d1c857-5d6e-4e77-affd-7f99c8c1564a 9313278 01fed359f3bdf109703f385f9621668e9cf5bd5ef9f72c072dcc02cd8e32b064
+Local save: loaded
+loaded cafe {'player': {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}}
+upstairs upper_hall {'player': {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}}
+Local save: loaded
+reopened upper_hall {'player': {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}}
+returned cafe {'player': {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}}
+unchanged 40 other owner 404 ledger [[1, 'generation', 'b0cc1a61-4986-4699-9b18-e68d3bd60b01', -1], [1, 'edit', '34676081-1948-41a8-9d76-b620471667c8', -1]]
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Fedora worker cgroup {'memory.max': '2147483648', 'memory.swap.max': '0', 'pids.max': '128', 'cpu.max': '200000 100000'}
+Three original GLBs stayed unchanged {'desk': '9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640', 'hammer': '1270e25a8392f4568fb57eb27a1207ef3d2ee4f7447fb646b164c5e7e00e4b2d', 'gift': '484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb'}
+2 passed, 26 warnings in 154.43s (0:02:34)
+	Command being timed: "make test-ir3-module-edit-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:35.96
+	Maximum resident set size (kbytes): 294276
+	Exit status: 0

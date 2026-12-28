@@ -1,5 +1,6 @@
 extends RefCounted
 ## Temporary physics space. No live player, input adapter or room registry in this scene.
+const Extensions := preload("res://scripts/modules/extension_registry.gd")
 var viewport := SubViewport.new()
 var zone: Node3D
 var camera: Camera3D
@@ -20,6 +21,7 @@ func prepare(room: Node, player: CharacterBody3D, edge: Dictionary) -> String:
 			root.free()
 		return "resource"
 	zone = root
+	Extensions.attach(zone)
 	viewport.own_world_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	viewport.size = room.get_viewport().get_visible_rect().size
