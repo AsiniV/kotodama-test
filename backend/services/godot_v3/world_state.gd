@@ -1,6 +1,8 @@
 extends Node
 ## One v3 autoload per game session. Only the room knows about live views.
 const VERSION := 1
+const SaveStore := preload("res://scripts/modules/save_3d.gd")
+const Adapter := preload("res://scripts/modules/save_adapter.gd")
 const MAX_QUANTITY := 2_147_483_647
 
 signal module_restore_position_3d(zone_id: String, entity_id: String, result: Dictionary)
@@ -25,14 +27,23 @@ signal module_defeated_3d(target_id: String, actor_id: String, operation_id: Str
 signal module_brain_context_3d(body: CharacterBody3D, station_id: String, result: Dictionary)
 signal module_check_work_3d(worker_id: String, result: Dictionary)
 
+signal module_mode_changed_3d(previous: String, current: String)
+signal module_session_3d(result: Dictionary)
+signal module_snapshot_3d(positions: Dictionary, goals: Dictionary)
+signal module_save_notice_3d(message: String)
+
+var _store := SaveStore.new()
+var _mode := ""
+var _resume := {}
+var _elapsed := 0.0
+var _installed := false
 var _state: Dictionary
 var _recovering := {}
 var _order_paused := false
 var _offers := {}
 
 
-func _ready() -> void:
-	set_physics_process(false)
+func _enter_tree() -> void:
 	_state = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_3d.json"))
 	_state.version = VERSION
 	_state.flags = {}
@@ -65,10 +76,15 @@ func _ready() -> void:
 		order.status = "requested"
 		order.remaining_ms = order.duration_ms
 
+	# Restore before the main scene enters the tree, including cold Web starts.
+	_resume = _store.open(_state.world_id, _save, _decode_save)
+	_mode = _resume.get("mode_id", "")
 	var bus := get_node("/root/SignalBus")
 	for channel in get_signal_list():
 		if String(channel.name).begins_with("module_") and not bus.has_signal(channel.name):
 			bus.add_user_signal(channel.name, channel.args)
+	bus.connect(&"module_session_3d", _session)
+	bus.connect(&"module_mode_changed_3d", _mode_changed)
 	bus.connect(&"module_restore_position_3d", _restore_position)
 	bus.connect(&"module_commit_zone_3d", _commit_zone)
 	bus.connect(&"module_record_position_3d", _record_position)
@@ -77,8 +93,144 @@ func _ready() -> void:
 	bus.connect(&"module_check_flag_3d", _check_flag)
 	bus.connect(&"module_read_combat_3d", _read_combat)
 	bus.connect(&"module_request_melee_3d", _melee)
-	# Bootstrap once per session. A room reload must never resume a paused game.
-	get_node("/root/StateMachine").start_game()
+	bus.connect(&"module_level_loaded", _loaded)
+
+
+func _ready() -> void:
+	var machine := get_node("/root/StateMachine")
+	machine.start_game()
+	if _state.entities[_state.player_id].get("health", 1) == 0:
+		machine.game_over("defeat")
+	elif _resume.get("paused", false):
+		machine.pause_game()
+	for id: String in _resume.get("cooldowns", {}):
+		_cooldown(id, _resume.cooldowns[id])
+	set_physics_process(_state.has("order") and _state.order.status == "cooking")
+	machine.state_changed.connect(func(_old, _new): _save())
+
+
+func _session(result: Dictionary) -> void:
+	result.zone = _state.zone_snapshot.zone_id
+	result.mode = _mode
+	result.message = _store.message
+	result.goals = _resume.get("goals", {}).duplicate(true)
+	result.resuming = not _resume.is_empty()
+
+
+func _mode_changed(_previous: String, current: String) -> void:
+	_mode = current
+	_save()
+
+
+func _loaded(zone_id: String) -> void:
+	if zone_id != _state.zone_snapshot.zone_id:
+		return
+	if not _installed:
+		_installed = true
+		print("Local save: ", _store.status)
+		_resume.clear()
+	_save()
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _elapsed >= 0.25:
+		_elapsed = 0.0
+		_save()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_save()
+
+
+func _save() -> void:
+	if not _installed or _mode.is_empty() or not is_inside_tree():
+		return
+	var positions := {}
+	var goals := {}
+	var bus := get_node("/root/SignalBus")
+	bus.emit_signal(&"module_snapshot_3d", positions, goals)
+	var zone: Dictionary = _state.zone_snapshot
+	if positions.size() != zone.positions.size() or not positions.has_all(zone.positions.keys()):
+		return
+	for id: String in goals.keys():
+		if not positions.has(id):
+			goals.erase(id)
+	var cooldowns := {}
+	for id: String in _recovering:
+		cooldowns[id] = _recovering[id].time_left
+	var paused: bool = get_node("/root/StateMachine").is_game_paused()
+	var data := Adapter.capture(_state, _mode, paused, cooldowns, goals)
+	data.zone_snapshot = {"zone_id": zone.zone_id, "positions": positions}
+	var before := _store.message
+	_store.save(data)
+	if before != _store.message:
+		bus.emit_signal(&"module_save_notice_3d", _store.message)
+
+
+func _decode_save(data: Dictionary, version: int) -> Dictionary:
+	# Synchronous bootstrap only. No views, timers or notifications until acceptance.
+	var seed := _state
+	_state = seed.duplicate(true)
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/modes_3d.json"))
+	var restored := Adapter.decode(data, version, _state, plan, _replay)
+	if restored.is_empty():
+		_state = seed
+	return restored
+
+
+func _replay(journal: Dictionary) -> bool:
+	# Derive balances, flags, counters and permanent damage from committed facts.
+	# Rewards are regenerated by their cause and checked by the adapter, never executed from disk.
+	var player: String = _state.player_id
+	for key: String in journal:
+		var record = journal[key]
+		if not record is Dictionary or not record.get("action") is String:
+			return false
+		if key.begins_with("reward:"):
+			if not _state.applied_operations.has(key):
+				return false
+			continue
+		var owner_id = record.get("owner_id")
+		var actor_id = record.get("actor_id")
+		if not _state.entities.has(owner_id) or not _state.entities.has(actor_id):
+			return false
+		var owner: Dictionary = _state.entities[owner_id]
+		if record.action != "defeat" and actor_id != player:
+			return false
+		match record.action:
+			"grant_token":
+				if not owner.has("interactable") or _state.flags.has(owner_id) or key != _operation_id(owner_id, owner):
+					return false
+				_grant(key, owner_id, owner)
+			"exchange":
+				var n = record.get("quantity")
+				if not owner.has("exchange") or key != _exchange_id(owner_id, owner) \
+						or not n is float or n < 1 or n > MAX_QUANTITY or n != int(n) \
+						or not _exchange(key, owner_id, owner, int(n), false):
+					return false
+			"cooking", "ready", "served":
+				if not _state.has("order"):
+					return false
+				var order: Dictionary = _state.order
+				var next := {"requested": "cooking", "cooking": "ready", "ready": "served"}
+				if next.get(order.status) != record.action:
+					return false
+				var expected: String = order.customer_id if record.action == "served" else order.station_id
+				var staged: Dictionary = _state.entities[player].inventory.duplicate()
+				if owner_id != expected or not _stage_order(record.action, staged).is_empty():
+					return false
+				_record_order(record.action, owner_id, staged)
+			"defeat":
+				var actor: Dictionary = _state.entities[actor_id]
+				if not actor.get("combat", {}).has("melee") or owner.get("health", 1) != 0 \
+						or owner.combat.team == actor.combat.team or key != "defeat:" + owner_id:
+					return false
+				_defeat(owner_id, actor_id)
+			_:
+				return false
+	return true
 
 
 func _decode_amounts(bundle: Dictionary) -> bool:
@@ -140,21 +292,31 @@ func _melee(actor_id: String) -> void:
 	var damage := mini(target.health, int(rule.damage))
 	var health: int = target.health - damage
 	target.health = health
-	_recovering[actor_id] = true
-	var timer := get_tree().create_timer(rule.cooldown_ms / 1000.0, false, true)
-	timer.timeout.connect(func(): _recovering.erase(actor_id))
+	_cooldown(actor_id, rule.cooldown_ms / 1000.0)
 	var operation := "defeat:" + nearest
 	if health == 0:
-		_state.applied_operations[operation] = {"action": "defeat", "actor_id": actor_id, "owner_id": nearest}
-		if actor_id == _state.player_id:
-			_resolve_rewards("defeated:" + nearest, operation)
+		_defeat(nearest, actor_id)
 		if nearest == _state.player_id:
 			get_node("/root/StateMachine").game_over("defeat")
+	_save()
 	bus.emit_signal(&"module_damaged_3d", nearest, actor_id, damage, health)
 	if health == 0:
 		bus.emit_signal(&"module_defeated_3d", nearest, actor_id, operation)
 		if _state.has("rewards") and actor_id == _state.player_id:
 			_publish_inventory(actor.zone_id)
+
+
+func _cooldown(id: String, seconds: float) -> void:
+	var timer := get_tree().create_timer(seconds, false, true)
+	_recovering[id] = timer
+	timer.timeout.connect(func(): _recovering.erase(id))
+
+
+func _defeat(target: String, actor_id: String) -> void:
+	var key := "defeat:" + target
+	_state.applied_operations[key] = {"action": "defeat", "actor_id": actor_id, "owner_id": target}
+	if actor_id == _state.player_id:
+		_resolve_rewards("defeated:" + target, key)
 
 
 func _resolve_rewards(event: String, operation: String) -> void:
@@ -286,6 +448,17 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 			or operation_id != _exchange_id(owner_id, owner):
 		return false
 
+	if not _exchange(operation_id, owner_id, owner, quantity, true):
+		return false
+	_state.zone_snapshot.positions[actor_id] = [position.x, position.y, position.z]
+	_save()
+	get_node("/root/SignalBus").emit_signal(&"module_exchanged_3d", owner_id, actor_id, operation_id)
+	_publish_inventory(owner.zone_id)
+	return true
+
+
+func _exchange(operation_id: String, owner_id: String, owner: Dictionary, quantity: int, feedback: bool) -> bool:
+	var actor_id: String = _state.player_id
 	var rule: Dictionary = owner.exchange
 	if rule.has("requires") and (quantity != 1 or owner.has("exchanges")):
 		return false
@@ -294,11 +467,12 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 	# Stage the whole debit before any credit, even for the same account and resource.
 	var paid: Dictionary = source.get("inventory", {}).duplicate()
 	if not _adjust(paid, rule.price, -quantity):
-		if rule.has("requires"):
+		if feedback and rule.has("requires"):
 			_publish_rewards("Insufficient funds")
 		return false
 	if rule.has("requires") and not _state.applied_operations.has(rule.requires):
-		_publish_rewards("Locked")
+		if feedback:
+			_publish_rewards("Locked")
 		return false
 	var received: Dictionary = paid if rule.source_id == rule.recipient_id else recipient.get("inventory", {}).duplicate()
 	if not _adjust(received, rule.grant, quantity):
@@ -315,14 +489,11 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 	source.inventory = paid
 	recipient.inventory = received
 	owner.exchanges = owner.get("exchanges", 0) + 1
-	_state.zone_snapshot.positions[actor_id] = [position.x, position.y, position.z]
 	_state.applied_operations[operation_id] = {
 		"action": "exchange", "owner_id": owner_id, "actor_id": actor_id, "quantity": quantity,
 		"source_id": rule.source_id, "recipient_id": rule.recipient_id,
 	}
 	_resolve_rewards("exchanged:" + owner_id, operation_id)
-	get_node("/root/SignalBus").emit_signal(&"module_exchanged_3d", owner_id, actor_id, operation_id)
-	_publish_inventory(owner.zone_id)
 	return true
 
 
@@ -342,23 +513,35 @@ func apply_order(order_id: String, owner_id: String, actor_id: String, product_i
 	var staged: Dictionary = _state.entities[actor_id].inventory.duplicate()
 	var next: String
 	if owner_id == order.station_id and order.status == "requested":
-		if not _adjust(staged, order.ingredients, -1):
-			_publish_order("Missing ingredients")
-			return false
-		if staged.get(product_id, 0) == MAX_QUANTITY:
-			_publish_order("Inventory full")
-			return false
 		next = "cooking"
 	elif owner_id == order.customer_id and order.status == "ready":
-		if not _adjust(staged, {product_id: 1}, -1) or not _adjust(staged, order.payment, 1):
-			_publish_order("Cannot settle order")
-			return false
 		next = "served"
 	else:
+		return false
+	var error := _stage_order(next, staged)
+	if not error.is_empty():
+		_publish_order(error)
 		return false
 	_state.zone_snapshot.positions[actor_id] = [position.x, position.y, position.z]
 	_commit_order(next, owner_id, staged)
 	return true
+
+
+func _stage_order(status: String, staged: Dictionary) -> String:
+	var order: Dictionary = _state.order
+	match status:
+		"cooking":
+			if not _adjust(staged, order.ingredients, -1):
+				return "Missing ingredients"
+			if staged.get(order.product_id, 0) == MAX_QUANTITY:
+				return "Inventory full"
+		"ready":
+			if not _adjust(staged, {order.product_id: 1}, 1):
+				return "Inventory full"
+		"served":
+			if not _adjust(staged, {order.product_id: 1}, -1) or not _adjust(staged, order.payment, 1):
+				return "Cannot settle order"
+	return ""
 
 
 func _station_active() -> bool:
@@ -387,23 +570,30 @@ func _physics_process(delta: float) -> void:
 	if is_zero_approx(order.remaining_ms):
 		order.remaining_ms = 0.0
 		var staged: Dictionary = _state.entities[_state.player_id].inventory.duplicate()
-		if _adjust(staged, {order.product_id: 1}, 1):
+		if _stage_order("ready", staged).is_empty():
 			_commit_order("ready", order.station_id, staged)
 	elif ceili(previous / 1000.0) != ceili(order.remaining_ms / 1000.0):
 		_publish_order()
 
 
-func _commit_order(status: String, owner_id: String, staged: Dictionary) -> void:
+func _record_order(status: String, owner_id: String, staged: Dictionary) -> String:
 	# Each forward-only transition owns one journal entry. Publish only after all writes.
 	var order: Dictionary = _state.order
 	var actor: String = _state.player_id
 	var operation := "order:%s:%s" % [order.order_id, status]
 	_state.entities[actor].inventory = staged
 	order.status = status
-	set_physics_process(status == "cooking")
 	_state.applied_operations[operation] = {
 		"action": status, "owner_id": owner_id, "actor_id": actor, "order_id": order.order_id,
 	}
+	return operation
+
+
+func _commit_order(status: String, owner_id: String, staged: Dictionary) -> void:
+	var operation := _record_order(status, owner_id, staged)
+	var actor: String = _state.player_id
+	set_physics_process(status == "cooking")
+	_save()
 	if status != "ready":
 		get_node("/root/SignalBus").emit_signal(&"module_order_action_3d", owner_id, actor, operation)
 	_publish_inventory(_state.zone_snapshot.zone_id)
@@ -430,19 +620,27 @@ func apply_grant(operation_id: String, owner_id: String, actor_id: String, token
 		return false
 
 	# All checks precede these synchronous writes. No callbacks until the full commit.
+	_grant(operation_id, owner_id, owner)
+	zone.positions[actor_id] = [position.x, position.y, position.z]
+	_save()
+	get_node("/root/SignalBus").emit_signal(&"module_token_granted", owner_id, actor_id, rule.action, token_id, operation_id)
+	_publish_inventory(zone.zone_id)
+	return true
+
+
+func _grant(operation_id: String, owner_id: String, owner: Dictionary) -> void:
+	var actor_id: String = _state.player_id
+	var rule: Dictionary = owner.interactable
+	var token_id: String = rule.token_id
 	var inventory: Dictionary = _state.entities[actor_id].inventory
 	inventory[token_id] = inventory.get(token_id, 0) + 1
 	if rule.one_shot:
 		_state.flags[owner_id] = true
 	else:
 		owner.grants = owner.get("grants", 0) + 1
-	zone.positions[actor_id] = [position.x, position.y, position.z]
 	_state.applied_operations[operation_id] = {
 		"owner_id": owner_id, "actor_id": actor_id, "action": rule.action, "token_id": token_id,
 	}
-	get_node("/root/SignalBus").emit_signal(&"module_token_granted", owner_id, actor_id, rule.action, token_id, operation_id)
-	_publish_inventory(zone.zone_id)
-	return true
 
 
 func _publish_inventory(zone_id: String) -> void:

@@ -157,6 +157,7 @@ def test_candidates_are_private_and_reproducible(tmp_path):
     assert _files(first) == _files(second)
     assert set(_files(first)) == {
         "project.godot",
+        "export_presets.cfg",
         "data/world_3d.json",
         "data/modes_3d.json",
         "scenes/room_3d.tscn",
@@ -168,6 +169,8 @@ def test_candidates_are_private_and_reproducible(tmp_path):
         "scripts/modules/walk_input_3d.gd",
         "scripts/modules/room_3d.gd",
         "scripts/modules/world_state.gd",
+        "scripts/modules/save_3d.gd",
+        "scripts/modules/save_adapter.gd",
         "scripts/modules/zone_candidate.gd",
         "scripts/modules/floor.gdshader",
     }

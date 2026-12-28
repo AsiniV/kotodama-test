@@ -14,6 +14,7 @@ var source := ""
 var target_id := ""
 var _station := ""
 var _retry := 0.0
+var _sync_work := false
 @onready var _id: String = _body.get_meta("entity_id")
 
 
@@ -25,6 +26,19 @@ func _ready() -> void:
 	_bus.connect(&"module_check_work_3d", _check_work)
 	_bus.connect(&"module_check_melee_3d", _check_melee)
 	_bus.connect(&"module_defeated_3d", _defeated)
+	_bus.connect(&"module_snapshot_3d", _snapshot)
+	var session := {}
+	_bus.emit_signal(&"module_session_3d", session)
+	_sync_work = session.resuming and _body.get_meta("brain") == "worker"
+	if session.goals.has(_id):
+		var point: Array = session.goals[_id]
+		_change(State.MOVE, "player")
+		super._request(_body, Vector3(point[0], point[1], point[2]))
+
+
+func _snapshot(_positions: Dictionary, goals: Dictionary) -> void:
+	if source == "player" and _active and _region != null:
+		goals[_id] = [_goal.x, _goal.y, _goal.z]
 
 
 func _order(ticket: Dictionary, _paused: bool, _feedback: String) -> void:
@@ -95,6 +109,11 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Restored Area3D overlaps become available after the first unpaused step.
+	# Until then an assigned cook must not start a spurious trip to the counter.
+	if _sync_work:
+		_sync_work = false
+		return
 	var facts := _context()
 	if facts.is_empty():
 		# H09 locks the source while staging a door. Freeze a point order until

@@ -548,6 +548,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
             (core / INPUT_MANAGER, INPUT_MANAGER),
             (core / STATE_MACHINE, STATE_MACHINE),
             (modules / "world_state.gd", WORLD_STATE),
+            (modules / "save_3d.gd", "scripts/modules/save_3d.gd"),
+            (modules / "save_adapter.gd", "scripts/modules/save_adapter.gd"),
             (modules / "zone_candidate.gd", "scripts/modules/zone_candidate.gd"),
             *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
             (modules / "floor.gdshader", "scripts/modules/floor.gdshader"),
@@ -565,6 +567,17 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
         (project / "project.godot").write_text(PROJECT, encoding="utf-8")
+        # Only trusted bridge code goes into HTML. IDs and model output stay in JSON.
+        bridge = modules / "save_web.js"
+        template = core / "export_presets.cfg"
+        for resource in (bridge, template):
+            if resource.resolve() != resource or not resource.is_file():
+                raise ValueError(f"Missing or unsafe trusted resource: {resource.name}")
+        head = "<script>" + bridge.read_text(encoding="utf-8") + "</script>"
+        preset = template.read_text(encoding="utf-8")
+        (project / "export_presets.cfg").write_text(
+            preset.rstrip() + "\nhtml/head_include=" + json.dumps(head) + "\n", encoding="utf-8"
+        )
         return project
     except Exception:
         shutil.rmtree(candidate)

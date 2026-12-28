@@ -1,0 +1,953 @@
+{
+  "origin": "http://127.0.0.1:33151",
+  "starts": [
+    [
+      "a0000000-0000-4000-8000-000000000019",
+      "new"
+    ],
+    [
+      "a0000000-0000-4000-8000-000000000019",
+      "loaded"
+    ],
+    [
+      "b0000000-0000-4000-8000-000000000019",
+      "new"
+    ],
+    [
+      "a0000000-0000-4000-8000-000000000019",
+      "loaded"
+    ],
+    [
+      "a0000000-0000-4000-8000-000000000019",
+      "recovered"
+    ],
+    [
+      "a0000000-0000-4000-8000-000000000019",
+      "recovered"
+    ],
+    [
+      "a0000000-0000-4000-8000-000000000019",
+      "newer"
+    ],
+    [
+      "b0000000-0000-4000-8000-000000000019",
+      "foreign"
+    ],
+    [
+      "b0000000-0000-4000-8000-000000000019",
+      "migrated"
+    ],
+    [
+      "b0000000-0000-4000-8000-000000000019",
+      "loaded"
+    ],
+    [
+      "b0000000-0000-4000-8000-000000000019",
+      "unavailable"
+    ]
+  ],
+  "samples": {
+    "cooking": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": true,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            -0.09271842241287,
+            0,
+            0.0374606773257256
+          ]
+        }
+      },
+      "inactive_zones": {},
+      "health": {
+        "player": 12,
+        "wolf": 6
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {
+        "status": "cooking",
+        "remaining_ms": 4249.99999999999,
+        "worker_id": "worker"
+      }
+    },
+    "resumed": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            -0.09271842241287,
+            0,
+            0.0374606773257256
+          ]
+        }
+      },
+      "inactive_zones": {},
+      "health": {
+        "player": 12,
+        "wolf": 6
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {
+        "status": "cooking",
+        "remaining_ms": 3999.99999999999,
+        "worker_id": "worker"
+      }
+    },
+    "won": {
+      "player_id": "player",
+      "mode_id": "combat",
+      "paused": true,
+      "zone_snapshot": {
+        "zone_id": "arena",
+        "positions": {
+          "arch": [
+            -3,
+            0,
+            0
+          ],
+          "wolf": [
+            1.28847587108612,
+            0.000826869567390531,
+            -0.05443570017815
+          ],
+          "entry_0": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "inactive_zones": {
+        "cafe": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ]
+        }
+      },
+      "health": {
+        "player": 11,
+        "wolf": 0
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0,
+          "tea": 0,
+          "coins": 2,
+          "blade": 1,
+          "fang": 1
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "exchange:outfit:1": {
+          "action": "exchange",
+          "owner_id": "outfit",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:outfit:1",
+          "actor_id": "player"
+        },
+        "defeat:wolf": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "wolf"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:wolf",
+          "actor_id": "player"
+        },
+        "reward:improve": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      },
+      "cooldowns": {
+        "wolf": 0.616666666666666,
+        "player": 0.45
+      },
+      "goals": {},
+      "order": {
+        "status": "served",
+        "remaining_ms": 0,
+        "worker_id": "worker"
+      }
+    },
+    "arena": {
+      "player_id": "player",
+      "mode_id": "combat",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "arena",
+        "positions": {
+          "arch": [
+            -3,
+            0,
+            0
+          ],
+          "wolf": [
+            1.28847587108612,
+            0.000826869567390531,
+            -0.05443570017815
+          ],
+          "entry_0": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "inactive_zones": {
+        "cafe": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ]
+        }
+      },
+      "health": {
+        "player": 11,
+        "wolf": 0
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0,
+          "tea": 0,
+          "coins": 2,
+          "blade": 1,
+          "fang": 1
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "exchange:outfit:1": {
+          "action": "exchange",
+          "owner_id": "outfit",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:outfit:1",
+          "actor_id": "player"
+        },
+        "defeat:wolf": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "wolf"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:wolf",
+          "actor_id": "player"
+        },
+        "reward:improve": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      },
+      "cooldowns": {
+        "wolf": 0.616666666666666,
+        "player": 0.45
+      },
+      "goals": {},
+      "order": {
+        "status": "served",
+        "remaining_ms": 0,
+        "worker_id": "worker"
+      }
+    },
+    "reopened": {
+      "player_id": "player",
+      "mode_id": "combat",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "arena",
+        "positions": {
+          "arch": [
+            -3,
+            0,
+            0
+          ],
+          "wolf": [
+            1.28847587108612,
+            0.000826869567390531,
+            -0.05443570017815
+          ],
+          "entry_0": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            -3.25871157646179,
+            0,
+            0.0762889981269836
+          ]
+        }
+      },
+      "inactive_zones": {
+        "cafe": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ]
+        }
+      },
+      "health": {
+        "player": 11,
+        "wolf": 0
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0,
+          "tea": 0,
+          "coins": 2,
+          "blade": 1,
+          "fang": 1
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "exchange:outfit:1": {
+          "action": "exchange",
+          "owner_id": "outfit",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:outfit:1",
+          "actor_id": "player"
+        },
+        "defeat:wolf": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "wolf"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:wolf",
+          "actor_id": "player"
+        },
+        "reward:improve": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {
+        "status": "served",
+        "remaining_ms": 0,
+        "worker_id": "worker"
+      }
+    },
+    "returned": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "inactive_zones": {
+        "arena": {
+          "arch": [
+            -3,
+            0,
+            0
+          ],
+          "entry_0": [
+            0,
+            0,
+            0
+          ],
+          "wolf": [
+            1.28847587108612,
+            0.000826869567390531,
+            -0.05443570017815
+          ]
+        }
+      },
+      "health": {
+        "player": 11,
+        "wolf": 0
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0,
+          "tea": 0,
+          "coins": 2,
+          "blade": 1,
+          "fang": 1
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "exchange:outfit:1": {
+          "action": "exchange",
+          "owner_id": "outfit",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:outfit:1",
+          "actor_id": "player"
+        },
+        "defeat:wolf": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "wolf"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:wolf",
+          "actor_id": "player"
+        },
+        "reward:improve": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {
+        "status": "served",
+        "remaining_ms": 0,
+        "worker_id": "worker"
+      }
+    },
+    "recovered": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "bar": [
+            -3,
+            0,
+            0
+          ],
+          "door": [
+            3,
+            0,
+            0
+          ],
+          "guest": [
+            0,
+            0,
+            -2.5
+          ],
+          "outfit": [
+            0,
+            0,
+            2.5
+          ],
+          "roaster": [
+            -3,
+            0,
+            -2.5
+          ],
+          "worker": [
+            -1.61538481712341,
+            0,
+            -0.5769230723381
+          ],
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "player": [
+            0.299685299396515,
+            0,
+            0.74174702167511
+          ]
+        }
+      },
+      "inactive_zones": {
+        "arena": {
+          "arch": [
+            -3,
+            0,
+            0
+          ],
+          "entry_0": [
+            0,
+            0,
+            0
+          ],
+          "wolf": [
+            1.28847587108612,
+            0.000826869567390531,
+            -0.05443570017815
+          ]
+        }
+      },
+      "health": {
+        "player": 11,
+        "wolf": 0
+      },
+      "inventories": {
+        "player": {
+          "beans": 4,
+          "leaves": 0,
+          "tea": 0,
+          "coins": 2,
+          "blade": 1,
+          "fang": 1
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:A1:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "order:A1:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "A1"
+        },
+        "exchange:outfit:1": {
+          "action": "exchange",
+          "owner_id": "outfit",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:outfit:1",
+          "actor_id": "player"
+        },
+        "defeat:wolf": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "wolf"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:wolf",
+          "actor_id": "player"
+        },
+        "reward:improve": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {
+        "status": "served",
+        "remaining_ms": 0,
+        "worker_id": "worker"
+      }
+    }
+  },
+  "chromium": "161.0.8219.4",
+  "migrated": {
+    "player_id": "player_0",
+    "mode_id": "default",
+    "paused": false,
+    "zone_snapshot": {
+      "zone_id": "pier",
+      "positions": {
+        "player": [
+          0.5,
+          0,
+          0
+        ],
+        "desk-7": [
+          -0.5,
+          0,
+          0
+        ],
+        "player_0": [
+          0,
+          0,
+          1.10000205039978
+        ]
+      }
+    },
+    "inactive_zones": {},
+    "health": {},
+    "inventories": {
+      "player_0": {
+        "ferry-ticket": 1
+      }
+    },
+    "flags": {
+      "desk-7": true
+    },
+    "applied_operations": {
+      "grant_token:desk-7:ferry-ticket:1": {
+        "owner_id": "desk-7",
+        "actor_id": "player_0",
+        "action": "grant_token",
+        "token_id": "ferry-ticket"
+      }
+    },
+    "cooldowns": {},
+    "goals": {}
+  },
+  "godot": "4.3.stable.official.77dcf97d8"
+}

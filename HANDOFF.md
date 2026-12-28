@@ -267,6 +267,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H16 — Навигация по проходимой области (DONE)
 [x] H17 — Поведение работника и противника (DONE)
 [x] H18 — Добыча связывает два режима (DONE)
+[x] H19 — Сохранение и миграция состояния (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3846,3 +3847,45 @@ Two arena reloads and repeated events left 6 and 4 coins respectively.
 
 H16 plans around static props. A worker can block the player's automatic route
 beside the counter. H19 «Сохранение и миграция состояния» is next.
+
+## H19 — Сохранение и миграция состояния (2026-12-28)
+
+### What landed
+
+The v3 builder installs project-scoped save format 2 on native disk and Web
+localStorage. WorldState restores the active zone, mode, pause, positions, health,
+worker orders and timers. It rebuilds balances and consumed rewards from the
+journal against trusted rules. A bad record falls back to the last good copy.
+Newer and foreign saves stay untouched. The adapter migrates the original H07
+token snapshot. The 2D reader and its file remain separate.
+
+### Files touched
+
+Makefile, `backend/services/godot_v3/`, `tests/test_ir3_{save,scene}.py`,
+[H07 fixture](tests/fixtures/save_h07.json), `tests/live/ir3_save.{gd,py}`,
+[H19 evidence](tests/live/artifacts/h19/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-save test-ir3-state test-ir3-rewards test-integrator-geometry test-ir3-web`
+passed 30, 26, 58, 33 and 8 checks. Untagged, v1 and golden v2 trees matched
+`68e8403` byte for byte. With Godot off PATH,
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,441 Python tests,
+11/11 mocked contracts and 36 frontend tests. The live PostgreSQL checkpoint
+skipped without a DSN.
+
+With `GODOT_CORE_PATH`, `GODOT_WORKER_SOCKET` and Playwright set up,
+`/usr/bin/time -v make test-ir3-save-live` passed both tests on Fedora 45.
+[Godot 4.3](tests/live/artifacts/h19/native/bot.log) also read the untouched 2D save.
+[Eleven Chromium starts](tests/live/artifacts/h19/trace.json) used one profile
+and FastAPI preview origin. The [arena](tests/live/artifacts/h19/arena.png)
+and [cafe](tests/live/artifacts/h19/returned.png) retained two coins, one fang
+and the worker position. The run covered two corruptions, version 99, another project,
+migration and [denied storage](tests/live/artifacts/h19/unavailable.png).
+`make test-ir3-mode-live test-ir3-state-live test-ir3-rewards-live test-ir3-zone-change-live`
+passed 1, 1, 2 and 6 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The Web HUD shows a missing glyph for the exchange arrow. The v3 controls
+have no new-game action after defeat. H20 «Приёмка кафе и подземелья» is next.
