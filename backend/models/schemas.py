@@ -241,6 +241,23 @@ class ProjectWebBuild(Base):
     status = Column(String(16), nullable=False)  # waiting, blocked, exporting, ready, failed
 
 
+class ModuleRollback(Base):
+    """Pinned H19 data namespace and Web release, independent of the edit in flight."""
+
+    __tablename__ = "module_rollbacks"
+
+    project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    run_id = Column(Uuid(as_uuid=False), nullable=False)
+    job_id = Column(Uuid(as_uuid=False), nullable=False)
+    data_key = Column(String(128), nullable=False)
+    save_version = Column(Integer, nullable=False)
+    edit_id = Column(Uuid(as_uuid=False), nullable=False)
+    # Same data revision across manual Web re-exports. Keep the last working job during retry.
+    active_job_id = Column(Uuid(as_uuid=False))
+    # Private input for lease recovery only. Never in the prompt, checkpoint or export.
+    save_copy = Column(Text)
+
+
 class GenerationHistory(Base):
     """History of generation attempts for a project."""
 

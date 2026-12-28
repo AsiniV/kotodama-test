@@ -1,0 +1,606 @@
+{
+  "project_id": "4e16a248-13d4-4a68-8e29-2abb91b1fcc2",
+  "original": "091705ae-d81b-4b37-a82a-d97e7fe1c27e",
+  "chromium": "161.0.8219.4",
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [
+      1182,
+      665
+    ]
+  },
+  "incompatible": {
+    "run": "b21aca87-0573-415e-b69f-d3a951d29dc1",
+    "version": 99,
+    "reason": "Generation failed after 1 attempts. Rollback successful. Last error: Playtest failed: Incompatible 3D save"
+  },
+  "after_interrupt": {
+    "url": "http://localhost:8000/games/4e16a248-13d4-4a68-8e29-2abb91b1fcc2/091705ae-d81b-4b37-a82a-d97e7fe1c27e/4e16a248-13d4-4a68-8e29-2abb91b1fcc2_web.html",
+    "save": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "Mira": [
+            -5.54298639297485,
+            0,
+            -0.26674902439117
+          ],
+          "bar": [
+            -7,
+            0,
+            0
+          ],
+          "gate": [
+            7.5,
+            0,
+            -2
+          ],
+          "guest": [
+            -4,
+            0,
+            -2.5
+          ],
+          "hatch": [
+            -1,
+            0,
+            0
+          ],
+          "raider": [
+            6,
+            0,
+            -2
+          ],
+          "shop": [
+            -4,
+            0,
+            2.5
+          ],
+          "worker_a": [
+            4.05045080184937,
+            0,
+            -0.89109587669373
+          ],
+          "worker_b": [
+            3.80346155166626,
+            0,
+            -3.12488222122192
+          ],
+          "entry_0": [
+            -4,
+            0,
+            0
+          ],
+          "rts_switch_0": [
+            1,
+            0,
+            0
+          ],
+          "sandbox_switch_0": [
+            3,
+            0,
+            0
+          ],
+          "player": [
+            -4.91127681732178,
+            0.000940423051360995,
+            0.0382200628519058
+          ]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {
+          "entry_1": [
+            0,
+            0,
+            0
+          ],
+          "guard": [
+            1.25000143051147,
+            0.000821708294097334,
+            4.20738672346488e-07
+          ],
+          "stairs": [
+            -3,
+            0,
+            0
+          ]
+        }
+      },
+      "health": {
+        "Mira": 23,
+        "guard": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      },
+      "inventories": {
+        "player": {
+          "coffee": 0,
+          "water": 0,
+          "drink": 0,
+          "coins": 2,
+          "blade": 1,
+          "crystal": 1
+        }
+      },
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {
+        "status": "served",
+        "remaining_ms": 0,
+        "worker_id": "Mira"
+      }
+    }
+  },
+  "prepared": [
+    {
+      "job": "f597a40f-c1ba-4615-aa2f-7602033358de",
+      "engine": "4.3.stable.official.77dcf97d8",
+      "bytes": 1426320
+    },
+    {
+      "job": "49702350-1e60-42a0-9333-97693106582e",
+      "engine": "4.3.stable.official.77dcf97d8",
+      "bytes": 1426320
+    },
+    {
+      "job": "54f13c87-80ce-4759-81d4-95d08193634a",
+      "engine": "4.3.stable.official.77dcf97d8",
+      "bytes": 1426320
+    }
+  ],
+  "winner": "54f13c87-80ce-4759-81d4-95d08193634a",
+  "late": "49702350-1e60-42a0-9333-97693106582e",
+  "route": [
+    "cafe",
+    "upper_hall",
+    "cafe"
+  ],
+  "proof": "Migration3D:ok d39aeab7-9d0b-4b46-9168-9a1c857d6688 6733e0d488a8855de7d6d8d1ddaa5baaee1e4f9e3476e9ac3fb7e7dac70ffb55",
+  "ledger": [
+    [
+      1,
+      "generation",
+      "4e16a248-13d4-4a68-8e29-2abb91b1fcc2",
+      -1
+    ],
+    [
+      1,
+      "edit",
+      "d39aeab7-9d0b-4b46-9168-9a1c857d6688",
+      -1
+    ]
+  ],
+  "original_save": {
+    "player_id": "player",
+    "mode_id": "walk",
+    "paused": false,
+    "zone_snapshot": {
+      "zone_id": "cafe",
+      "positions": {
+        "Mira": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4.91127681732178,
+          0.000940423051360995,
+          0.0382200628519058
+        ]
+      }
+    },
+    "inactive_zones": {
+      "dungeon": {
+        "entry_1": [
+          0,
+          0,
+          0
+        ],
+        "guard": [
+          1.25000143051147,
+          0.000821708294097334,
+          4.20738672346488e-07
+        ],
+        "stairs": [
+          -3,
+          0,
+          0
+        ]
+      }
+    },
+    "health": {
+      "Mira": 23,
+      "guard": 0,
+      "player": 23,
+      "raider": 0,
+      "worker_a": 23,
+      "worker_b": 22
+    },
+    "inventories": {
+      "player": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      }
+    },
+    "flags": {},
+    "applied_operations": {
+      "order:cup:cooking": {
+        "action": "cooking",
+        "owner_id": "bar",
+        "actor_id": "player",
+        "order_id": "cup"
+      },
+      "order:cup:ready": {
+        "action": "ready",
+        "owner_id": "bar",
+        "actor_id": "player",
+        "order_id": "cup"
+      },
+      "order:cup:served": {
+        "action": "served",
+        "owner_id": "guest",
+        "actor_id": "player",
+        "order_id": "cup"
+      },
+      "exchange:shop:1": {
+        "action": "exchange",
+        "owner_id": "shop",
+        "actor_id": "player",
+        "quantity": 1,
+        "source_id": "player",
+        "recipient_id": "player"
+      },
+      "reward:equip": {
+        "action": "equip",
+        "cause": "exchange:shop:1",
+        "actor_id": "player"
+      },
+      "defeat:guard": {
+        "action": "defeat",
+        "actor_id": "player",
+        "owner_id": "guard"
+      },
+      "reward:drop": {
+        "action": "grant",
+        "cause": "defeat:guard",
+        "actor_id": "player"
+      },
+      "defeat:raider": {
+        "action": "defeat",
+        "actor_id": "worker_b",
+        "owner_id": "raider"
+      },
+      "build:workbench:cafe:3:2": {
+        "action": "build",
+        "actor_id": "player",
+        "instance_id": "build:workbench:cafe:3:2",
+        "object_id": "workbench",
+        "zone_id": "cafe",
+        "x": 4,
+        "z": 2.5,
+        "turn": 0
+      }
+    },
+    "cooldowns": {},
+    "goals": {},
+    "order": {
+      "status": "served",
+      "remaining_ms": 0,
+      "worker_id": "Mira"
+    }
+  },
+  "reopened": {
+    "player_id": "player",
+    "mode_id": "walk",
+    "paused": false,
+    "zone_snapshot": {
+      "zone_id": "cafe",
+      "positions": {
+        "Mira": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4.91127681732178,
+          0.000940423051360995,
+          0.0382200628519058
+        ],
+        "m5_floor_return": [
+          -4,
+          0,
+          0
+        ],
+        "m5_floor_up": [
+          -5.80000019073486,
+          0,
+          2.79999995231628
+        ]
+      }
+    },
+    "inactive_zones": {
+      "dungeon": {
+        "entry_1": [
+          0,
+          0,
+          0
+        ],
+        "guard": [
+          1.25000143051147,
+          0.000821708294097334,
+          4.20738672346488e-07
+        ],
+        "stairs": [
+          -3,
+          0,
+          0
+        ]
+      }
+    },
+    "health": {
+      "Mira": 23,
+      "guard": 0,
+      "player": 23,
+      "raider": 0,
+      "worker_a": 23,
+      "worker_b": 22
+    },
+    "inventories": {
+      "player": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      }
+    },
+    "flags": {},
+    "applied_operations": {
+      "order:cup:cooking": {
+        "action": "cooking",
+        "owner_id": "bar",
+        "actor_id": "player",
+        "order_id": "cup"
+      },
+      "order:cup:ready": {
+        "action": "ready",
+        "owner_id": "bar",
+        "actor_id": "player",
+        "order_id": "cup"
+      },
+      "order:cup:served": {
+        "action": "served",
+        "owner_id": "guest",
+        "actor_id": "player",
+        "order_id": "cup"
+      },
+      "exchange:shop:1": {
+        "action": "exchange",
+        "owner_id": "shop",
+        "actor_id": "player",
+        "quantity": 1,
+        "source_id": "player",
+        "recipient_id": "player"
+      },
+      "reward:equip": {
+        "action": "equip",
+        "cause": "exchange:shop:1",
+        "actor_id": "player"
+      },
+      "defeat:guard": {
+        "action": "defeat",
+        "actor_id": "player",
+        "owner_id": "guard"
+      },
+      "reward:drop": {
+        "action": "grant",
+        "cause": "defeat:guard",
+        "actor_id": "player"
+      },
+      "defeat:raider": {
+        "action": "defeat",
+        "actor_id": "worker_b",
+        "owner_id": "raider"
+      },
+      "build:workbench:cafe:3:2": {
+        "action": "build",
+        "actor_id": "player",
+        "instance_id": "build:workbench:cafe:3:2",
+        "object_id": "workbench",
+        "zone_id": "cafe",
+        "x": 4,
+        "z": 2.5,
+        "turn": 0
+      }
+    },
+    "cooldowns": {},
+    "goals": {},
+    "order": {
+      "status": "served",
+      "remaining_ms": 0,
+      "worker_id": "Mira"
+    }
+  },
+  "errors": [],
+  "incompatible_profile_url": "http://localhost:8000/games/4e16a248-13d4-4a68-8e29-2abb91b1fcc2/091705ae-d81b-4b37-a82a-d97e7fe1c27e/4e16a248-13d4-4a68-8e29-2abb91b1fcc2_web.html"
+}

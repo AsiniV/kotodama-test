@@ -56,6 +56,18 @@ def publish(staged: Path, target: Path) -> None:
         raise
 
 
+def restore_module_workspace(lease: Lease) -> None:
+    """A reclaimed, uncommitted edit may have died between workspace rename and SQL commit.
+
+    Only the locked, nonterminal lease can reach this point. The previous Web job
+    and its frozen source stay readable throughout, even before a reclaim.
+    """
+    for backup in run_root(lease).glob(f"*/previous-{lease.project_id}"):
+        # Only lease directories (not checkpoint snapshots) contain publish backups.
+        if str(UUID(backup.parent.name)) == backup.parent.name:
+            publish(backup, paths.project_workspace(lease.project_id))
+
+
 class GenerationSaver(BaseCheckpointSaver):
     """Fence the configured saver and keep one portable resume point in the job.
 

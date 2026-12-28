@@ -1,8 +1,10 @@
 """H40 offline. The real edit endpoint, reservations, graph, worker protocol and Web export."""
 
 import asyncio
+import hashlib
 import json
 import shutil
+from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -40,8 +42,8 @@ DELTA = {
 }
 
 
-@pytest.mark.parametrize("case", ["success", "resume", "foreign_zone", "script", "unsupported", "no_return"])
-async def test_edit_http(case, ownership_db, bearer_for, prepare_generation, worker_socket, monkeypatch):
+@asynccontextmanager
+async def edit_host(case, ownership_db, bearer_for, prepare_generation, worker_socket, monkeypatch):
     graph = prepare_generation()
     billing = BillingService()
     await billing.change_plan(1, "premium", "signup")
@@ -70,12 +72,28 @@ async def test_edit_http(case, ownership_db, bearer_for, prepare_generation, wor
         bot = project / "scripts/bot_player/bot_player.gd"
         if log.name == "export.log":
             assert not bot.exists()
-            return await export(command, project, env, log)
+            status = await export(command, project, env, log)
+            if edited:
+                entry = Path(command[-1])
+                sizes = {p.name: p.stat().st_size for p in (entry.with_suffix(".pck"), entry.with_suffix(".wasm"))}
+                config = json.dumps({"executable": entry.stem, "fileSizes": sizes})
+                entry.with_suffix(".js").write_bytes(
+                    b"if (typeof window !== 'undefined') {\n\twindow['Engine'] = Engine;\n}\n"
+                )
+                entry.write_text(
+                    f'<html><script src="{entry.stem}.js"></script><script>window.KotodamaSave = {{}};\n'
+                    f"const GODOT_CONFIG = {config};</script></html>"
+                )
+            return status
         evidence = EVIDENCE if edited else h27.EVIDENCE / "lighthouse/worker"
         shutil.copyfile(evidence / log.name, log)
         if log.name == "bot.log":
             assert bot.read_bytes() == DRIVER.read_bytes()
             if edited:
+                source = (project / "h19-copy.txt").read_bytes()
+                revision = json.loads((project / module_edit.REGISTRY).read_bytes())["save_revision"]
+                line = f"Migration3D:ok {revision} {hashlib.sha256(source).hexdigest()}"
+                log.write_text(line + "\n" + log.read_text())
                 head, raw = log.read_text().split(REPORT)
                 trace = json.loads(raw)
                 if case == "no_return":
@@ -93,13 +111,20 @@ async def test_edit_http(case, ownership_db, bearer_for, prepare_generation, wor
         start = await api.post(web.START, json={"text_description": live.CASE["text"]})
         assert start.status_code == 200, start.text
         pid = start.json()["project_id"]
+        await web.assert_finished(ownership_db, pid, pid, 1)
+        stages.clear()
+        yield api, pid, graph, billing, stages, requests
+
+
+@pytest.mark.parametrize("case", ["success", "resume", "foreign_zone", "script", "unsupported", "no_return"])
+async def test_edit_http(case, ownership_db, bearer_for, prepare_generation, worker_socket, monkeypatch):
+    async with edit_host(case, ownership_db, bearer_for, prepare_generation, worker_socket, monkeypatch) as host:
+        api, pid, graph, billing, stages, requests = host
         project = paths.godot_project_path(pid)
         url = f"{web.GEN}/{pid}/edit"
-        await web.assert_finished(ownership_db, pid, pid, 1)
         initial = await web.status(api, pid)
         before = live.hashes(project)
         funds = await billing.get_balance(1)
-        stages.clear()
         for other in (2, 3):
             assert (await api.post(url, headers=bearer_for(other), json=BODY)).status_code == 404
         assert (await api.post(url, json=dict(BODY, extension=DELTA))).status_code == 422
@@ -163,7 +188,9 @@ async def test_edit_http(case, ownership_db, bearer_for, prepare_generation, wor
             "scenes/floor_landing.tscn",
             "scenes/zone_upper_hall.tscn",
         }
-        assert stages == [(True, stage) for stage in ("import.log", "bot.log", "import.log", "export.log")]
+        # On takeover the graph resumes after acceptance. Export is private to each lease.
+        exports = ["import.log", "export.log"] * (2 if case == "resume" else 1)
+        assert stages == [(True, stage) for stage in ["import.log", "bot.log", *exports]]
         assert (await api.post(f"{web.GEN}/{pid}/preview")).status_code == 200
         assert (await api.get(f"{web.GEN}/{pid}/download?format=web")).status_code == 200
         assert (await api.post(url, json=BODY)).status_code == 409

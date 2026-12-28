@@ -32,14 +32,14 @@ from backend.api.preview import GAME_MEDIA, current_web_build, metadata as previ
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
 from backend.models.schemas import (
-    GenerationJob, GenerationProgressRecord, Project, ProjectTokenReservation, ProjectWebBuild,
+    GenerationJob, GenerationProgressRecord, ModuleRollback, Project, ProjectTokenReservation, ProjectWebBuild,
 )
 from backend.services import generation_checkpoint
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
-from backend.services.web_build import snapshot_source, source_root
+from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
-from backend.services.godot_v3.module_edit import EditInput, FloorEdit, fingerprint, plan_edit
+from backend.services.godot_v3.module_edit import EditInput, FloorEdit, FloorRequest, REGISTRY, fingerprint, plan_edit
 from backend.services.ir3_planner import UnsupportedMechanicError, is_web_plan, plan_from_prompt
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
@@ -124,14 +124,18 @@ async def _start_generation(
 
 @router.post("/{project_id}/edit", response_model=GenerationResponse)
 async def edit_project(
-    project_id: str, request: WizardInput | PromptStartRequest, background_tasks: BackgroundTasks,
+    project_id: str, request: WizardInput | FloorRequest, background_tasks: BackgroundTasks,
     user: CurrentUser, db: Database,
 ):
     await require_owner(project_id, user, db)
-    if isinstance(request, PromptStartRequest):
+    save_copy = None
+    if isinstance(request, FloorRequest):
         await require_available_token(get_billing_service(), db, user.id, "edit")
-        build = await db.get(ProjectWebBuild, project_id)
-        if not build or build.status != "ready":
+        save_copy = request.save_copy
+        if save_copy and len(save_copy.encode()) > 4 * 1024 * 1024:
+            raise HTTPException(422, "Oversized 3D save")
+        build, _ = await current_web_build(project_id, user.id, db)
+        if build.status != "ready" or not build.run_id:
             raise HTTPException(409, "Wait for a published 3D game before editing")
         job = await db.get(GenerationJob, build.run_id)
         if (not job or job.project_id != project_id or job.status != "completed"
@@ -152,16 +156,17 @@ async def edit_project(
             raise HTTPException(422, "Only a new hall with two-way stairs is supported")
         request = FloorEdit(
             text_description=request.text_description, plan=base.plan, game_ir=base.game_ir,
-            progression_check=base.progression_check, base_run_id=build.run_id, base_sha256=digest, extension=addition,
+            progression_check=base.progression_check, base_run_id=build.run_id, base_job_id=build.job_id,
+            base_sha256=digest, extension=addition,
         )
     elif request.lore_collection_id is not None:
         await get_collection(request.lore_collection_id, user, db)
-    return await _queue_run(request, background_tasks, user.id, project_id, "edit")
+    return await _queue_run(request, background_tasks, user.id, project_id, "edit", save_copy=save_copy)
 
 
 async def _queue_run(
     request: WizardInput | PlannedGame3D, tasks: BackgroundTasks, user_id: int, project_id: str, token: TokenType,
-    *, description: str | None = None,
+    *, description: str | None = None, save_copy: str | None = None,
 ):
     billing = get_billing_service()
     operation_id = project_id if token == "generation" else str(uuid.uuid4())
@@ -191,12 +196,18 @@ async def _queue_run(
             ).order_by(GenerationJob.created_at).limit(1))
             if isinstance(request, FloorEdit):
                 # Planning runs outside the lock. A competing edit may already have won admission.
-                current = await db.get(ProjectWebBuild, project_id)
-                if not current or current.status != "ready" or current.run_id != request.base_run_id:
+                current = await db.get(ProjectWebBuild, project_id, with_for_update=True)
+                release, _ = await current_web_build(project_id, user_id, db)
+                if (not current or current.status not in {"ready", "blocked"} or release.status != "ready"
+                        or (release.run_id, release.job_id) != (request.base_run_id, request.base_job_id)):
                     raise HTTPException(409, "Project changed during planning")
+                await db.merge(ModuleRollback(
+                    project_id=project_id, run_id=release.run_id, job_id=release.job_id, edit_id=operation_id,
+                    data_key=save_key(project_id), save_version=2, save_copy=save_copy,
+                ))
             elif original and original.get("status") == "planned":
                 raise HTTPException(409, "The 2D wizard cannot edit a 3D project")
-        # Invalidate the previous publication in the very transaction that admits the edit.
+        # Track the attempt independently of the pinned playable 3D release.
         await db.merge(ProjectWebBuild(project_id=project_id, run_id=operation_id, job_id=None, status="waiting"))
         db.add(GenerationJob(
             operation_id=operation_id, project_id=project_id, wizard=wizard.model_dump(mode="json"),
@@ -232,6 +243,11 @@ async def _run_and_settle(lease: Lease) -> None:
     lease.progress.operation = token  # A pre-upgrade queued job may only have timing.run_id.
 
     job = None
+    module = token == "edit" and lease.wizard.get("status") == "planned"
+    if module and lease.attempts > 1:
+        async with get_db_session() as db:
+            await lease.fence(db)
+            generation_checkpoint.restore_module_workspace(lease)
     context = current_lease.set(lease)
     try:
         try:
@@ -258,12 +274,36 @@ async def _run_and_settle(lease: Lease) -> None:
             try:
                 await asyncio.to_thread(snapshot_source, project_id, operation_id, staging=staged_web)
                 job = web_job(project_id, user_id, user_id, operation_id)
+                if module:
+                    revision = json.loads((staged_web / operation_id / REGISTRY).read_bytes())["save_revision"]
+                    if revision != operation_id:
+                        raise ValueError("Wrong 3D data revision")
+                    timing = lease.progress.timing
+                    timing.advance("export_queue", progress.clock())
+                    timing.advance("export", progress.clock())
+                    entry = await get_export_service().prepare_module(job, staged_web)
             except Exception:
                 logger.exception("Could not stage Web export for %s", project_id)
+                if module:
+                    job = None
+                    message = "3D Web export failed. The previous release is still playable."
+                    await progress.finalize(project_id, success=False, stage="failed", error_message=message)
+                    result = {"success": False}
+                    if lease.progress.result_snapshot:
+                        lease.progress.result_snapshot.update(success=False, error_message=message)
 
         billing = get_billing_service()
         async with billing.account_transaction(user_id) as db:
             await lease.fence(db)
+            if module:
+                # A stale attempt must lose before any ledger or shared filesystem change.
+                current = await db.get(ProjectWebBuild, project_id, with_for_update=True)
+                pin = await db.get(ModuleRollback, project_id, with_for_update=True)
+                if (not current or current.run_id != operation_id or current.status != "waiting"
+                        or not pin or pin.edit_id != operation_id or pin.run_id != lease.wizard["base_run_id"]
+                        or pin.job_id != lease.wizard["base_job_id"]):
+                    raise LeaseLost(operation_id)
+                pin.save_copy = None
             try:
                 charged = await settle_run(
                     result, billing, user_id=user_id, project_id=project_id,
@@ -279,11 +319,11 @@ async def _run_and_settle(lease: Lease) -> None:
             await db.flush()
             await lease.fence(db, status="completed" if charged else "failed",
                               lease_id=None, lease_until=None, checkpoint=None)
-            if charged or token == "generation":
+            if not module and (charged or token == "generation"):
                 generation_checkpoint.publish(work, paths.project_workspace(project_id))
             if not charged:
                 job = None
-            if job:
+            if job and not module:
                 try:
                     generation_checkpoint.publish(staged_web, source_root(project_id))
                 except (OSError, ValueError):
@@ -291,7 +331,7 @@ async def _run_and_settle(lease: Lease) -> None:
                     logger.exception("Could not publish Web source for %s", project_id)
             await db.execute(update(ProjectWebBuild).where(
                 ProjectWebBuild.project_id == project_id, ProjectWebBuild.run_id == operation_id,
-            ).values(status="exporting" if job else ("failed" if charged else "blocked"),
+            ).values(status=("ready" if module else "exporting") if job else ("failed" if charged else "blocked"),
                      job_id=job.job_id if job else None))
             if token == "generation":
                 # Older Postgres installations use a native project_status enum.
@@ -299,12 +339,24 @@ async def _run_and_settle(lease: Lease) -> None:
                 await db.execute(update(Project).where(Project.id == project_id).values(status=status))
             await progress.persist(db, lease.progress)
             await db.execute(delete(ProjectTokenReservation).where(ProjectTokenReservation.operation_id == operation_id))
+            if module and job:
+                pin.active_job_id = job.job_id
+                await db.flush()
+                if not complete_module_bundle(entry):
+                    raise ValueError("Module Web bundle changed before publication")
+                # The DB commit is the publication point. Keep the old run source and Web job intact.
+                generation_checkpoint.publish(staged_web / operation_id, source_root(project_id) / operation_id)
+                generation_checkpoint.publish(entry.parent, job.config.output_path.parent)
+                generation_checkpoint.publish(work, paths.project_workspace(project_id))
     finally:
         current_lease.reset(context)
 
     await progress.cache(lease.progress)
     await asyncio.to_thread(shutil.rmtree, generation_checkpoint.run_root(lease), ignore_errors=True)
-    if job:
+    if module and job:
+        get_export_service().record_module(job)
+        await lease.progress.timing.published(progress.clock())
+    elif job:
         service = get_export_service()
         if await service.queue_web_job(job, automatic=True):
             await service.process_queue()
@@ -490,7 +542,7 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
                 "timing": progress.timing,
             }
 
-    web_export, _ = await current_web_build(project_id, owner_id, db)
+    web_export, _ = await current_web_build(project_id, owner_id, db, fallback=False)
     eta = _remaining_seconds(web_export, view)
     if view is None:
         # A published bundle can outlive the progress store, including on legacy projects.
@@ -512,6 +564,9 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
     )
     if view.get("timing") and view["timing"].is_3d:
         response.is_3d = True
+        playable, html = await current_web_build(project_id, owner_id, db)
+        if html:
+            response.playable = playable
     if include_thumbnail and response.status in ("completed", "failed"):
         try:
             response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id)
@@ -561,6 +616,10 @@ async def download_project(
             _raise_artifact_or_unknown(project_id, workspace, format)
     if format == "source":
         source_dir = workspace / paths.GODOT_PROJECT_DIR_NAME
+        if await db.get(ModuleRollback, safe_id):
+            release, _ = await current_web_build(safe_id, owner_id, db)
+            if release.status == "ready":
+                source_dir = source_root(safe_id) / release.run_id
         if not source_dir.is_dir() or source_dir.resolve() != source_dir:
             _raise_artifact_or_unknown(project_id, workspace, format)
         file_path = await _archive_download(tasks, f"{safe_id}_source.zip", source_dir, source_dir.rglob("*"))

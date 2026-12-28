@@ -1,6 +1,8 @@
 """Replay player input on a private v3 snapshot. The caller owns all game expectations."""
 
 import asyncio
+import hashlib
+import json
 import re
 import shutil
 import tempfile
@@ -114,7 +116,7 @@ def read_trace(output: Path, plan: RoutePlan) -> Trace:
     return trace
 
 
-async def play_route(project: Path, output: Path, plan: RoutePlan) -> Trace:
+async def play_route(project: Path, output: Path, plan: RoutePlan, *, save_copy: str | None = None) -> Trace:
     """Use the same playtest job, X11 capture slots and deadline as other worker probes."""
     with tempfile.TemporaryDirectory(prefix="kotodama-route-") as tmp:
         snapshot = Path(tmp) / "input"
@@ -122,9 +124,21 @@ async def play_route(project: Path, output: Path, plan: RoutePlan) -> Trace:
         driver = snapshot / BOT_SCRIPT
         driver.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(DRIVER, driver)
+        if save_copy is not None:
+            revision = json.loads((snapshot / "data/extensions_3d.json").read_bytes())["save_revision"]
+            with (snapshot / "h19-copy.txt").open("xb") as stream:
+                stream.write(save_copy.encode())
         result = await godot_dispatch.dispatch(
             snapshot, output, timeout=60, kind="playtest", scenario={**plan.model_dump(), "max_frames": plan.max_frames}
         )
     if result["status"] != "ok":
+        log = output / "bot.log"
+        if save_copy is not None and log.is_file() and "Incompatible 3D save" in log.read_text(errors="replace"):
+            raise ValueError("Incompatible 3D save")
         raise RuntimeError(result.get("error") or result["status"])
-    return read_trace(output, plan)
+    trace = read_trace(output, plan)
+    if save_copy is not None:
+        expected = f"Migration3D:ok {revision} {hashlib.sha256(save_copy.encode()).hexdigest()}"
+        if (output / "bot.log").read_text().splitlines().count(expected) != 1:
+            raise ValueError("Missing save migration confirmation")
+    return trace

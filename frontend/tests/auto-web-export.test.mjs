@@ -57,6 +57,20 @@ test('library keeps polling through generation completion and enables Play only 
   assert.ok(ui.calls.every(call => !call.method));
 });
 
+test('an interrupted 3D edit keeps Play during polling and allows retry after failure', async t => {
+  const snapshot = (status, build) => Response.json({
+    is_3d: true, run_id: 'edit', status, web_export: web(build),
+    playable: { status: 'ready', run_id: 'game', job_id: 'original' },
+  });
+  const ui = await open(t, Projects, list(), snapshot('running', 'waiting'), snapshot('failed', 'blocked'));
+  assert.equal(ui.play().length, 1);
+  assert.equal(ui.page.root.findAllByType('textarea').length, 0);
+  await ui.tick();
+  assert.equal(ui.play().length, 1);
+  assert.equal(ui.page.root.findAllByType('textarea').length, 1);
+  assert.equal(ui.timers.length, 0);
+});
+
 test('export retry targets the failed edit without starting generation', async t => {
   const ui = await open(t, Projects, list(), state('failed'), Response.json({ job_id: 'retry' }), state('ready'));
   assert.ok(ui.button('Играть').props.disabled);

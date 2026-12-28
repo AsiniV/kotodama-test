@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -61,11 +62,19 @@ class FloorReply(BaseModel):
     addition: FloorAddition | None
 
 
+class FloorRequest(PromptStartRequest):
+    # The browser can supply a read-only H19 envelope. Never forward it to the planner.
+    save_copy: str | None = Field(
+        default=None, min_length=1, max_length=4 * 1024 * 1024, strict=True, pattern=r"^[^\x00]+$",
+    )
+
+
 class FloorEdit(PlannedGame3D):
     """Durable job. The original, accepted host IR is independent of the model's delta."""
 
     extension: FloorAddition
     base_run_id: str
+    base_job_id: str | None = None
     base_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
@@ -276,6 +285,9 @@ def verify_registry(project: Path, seed: dict, modules: list[module_manifest.Mod
     modes = module_manifest.decode_object(read_file(project / "data/modes_3d.json", 1024 * 1024))
     mode = modes["start"]
     home = seed["zone_snapshot"]["zone_id"]
+    revision = registry.pop("save_revision", None)
+    if revision is not None and (not isinstance(revision, str) or str(UUID(revision)) != revision):
+        raise ValueError("Invalid save revision")
     (floor,) = modules
     tables = len(floor.manifest.objects)
     if (
@@ -289,7 +301,7 @@ def verify_registry(project: Path, seed: dict, modules: list[module_manifest.Mod
         raise ValueError("Invalid floor extension registry or manifest")
 
 
-def install(project: Path, project_id: str, edit: FloorEdit) -> None:
+def install(project: Path, project_id: str, edit: FloorEdit, revision: str | None = None) -> None:
     """Append to the lease's private copy. No full integrator, art or model pass."""
     host = edit.game_ir
     if fingerprint(project, project_id, host) != edit.base_sha256:
@@ -299,6 +311,8 @@ def install(project: Path, project_id: str, edit: FloorEdit) -> None:
     modules = module_manifest.load_modules(project / module_manifest.ROOT)
     graph = ir.mode_graph
     registry = _registry(floor, graph.start_mode_id)
+    if revision:
+        registry["save_revision"] = revision
     (project / REGISTRY).write_text(json.dumps(registry, sort_keys=True))
     verify_registry(project, json.loads((project / "data/world_3d.json").read_bytes()), modules)
 
@@ -320,10 +334,12 @@ def install(project: Path, project_id: str, edit: FloorEdit) -> None:
 
     # Existing H39 workspaces predate the optional loader. Only upgrade trusted v3 adapters.
     runtime = project / "scripts/modules"
+    # H40 already has a registry but predates copy-on-write save slots.
+    for name in ("save_3d.gd", "world_state.gd"):
+        (runtime / name).write_bytes(Path(__file__).with_name(name).read_bytes())
     if not (runtime / "extension_registry.gd").exists():
         for name in (
             "extension_registry",
-            "world_state",
             "game_mode_manager",
             "room_3d",
             "zone_candidate",

@@ -1,4 +1,6 @@
 """Run-scoped Godot inputs and the publication gate shared by preview and download."""
+import hashlib
+import json
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,8 +9,13 @@ from sqlalchemy import update
 
 from backend.core import paths
 from backend.db.session import get_db_session
-from backend.models.schemas import ProjectWebBuild
+from backend.models.schemas import ModuleRollback, ProjectWebBuild
 from backend.services.godot_dispatch import copy_project
+
+
+def save_key(project_id: str) -> str:
+    """H19 base slot. The edited game writes to <base>.<edit run ID>."""
+    return "kotodama.ir3." + hashlib.sha256(project_id.encode()).hexdigest()
 
 
 def source_root(project_id: str) -> Path:
@@ -61,6 +68,31 @@ def complete_bundle(html: Path, *, check_magic: bool = False) -> bool:
         return False
 
 
+def complete_module_bundle(html: Path) -> bool:
+    """Check the fixed Godot Web template as data, including truncated files with valid magic."""
+    if not complete_bundle(html, check_magic=True):
+        return False
+    try:
+        page = html.read_text(encoding="utf-8")
+        config, _ = json.JSONDecoder().raw_decode(page.split("const GODOT_CONFIG = ", 1)[1])
+        # Godot 4.3 omits the loader from fileSizes. Both Web templates end
+        # with this global export. Check the tail without executing the JS.
+        footer = b"window['Engine'] = Engine;\n}\n"
+        with html.with_suffix(".js").open("rb") as loader:
+            loader.seek(-len(footer), 2)
+            if loader.read() != footer:
+                return False
+        return (
+            config["executable"] == html.stem
+            and f'src="{html.stem}.js"' in page
+            and "window.KotodamaSave" in page and "</html>" in page
+            and all(config["fileSizes"][path.name] == path.stat().st_size
+                    for path in (html.with_suffix(".pck"), html.with_suffix(".wasm")))
+        )
+    except (OSError, ValueError, IndexError, KeyError, TypeError, RecursionError):
+        return False
+
+
 async def finish_web_build(project_id: str, run_id: str, job_id: str, success: bool) -> bool:
     # A worker may finish after a retry, an edit or deletion, even on another API process.
     async with get_db_session() as db:
@@ -70,4 +102,8 @@ async def finish_web_build(project_id: str, run_id: str, job_id: str, success: b
             ProjectWebBuild.job_id == job_id,
             ProjectWebBuild.status == "exporting",
         ).values(status="ready" if success else "failed"))
+        if changed.rowcount == 1 and success:
+            await db.execute(update(ModuleRollback).where(
+                ModuleRollback.project_id == project_id, ModuleRollback.edit_id == run_id,
+            ).values(active_job_id=job_id))
     return changed.rowcount == 1

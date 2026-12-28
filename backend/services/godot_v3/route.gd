@@ -141,7 +141,41 @@ func _record_scale() -> void:
 		scales.append(Engine.time_scale)
 
 
+# Read only the private worker input. Replay into a detached WorldState so
+# neither the stored journal nor the independent staircase route is mutated.
+func _check_migration() -> bool:
+	var world := root.get_node("WorldState")
+	var seed: Dictionary = world.serialize()
+	var raw := FileAccess.get_file_as_string("res://h19-copy.txt")
+	var digest := raw.sha256_text()
+	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/extensions_3d.json"))
+	if raw.is_empty():
+		# An unplayed game has no browser record. Exercise the original spawn
+		# projection, before the loader added any floor positions.
+		var old := seed.duplicate(true)
+		for id: String in registry.positions:
+			old.zone_snapshot.positions.erase(id)
+		var modes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/modes_3d.json"))
+		var data: Dictionary = world.Adapter.capture(old, modes.start, false, {}, {})
+		raw = world.SaveStore.envelope(seed.world_id, JSON.stringify(data, "", false, true))
+	var probe: Node = world.get_script().new()
+	probe._state = seed
+	var restored: Dictionary = probe._store.check_copy(seed.world_id, raw, probe._decode_save)
+	probe.free()
+	if restored.is_empty():
+		return false
+	var migrated: String = world.SaveStore.envelope(seed.world_id, JSON.stringify(restored, "", false, true))
+	if migrated.to_utf8_buffer().size() > world.SaveStore.MAX_BYTES:
+		return false
+	print("Migration3D:ok ", registry.save_revision, " ", digest)
+	return true
+
+
 func _run() -> void:
+	if FileAccess.file_exists("res://h19-copy.txt") and not _check_migration():
+		push_error("Incompatible 3D save")
+		quit(1)
+		return
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
 	var bus := root.get_node("SignalBus")
 	bus.connect(&"module_level_loaded", func(id): events.append(["load", id]))

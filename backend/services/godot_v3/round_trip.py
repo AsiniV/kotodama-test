@@ -104,7 +104,9 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         raise ValueError("Incomplete 3D walk to counter or doors")
 
 
-async def play_round_trip(project: Path, plan: GamePlan3D, *, floor: bool = False) -> RoundTripReport:
+async def play_round_trip(
+    project: Path, plan: GamePlan3D, *, floor: bool = False, save_copy: str | None = None,
+) -> RoundTripReport:
     if floor:
         route = floor_route.inputs(plan)
     elif model_set.bindings(plan):
@@ -117,7 +119,10 @@ async def play_round_trip(project: Path, plan: GamePlan3D, *, floor: bool = Fals
         route = inputs(plan)
     output = project.parent / "playtests" / ("run-floor" if floor else "run-1")
     output.parent.mkdir(exist_ok=True)
-    trace = await play_route(project, output, route)
+    if floor:
+        trace = await play_route(project, output, route, save_copy=save_copy)
+    else:
+        trace = await play_route(project, output, route)
     (floor_route.verify if floor else verify)(plan, trace)
     screenshots = [output / f"frame-{frame}.png" for frame in (1, route.max_frames)]
     for path in screenshots:
