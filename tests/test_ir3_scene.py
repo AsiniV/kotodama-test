@@ -171,6 +171,7 @@ def test_candidates_are_private_and_reproducible(tmp_path):
         "scripts/modules/world_state.gd",
         "scripts/modules/save_3d.gd",
         "scripts/modules/save_adapter.gd",
+        "scripts/modules/extension_registry.gd",
         "scripts/modules/zone_candidate.gd",
         "scripts/modules/ink.gdshader",
         "scripts/modules/style_3d.gd",

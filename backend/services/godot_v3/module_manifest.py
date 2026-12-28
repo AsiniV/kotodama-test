@@ -193,7 +193,7 @@ def load_modules(root: Path, host: GameIRV3 | None = None) -> list[Module]:
                 stack.callback(os.close, directories[name])
             modules = _order({name: _manifest(fd, name) for name, fd in directories.items()}, host)
             if host:
-                _check_namespaces(host, modules)
+                check_namespaces(host, modules)
             for module in modules:
                 _resources(directories[module.manifest.module_id], module)
             return modules
@@ -201,7 +201,7 @@ def load_modules(root: Path, host: GameIRV3 | None = None) -> list[Module]:
         raise ValueError("Missing or unsafe module directory or file") from exc
 
 
-def _check_namespaces(ir: GameIRV3, modules: list[Module]) -> None:
+def check_namespaces(ir: GameIRV3, modules: list[Module], *, added_zones: set[str] | None = None) -> None:
     """Never let an extension satisfy broken host references or take over a host namespace."""
     report = validate_game_ir(ir)
     if not report.ok:
@@ -214,6 +214,10 @@ def _check_namespaces(ir: GameIRV3, modules: list[Module]) -> None:
         reserved.update(r.resource_id for r in ir.ledger.resources)
     if ir.mode_graph:
         reserved.update(t.condition.flag for t in ir.mode_graph.transitions if isinstance(t.condition, RuntimeFlag3D))
+    for zone in added_zones or ():
+        if zone.lower() in {key.lower() for key in reserved}:
+            raise ValueError(f"Occupied extension zone {zone}")
+        zones.add(zone)
     for module in modules:
         if any(key.lower().startswith(module.prefix) for key in reserved):
             raise ValueError(f"Host occupies module namespace {module.prefix}")

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from backend.schemas.agent_schemas import GamePlan3D
 from backend.services import model_set
 from backend.services.cafe_plan import cafe_terms
-from backend.services.godot_v3 import MAIN_SCENE, cafe_loop, hybrid_loop, model_route
+from backend.services.godot_v3 import MAIN_SCENE, cafe_loop, floor_route, hybrid_loop, model_route
 from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
 from backend.services.hybrid_plan import hybrid_terms
 
@@ -104,8 +104,10 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         raise ValueError("Incomplete 3D walk to counter or doors")
 
 
-async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
-    if model_set.bindings(plan):
+async def play_round_trip(project: Path, plan: GamePlan3D, *, floor: bool = False) -> RoundTripReport:
+    if floor:
+        route = floor_route.inputs(plan)
+    elif model_set.bindings(plan):
         route = model_route.inputs()
     elif hybrid_terms(plan):
         route = hybrid_loop.inputs()
@@ -113,10 +115,10 @@ async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
         route = cafe_loop.inputs()
     else:
         route = inputs(plan)
-    output = project.parent / "playtests" / "run-1"
+    output = project.parent / "playtests" / ("run-floor" if floor else "run-1")
     output.parent.mkdir(exist_ok=True)
     trace = await play_route(project, output, route)
-    verify(plan, trace)
+    (floor_route.verify if floor else verify)(plan, trace)
     screenshots = [output / f"frame-{frame}.png" for frame in (1, route.max_frames)]
     for path in screenshots:
         with Image.open(path, formats=["PNG"]) as image:

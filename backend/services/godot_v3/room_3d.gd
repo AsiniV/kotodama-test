@@ -1,5 +1,6 @@
 extends Node3D
 ## The registry belongs to this room, including when a single view is replaced.
+const Extensions := preload("res://scripts/modules/extension_registry.gd")
 @export_node_path("CharacterBody3D") var player_path: NodePath
 var _views := {}
 
@@ -19,6 +20,7 @@ func _enter_tree() -> void:
 		add_child(zone)
 		move_child(zone, 0)
 		player_path = get_path_to(player)
+	Extensions.attach(zone)
 	# Install saved transforms before registering the bodies with physics.
 	for child in zone.get_children():
 		_bind(child)

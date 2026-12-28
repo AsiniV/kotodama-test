@@ -1,0 +1,211 @@
+{
+  "first_job": "0dd0efcf-56f5-4b20-8ade-4aeb6287b6f4",
+  "edit_job": "027b8ed3-515c-4378-ac1e-223e252efcee",
+  "ledger": [
+    [
+      1,
+      "generation",
+      "a792443f-0a7d-49c6-aa22-c5ee12946db7",
+      -1
+    ],
+    [
+      1,
+      "edit",
+      "c27ee846-0012-434c-85cc-b6bd0e99b75f",
+      -1
+    ]
+  ],
+  "rooms": [
+    "cafe",
+    "upper_hall",
+    "cafe"
+  ],
+  "before": {
+    "data/asset_recipes/reward_model.json": "01b0deeac8e99461607b360b63cda86fcfc0e11e992c57ac551094b64a4dc54f",
+    "data/asset_recipes/table_model.json": "873d9edbd09fa7e067a8589e66ffbf4f3a09383b785f62f1caab0ae8ccd14411",
+    "data/asset_recipes/tool_model.json": "2a0e343a6d591783daece1c58adeecf2844a39237a19c3d6678c6912d8f6257a",
+    "data/modes_3d.json": "5c524a533a8982d8cff1c32f4bb38cee94881ccb23445cb2e6078799c3c9aba6",
+    "data/world_3d.json": "54e20539a09b7b3b1c014dd716f00c0042308a3c36bd10acc9963472f2b6c809",
+    "export_presets.cfg": "c03b5c1bafbebd36d92d2ac98f4875115b514fa3f466d6e51a911ac7fdc52126",
+    "models/reward_model/model.glb": "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+    "models/reward_model/report.json": "58b9c61928362518f19210720961b49a671a33b4100d8e7405ad29266effd7bc",
+    "models/table_model/model.glb": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+    "models/table_model/report.json": "b1387b7f671b0f80fda091f825681979e7558c57d3c0110e51454d9337b5bd95",
+    "models/tool_model/model.glb": "1270e25a8392f4568fb57eb27a1207ef3d2ee4f7447fb646b164c5e7e00e4b2d",
+    "models/tool_model/report.json": "ba62a34dc2cde7f61f1407277d8f55fe3b2d219d04247520fd361ceccb039c6a",
+    "project.godot": "943b94c0622da66f1e8a90c4a0e0875788cefbf3a73b1856f7f3825aedde7f29",
+    "scenes/room_3d.tscn": "1cce77c50e9c41c6fb6bb87b971dcb49b4745d414b28b7fc067cf60bc7015b82",
+    "scripts/core/input_manager.gd": "1bb3eafb490acb8017e850b4e6f7e7712dc1e8db559bed16650bca8c05b5e85a",
+    "scripts/core/signal_bus.gd": "675c2327967915ad74648bd05ba309578511c1a211d1b4159e3e868f37579e80",
+    "scripts/core/state_machine.gd": "cd68be7080b1ed2acf85d2f7e13bd52ac417010fecd9bb8d7dfcc10358ac35dc",
+    "scripts/modules/extension_registry.gd": "609d655edfc7b007196b76ce3845ec653103ca2cc8dfa13bd5d8c5e91cb307f2",
+    "scripts/modules/game_mode_manager.gd": "c505fedbcb86650f0a05e49980f208b90228c4773eebf81cae5f3f6dbd684bce",
+    "scripts/modules/ink.gdshader": "9e89d92e136aa79c501edca292eda5a7e2fc1f65aa5a01cc091a3a4977916755",
+    "scripts/modules/interact_input_3d.gd": "034e82f1f52ac1c4aa5d480e201153be38de78a4617a441ed68cb5f95a89b4df",
+    "scripts/modules/interactable_3d.gd": "fabe19d551ac1ac94831f0517102e7f8e2256860137580ed0b706edf8584dc7e",
+    "scripts/modules/model_3d.gd": "5cffceef814b1a33742e7f1fcce094db651c96e8cea0f68963aaf90a88360219",
+    "scripts/modules/pickup_3d.gd": "c96a3a2419c11b5e3ee6d3b03b5ebb8aabc5c665c00e37efd3d7ab4d0236e2f3",
+    "scripts/modules/room_3d.gd": "6d01e238f39dc68d99a9f7e4712ff6c3dead43b132f7f9b718b99098a891c0cd",
+    "scripts/modules/save_3d.gd": "762da09bc7a2bfff86296bb28800c9d6d9dfaafd654f138f4e1f0ebb7ce9934b",
+    "scripts/modules/save_adapter.gd": "567272225b23244132ef3ecab6ca6658896a7a318b9354801316050c96612298",
+    "scripts/modules/style_3d.gd": "ebfc4955d222dbc81409646b6d350dcfec29fb459494246e59cba10c5ae3aafc",
+    "scripts/modules/token_hud.gd": "440581c132001c065c1f9e49a178b48b7ea1f212d3702f90bb0aa0e1596a9a4b",
+    "scripts/modules/walk_3d.gd": "9c2cb379beed0230683b66c4d13a31d745131e747491db6ceac638b4c23e83fb",
+    "scripts/modules/walk_input_3d.gd": "3aed47e62f1b160711de0416537af1bc3cbb2c807cfddeb320f0d645f8003025",
+    "scripts/modules/world_state.gd": "9de95609aea4271155a58ecc7db0f4f847b4fe0cd8db30bcdf28bdb8e852db3b",
+    "scripts/modules/zone_candidate.gd": "f1dd8ce77c5fc2bb5ae0012ec3b10a440756bf66ffaebd1d7048fd23972e4743"
+  },
+  "after": {
+    "data/asset_recipes/reward_model.json": "01b0deeac8e99461607b360b63cda86fcfc0e11e992c57ac551094b64a4dc54f",
+    "data/asset_recipes/table_model.json": "873d9edbd09fa7e067a8589e66ffbf4f3a09383b785f62f1caab0ae8ccd14411",
+    "data/asset_recipes/tool_model.json": "2a0e343a6d591783daece1c58adeecf2844a39237a19c3d6678c6912d8f6257a",
+    "data/extensions_3d.json": "403061f9c8d01d3601e501ebc0bda43759e936289c30a31c59936d1e17799c81",
+    "data/modes_3d.json": "5c524a533a8982d8cff1c32f4bb38cee94881ccb23445cb2e6078799c3c9aba6",
+    "data/modules/floor/manifest.json": "6dedb55faf98f2ec50b687ba77e3ab6c90ab213724b2ff962dc629694875a6f0",
+    "data/world_3d.json": "54e20539a09b7b3b1c014dd716f00c0042308a3c36bd10acc9963472f2b6c809",
+    "export_presets.cfg": "c03b5c1bafbebd36d92d2ac98f4875115b514fa3f466d6e51a911ac7fdc52126",
+    "models/reward_model/model.glb": "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+    "models/reward_model/report.json": "58b9c61928362518f19210720961b49a671a33b4100d8e7405ad29266effd7bc",
+    "models/table_model/model.glb": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+    "models/table_model/report.json": "b1387b7f671b0f80fda091f825681979e7558c57d3c0110e51454d9337b5bd95",
+    "models/tool_model/model.glb": "1270e25a8392f4568fb57eb27a1207ef3d2ee4f7447fb646b164c5e7e00e4b2d",
+    "models/tool_model/report.json": "ba62a34dc2cde7f61f1407277d8f55fe3b2d219d04247520fd361ceccb039c6a",
+    "project.godot": "943b94c0622da66f1e8a90c4a0e0875788cefbf3a73b1856f7f3825aedde7f29",
+    "scenes/floor_landing.tscn": "35e7dcaf242d77c5169baf3ed00e9a3e3dfdf1be182589dfa6a6d2c6b4a221f1",
+    "scenes/room_3d.tscn": "1cce77c50e9c41c6fb6bb87b971dcb49b4745d414b28b7fc067cf60bc7015b82",
+    "scenes/zone_cafe.tscn": "815ff750c5a1deba676f09b429b6774c41d9303b491cf3b9e7615a7a7f7ad68c",
+    "scenes/zone_upper_hall.tscn": "871d298f60969ef42a4c18528cb77cb1d5d62a380c157e963e0da61d8a574c26",
+    "scripts/core/input_manager.gd": "1bb3eafb490acb8017e850b4e6f7e7712dc1e8db559bed16650bca8c05b5e85a",
+    "scripts/core/signal_bus.gd": "675c2327967915ad74648bd05ba309578511c1a211d1b4159e3e868f37579e80",
+    "scripts/core/state_machine.gd": "cd68be7080b1ed2acf85d2f7e13bd52ac417010fecd9bb8d7dfcc10358ac35dc",
+    "scripts/modules/extension_registry.gd": "609d655edfc7b007196b76ce3845ec653103ca2cc8dfa13bd5d8c5e91cb307f2",
+    "scripts/modules/game_mode_manager.gd": "c505fedbcb86650f0a05e49980f208b90228c4773eebf81cae5f3f6dbd684bce",
+    "scripts/modules/ink.gdshader": "9e89d92e136aa79c501edca292eda5a7e2fc1f65aa5a01cc091a3a4977916755",
+    "scripts/modules/interact_input_3d.gd": "034e82f1f52ac1c4aa5d480e201153be38de78a4617a441ed68cb5f95a89b4df",
+    "scripts/modules/interactable_3d.gd": "fabe19d551ac1ac94831f0517102e7f8e2256860137580ed0b706edf8584dc7e",
+    "scripts/modules/model_3d.gd": "5cffceef814b1a33742e7f1fcce094db651c96e8cea0f68963aaf90a88360219",
+    "scripts/modules/pickup_3d.gd": "c96a3a2419c11b5e3ee6d3b03b5ebb8aabc5c665c00e37efd3d7ab4d0236e2f3",
+    "scripts/modules/room_3d.gd": "6d01e238f39dc68d99a9f7e4712ff6c3dead43b132f7f9b718b99098a891c0cd",
+    "scripts/modules/save_3d.gd": "762da09bc7a2bfff86296bb28800c9d6d9dfaafd654f138f4e1f0ebb7ce9934b",
+    "scripts/modules/save_adapter.gd": "567272225b23244132ef3ecab6ca6658896a7a318b9354801316050c96612298",
+    "scripts/modules/style_3d.gd": "ebfc4955d222dbc81409646b6d350dcfec29fb459494246e59cba10c5ae3aafc",
+    "scripts/modules/token_hud.gd": "440581c132001c065c1f9e49a178b48b7ea1f212d3702f90bb0aa0e1596a9a4b",
+    "scripts/modules/walk_3d.gd": "9c2cb379beed0230683b66c4d13a31d745131e747491db6ceac638b4c23e83fb",
+    "scripts/modules/walk_input_3d.gd": "3aed47e62f1b160711de0416537af1bc3cbb2c807cfddeb320f0d645f8003025",
+    "scripts/modules/world_state.gd": "9de95609aea4271155a58ecc7db0f4f847b4fe0cd8db30bcdf28bdb8e852db3b",
+    "scripts/modules/zone_candidate.gd": "f1dd8ce77c5fc2bb5ae0012ec3b10a440756bf66ffaebd1d7048fd23972e4743"
+  },
+  "models": {
+    "desk": {
+      "asset_id": "table_model",
+      "cache_hit": false,
+      "cache_key": "eb00b82cd08f400ee7eb459507ba21f272ecc7def85e5e78137de4116695099b",
+      "collision_owner": "room",
+      "dimensions_m": [
+        1.8,
+        0.8,
+        0.9
+      ],
+      "elapsed_ms": 501,
+      "export": {
+        "export_animations": false,
+        "export_format": "GLB",
+        "export_texcoords": false,
+        "export_yup": true
+      },
+      "generator": 1,
+      "job_id": "0ebb0c853bf6ef30a80f624823c6da93",
+      "owner_id": "desk",
+      "pivot_m": [
+        0.0,
+        -0.4,
+        0.0
+      ],
+      "resource_id": "5dd7157cb6dbe440f049128709f745b4fce7a8a2db12542a7a0f2315a7717574",
+      "sha256": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+      "size": 2408,
+      "source_sha256": "8a2ab660cb206473f4869fda00ca5a3776473968c1541ba7cb6943e76e79529b",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS",
+      "assimp_m": [
+        1.8,
+        0.8,
+        0.9
+      ]
+    },
+    "hammer": {
+      "asset_id": "tool_model",
+      "cache_hit": false,
+      "cache_key": "493c5f2da9fbade4de8a500e516127a88042a39108f517a4472cade6c06d6ae1",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.56,
+        1.05,
+        0.32
+      ],
+      "elapsed_ms": 457,
+      "export": {
+        "export_animations": false,
+        "export_format": "GLB",
+        "export_texcoords": false,
+        "export_yup": true
+      },
+      "generator": 1,
+      "job_id": "223d75a226ca4b86430e23a1b856805f",
+      "owner_id": "hammer",
+      "pivot_m": [
+        0.0,
+        -0.21,
+        0.0
+      ],
+      "resource_id": "dce1c6a9bbe92df1cd9323574e4c1888537ee5d54f16f92a52a5bba779ef5650",
+      "sha256": "1270e25a8392f4568fb57eb27a1207ef3d2ee4f7447fb646b164c5e7e00e4b2d",
+      "size": 2080,
+      "source_sha256": "1acb7d0d539645998803a4a5ecab838e0175df8ec4776b7c45cc39112f1a8942",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS",
+      "assimp_m": [
+        0.56,
+        1.05,
+        0.32
+      ]
+    },
+    "gift": {
+      "asset_id": "reward_model",
+      "cache_hit": false,
+      "cache_key": "9032e33144ea112b994cf95ed170f7f1aeaf04cf083771221710df1027e2a5ee",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.82,
+        0.85,
+        0.82
+      ],
+      "elapsed_ms": 461,
+      "export": {
+        "export_animations": false,
+        "export_format": "GLB",
+        "export_texcoords": false,
+        "export_yup": true
+      },
+      "generator": 1,
+      "job_id": "cad32ca90098bec41683937b55e50e51",
+      "owner_id": "gift",
+      "pivot_m": [
+        0.0,
+        -0.425,
+        0.0
+      ],
+      "resource_id": "da7e80d8675ec2717100bd0ecacf9e86c5da4f508b999eabe23b5fd27bb3fe88",
+      "sha256": "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+      "size": 2332,
+      "source_sha256": "d054e969b296daab54036120a19817ae66ea5c4a3360398e76ecb6a0e5cddad7",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS",
+      "assimp_m": [
+        0.82,
+        0.85,
+        0.82
+      ]
+    }
+  }
+}

@@ -219,7 +219,7 @@ export function gameClient(token: string, expired: () => void) {
       return collection(result.collection_id, name, description);
     },
     start: (input: WizardInput) => json<GenerationStart>(generation + '/start', post(input)),
-    edit: (id: string, input: WizardInput) => json<GenerationStart>(project(id) + '/edit', post(input)),
+    edit: (id: string, input: WizardInput | { text_description: string }) => json<GenerationStart>(project(id) + '/edit', post(input)),
     startPrompt: (text: string) =>
       json<GenerationStart | PlannedGame3D>(generation + '/start-prompt', post({ text_description: text })),
     status: (id: string, signal?: AbortSignal) =>

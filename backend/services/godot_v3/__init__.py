@@ -489,6 +489,11 @@ def check_module_snapshot(project: Path) -> None:
     if not world.is_file():
         raise ValueError("Missing v3 world seed")
     seed = module_manifest.decode_object(read_file(world, 16 * 1024 * 1024))
+    from backend.services.godot_v3 import module_edit
+
+    if (project / module_edit.REGISTRY).exists():
+        module_edit.verify_registry(project, seed, module_manifest.load_modules(root))
+        return
     if "modules" not in seed and not root.exists():
         return
     modules = module_manifest.load_modules(root)
@@ -641,13 +646,13 @@ def _mode_data(graph: ModeGraph3D) -> str:
 
 
 def _scene(
-    ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str], models: dict[str, Model],
+    ir: GameIRV3, player: Entity3D | None, graph: ModeGraph3D, scripts: dict[str, str], models: dict[str, Model],
     extensions: list[module_manifest.Module], zone_id: str | None = None,
 ) -> str:
     # Main owns the session views. A door loads only the target zone, even on the way back.
     main = zone_id is None
     zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
-    zone_scripts = {"Interactable", "Combat", "Model"}
+    zone_scripts = {"Interactable", "Combat", "Model", "Pickup"}
     if any(e.zone_id == zone.zone_id and e.components.brain for e in ir.entities):
         zone_scripts.update(("Walk", "Brain", "Rig", "ClipControl"))
     workshop = bool(ir.build and ir.build.requires_defeat)
@@ -705,6 +710,7 @@ def _scene(
     if not main:
         return scene.render()
 
+    assert player is not None
     player_path = scene.entity(player, "actor", parent, player=True, model=models.get(player.entity_id))
     if "Pickup" in scripts:
         ids = {model.recipe.shape: owner for owner, model in models.items()}
@@ -900,6 +906,7 @@ def _build_candidate(
             (modules / "world_state.gd", WORLD_STATE),
             (modules / "save_3d.gd", "scripts/modules/save_3d.gd"),
             (modules / "save_adapter.gd", "scripts/modules/save_adapter.gd"),
+            (modules / "extension_registry.gd", "scripts/modules/extension_registry.gd"),
             (modules / "zone_candidate.gd", "scripts/modules/zone_candidate.gd"),
             *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
             (modules / "style_3d.gd", "scripts/modules/style_3d.gd"),

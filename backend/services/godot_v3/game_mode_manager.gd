@@ -1,5 +1,6 @@
 extends Node
 ## One router for the lifetime of a room. InputManager owns the fixed InputMap.
+const Extensions := preload("res://scripts/modules/extension_registry.gd")
 signal module_request_mode_3d(mode_id: String, trigger_id: String, action: String, result: Dictionary)
 signal module_mode_changed_3d(previous: String, current: String)
 signal module_mode_action_3d(mode_id: String, action: String, position: Vector2)
@@ -53,7 +54,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	_plan = JSON.parse_string(FileAccess.get_file_as_string("res://data/modes_3d.json"))
+	_plan = Extensions.modes()
 	_overview = _view.transform
 	_size = _camera.size
 	_distance = _camera.position.z

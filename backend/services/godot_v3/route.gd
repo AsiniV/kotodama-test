@@ -44,7 +44,8 @@ func _observe(action: String, ticks: int) -> Dictionary:
 		if not entity.has_meta("entity_id"):
 			continue
 		# Keep the original imported instance and physical owner across reparenting.
-		if ticks == 0 and player.has_node("Grip") and entity != player and entity.has_node("Visual"):
+		if player.has_node("Grip") and entity != player and entity is PhysicsBody3D \
+				and not models.has(entity) and entity.has_node("Visual"):
 			models[entity] = entity.get_node("Visual")
 		var area := entity as Area3D
 		if area == null:
@@ -76,7 +77,10 @@ func _observe(action: String, ticks: int) -> Dictionary:
 	if player.has_node("Grip"):
 		sample.flags = state.flags.duplicate()
 		sample.models = {}
-		for body: Node in models:
+		for body in models.keys():
+			if not is_instance_valid(body):
+				models.erase(body)
+				continue
 			var visual: Node3D = models[body]
 			if visual.get_child_count() != 1 or visual.get_parent() not in [body, player.get_node("Grip")]:
 				continue
