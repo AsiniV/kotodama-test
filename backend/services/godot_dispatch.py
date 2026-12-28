@@ -21,6 +21,10 @@ async def dispatch(project: Path, output: Path, timeout: int, **job) -> dict:
     budget = min(timeout, wire.MAX_SECONDS)
     if budget <= 0:
         raise TimeoutError
+    if (project / "data/world_3d.json").is_file() or (project / "data/modules").is_dir():
+        from backend.services.godot_v3 import check_module_snapshot
+
+        await asyncio.to_thread(check_module_snapshot, project)
     deadline = time.time() + budget
     try:
         # The worker stops the process at the deadline. Allow its final diagnostics to arrive.

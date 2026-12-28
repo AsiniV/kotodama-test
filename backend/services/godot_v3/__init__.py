@@ -22,7 +22,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
-from backend.services.godot_v3 import module_api, music, rig, sfx
+from backend.services.godot_v3 import module_api, module_manifest, music, rig, sfx
 from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
@@ -480,8 +480,36 @@ def _binding(recipe: AssetRecipe, model: Model | None) -> dict:
     return binding
 
 
+def check_module_snapshot(project: Path) -> None:
+    """Recheck installed packages and the bindings actually sent to the import worker."""
+    root = project / module_manifest.ROOT
+    world = project / "data/world_3d.json"
+    if not (project / WORLD_STATE).is_file() and not (world.is_file() and root.is_dir()):
+        return  # A legacy project may have its own data/modules directory.
+    if not world.is_file():
+        raise ValueError("Missing v3 world seed")
+    seed = module_manifest.decode_object(read_file(world, 16 * 1024 * 1024))
+    if "modules" not in seed and not root.exists():
+        return
+    modules = module_manifest.load_modules(root)
+    if seed.get("modules") != {m.manifest.module_id: m.seed() for m in modules}:
+        raise ValueError("Module inventory or manifest changed")
+    for module in modules:
+        for recipe in module.recipes:
+            path = project / _recipe_path(recipe.asset_id)
+            expected = recipe.model_dump_json().encode()
+            try:
+                binding = seed["entities"][recipe.owner_id]["asset"]
+                if (read_file(path, len(expected)) != expected
+                        or any(binding[k] != v for k, v in _binding(recipe, None).items())):
+                    raise ValueError("Invalid asset binding")
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"Changed module recipe or binding {recipe.asset_id}") from exc
+
+
 def _world_seed(
     game_id: str, ir: GameIRV3, player: Entity3D, models: dict[str, Model], cues: dict[str, list[str]],
+    extensions: list[module_manifest.Module],
 ) -> str:
     """Initial session data. Keep even the project ID out of executable resources."""
     entities = {}
@@ -515,6 +543,8 @@ def _world_seed(
         "entities": entities,
         "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},
     }
+    if extensions:
+        seed["modules"] = {m.manifest.module_id: m.seed() for m in extensions}
     if cues:
         seed["sfx"] = cues
     if build := ir.build:
@@ -612,7 +642,7 @@ def _mode_data(graph: ModeGraph3D) -> str:
 
 def _scene(
     ir: GameIRV3, player: Entity3D, graph: ModeGraph3D, scripts: dict[str, str], models: dict[str, Model],
-    zone_id: str | None = None,
+    extensions: list[module_manifest.Module], zone_id: str | None = None,
 ) -> str:
     # Main owns the session views. A door loads only the target zone, even on the way back.
     main = zone_id is None
@@ -658,6 +688,7 @@ def _scene(
     if ir.navigation or ir.build:
         scene.node("Walkable", "NavigationRegion3D", parent, "use_edge_connections = false")
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
+    inferred.update({m.qualify(p.entity_id): "entry" for m in extensions for p in m.manifest.entry_points})
     inferred.update({edge.trigger_id: "trigger" for edge in graph.transitions})
     actions = {rule.entity_id: "exchange" for rule in ir.ledger.exchanges} if ir.ledger else {}
     if ir.ledger and (order := ir.ledger.order):
@@ -709,8 +740,10 @@ def _scene(
     return scene.render()
 
 
-def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) -> Path:
-    project, _ = _build_candidate(game_id, ir, workspace_path, normalized=False)
+def build_candidate(
+    game_id: str, ir: GameIRV3, *, workspace_path: Path | None, modules_root: Path | None = None,
+) -> Path:
+    project, _, _ = _build_candidate(game_id, ir, workspace_path, normalized=False, modules_root=modules_root)
     return project
 
 
@@ -752,10 +785,13 @@ def check_required_models(project: Path, ir: GameIRV3) -> None:
 
 async def build_model_candidate(
     game_id: str, ir: GameIRV3, *, workspace_path: Path | None = None, account_id: int | None = None,
+    modules_root: Path | None = None,
 ) -> Path:
     """Explicit local conversion. Return a private project only after all assets are published."""
     ir = GameIRV3.model_validate(ir)
-    project, models = await asyncio.to_thread(_build_candidate, game_id, ir, workspace_path, normalized=True)
+    project, models, ir = await asyncio.to_thread(
+        _build_candidate, game_id, ir, workspace_path, normalized=True, modules_root=modules_root,
+    )
     try:
         cache = None
         for recipe in ir.asset_recipes:
@@ -777,8 +813,11 @@ async def build_model_candidate(
 
 
 def _build_candidate(
-    game_id: str, ir: GameIRV3, workspace_path: Path | None, *, normalized: bool,
-) -> tuple[Path, dict[str, Model]]:
+    game_id: str, ir: GameIRV3, workspace_path: Path | None, *, normalized: bool, modules_root: Path | None,
+) -> tuple[Path, dict[str, Model], GameIRV3]:
+    extensions = []
+    if modules_root is not None:
+        ir, extensions = module_manifest.compose(ir, modules_root)
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())
@@ -836,7 +875,7 @@ def _build_candidate(
         if (len(ir.zones) == 1 and len(models) == 3 and pickups == {"tool", "reward"}
                 and any(model.recipe.shape == "table" for model in models.values())):
             scripts["Pickup"] = "pickup_3d.gd"
-    scene = _scene(ir, player, graph, scripts, models)
+    scene = _scene(ir, player, graph, scripts, models, extensions)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}
     if not isinstance(game_id, str) or not game_id:
         raise ValueError("Invalid project ID")
@@ -874,7 +913,7 @@ def _build_candidate(
         (project / MAIN_SCENE).write_text(scene, encoding="utf-8")
         for zone_id in sorted(targets):
             path = project / "scenes" / f"zone_{zone_id}.tscn"
-            path.write_text(_scene(ir, player, graph, scripts, models, zone_id), encoding="utf-8")
+            path.write_text(_scene(ir, player, graph, scripts, models, extensions, zone_id), encoding="utf-8")
         if "Rig" in scripts:
             (project / "models").mkdir()
             (project / rig.LIBRARY).write_bytes(rig.library())
@@ -883,12 +922,15 @@ def _build_candidate(
         if "ModeMusic" in scripts:
             music.render(project)
         (project / "data").mkdir()
+        for extension in extensions:
+            extension.stage(project)
         if ir.asset_recipes:
             (project / "data/asset_recipes").mkdir()
             for recipe in ir.asset_recipes:
                 # Stage the exact input required for explicit, isolated production.
                 (project / _recipe_path(recipe.asset_id)).write_text(recipe.model_dump_json(), encoding="utf-8")
-        (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player, models, cues), encoding="utf-8")
+        seed = _world_seed(game_id, ir, player, models, cues, extensions)
+        (project / "data/world_3d.json").write_text(seed, encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
         if report.progression:
             manifest = {
@@ -911,7 +953,7 @@ def _build_candidate(
         (project / "export_presets.cfg").write_text(
             preset.rstrip() + "\nhtml/head_include=" + json.dumps(head) + "\n", encoding="utf-8"
         )
-        return project, models
+        return project, models, ir
     except Exception:
         shutil.rmtree(candidate)
         raise
