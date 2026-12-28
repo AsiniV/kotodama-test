@@ -1,0 +1,19 @@
+{
+  "zones": ["workshop", "yard"],
+  "start_zone_id": "workshop",
+  "build": {"object_id": "workbench", "price": {"resource_id": "coins", "quantity": 5}},
+  "ledger": {
+    "resources": [{"resource_id": "coins", "kind": "currency"}],
+    "initial": [{"owner_id": "player", "items": [{"resource_id": "coins", "quantity": 10}]}]
+  },
+  "entities": [
+    {"entity_id": "crate", "zone_id": "workshop", "body": "static"},
+    {"entity_id": "door", "zone_id": "workshop", "body": "trigger"},
+    {"entity_id": "return_gate", "zone_id": "yard", "body": "trigger"}
+  ],
+  "actions": [],
+  "transitions": [
+    {"trigger_id": "door", "target_zone_id": "yard", "action": "interact"},
+    {"trigger_id": "return_gate", "target_zone_id": "workshop", "action": "interact"}
+  ]
+}

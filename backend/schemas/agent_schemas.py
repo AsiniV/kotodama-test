@@ -1044,6 +1044,13 @@ class Ledger3D(_IR3Model):
     rewards: list[RewardRule3D] = Field(default_factory=list, max_length=64)
 
 
+class Build3D(_IR3Model):
+    """One catalog entry. The builder owns the footprint, zone and controls."""
+
+    object_id: Literal["workbench"]
+    price: ResourceAmount3D
+
+
 class GameIRV3(_IR3Model):
     """3D world with a required version tag and explicit, game-wide IDs."""
 
@@ -1057,6 +1064,7 @@ class GameIRV3(_IR3Model):
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
     ledger: Ledger3D | None = None
+    build: Build3D | None = None
     player_combat: Combat3D | None = None
     navigation: bool = False
 
@@ -1104,6 +1112,7 @@ class GamePlan3D(_IR3Model):
     combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
     navigation: bool = False
     rts: bool = False
+    build: Build3D | None = None
 
 
 class CafeLoop3D(_IR3Model):

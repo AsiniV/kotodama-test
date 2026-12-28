@@ -36,6 +36,14 @@ _SLOTS = ((-3, 0), (3, 0), (0, -2.5), (0, 2.5), (-3, -2.5), (3, -2.5), (-3, 2.5)
 _WALK = Mode3D(mode_id="walk", controls="character", camera="overhead", ui="hud", allowed_actions=["move", "interact"])
 _COMBAT = _WALK.model_copy(update={"mode_id": "combat", "allowed_actions": [*_WALK.allowed_actions, "attack"]})
 _RTS = Mode3D(mode_id="rts", controls="pointer", camera="rts", ui="map", allowed_actions=["select", "interact"])
+_SANDBOX = Mode3D(mode_id="sandbox", controls="pointer", camera="rts", ui="map", allowed_actions=["build", "interact"])
+_BUILD = re.compile(r"\b(?:песочниц\w*|строи\w*|верстак\w*|sandbox|build\w*|workbench\w*)\b", re.IGNORECASE)
+_BUILD_HINT = """For grid construction in the starting room add this field to plan:
+"build":{"object_id":"workbench","price":{"resource_id":"coins","quantity":5}}.
+Only workbenches are supported. Use the requested price and starting balance in game currency.
+Declare the currency in ledger.resources and the player's funds in ledger.initial.
+The top view, switch, preview, rotation and placement are automatic. Omit rts.
+Do not add a workbench or switch to entities. Never supply geometry or instance IDs."""
 
 _SELECTION = re.compile(
     r"\b(?:rts|стратег\w*|выдел\w*|рамк\w*|select\w*|отряд\w*|приказ\w*|squad|group orders?)\b", re.IGNORECASE
@@ -173,6 +181,7 @@ def is_web_plan(plan: GamePlan3D) -> bool:
 def _token_trip(plan: GamePlan3D) -> bool:
     return (
         plan.ledger is None
+        and not plan.build
         and not plan.navigation
         and not plan.rts
         and plan.player_combat is None
@@ -292,9 +301,13 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         entities.append(Entity3D(entity_id=entry, zone_id=zone, transform=_position()))
 
     presets = {modes[z].mode_id: modes[z] for z in sorted(modes)}
-    if plan.rts:
+    if plan.rts and plan.build:
+        raise ValueError("Choose either selection or construction at the starting room switch")
+    if plan.rts or plan.build:
         # A local H08 switch preserves the player and camera. Reserve its ID outside the model's slots.
-        switch = next(f"rts_switch_{i}" for i in count() if f"rts_switch_{i}" not in reserved)
+        preset = _SANDBOX if plan.build else _RTS
+        switches = (f"{preset.mode_id}_switch_{i}" for i in count())
+        switch = next(key for key in switches if key not in reserved)
         zone = plan.start_zone_id
         entities.append(
             Entity3D(
@@ -302,13 +315,13 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
             )
         )
         direct = ModeState3D(zone_id=zone, mode_id=modes[zone].mode_id)
-        overview = ModeState3D(zone_id=zone, mode_id=_RTS.mode_id)
-        actions = [*_RTS.allowed_actions]
-        if workers:
+        overview = ModeState3D(zone_id=zone, mode_id=preset.mode_id)
+        actions = [*preset.allowed_actions]
+        if plan.rts and workers:
             actions.append("move")
         if squad:
             actions.append("attack")
-        presets[_RTS.mode_id] = _RTS.model_copy(update={"allowed_actions": actions})
+        presets[preset.mode_id] = preset.model_copy(update={"allowed_actions": actions})
         for source, target in ((direct, overview), (overview, direct)):
             edges.append(Transition3D(trigger_id=switch, action="interact", source=source, target=target))
 
@@ -335,6 +348,7 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         spawn_transform=_position(),
         mode_graph=graph,
         ledger=plan.ledger,
+        build=plan.build,
         player_combat=plan.player_combat,
         navigation=plan.navigation,
     )
@@ -368,6 +382,8 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         }
         if ir.ledger:
             ids.update(_ledger_ids(ir.ledger))
+        if ir.build:
+            ids.add(ir.build.object_id)
         if ir.player_combat:
             ids.add(ir.player_combat.team)
             ids.update(e.combat.team for e in plan.entities if e.combat)
@@ -377,7 +393,9 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         result = PlannedGame3D(text_description=text, plan=plan, game_ir=ir)
 
     catalog = _CATALOG.replace("{form}", _CAFE_HINT if _RECIPE.search(text) else "Return")
-    if _SELECTION.search(text):
+    if _BUILD.search(text):
+        catalog = catalog.replace("Omit combat fields for non-combat games.", _BUILD_HINT)
+    elif _SELECTION.search(text):
         catalog = catalog.replace("Omit combat fields for non-combat games.", _RTS_HINT)
     client = await llm_client.get_llm_client()
     reply = await client.generate(

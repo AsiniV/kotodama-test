@@ -228,7 +228,9 @@ def validate_game_ir(
                 scale = frame.scale
                 if frame.rotation_degrees.x or frame.rotation_degrees.z or (scale.x, scale.y, scale.z) != (1, 1, 1):
                     err("navigation.transform", path, "navigation requires an upright, unit-scale room and walker")
-        rts = {m.mode_id for m in graph.modes if m.camera == "rts"} if graph else set()
+        rts = {
+            m.mode_id for m in graph.modes if m.camera == "rts" and "build" not in m.allowed_actions
+        } if graph else set()
         attack = graph and any(m.controls == "character" and "attack" in m.allowed_actions for m in graph.modes)
         # A selection-only room uses H15 teams and health without granting the player an attack.
         if model.player_combat and (not rts or attack or model.player_combat.melee):
@@ -306,6 +308,8 @@ def validate_game_ir(
                 for key, index in collect_ids(bundle, path, "resource_id").items():
                     check_resource(key, f"{path}[{index}].resource_id", kind)
 
+            if model.build:
+                check_resource(model.build.price.resource_id, "build.price.resource_id", "currency")
             for i, entity in enumerate(model.entities):
                 if (rule := entity.components.interactable) and rule.token_id in resources:
                     err(
@@ -355,6 +359,8 @@ def validate_game_ir(
                 reached = _check_mode_paths(graph, model.start_zone_id, err)
             if rts and not errors:
                 _check_selection(model, graph, rts, reached, movers, err)
+        if not errors:
+            _check_build(model, reached, err)
         if not errors and ledger and ledger.rewards:
             _check_rewards(model, reached, err)
         return ValidationReport(errors, warnings)
@@ -887,6 +893,43 @@ def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue)
         if state in trapped:
             err("transitions.dead_end", path, f"no route from {state.zone_id}/{state.mode_id} to {destination}")
     return reached
+
+
+def _check_build(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue) -> None:
+    graph = model.mode_graph
+    modes = [m for m in graph.modes if "build" in m.allowed_actions] if graph else []
+    if not model.build and not modes:
+        return
+    if not model.build or not model.ledger or not graph or len(modes) != 1:
+        err("build.binding", "build", "construction requires one catalog entry, ledger and build mode")
+        return
+    mode = modes[0]
+    zone = next(z for z in model.zones if z.zone_id == model.start_zone_id)
+    state = ModeState3D(zone_id=zone.zone_id, mode_id=mode.mode_id)
+    if (
+        mode.controls != "pointer" or mode.camera != "rts" or mode.ui != "map"
+        or set(mode.allowed_actions) != {"build", "interact"}
+        or [m for m in graph.modes if m.camera == "rts"] != modes
+        or {s for s in reached if s.mode_id == mode.mode_id} != {state}
+    ):
+        err("build.mode", "mode_graph.modes", "use the starting room's top view for construction only")
+    direct = {
+        m.mode_id for m in graph.modes
+        if m.controls == "character" and m.camera in {"overhead", "follow", "isometric"}
+        and m.ui == "hud" and {"move", "interact"} <= set(m.allowed_actions)
+    }
+    switches = {
+        (edge.source, edge.target) for edge in graph.transitions
+        if edge.action == "interact" and edge.condition is True and not edge.entry_point_id
+    }
+    start = ModeState3D(zone_id=zone.zone_id, mode_id=graph.start_mode_id)
+    if start.mode_id not in direct or not {(start, state), (state, start)} <= switches:
+        err("build.switch", "mode_graph.transitions", "construction needs a local switch and return on E")
+    rot, scale, room = zone.transform.rotation_degrees, zone.transform.scale, zone.room
+    if rot.x or rot.z or (scale.x, scale.y, scale.z) != (1, 1, 1):
+        err("build.transform", "zones", "construction needs an upright, unit-scale room")
+    if not (4 <= room.width <= 100 and 4 <= room.depth <= 100 and room.height >= 1):
+        err("build.room", "zones", "allow a two-cell workbench and wall clearance on a bounded floor")
 
 
 def _check_selection(

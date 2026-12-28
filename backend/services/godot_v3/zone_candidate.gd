@@ -25,6 +25,8 @@ func prepare(room: Node, player: CharacterBody3D, edge: Dictionary) -> String:
 	viewport.size = room.get_viewport().get_visible_rect().size
 	viewport.add_child(zone)
 	var bus := room.get_node("/root/SignalBus")
+	# Restore solid placements before testing the entry in the isolated World3D.
+	bus.emit_signal(&"module_restore_builds_3d", zone)
 	for entity in zone.get_children():
 		if entity.has_meta("entity_id"):
 			var saved := {}

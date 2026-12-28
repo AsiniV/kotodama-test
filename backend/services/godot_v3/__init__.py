@@ -82,6 +82,7 @@ class _Scene:
         self.player_team = player_team
         self.rewards = rewards
         self.selection = selection
+        self.build = "Build" in scripts
         self.group_order = "GroupOrder" in scripts
         self.resources = [
             *[
@@ -289,7 +290,7 @@ class _Scene:
                 "Selection",
                 "Control",
                 layer,
-                'script = ExtResource("Selection")',
+                'script = ExtResource("Build")' if self.build else 'script = ExtResource("Selection")',
                 "visible = false",
                 "mouse_filter = 2",
                 "anchor_right = 1.0",
@@ -303,6 +304,13 @@ class _Scene:
                 "corner_radius_top_left = 8\ncorner_radius_top_right = 8\n"
                 "corner_radius_bottom_left = 8\ncorner_radius_bottom_right = 8"
             )
+            if self.build:
+                self.node(
+                    "Build", "Label", layer, "visible = false", "mouse_filter = 2",
+                    "offset_left = 24.0", "offset_top = 18.0",
+                    'theme_override_styles/normal = SubResource("ModeBar")',
+                    "theme_override_font_sizes/font_size = 18",
+                )
             if self.group_order:
                 self.node(
                     "GroupOrder", "Label", layer,
@@ -415,6 +423,14 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
         "entities": entities,
         "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},
     }
+    if build := ir.build:
+        room = next(z.room for z in ir.zones if z.zone_id == ir.start_zone_id)
+        seed["build"] = {
+            "zone_id": ir.start_zone_id,
+            "object_id": build.object_id,
+            "price": {build.price.resource_id: build.price.quantity},
+            "half_extent": [room.width / 2, room.depth / 2],
+        }
     if ledger := ir.ledger:
         seed["resources"] = {r.resource_id: r.kind for r in ledger.resources}
         for inventory in ledger.initial:
@@ -595,6 +611,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     graph = _modes(ir)
     if any(m.camera == "rts" for m in graph.modes):
         scripts["Selection"] = "rts_selection.gd"
+        if ir.build:
+            scripts["Build"] = "build_3d.gd"
         if any(m.camera == "rts" and "move" in m.allowed_actions for m in graph.modes):
             scripts["GroupOrder"] = "group_order_3d.gd"
     scene = _scene(ir, player, graph, scripts)

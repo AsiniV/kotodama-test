@@ -8,6 +8,7 @@ signal module_zone_finished_3d(source: String, target: String, reason: String)
 signal module_move_input_3d(stick: Vector2)
 signal module_selection_input_3d(event: InputEventMouse, can_attack: bool)
 signal module_selection_cancel_3d()
+signal module_rotate_build_3d()
 signal module_selection_changed_3d(ids: PackedStringArray)
 signal module_group_move_3d(ids: PackedStringArray, point: Vector3)
 signal module_group_attack_3d(ids: PackedStringArray, target_id: String)
@@ -57,6 +58,8 @@ func _ready() -> void:
 	_bus.connect(&"module_request_mode_3d", _request)
 	_bus.connect(&"module_check_interaction_3d", _check_interaction)
 	_bus.connect(&"module_check_melee_3d", _check_melee)
+	if _room.has_node("HUD/Build"):
+		_bus.connect(&"module_check_build_3d", _check_build)
 	_bus.connect(&"module_brain_context_3d", _brain_context)
 	_bus.connect(&"module_order_3d", _cafe_order)
 	var session := {}
@@ -80,6 +83,11 @@ func _direct(action: String) -> bool:
 
 func _check_interaction(_owner: String, _actor: String, result: Dictionary) -> void:
 	result.allowed = _enabled() and _direct("interact")
+
+
+func _check_build(zone: String, _center: Vector3, _turn: int, result: Dictionary) -> void:
+	result.allowed = _enabled() and "build" in _active.allowed_actions \
+		and _player() != null and _player().get_parent().get_meta("zone_id") == zone
 
 
 func _squad_mode() -> bool:
@@ -289,7 +297,8 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 		if _selection != null and next.controls == "character":
 			for route: Dictionary in _routes().values():
 				if _plan.modes[route.target].camera == "rts":
-					_label.text = (_label.text + "    E  RTS at center").strip_edges()
+					var name := "Build" if "build" in _plan.modes[route.target].allowed_actions else "RTS"
+					_label.text = (_label.text + "    E  %s at center" % name).strip_edges()
 					break
 		_caption = _label.text
 	_bus.emit_signal(&"module_mode_changed_3d", previous, next.mode_id)
@@ -337,7 +346,9 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 				caption += "   ·   Click to select"
 			if mode.camera == "rts":
 				caption = "RTS    ·    WASD  Pan    ·    Wheel  Zoom    ·    Click / drag  Select"
-				if "attack" in mode.allowed_actions:
+				if "build" in mode.allowed_actions:
+					caption = "Build    ·    WASD  Pan    ·    Wheel  Zoom    ·    R  Rotate    ·    Click  Place"
+				elif "attack" in mode.allowed_actions:
 					caption = "RTS   ·   WASD  Pan   ·   Wheel  Zoom   ·   Drag  Select   ·   Right click  Move / Attack"
 				elif "move" in mode.allowed_actions:
 					caption += "    ·    Right click  Move"
@@ -409,6 +420,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not _enabled():
+		return
+	if "build" in _active.allowed_actions and event is InputEventKey and event.physical_keycode == KEY_R:
+		if event.pressed and not event.echo:
+			_bus.emit_signal(&"module_rotate_build_3d")
+		get_viewport().set_input_as_handled()
 		return
 	if _active.camera == "rts" and event is InputEventMouse:
 		get_viewport().set_input_as_handled()
