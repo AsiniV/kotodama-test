@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "navigation": true,
+  "start_zone_id": "hall",
+  "spawn_transform": {"position": {"x": -3, "y": 0, "z": 0}},
+  "zones": [
+    {"zone_id": "hall", "transform": {"position": {"x": 0, "y": 0, "z": 0}}, "room": {"width": 14, "depth": 10}},
+    {"zone_id": "yard", "transform": {"position": {"x": 20, "y": -4, "z": 3}, "rotation_degrees": {"x": 0, "y": 90, "z": 0}},
+     "room": {"width": 14, "depth": 10}}
+  ],
+  "entities": [
+    {"entity_id": "divider", "zone_id": "hall", "transform": {
+      "position": {"x": 0, "y": 0, "z": -1.5}, "scale": {"x": 0.5, "y": 2, "z": 7}}},
+    {"entity_id": "barrier", "zone_id": "hall", "transform": {
+      "position": {"x": 4, "y": 0, "z": -0.3}, "scale": {"x": 0.5, "y": 2, "z": 9.4}}},
+    {"entity_id": "blocker", "zone_id": "hall", "transform": {"position": {"x": -3, "y": 0, "z": -1.6}},
+     "components": {"body": "actor"}},
+    {"entity_id": "door", "zone_id": "hall", "transform": {
+      "position": {"x": 2, "y": 0, "z": 0}, "scale": {"x": 1, "y": 2, "z": 3}}},
+    {"entity_id": "hall_entry", "zone_id": "hall", "transform": {"position": {"x": -3, "y": 0, "z": 0}}},
+    {"entity_id": "fence", "zone_id": "yard", "transform": {
+      "position": {"x": 0, "y": 0, "z": 1.5}, "scale": {"x": 0.5, "y": 2, "z": 7}},
+     "components": {"body": "static", "visible": false}},
+    {"entity_id": "gate", "zone_id": "yard", "transform": {"position": {"x": 2, "y": 0, "z": 0}}},
+    {"entity_id": "yard_entry", "zone_id": "yard", "transform": {"position": {"x": -3, "y": 0, "z": 0}}}
+  ],
+  "mode_graph": {
+    "start_mode_id": "walk",
+    "modes": [
+      {"mode_id": "walk", "controls": "character", "camera": "overhead", "ui": "hud", "allowed_actions": ["move", "interact"]}
+    ],
+    "transitions": [
+      {"trigger_id": "door", "action": "interact", "source": {"zone_id": "hall", "mode_id": "walk"},
+       "target": {"zone_id": "yard", "mode_id": "walk"}, "entry_point_id": "yard_entry"},
+      {"trigger_id": "gate", "action": "interact", "source": {"zone_id": "yard", "mode_id": "walk"},
+       "target": {"zone_id": "hall", "mode_id": "walk"}, "entry_point_id": "hall_entry"}
+    ],
+    "required_goals": [{"zone_id": "yard"}]
+  }
+}

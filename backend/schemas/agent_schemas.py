@@ -1024,6 +1024,7 @@ class GameIRV3(_IR3Model):
     mode_graph: ModeGraph3D | None = None
     ledger: Ledger3D | None = None
     player_combat: Combat3D | None = None
+    navigation: bool = False
 
     @property
     def player_id(self) -> str:
@@ -1066,6 +1067,7 @@ class GamePlan3D(_IR3Model):
     ledger: Ledger3D | None = None
     player_combat: Combat3D | None = None
     combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
+    navigation: bool = False
 
 
 class PlannerReply3D(_IR3Model):

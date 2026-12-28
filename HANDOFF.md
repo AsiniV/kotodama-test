@@ -264,6 +264,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H13 — Инвентарь и обмен ресурсами (DONE)
 [x] H14 — Один заказ в кафе (DONE)
 [x] H15 — Ближний бой и получение урона (DONE)
+[x] H16 — Навигация по проходимой области (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3728,3 +3729,42 @@ passed 1, 1, 3, 1 and 6 checks.
 
 Ruff reported the same 79 pre-existing findings in the agent schemas and IR validator
 as at the base revision. H16 «Навигация по проходимой области» is next.
+
+## H16 — Навигация по проходимой области (2026-12-28)
+
+### What landed
+
+The v3 catalog and builder opt into static floor navigation with `navigation: true`.
+Each installed zone bakes its colliders with the H05 capsule radius plus 5 cm.
+After a fresh map iteration, `module_navigate_3d(body, world_target)` drives the
+existing walker through SignalBus. Repeated active orders reuse the path.
+`module_navigation_finished_3d` distinguishes arrival, a partial or empty path,
+one second without progress, a zone change and a map timeout. Navigation plans
+stay in preview. Rooms support yaw and translation, unit scale and up to 100 × 100 m.
+
+### Files touched
+
+Agent schemas, v3 planner and validator, `backend/services/godot_v3/{__init__.py,navigation_3d.gd}`,
+Makefile, [fixture](tests/fixtures/navigation_ir_v3.json), `tests/test_ir3_navigation.py`,
+`tests/live/ir3_navigation.{gd,py}`, [worker logs](tests/live/artifacts/h16/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-navigation` passed 31 offline checks. With Godot off PATH,
+`unshare -Urn make verify-offline` passed 1,311 Python tests, 11/11 mocked contracts
+and 36 frontend tests. The PostgreSQL checkpoint skipped without a DSN. Untagged,
+v1 and golden v2 trees matched the clean `h15-ir3-melee` base
+`2ceb08679fce4d1eed1b071184913c490e74e9ce` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-navigation-live`
+passed twice on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+The [60 Hz trace](tests/live/artifacts/h16/bot.log) shows one path per order and
+no wall crossings. Hall, rotated yard and hall again ended 6.6, 5.9 and 8.4 cm
+from the goal (10 cm tolerance). The disconnected floor returned `unreachable`
+without motion. A blocking actor caused `stuck`.
+`make test-ir3-scene-live test-ir3-walk-live test-ir3-zone-change-live` passed 3, 1 and 6.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff reported the same 79 existing findings in the agent schemas and IR validator
+as at the base revision. H17 «Поведение работника и противника» is next.

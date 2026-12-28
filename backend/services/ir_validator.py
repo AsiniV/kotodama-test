@@ -212,6 +212,22 @@ def validate_game_ir(
         graph = model.mode_graph
         trigger_ids = {edge.trigger_id for edge in graph.transitions} if graph else set()
         entries = {edge.entry_point_id for edge in graph.transitions} if graph else set()
+        if model.navigation:
+            # H05 moves in world XZ. Keep the floor, capsule and all H09 spawns in
+            # the same metric frame. Static obstacle boxes may still be scaled.
+            frames = {"spawn_transform": model.spawn_transform}
+            for i, zone in enumerate(model.zones):
+                frames[f"zones[{i}].transform"] = zone.transform
+                # Bound the 5 cm bake grid to 2,000 cells per side before allocating it.
+                if max(zone.room.width, zone.room.depth) > 100:
+                    err("navigation.room_size", f"zones[{i}].room", "navigation supports floors up to 100 x 100 m")
+            for i, entity in enumerate(model.entities):
+                if entity.entity_id in entries:
+                    frames[f"entities[{i}].transform"] = entity.transform
+            for path, frame in frames.items():
+                scale = frame.scale
+                if frame.rotation_degrees.x or frame.rotation_degrees.z or (scale.x, scale.y, scale.z) != (1, 1, 1):
+                    err("navigation.transform", path, "navigation requires an upright, unit-scale room and walker")
         if model.player_combat:
             if not model.player_combat.melee:
                 err("combat.missing_melee", "player_combat.melee", "player combat requires a melee attack")
