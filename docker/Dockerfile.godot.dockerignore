@@ -1,3 +1,4 @@
 *
 !backend/services/godot_protocol.py
 !docker/godot_worker.py
+!docker/worker_runtime.py

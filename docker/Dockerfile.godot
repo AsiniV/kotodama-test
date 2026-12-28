@@ -20,6 +20,6 @@ RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt \
 WORKDIR /opt/worker
 RUN mkdir -p backend/services docker && install -d -o 10001 -g 10001 /run/kotodama
 COPY --chmod=644 backend/services/godot_protocol.py ./backend/services/
-COPY --chmod=644 docker/godot_worker.py ./docker/
+COPY --chmod=644 docker/godot_worker.py docker/worker_runtime.py ./docker/
 USER 10001:10001
 ENTRYPOINT ["python", "-Bum", "docker.godot_worker"]

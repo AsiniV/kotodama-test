@@ -8,6 +8,7 @@ from pathlib import Path
 
 from backend.core import paths
 from backend.schemas.agent_schemas import (
+    AssetRecipe,
     Entity3D,
     EntityComponents3D,
     GameIRV3,
@@ -17,6 +18,8 @@ from backend.schemas.agent_schemas import (
     Room3D,
     Vector3,
 )
+from backend.services.blender_dispatch import render_box
+from backend.services.blender_protocol import MAX_SECONDS
 from backend.services.ir_validator import validate_game_ir
 
 OVERHEAD_YAW = 22
@@ -400,6 +403,39 @@ class _Scene:
 def _recipe_path(asset_id: str) -> str:
     # WorldId is a single ASCII identifier. Only the builder chooses directories and extensions.
     return f"data/asset_recipes/{asset_id}.json"
+
+
+async def produce_glb(project: Path, recipe: AssetRecipe, *, timeout: float = MAX_SECONDS) -> Path:
+    """Explicit production step on a private v3 candidate. Planning stays unbilled and offline."""
+    recipe = AssetRecipe.model_validate(recipe)
+    project = project.absolute()
+    source = project / _recipe_path(recipe.asset_id)
+    expected = recipe.model_dump_json().encode()
+    models = project / "models"
+    target = models / recipe.asset_id
+
+    def check_candidate() -> None:
+        if (source.resolve() != source or not source.is_file()
+                or source.stat().st_size != len(expected) or source.read_bytes() != expected):
+            raise ValueError("Expected the candidate's validated asset recipe")
+        if models.is_symlink() or target.exists() or target.is_symlink():
+            raise ValueError("Unsafe or occupied model destination")
+
+    check_candidate()
+    report, data = await render_box(recipe, timeout=timeout)
+    check_candidate()  # A newer request may have replaced the recipe or won publication.
+    report.update(asset_id=recipe.asset_id, owner_id=recipe.owner_id)
+    # Keep both files out of the project until the entire reply has passed validation.
+    with tempfile.TemporaryDirectory(dir=project.parent) as temp:
+        bundle = Path(temp) / "bundle"
+        bundle.mkdir(mode=0o700)
+        (bundle / "model.glb").write_bytes(data)
+        (bundle / "report.json").write_text(json.dumps(report, sort_keys=True), encoding="utf-8")
+        models.mkdir(exist_ok=True)
+        if models.resolve() != models:
+            raise ValueError("Unsafe model directory")
+        bundle.rename(target)
+    return target
 
 
 def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:

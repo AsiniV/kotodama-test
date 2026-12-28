@@ -219,6 +219,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
 
     # Production runs always dispatch over this socket. The CLI path is for standalone tools.
+    blender_worker_socket: str = "/run/kotodama-blender/blender.sock"
     godot_worker_socket: str = "/run/kotodama/godot.sock"
     godot_headless_path: str = Field(
         default="/usr/local/bin/godot",
