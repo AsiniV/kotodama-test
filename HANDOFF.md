@@ -283,6 +283,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H32 — Повторное использование GLB (DONE)
 [x] H33 — Читаемый стиль в WebGL 2 (DONE)
 [x] H34 — Скелет и клипы персонажа (DONE)
+[x] H35 — Анимация по действию игрока (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4500,3 +4501,42 @@ each failed import validation. `make test-ir3-geometry-live test-ir3-walk-live` 
 
 The Web export service still warns about deprecated `datetime.utcnow()`.
 H35 «Анимация по действию игрока» is next.
+
+## H35 — Анимация по действию игрока (2026-12-28)
+
+### What landed
+
+Started clean on `h34-ir3-rig` at `191fbd0aa28327dfbf65fe7796c092f9af1c5f59`.
+Rigged players and H17 actors prioritize confirmed attack, actual horizontal
+speed, active cooking, then idle. H05 alone moves the body. WorldState locks
+both views and rechecks the command and range at the 0.30 s key. A mode
+switch, defeat or interrupted order cancels wind-up. Unrigged actors keep H15 timing.
+
+### Files touched
+
+Makefile, v3 planner, [builder and runtime](backend/services/godot_v3/),
+`tests/test_ir3_clip_control.py`, [live probe](tests/live/ir3_clip_control.py),
+H30/H34 observers, [captures and logs](tests/live/artifacts/h35/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-clip-control` passed 24 checks. With Godot off PATH,
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+1,903 Python tests, 11/11 mocked contracts and 36 frontend tests. The live
+PostgreSQL checkpoint skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+
+With `BLENDER_DIR` and `GODOT_WORKER_SOCKET` set,
+[`/usr/bin/time -v make test-ir3-clip-control-live`](tests/live/artifacts/h35/live.log)
+passed 3/3 in isolated Godot 4.3 on Xvfb. [Direct control](tests/live/artifacts/h35/direct/frame-1.png)
+and H16 used the same body. [One hit](tests/live/artifacts/h35/direct/bot.log)
+took 8 HP to 5. Switching to RTS at 0.15 s and retreating on a separate swing
+cost no HP. [Ada](tests/live/artifacts/h35/cafe/frame-1.png) resumed cooking
+after an RTS attack. The [solo player](tests/live/artifacts/h35/solo/frame-1.png)
+stopped working away from the counter. Both orders produced one tea.
+H05, H14, H15, H17, H23, H30 and H34 live regressions passed, including
+the H34 Chromium WebGL 2 probe on Radeon 8060S.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff still reports the pre-existing import order issue in `ir3_planner.py`.
+H36 «Процедурные звуки действий» is next.

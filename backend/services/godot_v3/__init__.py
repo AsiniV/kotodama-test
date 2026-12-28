@@ -93,6 +93,7 @@ class _Scene:
             for key, file in scripts.items()
         ]
         self.packed_scenes: dict[str, str] = {}
+        self.has_clips = False
         self.nodes: list[str] = []
         self.shapes: dict[tuple[str, str], int] = {}
 
@@ -185,7 +186,7 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)"
         )
 
-    def model_geometry(self, parent: str, model: Model, visible: bool, player: bool) -> None:
+    def model_geometry(self, parent: str, model: Model, visible: bool, animated: bool) -> None:
         recipe = model.recipe
         key = f"Model{len(self.resources)}"
         kind, dimensions, offset = model.collision()
@@ -200,13 +201,16 @@ class _Scene:
                     f'[ext_resource type="PackedScene" path="res://{model.glb_path}" id="{key}"]'
                 )
             key = self.packed_scenes[model.resource_id]
-            script = "Rig" if player else "Model"
-            if player:
+            script = "Rig" if animated else "Model"
+            if animated and not self.has_clips:
                 self.resources.append(f'[ext_resource type="AnimationLibrary" path="res://{rig.LIBRARY}" id="Clips"]')
+                self.has_clips = True
             self.node("Visual", "Node3D", parent, yaw, f'script = ExtResource("{script}")',
-                      *(['clips = ExtResource("Clips")'] if player else []),
+                      *(['clips = ExtResource("Clips")'] if animated else []),
                       f'source = ExtResource("{key}")', f"dimensions = Vector3{model.size}",
                       f"parts = {json.dumps(model.parts)}", f"materials = {json.dumps(model.materials)}")
+            if animated:
+                self.node("ClipControl", "Node", parent, 'script = ExtResource("ClipControl")')
 
     def entity(
         self, entity: Entity3D, body: str, parent: str, *, player: bool = False, action: str = "",
@@ -235,7 +239,7 @@ class _Scene:
         if brain:
             self.node("Navigator", "NavigationAgent3D", path, 'script = ExtResource("Brain")')
         if model:
-            self.model_geometry(path, model, entity.components.visible, player)
+            self.model_geometry(path, model, entity.components.visible, player or bool(brain))
         elif body != "entry":
             material = "Static" if body == "rigid" else body.title()
             if combat and combat.team == self.player_team:
@@ -607,7 +611,7 @@ def _scene(
     zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
     zone_scripts = {"Interactable", "Combat", "Model"}
     if any(e.zone_id == zone.zone_id and e.components.brain for e in ir.entities):
-        zone_scripts.update(("Walk", "Brain"))
+        zone_scripts.update(("Walk", "Brain", "Rig", "ClipControl"))
     workshop = bool(ir.build and ir.build.requires_defeat)
     scene = _Scene(
         scripts if main else {k: v for k, v in scripts.items() if k in zone_scripts},
@@ -693,13 +697,23 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     return project
 
 
+def _rig_owner(ir: GameIRV3, models: dict[str, Model]) -> str | None:
+    # Bind by actor identity. H32 can share a GLB even with a stationary actor.
+    if ir.player_id in models:
+        return ir.player_id
+    for entity in ir.entities:
+        if entity.components.brain and entity.components.visible and entity.entity_id in models:
+            return entity.entity_id
+    return None
+
+
 def check_required_models(project: Path, ir: GameIRV3) -> None:
     if not ir.asset_recipes:
         return
     models = models_for(ir)
     entities = json.loads((project / "data/world_3d.json").read_bytes())["entities"]
-    if ir.player_id in models:
-        rig.check_library(project, ir.player_id)
+    if owner := _rig_owner(ir, models):
+        rig.check_library(project, owner)
     checked = set()
     for recipe in ir.asset_recipes:
         model = models[recipe.owner_id]
@@ -788,8 +802,9 @@ def _build_candidate(
             scripts["GroupOrder"] = "group_order_3d.gd"
     if models:
         scripts["Model"] = "model_3d.gd"
-        if ir.player_id in models:
+        if _rig_owner(ir, models):
             scripts["Rig"] = "rig_3d.gd"
+            scripts["ClipControl"] = "clip_control_3d.gd"
         pickups = {
             models[e.entity_id].recipe.shape for e in ir.entities
             if e.entity_id in models and e.components.visible and e.components.interactable

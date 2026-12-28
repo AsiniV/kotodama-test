@@ -58,6 +58,7 @@ func _ready() -> void:
 	bus.connect(&"module_snapshot_3d", _snapshot)
 	bus.connect(&"module_check_interaction_3d", _check_interaction)
 	bus.connect(&"module_check_melee_3d", _check_melee)
+	bus.connect(&"module_target_position_3d", _target_position)
 	bus.connect(&"module_brain_context_3d", _brain_context)
 	bus.connect(&"module_install_zone_3d", _install_zone)
 	bus.emit_signal("module_level_loaded", zone.get_meta("zone_id"))
@@ -65,6 +66,12 @@ func _ready() -> void:
 
 func view_for(entity_id: String) -> Node3D:
 	return _views.get(entity_id)
+
+
+func _target_position(id: String, result: Dictionary) -> void:
+	var target := view_for(id)
+	if target != null and not target.is_queued_for_deletion():
+		result.point = target.global_position
 
 
 func _brain_context(body: CharacterBody3D, station_id: String, result: Dictionary) -> void:
@@ -108,6 +115,9 @@ func _check_melee(actor_id: String, result: Dictionary) -> void:
 	var area := actor.get_node_or_null("Melee") as Area3D
 	if area == null or not area.monitoring:
 		return
+	if actor.has_node("ClipControl"):
+		result.view = actor.get_instance_id()
+		result.views = {}
 	var distances := {}
 	for target in area.get_overlapping_bodies():
 		if target == actor or not target is CharacterBody3D or not target.has_meta("entity_id"):
@@ -115,6 +125,8 @@ func _check_melee(actor_id: String, result: Dictionary) -> void:
 		var id: String = target.get_meta("entity_id")
 		if view_for(id) == target and target.can_process() and not target.is_queued_for_deletion():
 			distances[id] = actor.global_position.distance_squared_to(target.global_position)
+			if result.has("views"):
+				result.views[id] = target.get_instance_id()
 	result.distances = distances
 
 

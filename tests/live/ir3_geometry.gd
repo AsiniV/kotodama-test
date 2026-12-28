@@ -100,6 +100,7 @@ func _measure() -> void:
 	if not hero.has_node("AnimationPlayer") or not hero.has_node("Skeleton3D"):
 		quit(3)
 		return
+	player.get_node("ClipControl").set_physics_process(false)
 	hero.get_node("AnimationPlayer").stop()
 	hero.get_node("Skeleton3D").reset_bone_poses()
 	await process_frame

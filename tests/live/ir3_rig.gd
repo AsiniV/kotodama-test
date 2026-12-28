@@ -70,6 +70,8 @@ func _ready() -> void:
 	camera.size = 3.1
 	camera.get_parent().position = body.position + Vector3.UP * 0.9
 	camera.get_parent().rotation_degrees = Vector3(-18, 30, 0)
+	# Suspend gameplay only while this library probe manually seeks every key.
+	body.get_node("ClipControl").set_physics_process(false)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip in ["idle", "walk", "attack", "work"]:
 		player.stop()
@@ -97,9 +99,8 @@ func _ready() -> void:
 	result.max_drift_m = max_drift
 	result.skeletons = world.find_children("*", "Skeleton3D", true, false).size()
 	result.players = world.find_children("*", "AnimationPlayer", true, false).size()
-	# H05 receives exactly 20 commands while the walk cycle runs on the engine clock.
-	player.play("walk")
-	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	# Return control to H35. H05 receives exactly 20 commands on the engine clock.
+	body.get_node("ClipControl").set_physics_process(true)
 	await tree.physics_frame
 	var bus := get_node("/root/SignalBus")
 	for tick in 20:
