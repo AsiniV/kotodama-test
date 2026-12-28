@@ -42,7 +42,8 @@ _BUILD_HINT = """For grid construction in the starting room add this field to pl
 "build":{"object_id":"workbench","price":{"resource_id":"coins","quantity":5}}.
 Only workbenches are supported. Use the requested price and starting balance in game currency.
 Declare the currency in ledger.resources and the player's funds in ledger.initial.
-The top view, switch, preview, rotation and placement are automatic. Omit rts.
+The top view, switch, rotation, placement, free relocation and full demolition refund are automatic.
+Construction includes navigation and protects exits, including locked doors. Omit rts.
 Do not add a workbench or switch to entities. Never supply geometry or instance IDs."""
 
 _SELECTION = re.compile(
@@ -350,7 +351,7 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         ledger=plan.ledger,
         build=plan.build,
         player_combat=plan.player_combat,
-        navigation=plan.navigation,
+        navigation=plan.navigation or plan.build is not None,
     )
     report = validate_game_ir(ir)
     if not report.ok:

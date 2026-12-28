@@ -273,6 +273,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H22 — Групповой приказ трём юнитам (DONE)
 [x] H23 — RTS-бой и возврат работников (DONE)
 [x] H24 — Песочница и установка объекта (DONE)
+[x] H25 — Проходимость после перестройки (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4098,3 +4099,43 @@ passed 6, 3, 1 and 1 checks.
 ### Adjacent bugs noticed (NOT fixed)
 
 H16 bakes navigation on zone load only. H25 «Проходимость после перестройки» is next.
+
+## H25 — Проходимость после перестройки (2026-12-28)
+
+### What landed
+
+Construction now includes H16 navigation. A trial mesh checks that the player
+can reach doors and return points before placement or relocation. The check
+includes temporarily locked doors.
+Right-click selects a bench or cancels a move. Left-click confirms. Delete
+refunds the full catalog price once per instance. Moves are free. Failed edits
+keep the old mesh and budget. Active orders replan after synchronization.
+H19 replays edits in order and bakes the restored solids on load.
+
+### Files touched
+
+Makefile, v3 planner, validator and `backend/services/godot_v3/`,
+[plan](tests/fixtures/rebuild_plan_v3.json), `tests/test_ir3_rebuild.py`,
+`tests/live/ir3_rebuild.{gd,py}`, [worker evidence](tests/live/artifacts/h25/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-rebuild test-ir3-build test-ir3-navigation test-ir3-save` passed
+29, 42, 31 and 30 checks. `unshare -Urn make -j4 --output-sync=target verify-offline`
+passed 1,647 Python tests, 11/11 mocked contracts and 36 frontend tests. The
+live PostgreSQL checkpoint skipped without a DSN. Untagged, v1 and golden v2
+trees matched clean `h24-ir3-build` at `c86a1ac4aa16e7ddafe9693fa3a3698cf82bf83c`.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-rebuild-live`
+passed on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+Placement and relocation into the [only opening](tests/live/artifacts/h25/frame-1.png)
+both failed because neither 50 cm gap could fit the 70 cm capsule.
+The [worker](tests/live/artifacts/h25/frame-2.png) repeated its detour after native
+reload within 1 mm over 206 samples. [Demolition](tests/live/artifacts/h25/bot.log)
+restored the direct path and 5 coins exactly once. `make test-ir3-build-live test-ir3-navigation-live test-ir3-brain-live test-ir3-group-order-live`
+passed 2, 1, 1 and 1 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H19 checks that saved positions are finite but does not check room bounds.
+H26 «Цель гибрида и достижимость ресурсов» is next.

@@ -1,6 +1,7 @@
 extends NavigationAgent3D
 ## A point order is in world meters. Only the H05 body owns velocity and collisions.
 signal module_navigate_3d(body: CharacterBody3D, target: Vector3)
+signal module_navigation_rebuilt_3d(region: NavigationRegion3D)
 signal module_navigation_finished_3d(body: CharacterBody3D, target: Vector3, reason: String)
 
 const CELL := 0.05
@@ -30,6 +31,7 @@ func _ready() -> void:
 			_bus.add_user_signal(channel.name, channel.args)
 	_bus.connect(&"module_navigate_3d", _request)
 	_bus.connect(&"module_level_loaded", _load_zone)
+	_bus.connect(&"module_navigation_rebuilt_3d", _rebuilt)
 	path_changed.connect(_check_path)
 	path_desired_distance = 0.065
 	target_desired_distance = ARRIVAL
@@ -46,34 +48,89 @@ func _load_zone(zone_id: String) -> void:
 	radius = capsule.radius
 	height = capsule.height
 	# All H05 capsules share one bake and one synchronization barrier per installed zone.
-	if _region.has_meta("before_sync"):
-		_before_sync = _region.get_meta("before_sync")
+	if not _region.has_meta("before_sync"):
+		install(_region, bake(zone, capsule))
+	_before_sync = _region.get_meta("before_sync")
+
+
+func _rebuilt(region: NavigationRegion3D) -> void:
+	if region != _region:
 		return
+	_before_sync = region.get_meta("before_sync")
+	if _active:
+		# Invalidate the cached order even when the target has not changed.
+		_bus.emit_signal(&"module_desired_move_3d", _body, _move_source, Vector3.ZERO)
+		# A managed actor already owns this order. Do not re-run input admission.
+		_start_path(_goal)
+
+
+static func bake(zone: Node3D, capsule: CapsuleShape3D, box: BoxMesh = null, poses: Array = []) -> NavigationMesh:
 	var mesh := NavigationMesh.new()
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	mesh.cell_size = CELL
 	mesh.cell_height = 0.025
 	# Allow one extra cell for rasterization and cutting the corner at a waypoint.
-	mesh.agent_radius = radius + CELL
-	mesh.agent_height = height
+	mesh.agent_radius = capsule.radius + CELL
+	mesh.agent_height = capsule.height
 	mesh.agent_max_climb = 0.0
 	mesh.edge_max_error = 0.5
 	mesh.filter_walkable_low_height_spans = true
 	var floor_box := zone.get_node("Floor/Collision").shape as BoxShape3D
 	var size := floor_box.size
 	mesh.filter_baking_aabb = AABB(Vector3(-size.x / 2, -size.y, -size.z / 2),
-		Vector3(size.x, size.y + height, size.z))
+		Vector3(size.x, size.y + capsule.height, size.z))
 	var source := NavigationMeshSourceGeometryData3D.new()
+	# A staged edit supplies the complete replacement for layer 2. On load,
+	# parse the actual restored bodies along with the rest of the room.
+	if box != null:
+		mesh.geometry_collision_mask = 1
 	NavigationServer3D.parse_source_geometry_data(mesh, source, zone)
+	if box != null:
+		# Parsing established the inverse root transform. Supply world-space
+		# poses here too, including for a translated or yawed workshop.
+		var faces := box.get_mesh_arrays()
+		for pose: Transform3D in poses:
+			source.add_mesh_array(faces, zone.global_transform * pose)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
-	var map := _region.get_navigation_map()
-	_before_sync = NavigationServer3D.map_get_iteration_id(map)
-	_region.set_meta("before_sync", _before_sync)
+	return mesh
+
+
+static func _configure(map: RID, mesh: NavigationMesh) -> void:
 	NavigationServer3D.map_set_cell_size(map, mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(map, mesh.cell_height)
 	# A rotated zone can round two adjacent contour corners into the same map cell.
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(map, 0.25)
-	_region.navigation_mesh = mesh
+
+
+static func install(region: NavigationRegion3D, mesh: NavigationMesh) -> void:
+	var map := region.get_navigation_map()
+	region.set_meta("before_sync", NavigationServer3D.map_get_iteration_id(map))
+	_configure(map, mesh)
+	region.navigation_mesh = mesh
+
+
+static func connects(mesh: NavigationMesh, start: Vector3, targets: Array[Vector3]) -> bool:
+	# Synchronous, zone-local query. Never install a trial region on the live map.
+	if mesh.get_polygon_count() == 0:
+		return false
+	var map := NavigationServer3D.map_create()
+	var region := NavigationServer3D.region_create()
+	_configure(map, mesh)
+	NavigationServer3D.region_set_use_edge_connections(region, false)
+	NavigationServer3D.region_set_navigation_mesh(region, mesh)
+	NavigationServer3D.region_set_map(region, map)
+	NavigationServer3D.map_force_update(map)
+	var valid := NavigationServer3D.map_get_iteration_id(map) != 0
+	for goal in targets:
+		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		# Both endpoints matter. A projection across a wall or a partial path
+		# to the edge of a disconnected island must not count as a passage.
+		if path.is_empty() or path[0].distance_to(start) > ARRIVAL or path[-1].distance_to(goal) > ARRIVAL:
+			valid = false
+			break
+	NavigationServer3D.free_rid(region)
+	NavigationServer3D.free_rid(map)
+	return valid
 
 
 func _exit_tree() -> void:
@@ -88,6 +145,10 @@ func _request(body: CharacterBody3D, target: Vector3) -> void:
 		return
 	if _active and target.is_equal_approx(_goal):
 		return
+	_start_path(target)
+
+
+func _start_path(target: Vector3) -> void:
 	_goal = target
 	_active = true
 	_pending = true

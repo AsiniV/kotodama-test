@@ -9,6 +9,7 @@ signal module_move_input_3d(stick: Vector2)
 signal module_selection_input_3d(event: InputEventMouse, can_attack: bool)
 signal module_selection_cancel_3d()
 signal module_rotate_build_3d()
+signal module_demolish_3d()
 signal module_selection_changed_3d(ids: PackedStringArray)
 signal module_group_move_3d(ids: PackedStringArray, point: Vector3)
 signal module_group_attack_3d(ids: PackedStringArray, target_id: String)
@@ -347,7 +348,7 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 			if mode.camera == "rts":
 				caption = "RTS    ·    WASD  Pan    ·    Wheel  Zoom    ·    Click / drag  Select"
 				if "build" in mode.allowed_actions:
-					caption = "Build    ·    WASD  Pan    ·    Wheel  Zoom    ·    R  Rotate    ·    Click  Place"
+					caption = "WASD Pan  ·  Wheel Zoom  ·  R Rotate  ·  Click Place  ·  RMB Move / Cancel  ·  Del Sell"
 				elif "attack" in mode.allowed_actions:
 					caption = "RTS   ·   WASD  Pan   ·   Wheel  Zoom   ·   Drag  Select   ·   Right click  Move / Attack"
 				elif "move" in mode.allowed_actions:
@@ -421,15 +422,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not _enabled():
 		return
-	if "build" in _active.allowed_actions and event is InputEventKey and event.physical_keycode == KEY_R:
+	if "build" in _active.allowed_actions and event is InputEventKey and event.physical_keycode in [KEY_R, KEY_DELETE]:
 		if event.pressed and not event.echo:
-			_bus.emit_signal(&"module_rotate_build_3d")
+			_bus.emit_signal(&"module_rotate_build_3d" if event.physical_keycode == KEY_R else &"module_demolish_3d")
 		get_viewport().set_input_as_handled()
 		return
 	if _active.camera == "rts" and event is InputEventMouse:
 		get_viewport().set_input_as_handled()
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-			if "move" not in _active.allowed_actions:
+			if "move" not in _active.allowed_actions and "build" not in _active.allowed_actions:
 				return
 		_bus.emit_signal(&"module_selection_input_3d", event, _squad_mode())
 		return

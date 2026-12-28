@@ -78,11 +78,13 @@ INTERACTION_SCRIPTS = {
 
 
 class _Scene:
-    def __init__(self, scripts: dict[str, str], player_team: str | None, rewards: bool, selection: bool) -> None:
+    def __init__(
+        self, scripts: dict[str, str], player_team: str | None, rewards: bool, selection: bool, build: bool
+    ) -> None:
         self.player_team = player_team
         self.rewards = rewards
         self.selection = selection
-        self.build = "Build" in scripts
+        self.build = build
         self.group_order = "GroupOrder" in scripts
         self.resources = [
             *[
@@ -212,6 +214,8 @@ class _Scene:
             *([f'metadata/team = "{combat.team}"'] if combat else []),
             *([f'metadata/brain = "{brain}"'] if brain else []),
             *(['script = ExtResource("Walk")'] if player or brain else []),
+            # Layer 2 separates removable solids from the room during candidate bakes.
+            *(["collision_mask = 3"] if self.build and body == "actor" else []),
             player=player,
         )
         if brain:
@@ -528,6 +532,7 @@ def _scene(
         ir.player_combat.team if ir.player_combat else None,
         rewards=bool(ir.ledger and ir.ledger.rewards),
         selection="Selection" in scripts,
+        build=ir.build is not None,
     )
     if main:
         scene.node(
@@ -537,16 +542,24 @@ def _scene(
             'script = ExtResource("Room")',
             f'player_path = NodePath("Zone_{zone.zone_id}/Player")',
         )
+    # Preserve access even to temporarily locked doors. Local control switches
+    # and permanently disabled transitions are not physical exits.
+    exits = sorted({
+        edge.trigger_id for edge in graph.transitions
+        if edge.source.zone_id == zone.zone_id and edge.target.zone_id != zone.zone_id
+        and edge.condition is not False
+    })
     scene.node(
         f"Zone_{zone.zone_id}",
         "Node3D",
         "." if main else "",
         *_transform(zone.transform),
         f'metadata/zone_id = "{zone.zone_id}"',
+        *([f"metadata/build_exits = {json.dumps(exits)}"] if ir.build and zone.zone_id == ir.start_zone_id else []),
     )
     parent = f"Zone_{zone.zone_id}" if main else "."
     scene.room(parent, zone.room, zone.transform.scale)
-    if ir.navigation:
+    if ir.navigation or ir.build:
         scene.node("Walkable", "NavigationRegion3D", parent, "use_edge_connections = false")
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in graph.transitions})
@@ -561,7 +574,7 @@ def _scene(
         return scene.render()
 
     player_path = scene.entity(player, "actor", parent, player=True)
-    if ir.navigation:
+    if ir.navigation or ir.build:
         scene.node("Navigator", "NavigationAgent3D", player_path, 'script = ExtResource("Navigator")')
     for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
         if script in scripts and any(m.controls == "character" and action in m.allowed_actions for m in graph.modes):
@@ -598,7 +611,7 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         scripts["InventoryHUD"] = "inventory_hud.gd"
     if ir.player_combat:
         scripts["Combat"] = "combat_3d.gd"
-    if ir.navigation:
+    if ir.navigation or ir.build:
         scripts["Navigator"] = "navigation_3d.gd"
     if any(entity.components.brain for entity in ir.entities):
         scripts["Brain"] = "brain_3d.gd"

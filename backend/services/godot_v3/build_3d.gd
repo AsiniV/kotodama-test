@@ -1,15 +1,20 @@
 extends "res://scripts/modules/rts_selection.gd"
 ## H21's top camera, HUD exclusion and zoom, with a construction cursor instead of a marquee.
+const Navigation := preload("res://scripts/modules/navigation_3d.gd")
 const SIZE := Vector3(2, 1, 1)
 const REASONS := {
 	"ok": "Ready", "placed": "Placed", "occupied": "Occupied", "wall": "Wall clearance",
 	"outside": "Outside workshop", "blocked": "Obstructed", "support": "Missing support",
-	"funds": "Insufficient funds", "inactive": "Unavailable",
+	"funds": "Insufficient funds", "inactive": "Unavailable", "exit": "Exit blocked",
+	"overflow": "Wallet full", "missing": "Workbench missing", "removed": "Refunded",
 }
 
 @onready var _panel := get_node("../Build") as Label
 var _turn := 0
 var _pending := {}
+var _moving := ""
+var _preview_key := []
+var _preview_reason := ""
 var _ghost := Node3D.new()
 var _tint := StandardMaterial3D.new()
 var _price := ""
@@ -30,6 +35,8 @@ func _ready() -> void:
 	_bus.connect(&"module_rotate_build_3d", _rotate)
 	_bus.connect(&"module_check_build_3d", _check_site)
 	_bus.connect(&"module_restore_builds_3d", _restore)
+	_bus.connect(&"module_demolish_3d", _demolish)
+	_bus.connect(&"module_install_build_3d", _install)
 	_bus.connect(&"module_built_3d", _built)
 	_restore(_zone())
 	_ghost.name = "Preview"
@@ -58,6 +65,7 @@ func _context() -> void:
 func _cancel() -> void:
 	super()
 	_pending.clear()
+	_moving = ""
 	_placed = Vector3.INF
 	_ghost.hide()
 
@@ -67,16 +75,49 @@ func _rotate() -> void:
 	_placed = Vector3.INF
 
 
+func _under_cursor() -> String:
+	if _blocked(_cursor):
+		return ""
+	var point = _ground_point(_cursor)
+	if point != null:
+		for child in _zone().get_children():
+			if child.has_meta("instance_id"):
+				var offset: Vector3 = child.to_local(point).abs()
+				if offset.x < SIZE.x / 2 and offset.z < SIZE.z / 2:
+					return child.get_meta("instance_id")
+	return ""
+
+
+func _demolish() -> void:
+	if not is_visible_in_tree() or not _pending.is_empty():
+		return
+	var id := _under_cursor()
+	if not id.is_empty():
+		_cancel()
+		_pending = {"point": Vector3.ZERO, "id": id, "action": "remove_build"}
+
+
 func _pointer(event: InputEventMouse, can_attack: bool) -> void:
 	if not is_visible_in_tree():
 		return
 	_cursor = event.position
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed and not event.double_click and _pending.is_empty() and not _blocked(_cursor):
-			# Freeze the target on press. Run physics queries on the next physics tick.
-			var point = _ground_point(_cursor)
-			if point != null:
-				_pending = {"point": _zone().to_local(point), "turn": _turn}
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if not event.pressed or event.double_click or not _pending.is_empty() or _blocked(_cursor):
+			return
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			_moving = _under_cursor() if _moving.is_empty() else ""
+			_placed = Vector3.INF
+			if not _moving.is_empty():
+				var rules := {}
+				_bus.emit_signal(&"module_read_build_3d", rules)
+				for record: Dictionary in rules.placements:
+					if record.instance_id == _moving:
+						_turn = record.turn
+			return
+		# Freeze the target on press. Run physics queries on the next physics tick.
+		var point = _ground_point(_cursor)
+		if point != null:
+			_pending = {"point": _zone().to_local(point), "turn": _turn}
 		return
 	super(event, can_attack)
 
@@ -94,9 +135,16 @@ func _physics_process(_delta: float) -> void:
 		return
 	var local: Vector3 = _pending.point if commit else _zone().to_local(point)
 	var turn: int = _pending.get("turn", _turn)
+	var action: String = _pending.get("action", "build" if _moving.is_empty() else "move_build")
+	var id: String = _pending.get("id", _moving)
 	_pending.clear()
 	var result := {}
-	_bus.emit_signal(&"module_build_3d", local, turn, commit, result)
+	if action == "build":
+		_bus.emit_signal(&"module_build_3d", local, turn, commit, result)
+	else:
+		_bus.emit_signal(&"module_edit_build_3d", action, id, local, turn, commit, result)
+		if result.has("instance_id"):
+			_moving = ""
 	if not result.has("center"):
 		_ghost.hide()
 		return
@@ -104,15 +152,23 @@ func _physics_process(_delta: float) -> void:
 	if commit or center != _placed:
 		_placed = center if result.has("instance_id") else Vector3.INF
 	var reason: String = "placed" if center == _placed else result.reason
-	var valid := reason in ["ok", "placed"]
+	if action == "remove_build" and result.has("instance_id"):
+		reason = "removed"
+		_placed = Vector3.INF
+	var valid := reason in ["ok", "placed", "removed"]
 	var color := ACCENT if valid else Color.SALMON
 	_panel.modulate = color
-	_panel.text = "Workbench    ·    Cost %s    ·    Wallet %d    ·    %d°    ·    %s" % [
-		_price, _balance, turn * 90, REASONS[reason],
+	var label := "Cost " + _price
+	if action == "move_build":
+		label = "Move free"
+	elif action == "remove_build":
+		label = "Refund " + _price
+	_panel.text = "Workbench    ·    %s    ·    Wallet %d    ·    %d°    ·    %s" % [
+		label, _balance, turn * 90, REASONS[reason],
 	]
 	_tint.albedo_color = Color(color, 0.72)
 	_ghost.global_transform = _zone().global_transform * _pose(center, turn)
-	_ghost.visible = reason != "placed"
+	_ghost.visible = reason != "placed" and action != "remove_build"
 
 
 func _draw() -> void:
@@ -144,57 +200,140 @@ func _check_site(zone_id: String, center: Vector3, turn: int, result: Dictionary
 	var zone := _zone()
 	if not is_visible_in_tree() or zone.get_meta("zone_id") != zone_id:
 		return
-	var pose := zone.global_transform * _pose(center, turn)
+	var player := _room.get_node(_room.player_path) as CharacterBody3D
+	var capsule := player.get_node("Collision").shape as CapsuleShape3D
 	var floor_body := zone.get_node_or_null("Floor") as StaticBody3D
+	var region := zone.get_node_or_null("Walkable") as NavigationRegion3D
+	if floor_body == null or region == null or not region.enabled or region.navigation_mesh == null:
+		return
+	var old := zone.get_node_or_null(_name_for(result.id)) as StaticBody3D
+	if not result.id.is_empty() and old == null:
+		return
+	var removing: bool = result.action == "remove_build"
+	if not removing:
+		_check_physics(zone, floor_body, old, center, turn, capsule.radius, result)
+		if result.reason != "ok":
+			return
+
+	# Only reuse hover feedback. Every click bakes and checks the actual current room.
+	var key := [region.navigation_mesh, player.position, result.id, center, turn]
+	if not removing and not result.commit and key == _preview_key:
+		result.reason = _preview_reason
+		return
+	var poses := []
+	for body in zone.get_children():
+		if body.has_meta("instance_id") and body != old:
+			poses.append(body.transform.translated_local(Vector3.UP * 0.5))
+	if not removing:
+		poses.append(_pose(center, turn).translated_local(Vector3.UP * 0.5))
+	var box := BoxMesh.new()
+	box.size = SIZE
+	var mesh := Navigation.bake(zone, capsule, box, poses)
+	result.reason = "exit"
+	# Demolition can also repair a blocked H24 save, one obstacle at a time.
+	if mesh.get_polygon_count() > 0 and (removing or _accessible(zone, mesh, player.position)):
+		result.reason = "ok"
+		result.mesh = mesh
+	if not removing and not result.commit:
+		_preview_key = key
+		_preview_reason = result.reason
+
+
+func _accessible(zone: Node3D, mesh: NavigationMesh, start: Vector3) -> bool:
+	var targets: Array[Vector3] = []
+	for id: String in zone.get_meta("build_exits"):
+		var door := zone.get_node_or_null("Entity_" + id) as Area3D
+		if door == null:
+			return false
+		targets.append(door.position)
+	# Entry paths are reversible on H16 floors. Protect all return spawns as well.
+	for child in zone.get_children():
+		if child is Marker3D:
+			targets.append(child.position)
+	return Navigation.connects(mesh, start, targets)
+
+
+func _check_physics(zone: Node3D, floor_body: StaticBody3D, old: StaticBody3D, center: Vector3,
+		turn: int, radius: float, result: Dictionary) -> void:
+	var pose := zone.global_transform * _pose(center, turn)
 	var space := zone.get_world_3d().direct_space_state
 	result.reason = "support"
-	if floor_body == null:
-		return
 	# All four feet must touch the actual H09 floor, even in translated and yawed rooms.
 	for x in [-0.95, 0.95]:
 		for z in [-0.45, 0.45]:
 			var foot := pose * Vector3(x, 0, z)
 			var ray := PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.1, foot - Vector3.UP * 0.1)
+			if old != null:
+				ray.exclude = [old.get_rid()]
 			var hit := space.intersect_ray(ray)
 			if hit.get("collider") != floor_body or hit.position.distance_to(foot) > 0.001:
 				return
 	result.reason = "blocked"
 	var query := PhysicsShapeQueryParameters3D.new()
 	var shape := BoxShape3D.new()
-	# Adjacent cells share a face. Exclude only the floor and this contact tolerance.
+	# Ignore the existing copy during a move. Adjacent cells may share a face.
 	shape.size = SIZE - Vector3.ONE * 0.002
 	query.shape = shape
 	query.transform = pose.translated_local(Vector3.UP * 0.5)
 	query.collide_with_areas = true
-	query.exclude = [floor_body.get_rid()]
+	var exclude: Array[RID] = [floor_body.get_rid()]
+	if old != null:
+		exclude.append(old.get_rid())
+	query.exclude = exclude
 	if not space.intersect_shape(query, 1).is_empty():
 		return
 	# H09 entry markers have no physics body. Reserve clearance for the returning capsule.
 	for node in zone.get_children():
 		if node is Marker3D:
 			var offset: Vector3 = pose.affine_inverse() * node.global_position
-			if absf(offset.x) < 1.35 and absf(offset.z) < 0.85:
+			if absf(offset.x) < SIZE.x / 2 + radius and absf(offset.z) < SIZE.z / 2 + radius:
 				return
 	result.reason = "ok"
 
 
+func _name_for(id: String) -> String:
+	return "Workbench_" + id.replace(":", "_")
+
+
+func _install(record: Dictionary, mesh: NavigationMesh, result: Dictionary) -> void:
+	var zone := _zone()
+	var region := zone.get_node_or_null("Walkable") as NavigationRegion3D
+	if zone.get_meta("zone_id") != record.zone_id or region == null or not region.enabled or mesh == null:
+		return
+	var old := zone.get_node_or_null(_name_for(record.instance_id)) as StaticBody3D
+	if (record.action == "build") != (old == null):
+		return
+	# All fallible checks precede the synchronous swap. Never remove the old
+	# collider while selecting a new site or while a candidate is being tested.
+	if record.action == "remove_build":
+		old.free()
+	else:
+		_materialize(zone, record)
+	Navigation.install(region, mesh)
+	result.ok = true
+
+
 func _built(_record: Dictionary) -> void:
-	_restore(_zone())
+	_preview_key.clear()
+	_bus.emit_signal(&"module_navigation_rebuilt_3d", _zone().get_node("Walkable"))
 
 
 func _restore(zone: Node3D) -> void:
 	var rules := {}
 	_bus.emit_signal(&"module_read_build_3d", rules)
-	if rules.zone != zone.get_meta("zone_id"):
-		return
-	for record: Dictionary in rules.placements:
-		var name := "Workbench_" + String(record.instance_id).replace(":", "_")
-		if zone.has_node(name):
-			continue
-		var body := StaticBody3D.new()
+	if rules.zone == zone.get_meta("zone_id"):
+		for record: Dictionary in rules.placements:
+			_materialize(zone, record)
+
+
+func _materialize(zone: Node3D, record: Dictionary) -> void:
+	var name := _name_for(record.instance_id)
+	var body := zone.get_node_or_null(name) as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
 		body.name = name
+		body.collision_layer = 2
 		body.set_meta("instance_id", record.instance_id)
-		body.transform = _pose(Vector3(record.x, 0, record.z), record.turn)
 		var collision := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = SIZE
@@ -202,6 +341,8 @@ func _restore(zone: Node3D) -> void:
 		collision.position.y = 0.5
 		body.add_child(collision)
 		_visual(body, false)
+	body.transform = _pose(Vector3(record.x, 0, record.z), record.turn)
+	if body.get_parent() == null:
 		zone.add_child(body)
 
 
