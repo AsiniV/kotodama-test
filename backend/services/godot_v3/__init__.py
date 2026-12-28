@@ -82,6 +82,7 @@ class _Scene:
         self.player_team = player_team
         self.rewards = rewards
         self.selection = selection
+        self.group_order = "GroupOrder" in scripts
         self.resources = [
             *[
                 f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
@@ -302,6 +303,14 @@ class _Scene:
                 "corner_radius_top_left = 8\ncorner_radius_top_right = 8\n"
                 "corner_radius_bottom_left = 8\ncorner_radius_bottom_right = 8"
             )
+            if self.group_order:
+                self.node(
+                    "GroupOrder", "Label", layer,
+                    'script = ExtResource("GroupOrder")', "visible = false", "mouse_filter = 2",
+                    "offset_left = 24.0", "offset_top = 18.0",
+                    'theme_override_styles/normal = SubResource("ModeBar")',
+                    "theme_override_font_sizes/font_size = 16",
+                )
         if modes:
             placement = (
                 [
@@ -412,15 +421,17 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
         if order := ledger.order:
             recipe = next(r for r in ledger.recipes if r.recipe_id == order.recipe_id)
             seed["order"] = {
-                **order.model_dump(exclude={"payment"}),
+                **order.model_dump(exclude={"payment"}, exclude_none=True),
                 "payment": {order.payment.resource_id: order.payment.quantity},
                 "ingredients": {r.resource_id: r.quantity for r in recipe.ingredients},
                 "product_id": recipe.product_id,
                 "duration_ms": recipe.duration_ms,
             }
-            for entity in ir.entities:
-                if entity.components.brain == "worker":
-                    seed["order"]["worker_id"] = entity.entity_id
+            if not order.worker_id:
+                # The validator admits this H17 shorthand only for a single worker.
+                for entity in ir.entities:
+                    if entity.components.brain == "worker":
+                        seed["order"]["worker_id"] = entity.entity_id
             if ledger.rewards:
                 # Only the builder can bind a transaction to its prerequisite journal entry.
                 rules = {}
@@ -576,6 +587,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
     graph = _modes(ir)
     if any(m.camera == "rts" for m in graph.modes):
         scripts["Selection"] = "rts_selection.gd"
+        if any(m.camera == "rts" and "move" in m.allowed_actions for m in graph.modes):
+            scripts["GroupOrder"] = "group_order_3d.gd"
     scene = _scene(ir, player, graph, scripts)
     targets = {edge.target.zone_id for edge in graph.transitions if edge.source.zone_id != edge.target.zone_id}
     if not isinstance(game_id, str) or not game_id:

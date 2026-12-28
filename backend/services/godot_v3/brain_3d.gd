@@ -23,6 +23,7 @@ func _ready() -> void:
 	process_physics_priority = -1
 	_move_source = &"brain"
 	_bus.connect(&"module_order_3d", _order)
+	_bus.connect(&"module_group_control_3d", _group_control)
 	_bus.connect(&"module_check_work_3d", _check_work)
 	_bus.connect(&"module_check_melee_3d", _check_melee)
 	_bus.connect(&"module_defeated_3d", _defeated)
@@ -83,18 +84,32 @@ func _change(next: State, intent := "", target := "") -> void:
 	target_id = target
 
 
+# A queued member yields to the group even while waiting to enter a doorway.
+# Release invalidates H16's pending path before the next order can reuse this ID.
+func _group_control(body: CharacterBody3D, held: bool, result: Dictionary) -> void:
+	if body != _body or _body.get_meta("brain") != "worker":
+		return
+	if held and _context().get("group", false):
+		_change(State.MOVE, "group")
+		result.accepted = true
+	elif not held and source == "group":
+		_change(State.IDLE)
+
+
 func _request(body: CharacterBody3D, point: Vector3) -> void:
 	# H16 point orders may replace a worker order, never commandeer a hostile actor.
 	if body != _body or _body.get_meta("brain") != "worker" or not point.is_finite():
 		return
-	if not _context().get("command", false):
+	var facts := _context()
+	if facts.get("command", false):
+		_change(State.MOVE, "player")
+	elif source != "group" or not facts.get("group", false):
 		return
-	_change(State.MOVE, "player")
 	super._request(body, point)
 
 
 func _finish(reason: String) -> void:
-	if reason in ["stuck", "unreachable", "map_unavailable"] and source != "player":
+	if reason in ["stuck", "unreachable", "map_unavailable"] and source not in ["player", "group"]:
 		_retry = 0.5
 	_change(State.IDLE)
 	super._finish(reason)
@@ -118,11 +133,11 @@ func _physics_process(delta: float) -> void:
 	if facts.is_empty():
 		# H09 locks the source while staging a door. Freeze a point order until
 		# rollback resumes it or H16 reports zone_changed on actual tree exit.
-		if source != "player":
+		if source not in ["player", "group"]:
 			_change(State.IDLE)
 		return
 	_retry = maxf(0.0, _retry - delta)
-	if source == "player" and facts.command:
+	if (source == "player" and facts.command) or (source == "group" and facts.group):
 		super._physics_process(delta)
 		return
 	if _retry > 0.0:

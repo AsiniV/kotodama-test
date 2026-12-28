@@ -238,7 +238,14 @@ def validate_game_ir(
                 err("combat.missing_mode", "mode_graph", "player combat requires a character mode allowing attack")
         order = model.ledger.order if model.ledger else None
         station = model.entities[entity_ids[order.station_id]] if order and order.station_id in entity_ids else None
-        worker_assigned = False
+        workers = {e.entity_id for e in model.entities if e.components.brain == "worker"}
+        # H17 inferred the only worker. Never pick a cook by iteration order in an RTS room.
+        cook = None
+        if order:
+            cook = order.worker_id or (next(iter(workers)) if len(workers) == 1 else None)
+            if (workers or cook) and cook not in workers:
+                err("brain.worker", "ledger.order.worker_id", "name the single worker assigned to this order")
+        movers = set()
         for i, entity in enumerate(model.entities):
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
@@ -264,14 +271,15 @@ def validate_game_ir(
                 if brain == "enemy":
                     if not combat or not combat.melee or not hostile:
                         err("brain.enemy", path, "an enemy needs opposing melee combat")
+                elif hostile or (order and entity.entity_id == order.customer_id):
+                    err("brain.worker", path, "a worker cannot be hostile or the customer")
+                elif entity.entity_id == cook:
+                    if not station or entity.zone_id != station.zone_id:
+                        err("brain.worker", path, "assign a worker in the station room")
+                elif not rts or not combat or not entity.components.visible:
+                    err("brain.worker", path, "an unassigned worker must be a visible RTS ally")
                 else:
-                    if (
-                        worker_assigned or hostile or not order or not station
-                        or entity.zone_id != station.zone_id
-                        or entity.entity_id == order.customer_id
-                    ):
-                        err("brain.worker", path, "assign a single local worker distinct from the customer")
-                    worker_assigned = True
+                    movers.add(entity.zone_id)
         if ledger := model.ledger:
             resources = collect_ids(ledger.resources, "ledger.resources", "resource_id")
             collect_ids(ledger.rewards, "ledger.rewards", "rule_id")
@@ -346,7 +354,7 @@ def validate_game_ir(
             if not errors:
                 reached = _check_mode_paths(graph, model.start_zone_id, err)
             if rts and not errors:
-                _check_selection(model, graph, rts, reached, err)
+                _check_selection(model, graph, rts, reached, movers, err)
         if not errors and ledger and ledger.rewards:
             _check_rewards(model, reached, err)
         return ValidationReport(errors, warnings)
@@ -882,7 +890,7 @@ def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue)
 
 
 def _check_selection(
-    model: GameIRV3, graph: ModeGraph3D, rts: set[str], reached: set[ModeState3D], err: _ReportIssue
+    model: GameIRV3, graph: ModeGraph3D, rts: set[str], reached: set[ModeState3D], movers: set[str], err: _ReportIssue
 ) -> None:
     direct = {
         m.mode_id
@@ -899,8 +907,17 @@ def _check_selection(
             continue
         if mode.mode_id not in reachable:
             err("selection.unreachable", f"mode_graph.modes[{i}]", "RTS requires a reachable context")
-        if mode.controls != "pointer" or mode.ui != "map" or set(mode.allowed_actions) != {"select", "interact"}:
+        actions = set(mode.allowed_actions)
+        if mode.controls != "pointer" or mode.ui != "map" or actions - {"move"} != {"select", "interact"}:
             err("selection.mode", f"mode_graph.modes[{i}]", "RTS requires pointer, map, select and interact")
+    move_modes = {m.mode_id for m in graph.modes if "move" in m.allowed_actions}
+    move_rooms = {s.zone_id for s in active if s.mode_id in move_modes}
+    mobile = {
+        e.zone_id for e in model.entities
+        if e.components.brain == "worker" and e.components.visible and e.components.combat
+    }
+    if movers - move_rooms or move_rooms - mobile:
+        err("group.worker", "mode_graph.modes", "RTS move requires a visible allied worker in each command room")
     rooms = {
         e.zone_id
         for e in model.entities
