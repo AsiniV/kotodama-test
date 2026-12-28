@@ -1004,6 +1004,34 @@ class Order3D(_IR3Model):
     payment: ResourceAmount3D
 
 
+class RewardCondition3D(_IR3Model):
+    event: Literal["exchanged", "defeated", "granted"]
+    source_id: WorldId
+
+
+class Equip3D(_IR3Model):
+    command: Literal["equip"]
+    item_id: WorldId
+    damage_bonus: int = Field(gt=0, le=2_147_483_647)
+
+
+class GrantLoot3D(ResourceAmount3D):
+    command: Literal["grant"]
+
+
+class Unlock3D(_IR3Model):
+    command: Literal["unlock"]
+    exchange_id: WorldId
+
+
+class RewardRule3D(_IR3Model):
+    """One journaled consequence of a committed player action or loot grant."""
+
+    rule_id: WorldId
+    when: RewardCondition3D
+    then: Equip3D | GrantLoot3D | Unlock3D = Field(discriminator="command")
+
+
 class Ledger3D(_IR3Model):
     """Local to one game session. Omitted balances start at zero."""
 
@@ -1012,6 +1040,7 @@ class Ledger3D(_IR3Model):
     exchanges: list[Exchange3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
     recipes: list[Recipe3D] = Field(default_factory=list, max_length=64)
     order: Order3D | None = None
+    rewards: list[RewardRule3D] = Field(default_factory=list, max_length=64)
 
 
 class GameIRV3(_IR3Model):

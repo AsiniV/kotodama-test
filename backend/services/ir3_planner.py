@@ -81,6 +81,17 @@ Return {"unsupported": [], "plan": {...}}. Use ONLY this component catalog:
   Declare ingredients and product as items, payment as currency. Give the player starting ingredients.
   Bind E on a static station to cook one product, and on an actor customer to serve it once.
   These entities have no other actions or exchanges. Use positive integers for time and payment.
+- Optional ledger.rewards links that order to melee and a cafe upgrade. Use distinct rule_id values:
+  [{"rule_id":"arm","when":{"event":"exchanged","source_id":"forge"},
+    "then":{"command":"equip","item_id":"sword","damage_bonus":3}},
+   {"rule_id":"drop","when":{"event":"defeated","source_id":"wolf"},
+    "then":{"command":"grant","resource_id":"fang","quantity":1}},
+   {"rule_id":"improve","when":{"event":"granted","source_id":"fang"},
+    "then":{"command":"unlock","exchange_id":"mill"}}]
+  Define two player-to-player exchanges at distinct props in the station room. Buy one weapon
+  with the order payment. Defeating a hostile actor grants a new loot item once. A granted item
+  can grant another new item (no cycles) or unlock the second exchange for one use.
+  Supply the ingredients and upgrade price from starting stock, change or loot.
 - transitions: each trigger opens exactly one door on E. Its trigger_id is the passage entity_id.
   Specify target_zone_id and action "interact". If it requires a token, set requires_entity_id to the
   entity granting it in the source room, never to the token ID. Omit it for an unlocked passage.
@@ -114,6 +125,7 @@ def _position(x: float = 0, z: float = 0) -> LocalTransform3D:
 def _ledger_ids(ledger: Ledger3D) -> set[str]:
     ids = {r.resource_id for r in ledger.resources}
     ids.update(r.recipe_id for r in ledger.recipes)
+    ids.update(r.rule_id for r in ledger.rewards)
     if ledger.order:
         ids.add(ledger.order.order_id)
     return ids

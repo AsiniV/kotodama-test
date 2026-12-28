@@ -77,8 +77,9 @@ INTERACTION_SCRIPTS = {
 
 
 class _Scene:
-    def __init__(self, scripts: dict[str, str], player_team: str | None) -> None:
+    def __init__(self, scripts: dict[str, str], player_team: str | None, rewards: bool) -> None:
         self.player_team = player_team
+        self.rewards = rewards
         self.resources = [
             *[
                 f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
@@ -237,7 +238,7 @@ class _Scene:
                 self.resources.append(f'[sub_resource type="SphereShape3D" id="{shape}"]\nradius = {melee.radius}')
                 area = self.node("Melee", "Area3D", path, "collision_layer = 0", "monitorable = false")
                 self.node("Collision", "CollisionShape3D", area, f'shape = SubResource("{shape}")')
-        elif action in ("cook", "serve"):
+        elif action in ("cook", "serve") or (action == "exchange" and self.rewards):
             self.node(
                 "Nameplate",
                 "Label3D",
@@ -294,7 +295,7 @@ class _Scene:
                 f"offset_top = {58.0 if tokens else 18.0}",
                 "offset_right = 936.0",
                 "autowrap_mode = 3",
-                "theme_override_font_sizes/font_size = 22",
+                f"theme_override_font_sizes/font_size = {18 if self.rewards else 22}",
                 "theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.14, 1)",
                 "theme_override_constants/outline_size = 6",
                 "mouse_filter = 2",
@@ -381,6 +382,20 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
             for entity in ir.entities:
                 if entity.components.brain == "worker":
                     seed["order"]["worker_id"] = entity.entity_id
+            if ledger.rewards:
+                # Only the builder can bind a transaction to its prerequisite journal entry.
+                rules = {}
+                for reward in sorted(ledger.rewards, key=lambda r: r.rule_id):
+                    source = reward.when.source_id
+                    key = f"{reward.when.event}:{source}"
+                    cmd = reward.then
+                    rules.setdefault(key, []).append({"rule_id": reward.rule_id, **cmd.model_dump()})
+                    if cmd.command == "equip":
+                        entities[source]["exchange"]["requires"] = f"order:{order.order_id}:served"
+                    elif cmd.command == "unlock":
+                        entities[cmd.exchange_id]["exchange"]["requires"] = f"reward:{reward.rule_id}"
+                        entities[cmd.exchange_id]["exchange"]["loot_id"] = source
+                seed["rewards"] = rules
     return json.dumps(seed, allow_nan=False, sort_keys=True)
 
 
@@ -430,6 +445,7 @@ def _scene(
     scene = _Scene(
         scripts if main else {k: v for k, v in scripts.items() if k in zone_scripts},
         ir.player_combat.team if ir.player_combat else None,
+        rewards=bool(ir.ledger and ir.ledger.rewards),
     )
     if main:
         scene.node(

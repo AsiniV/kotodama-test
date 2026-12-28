@@ -271,6 +271,7 @@ def validate_game_ir(
                     worker_assigned = True
         if ledger := model.ledger:
             resources = collect_ids(ledger.resources, "ledger.resources", "resource_id")
+            collect_ids(ledger.rewards, "ledger.rewards", "rule_id")
             collect_ids(ledger.initial, "ledger.initial", "owner_id")
             exchanges = collect_ids(ledger.exchanges, "ledger.exchanges", "entity_id")
             owners = {
@@ -334,12 +335,15 @@ def validate_game_ir(
                         or key in exchanges
                     ):
                         err("order.invalid_owner", f"ledger.order.{field}", f"expected unbound {body}, got {key!r}")
+        reached: set[ModeState3D] = set()
         if graph is not None:
             collect_ids(graph.modes, "mode_graph.modes", "mode_id")
             _check_mode_references(graph, zone_ids, {e.entity_id: e.zone_id for e in model.entities}, err, warn)
             # Missing or ambiguous edges would produce misleading path errors.
             if not errors:
-                _check_mode_paths(graph, model.start_zone_id, err)
+                reached = _check_mode_paths(graph, model.start_zone_id, err)
+        if not errors and ledger and ledger.rewards:
+            _check_rewards(model, reached, err)
         return ValidationReport(errors, warnings)
 
     entity_ids = collect_ids(model.entities, "entities")
@@ -821,7 +825,7 @@ def _check_mode_references(
             )
 
 
-def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue) -> None:
+def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue) -> set[ModeState3D]:
     """Check possible routes. A runtime flag may open, a constant false never does."""
     start = ModeState3D(zone_id=start_zone_id, mode_id=graph.start_mode_id)
     forward: dict[ModeState3D, set[ModeState3D]] = defaultdict(set)
@@ -855,10 +859,10 @@ def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue)
     terminals = set(graph.terminal_states)
     if not terminals and reached == {start}:
         err("transitions.dead_end", "mode_graph.start_mode_id", f"no exit from {start.zone_id}/{start.mode_id}")
-        return
+        return reached
     trapped = reached - reachable(terminals or {start}, reverse)
     if not trapped:
-        return
+        return reached
 
     # Cite the first enabled incoming edge from a reachable state in document order.
     paths = {start: "mode_graph.start_mode_id"}
@@ -869,6 +873,104 @@ def _check_mode_paths(graph: ModeGraph3D, start_zone_id: str, err: _ReportIssue)
     for state, path in paths.items():
         if state in trapped:
             err("transitions.dead_end", path, f"no route from {state.zone_id}/{state.mode_id} to {destination}")
+    return reached
+
+
+def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue) -> None:
+    """Check ID bindings, instant grant dependencies and the cost of one cafe round trip."""
+    ledger, hero, graph = model.ledger, model.player_combat, model.mode_graph
+    path = "ledger.rewards"
+    if not ledger or not ledger.order or not hero or not hero.melee or not graph:
+        err("rewards.context", path, "rewards require a cafe order and player melee")
+        return
+    order = ledger.order
+    recipe = next(r for r in ledger.recipes if r.recipe_id == order.recipe_id)
+    entities = {e.entity_id: e for e in model.entities}
+    cafe = entities[order.station_id].zone_id
+    modes = {m.mode_id: m for m in graph.modes if m.controls == "character"}
+    actions = [(s.zone_id, modes[s.mode_id].allowed_actions) for s in reached if s.mode_id in modes]
+    arenas = {zone for zone, allowed in actions if "attack" in allowed}
+    service = {zone for zone, allowed in actions if "interact" in allowed and "attack" not in allowed}
+    if cafe not in service or entities[order.customer_id].zone_id not in service:
+        err("rewards.service", path, "cooking and serving need reachable service modes")
+
+    player = model.player_id
+    stock = {a.resource_id: a.quantity for inv in ledger.initial if inv.owner_id == player for a in inv.items}
+    items = {r.resource_id for r in ledger.resources if r.kind == "item"}
+    stores = {
+        e.entity_id: e
+        for e in ledger.exchanges
+        if e.source_id == e.recipient_id == player and entities[e.entity_id].zone_id == cafe
+    }
+    traded = {a.resource_id for e in ledger.exchanges if e.recipient_id == player for a in e.grant}
+    spent = {a.resource_id for e in ledger.exchanges if e.source_id == player for a in e.price}
+    drops: dict[str, int] = {}
+    edges: dict[str, list[str]] = defaultdict(list)
+    weapon = upgrade = None
+    for i, rule in enumerate(ledger.rewards):
+        field = f"{path}[{i}]"
+        event, source, cmd = rule.when.event, rule.when.source_id, rule.then
+        if event == "defeated":
+            target = entities.get(source)
+            combat = target.components.combat if target else None
+            if not target or target.zone_id not in arenas or not combat or combat.team == hero.team:
+                err("rewards.enemy", field, f"expected a reachable hostile actor, got {source!r}")
+        if cmd.command == "equip":
+            store = stores.get(source)
+            if event != "exchanged" or not store or weapon:
+                err("rewards.purchase", field, "equip requires one player exchange in the cafe")
+                continue
+            weapon = store
+            if (
+                cmd.item_id not in items or cmd.item_id in spent
+                or len(store.grant) != 1 or store.grant[0].resource_id != cmd.item_id
+                or store.grant[0].quantity != 1
+                or len(store.price) != 1 or store.price[0].resource_id != order.payment.resource_id
+            ):
+                err("rewards.weapon", field, "buy one permanent item with the order currency")
+            if hero.melee.damage + cmd.damage_bonus > 2_147_483_647:
+                err("rewards.overflow", field, "equipped damage exceeds the melee limit")
+        elif cmd.command == "grant":
+            key = cmd.resource_id
+            if event == "granted":
+                edges[source].append(key)
+            elif event != "defeated":
+                err("rewards.event", field, "loot follows a defeat or another loot grant")
+            if key not in items or key in drops or key in stock or key in traded or key == recipe.product_id:
+                err("rewards.loot", field, f"expected a new, dedicated loot item, got {key!r}")
+            drops[key] = cmd.quantity
+        else:
+            if event != "granted" or upgrade or cmd.exchange_id not in stores:
+                err("rewards.upgrade", field, "loot must unlock one player exchange in the cafe")
+                continue
+            upgrade = stores[cmd.exchange_id]
+    if cycle := _find_cycle(edges):
+        err("rewards.cycle", path, f"instant loot cycle: {' -> '.join(cycle)}")
+    for i, rule in enumerate(ledger.rewards):
+        if rule.when.event == "granted" and rule.when.source_id not in drops:
+            err("rewards.unavailable", f"{path}[{i}].when", f"no grant for {rule.when.source_id!r}")
+    if not weapon or not upgrade or weapon == upgrade:
+        err("rewards.route", path, "bind distinct weapon and upgrade exchanges")
+        return
+
+    # One order and one purchase each. Count only the resources available at that step.
+    def adjust(key: str, delta: int) -> None:
+        stock[key] = stock.get(key, 0) + delta
+        if not 0 <= stock[key] <= 2_147_483_647:
+            err("rewards.unavailable", path, f"unavailable quantity or overflow for {key!r}")
+
+    for a in recipe.ingredients:
+        adjust(a.resource_id, -a.quantity)
+    adjust(recipe.product_id, 1)
+    adjust(recipe.product_id, -1)
+    adjust(order.payment.resource_id, order.payment.quantity)
+    for store in (weapon, upgrade):
+        if store is upgrade:
+            stock.update(drops)
+        for a in store.price:
+            adjust(a.resource_id, -a.quantity)
+        for a in store.grant:
+            adjust(a.resource_id, a.quantity)
 
 
 def _rooms(model: GameIR) -> list[tuple[str, Any]]:
@@ -890,7 +992,7 @@ def _in_room(px: float, py: float, room: Any) -> bool:
 
 
 def _find_cycle(deps: dict[str, list[str]]) -> Optional[list[str]]:
-    """DFS over the quest-dependency graph; returns a cycle path if any."""
+    """DFS over bounded dependencies. Return a cycle path if any."""
     WHITE, GRAY, BLACK = 0, 1, 2
     color = {qid: WHITE for qid in deps}
     stack: list[str] = []
