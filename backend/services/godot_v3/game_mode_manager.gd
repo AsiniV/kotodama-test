@@ -47,6 +47,7 @@ func _ready() -> void:
 	_bus.connect(&"module_request_mode_3d", _request)
 	_bus.connect(&"module_check_interaction_3d", _check_interaction)
 	_bus.connect(&"module_check_melee_3d", _check_melee)
+	_bus.connect(&"module_brain_context_3d", _brain_context)
 	if not _switch(_plan.start):
 		push_error("Cannot prepare the initial 3D mode")
 
@@ -69,6 +70,12 @@ func _check_interaction(_owner: String, _actor: String, result: Dictionary) -> v
 
 func _check_melee(_actor: String, result: Dictionary) -> void:
 	result.allowed = _enabled() and _direct("attack")
+
+
+func _brain_context(_body: CharacterBody3D, _station: String, result: Dictionary) -> void:
+	result.enabled = _enabled()
+	result.command = _direct("move")
+	result.combat = _direct("attack")
 
 
 func _state_changed(_old: int, _new: int) -> void:
@@ -331,6 +338,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not _enabled():
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if _direct("move"):
+			_order_worker(event.position)
+		return
 	var action := ""
 	var position := get_viewport().get_mouse_position()
 	if event.is_action_pressed("attack"):
@@ -349,6 +360,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not action.is_empty() and action in _active.allowed_actions:
 		get_viewport().set_input_as_handled()
 		_bus.emit_signal(&"module_mode_action_3d", _active.mode_id, action, position)
+
+
+func _order_worker(screen: Vector2) -> void:
+	var zone := _player().get_parent() as Node3D
+	for actor in zone.get_children():
+		if actor.get_meta("brain", "") != "worker" or not actor.can_process():
+			continue
+		var floor_plane := Plane(Vector3.UP, zone.global_position.y)
+		var point = floor_plane.intersects_ray(_camera.project_ray_origin(screen), _camera.project_ray_normal(screen))
+		if point != null:
+			get_viewport().set_input_as_handled()
+			_bus.emit_signal(&"module_navigate_3d", actor, point)
+		return
 
 
 func _use_trigger() -> bool:

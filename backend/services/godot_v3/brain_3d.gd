@@ -1,0 +1,140 @@
+extends "res://scripts/modules/navigation_3d.gd"
+## A managed actor has one H16 navigator. Decide before the H14 clock and H05 body.
+## Priority: a worker's point order, then combat, then the outstanding cooking job.
+enum State { IDLE, WORK, MOVE, ATTACK }
+const ALLOWED := {
+	State.IDLE: [State.WORK, State.MOVE, State.ATTACK],
+	State.WORK: [State.IDLE, State.MOVE],
+	State.MOVE: [State.IDLE, State.WORK, State.ATTACK],
+	State.ATTACK: [State.IDLE, State.MOVE],
+}
+
+var state := State.IDLE
+var source := ""
+var target_id := ""
+var _station := ""
+var _retry := 0.0
+@onready var _id: String = _body.get_meta("entity_id")
+
+
+func _ready() -> void:
+	super._ready()
+	process_physics_priority = -1
+	_move_source = &"brain"
+	_bus.connect(&"module_order_3d", _order)
+	_bus.connect(&"module_check_work_3d", _check_work)
+	_bus.connect(&"module_check_melee_3d", _check_melee)
+	_bus.connect(&"module_defeated_3d", _defeated)
+
+
+func _order(ticket: Dictionary, _paused: bool, _feedback: String) -> void:
+	if ticket.get("worker_id", "") == _id:
+		_station = ticket.station_id if ticket.status == "cooking" else ""
+		if _station.is_empty() and source == "work":
+			_change(State.IDLE)
+
+
+func _check_work(worker: String, result: Dictionary) -> void:
+	if worker == _id and state == State.WORK and _body.can_process():
+		result.working = true
+
+
+func _check_melee(actor: String, result: Dictionary) -> void:
+	if actor == _id and state == State.ATTACK:
+		result.target_id = target_id
+
+
+func _defeated(victim: String, _attacker: String, _operation: String) -> void:
+	if victim == _id or victim == target_id:
+		_change(State.IDLE)
+
+
+func _context() -> Dictionary:
+	var result := {}
+	if _region != null and is_inside_tree():
+		_bus.emit_signal(&"module_brain_context_3d", _body, _station, result)
+	return result if result.get("installed", false) and result.get("enabled", false) else {}
+
+
+func _change(next: State, intent := "", target := "") -> void:
+	if state == next and source == intent and target_id == target:
+		return
+	if state != next and next not in ALLOWED[state]:
+		push_error("Illegal actor transition %s -> %s" % [State.keys()[state], State.keys()[next]])
+		return
+	_active = false
+	_pending = false
+	state = next
+	source = intent
+	target_id = target
+
+
+func _request(body: CharacterBody3D, point: Vector3) -> void:
+	# H16 point orders may replace a worker order, never commandeer a hostile actor.
+	if body != _body or _body.get_meta("brain") != "worker" or not point.is_finite():
+		return
+	if not _context().get("command", false):
+		return
+	_change(State.MOVE, "player")
+	super._request(body, point)
+
+
+func _finish(reason: String) -> void:
+	if reason in ["stuck", "unreachable", "map_unavailable"] and source != "player":
+		_retry = 0.5
+	_change(State.IDLE)
+	super._finish(reason)
+
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	_change(State.IDLE)
+	_station = ""
+	_goal = Vector3.ZERO
+	_retry = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	var facts := _context()
+	if facts.is_empty():
+		# H09 locks the source while staging a door. Freeze a point order until
+		# rollback resumes it or H16 reports zone_changed on actual tree exit.
+		if source != "player":
+			_change(State.IDLE)
+		return
+	_retry = maxf(0.0, _retry - delta)
+	if source == "player" and facts.command:
+		super._physics_process(delta)
+		return
+	if _retry > 0.0:
+		_change(State.IDLE)
+		return
+
+	if facts.combat and facts.has("enemy"):
+		if state == State.WORK:
+			_change(State.IDLE)
+			return
+		if facts.in_range:
+			_change(State.ATTACK, "combat", facts.enemy)
+			_bus.emit_signal(&"module_request_melee_3d", _id)
+			return
+		_change(State.MOVE, "combat", facts.enemy)
+		# Reuse a path while the opponent stays near its last known position.
+		if not _active or _goal.distance_to(facts.point) > 0.20:
+			super._request(_body, facts.point)
+	elif facts.has("station"):
+		if state == State.ATTACK:
+			_change(State.IDLE)
+			return
+		if facts.in_reach:
+			_change(State.WORK, "work", _station)
+			return
+		_change(State.MOVE, "work", _station)
+		if not _active:
+			# Aim outside the solid counter but within H14's 1.5 m interaction sphere.
+			var offset: Vector3 = (_body.global_position - facts.station).slide(Vector3.UP)
+			super._request(_body, facts.station + offset.normalized() * 1.2)
+	else:
+		_change(State.IDLE)
+		return
+	super._physics_process(delta)

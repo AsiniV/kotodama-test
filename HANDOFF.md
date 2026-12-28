@@ -265,6 +265,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H14 — Один заказ в кафе (DONE)
 [x] H15 — Ближний бой и получение урона (DONE)
 [x] H16 — Навигация по проходимой области (DONE)
+[x] H17 — Поведение работника и противника (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3768,3 +3769,43 @@ without motion. A blocking actor caused `stuck`.
 
 Ruff reported the same 79 existing findings in the agent schemas and IR validator
 as at the base revision. H17 «Поведение работника и противника» is next.
+
+## H17 — Поведение работника и противника (2026-12-28)
+
+### What landed
+
+The v3 catalog accepts an optional worker or enemy brain on a navigating actor.
+One state machine selects idle, work, movement or melee. Right-click orders
+take priority over pursuit and cooking. The H14 timer runs only while the
+assigned worker is at the station. Enemies track local opponents by ID.
+H16 shares one floor bake per zone and H05 alone moves each body.
+
+### Files touched
+
+Agent schemas, v3 planner and validator, `backend/services/godot_v3/`, Makefile,
+[plan](tests/fixtures/brain_plan_v3.json), `tests/test_ir3_brain.py`,
+`tests/live/ir3_brain.{gd,py}`, [worker logs](tests/live/artifacts/h17/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-brain` passed 42 checks. With Godot off PATH,
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,353 Python tests,
+11/11 mocked contracts and 36 frontend tests. The live PostgreSQL checkpoint
+skipped without a DSN. Untagged, v1 and golden v2 trees matched the clean
+`h16-ir3-navigation` base `196af1706202314c0807d8e770546dbb9ff3f481` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-brain-live`
+passed on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+The [60 Hz trace](tests/live/artifacts/h17/bot.log) shows the same worker
+leaving and returning with 816.667 ms held during travel. A second order ended
+with `zone_changed`. Cooking took 144 work ticks and produced one tea.
+The wolf spared the closer ally and dropped the deleted guard. Across 637 observed
+ticks each displacement matched the last slide with at most one movement request.
+`make test-ir3-order-live test-ir3-melee-live test-ir3-navigation-live test-ir3-walk-live test-ir3-mode-live test-ir3-zone-change-live`
+passed 5, 2, 1, 1, 1 and 6 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H09 requires a complete registry to leave a zone. Permanently deleting a view
+without replacement leaves an incomplete snapshot. H15 defeat retains the view.
+H18 «Добыча связывает два режима» is next.

@@ -8,6 +8,7 @@ const WALK_SPEED := 3.0 # meters per second
 
 var _player := Vector3.ZERO
 var _ai := Vector3.ZERO
+@onready var _managed := has_meta("brain")
 
 
 func _ready() -> void:
@@ -27,6 +28,11 @@ func _request_walk(body: CharacterBody3D, source: StringName, world_direction: V
 	if body != self or not world_direction.is_finite():
 		return
 	world_direction.y = 0.0
+	# Managed bodies receive only the winning intent of their own navigator.
+	if _managed:
+		if source == &"brain":
+			_ai = world_direction.limit_length()
+		return
 	match source:
 		&"player":
 			_player = world_direction.limit_length()
