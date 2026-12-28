@@ -435,6 +435,8 @@ def _scene(
     )
     parent = f"Zone_{zone.zone_id}" if main else "."
     scene.room(parent, zone.room, zone.transform.scale)
+    if ir.navigation:
+        scene.node("Walkable", "NavigationRegion3D", parent, "use_edge_connections = false")
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in graph.transitions})
     actions = {rule.entity_id: "exchange" for rule in ir.ledger.exchanges} if ir.ledger else {}
@@ -448,6 +450,8 @@ def _scene(
         return scene.render()
 
     player_path = scene.entity(player, "actor", parent, player=True)
+    if ir.navigation:
+        scene.node("Navigator", "NavigationAgent3D", player_path, 'script = ExtResource("Navigator")')
     for action, script in (("move", "WalkInput"), ("interact", "InteractInput")):
         if script in scripts and any(m.controls == "character" and action in m.allowed_actions for m in graph.modes):
             scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
@@ -483,6 +487,8 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         scripts["InventoryHUD"] = "inventory_hud.gd"
     if ir.player_combat:
         scripts["Combat"] = "combat_3d.gd"
+    if ir.navigation:
+        scripts["Navigator"] = "navigation_3d.gd"
     player = Entity3D(
         entity_id=ir.player_id,
         zone_id=ir.start_zone_id,
