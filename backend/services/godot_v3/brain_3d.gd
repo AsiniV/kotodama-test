@@ -45,7 +45,9 @@ func _snapshot(_positions: Dictionary, goals: Dictionary) -> void:
 
 func _order(ticket: Dictionary, _paused: bool, _feedback: String) -> void:
 	if ticket.get("worker_id", "") == _id:
-		_station = ticket.station_id if ticket.status == "cooking" else ""
+		# Staff the counter after defense without reopening or paying the served order.
+		var working: bool = ticket.status == "cooking" or ticket.get("resume_station", false)
+		_station = ticket.station_id if working else ""
 		if _station.is_empty() and source == "work":
 			_change(State.IDLE)
 

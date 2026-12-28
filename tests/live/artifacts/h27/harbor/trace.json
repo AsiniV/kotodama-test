@@ -1,0 +1,3276 @@
+{
+  "text": "Создай 3D-приключение «Мастерская в гавани». В кафе у меня 0 монет, чай и вода на один заказ. Подай напиток гостю за 11 монет. За 7 купи копьё и войди через люк в подземелье. Победи голема и забери 5 янтарей. Во дворе включи вид сверху. Выдели рамкой бариста Лину и двух рабочих, отправь их к воротам и отбей атаку. После защиты разреши мне поставить верстак за 3 янтаря, не перекрывая вход. Вернись в кафе. Лина снова работает, верстак стоит во дворе, в кошельке 4 монеты и 2 янтаря. Сохрани прогресс.",
+  "oracle_sha256": "b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229",
+  "chromium": "161.0.8219.4",
+  "starts": [
+    "new",
+    "loaded",
+    "loaded"
+  ],
+  "events": [
+    "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+    "Squad: Lina,worker_a,worker_b",
+    "Order: moving",
+    "Order: moving",
+    "Order: moving",
+    "Order: moving",
+    "Order: moving",
+    "Order: moving",
+    "Order: completed",
+    "Order: attacking",
+    "Order: victory",
+    "Squad: ",
+    "On duty: Lina",
+    "Build: blocked",
+    "Build: placed",
+    "Build: occupied",
+    "On duty: Lina",
+    "Restored bench: build:workbench:cafe:3:2",
+    "On duty: Lina",
+    "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+    "Restored bench: build:workbench:cafe:3:2",
+    "On duty: Lina",
+    "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+    "Restored bench: build:workbench:cafe:3:2",
+    "On duty: Lina"
+  ],
+  "samples": {
+    "open": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 1,
+        "water": 1
+      },
+      "cook": "Lina",
+      "order": "requested",
+      "operations": {},
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 24,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "cook": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -6.05000782012939,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0
+      },
+      "cook": "Lina",
+      "order": "cooking",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 24,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "wait_ready": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -3.85000014305115,
+          0,
+          -1.5999995470047
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 1
+      },
+      "cook": "Lina",
+      "order": "ready",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 24,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "serve": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -3.85000014305115,
+          0,
+          -1.5999995470047
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 11
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 24,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "serve_again": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -3.85000014305115,
+          0,
+          -1.5999995470047
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 11
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 24,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "buy": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -3.85000014305115,
+          0,
+          1.49999976158142
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 24,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "hatch": {
+      "zone": "dungeon",
+      "mode": "combat",
+      "player": "player",
+      "positions": {
+        "golem": [
+          1.25000143051147,
+          0.000821708294097334,
+          4.20738672346488e-07
+        ],
+        "stairs": [
+          -3,
+          0,
+          0
+        ],
+        "entry_1": [
+          0,
+          0,
+          0
+        ],
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 6,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "attack": {
+      "zone": "dungeon",
+      "mode": "combat",
+      "player": "player",
+      "positions": {
+        "golem": [
+          1.25000143051147,
+          0.000821708294097334,
+          4.20738672346488e-07
+        ],
+        "stairs": [
+          -3,
+          0,
+          0
+        ],
+        "entry_1": [
+          0,
+          0,
+          0
+        ],
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "attack_again": {
+      "zone": "dungeon",
+      "mode": "combat",
+      "player": "player",
+      "positions": {
+        "golem": [
+          1.25000143051147,
+          0.000821708294097334,
+          4.20738672346488e-07
+        ],
+        "stairs": [
+          -3,
+          0,
+          0
+        ],
+        "entry_1": [
+          0,
+          0,
+          0
+        ],
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "stairs": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "early_build": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          3.04999566078186,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "overview": {
+      "zone": "cafe",
+      "mode": "rts",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          0.949997544288635,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "drag_three": {
+      "zone": "cafe",
+      "mode": "rts",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -6,
+          0,
+          -1
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          -2,
+          0,
+          -3.40000009536743
+        ],
+        "worker_b": [
+          -0.5,
+          0,
+          -1.5
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          0.949997544288635,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 24,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 24,
+        "worker_b": 24
+      }
+    },
+    "move_to_gate": {
+      "zone": "cafe",
+      "mode": "rts",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          3.90006613731384,
+          0,
+          -1.99556756019592
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          0.949997544288635,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        }
+      },
+      "health": {
+        "Lina": 23,
+        "golem": 0,
+        "player": 23,
+        "raider": 12,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "repel": {
+      "zone": "cafe",
+      "mode": "rts",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          0.949997544288635,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "leave_overview": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          0.949997544288635,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "build_mode": {
+      "zone": "cafe",
+      "mode": "sandbox",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          3.04999566078186,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "block_entrance": {
+      "zone": "cafe",
+      "mode": "sandbox",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          3.04999566078186,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 5
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "place": {
+      "zone": "cafe",
+      "mode": "sandbox",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          3.04999566078186,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "place_again": {
+      "zone": "cafe",
+      "mode": "sandbox",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          3.04999566078186,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "leave_build": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          3.04999566078186,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "cross_entrance": {
+      "zone": "dungeon",
+      "mode": "combat",
+      "player": "player",
+      "positions": {
+        "golem": [
+          1.25000143051147,
+          0.000821708294097334,
+          4.20738672346488e-07
+        ],
+        "stairs": [
+          -3,
+          0,
+          0
+        ],
+        "entry_1": [
+          0,
+          0,
+          0
+        ],
+        "player": [
+          0,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "return": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4,
+          0,
+          0
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "at_counter": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4.95738315582275,
+          0.000940423051360995,
+          0.122123181819916
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "reload": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4.95738315582275,
+          0.000940423051360995,
+          0.122123181819916
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    },
+    "reopen": {
+      "zone": "cafe",
+      "mode": "walk",
+      "player": "player",
+      "positions": {
+        "Lina": [
+          -5.54298639297485,
+          0,
+          -0.26674902439117
+        ],
+        "bar": [
+          -7,
+          0,
+          0
+        ],
+        "gate": [
+          7.5,
+          0,
+          -2
+        ],
+        "guest": [
+          -4,
+          0,
+          -2.5
+        ],
+        "hatch": [
+          -1,
+          0,
+          0
+        ],
+        "raider": [
+          6,
+          0,
+          -2
+        ],
+        "shop": [
+          -4,
+          0,
+          2.5
+        ],
+        "worker_a": [
+          4.05045080184937,
+          0,
+          -0.89109587669373
+        ],
+        "worker_b": [
+          3.80346155166626,
+          0,
+          -3.12488222122192
+        ],
+        "entry_0": [
+          -4,
+          0,
+          0
+        ],
+        "rts_switch_0": [
+          1,
+          0,
+          0
+        ],
+        "sandbox_switch_0": [
+          3,
+          0,
+          0
+        ],
+        "player": [
+          -4.95738315582275,
+          0.000940423051360995,
+          0.122123181819916
+        ]
+      },
+      "wallet": {
+        "tea": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 2
+      },
+      "cook": "Lina",
+      "order": "served",
+      "operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:equip": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "defeat:raider": {
+          "action": "defeat",
+          "actor_id": "worker_b",
+          "owner_id": "raider"
+        },
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        }
+      },
+      "health": {
+        "Lina": 22,
+        "golem": 0,
+        "player": 23,
+        "raider": 0,
+        "worker_a": 23,
+        "worker_b": 22
+      }
+    }
+  },
+  "generation_s": 46.141,
+  "project_id": "e6813444-d3a9-43f5-948f-01e74ac4a915",
+  "job_id": "785633ba-1085-44a2-9cc8-5222c27407c0",
+  "zip_bytes": 8340088,
+  "zip_sha256": "e1fa1935194fa43d4fd037675aa24438f56f915e3911dab6f3d04bb2058e58ea",
+  "first_control_ms": 2978.3,
+  "frames": 826,
+  "raf_p95_ms": 66.67
+}

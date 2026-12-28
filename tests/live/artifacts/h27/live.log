@@ -1,0 +1,147 @@
+H27 live acceptance on 2026-12-28 (+05:00). Selected output from one run. Trailing spaces trimmed.
+Fedora 45, Ryzen AI Max+ 395. Next.js on localhost:3027. Private FastAPI on localhost:8000.
+Local Qwen3, SQLite and LangGraph MemorySaver. No art, audio or code provider.
+Godot 4.3 in a network-isolated bwrap worker with Xvfb and llvmpipe.
+Chromium headless with --enable-unsafe-swiftshader. The model ran on the 8060S.
+generation_s = Create click to first ready response (250 ms polling, includes inference and automatic export).
+first_control_ms = Play click to first WASD displacement in a local save (includes checkpoint latency).
+raf_p95_ms = nearest rank of Chromium requestAnimationFrame intervals inside the game iframe.
+Timing spans first control through return to the counter and excludes reloads. See each intervals.json.
+The oracle was frozen before inference. The plan is recorded separately and supplies no expected values.
+The downloaded ZIP matched the owner API by SHA-256. HTML, JS, WASM and PCK matched the published bundle.
+
+llama-server -m "$MODEL" -a qwen3-h27 --host 127.0.0.1 --port 18027 -ngl 99 -c 16384 -np 1 -t 16 --no-webui --device Vulkan1 --split-mode none -fa on -lv 4
+0.00.245.890 I llama_prepare_model_devices: using device Vulkan1 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c9:00.0) - 129278 MiB free
+0.00.320.422 I print_info: general.name          = Qwen3-30B-A3B-Instruct-2507
+0.00.328.881 I load_tensors: offloaded 49/49 layers to GPU
+0.24.870.315 I slot print_timing: id  0 | task 0 |       total time =    4112.35 ms /  1155 tokens
+2.11.308.538 I slot print_timing: id  0 | task 299 |       total time =    3491.20 ms /   513 tokens
+Godot 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+
+KOTODAMA_PROMPT_UI_URL=http://localhost:3027 KOTODAMA_IR3_PLANNER_PORT=18027 LLM_DESIGNER_MODEL=qwen3-h27 GODOT_CORE_PATH="$PWD/godot_core" GODOT_WORKER_SOCKET="$SOCKET" IR3_HYBRID_ARTIFACTS="$OUTPUT" /usr/bin/time -v make test-ir3-hybrid-loop-live
+ GET /projects?project=d3066343-9568-4c31-b6d6-9688af085498 200 in 6ms
+ GET /preview/d3066343-9568-4c31-b6d6-9688af085498 200 in 24ms
+ GET /preview/d3066343-9568-4c31-b6d6-9688af085498 200 in 26ms
+ GET /projects?project=d3066343-9568-4c31-b6d6-9688af085498 200 in 15ms
+ GET /preview/d3066343-9568-4c31-b6d6-9688af085498 200 in 24ms
+ GET /projects?project=e6813444-d3a9-43f5-948f-01e74ac4a915 200 in 6ms
+ GET /preview/e6813444-d3a9-43f5-948f-01e74ac4a915 200 in 25ms
+ GET /preview/e6813444-d3a9-43f5-948f-01e74ac4a915 200 in 28ms
+ GET /projects?project=e6813444-d3a9-43f5-948f-01e74ac4a915 200 in 13ms
+ GET /preview/e6813444-d3a9-43f5-948f-01e74ac4a915 200 in 22ms
+
+lighthouse b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229 Создай небольшое 3D-приключение «Мастерская у маяка». В кафе у меня 0 монет, кофе и вода на один заказ. Подай напиток гостю за 6 монет. За 4 купи клинок и войди через люк в подземелье. Победи стража и забери 3 кристалла. Во дворе включи вид сверху. Выдели рамкой бариста Миру и двух рабочих, отправь их к воротам и отбей атаку. После защиты разреши мне поставить верстак за 2 кристалла, не перекрывая вход. Вернись в кафе. Мира снова работает, верстак стоит во дворе, в кошельке 2 монеты и 1 кристалл. Сохрани прогресс.
+2026-12-28 17:35:27,455 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18027/v1/chat/completions "HTTP/1.1 200 OK"
+Web ZIP d3066343-9568-4c31-b6d6-9688af085498 f3802103-92d1-41e3-bff6-ded7ce5ede63 8340115 67981c49a00463dee2ee5251bfbf60751b379d39577a956a2c6d67994470e8b0
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+open cafe walk {'coffee': 1, 'water': 1}
+cook cafe walk {'coffee': 0, 'water': 0}
+wait_ready cafe walk {'coffee': 0, 'water': 0, 'drink': 1}
+serve cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 6}
+serve_again cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 6}
+buy cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1}
+hatch dungeon combat {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1}
+attack dungeon combat {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+attack_again dungeon combat {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+stairs cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+early_build cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+overview cafe rts {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+Squad: Mira,worker_a,worker_b
+drag_three cafe rts {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+Order: moving
+Order: moving
+Order: moving
+Order: moving
+Order: moving
+Order: moving
+Order: completed
+move_to_gate cafe rts {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+Order: attacking
+Order: victory
+repel cafe rts {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+Squad:
+On duty: Mira
+leave_overview cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+build_mode cafe sandbox {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+Build: blocked
+block_entrance cafe sandbox {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 3}
+Build: placed
+place cafe sandbox {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+Build: occupied
+place_again cafe sandbox {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+On duty: Mira
+leave_build cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+cross_entrance dungeon combat {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+Restored bench: build:workbench:cafe:3:2
+On duty: Mira
+return cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+at_counter cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Restored bench: build:workbench:cafe:3:2
+On duty: Mira
+reload cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Restored bench: build:workbench:cafe:3:2
+On duty: Mira
+reopen cafe walk {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 2, 'blade': 1, 'crystal': 1}
+{'oracle_sha256': 'b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229', 'chromium': '161.0.8219.4', 'starts': ['new', 'loaded', 'loaded'], 'generation_s': 46.87, 'project_id': 'd3066343-9568-4c31-b6d6-9688af085498', 'job_id': 'f3802103-92d1-41e3-bff6-ded7ce5ede63', 'zip_bytes': 8340115, 'zip_sha256': '67981c49a00463dee2ee5251bfbf60751b379d39577a956a2c6d67994470e8b0', 'first_control_ms': 2935.6, 'frames': 845, 'raf_p95_ms': 66.67}
+harbor b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229 Создай 3D-приключение «Мастерская в гавани». В кафе у меня 0 монет, чай и вода на один заказ. Подай напиток гостю за 11 монет. За 7 купи копьё и войди через люк в подземелье. Победи голема и забери 5 янтарей. Во дворе включи вид сверху. Выдели рамкой бариста Лину и двух рабочих, отправь их к воротам и отбей атаку. После защиты разреши мне поставить верстак за 3 янтаря, не перекрывая вход. Вернись в кафе. Лина снова работает, верстак стоит во дворе, в кошельке 4 монеты и 2 янтаря. Сохрани прогресс.
+2026-12-28 17:37:13,892 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18027/v1/chat/completions "HTTP/1.1 200 OK"
+Web ZIP e6813444-d3a9-43f5-948f-01e74ac4a915 785633ba-1085-44a2-9cc8-5222c27407c0 8340088 e1fa1935194fa43d4fd037675aa24438f56f915e3911dab6f3d04bb2058e58ea
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+open cafe walk {'tea': 1, 'water': 1}
+cook cafe walk {'tea': 0, 'water': 0}
+wait_ready cafe walk {'tea': 0, 'water': 0, 'drink': 1}
+serve cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 11}
+serve_again cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 11}
+buy cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1}
+hatch dungeon combat {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1}
+attack dungeon combat {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+attack_again dungeon combat {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+stairs cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+early_build cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+overview cafe rts {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+Squad: Lina,worker_a,worker_b
+drag_three cafe rts {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+Order: moving
+Order: moving
+Order: moving
+Order: moving
+Order: moving
+Order: moving
+Order: completed
+move_to_gate cafe rts {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+Order: attacking
+Order: victory
+repel cafe rts {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+Squad:
+On duty: Lina
+leave_overview cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+build_mode cafe sandbox {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+Build: blocked
+block_entrance cafe sandbox {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 5}
+Build: placed
+place cafe sandbox {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+Build: occupied
+place_again cafe sandbox {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+On duty: Lina
+leave_build cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+cross_entrance dungeon combat {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+Restored bench: build:workbench:cafe:3:2
+On duty: Lina
+return cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+at_counter cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Restored bench: build:workbench:cafe:3:2
+On duty: Lina
+reload cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+Restored bench: build:workbench:cafe:3:2
+On duty: Lina
+reopen cafe walk {'tea': 0, 'water': 0, 'drink': 0, 'coins': 4, 'spear': 1, 'amber': 2}
+{'oracle_sha256': 'b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229', 'chromium': '161.0.8219.4', 'starts': ['new', 'loaded', 'loaded'], 'generation_s': 46.141, 'project_id': 'e6813444-d3a9-43f5-948f-01e74ac4a915', 'job_id': '785633ba-1085-44a2-9cc8-5222c27407c0', 'zip_bytes': 8340088, 'zip_sha256': 'e1fa1935194fa43d4fd037675aa24438f56f915e3911dab6f3d04bb2058e58ea', 'first_control_ms': 2978.3, 'frames': 826, 'raf_p95_ms': 66.67}
+2 passed, 14 warnings in 214.34s (0:03:34)
+	Command being timed: "make test-ir3-hybrid-loop-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:35.64
+	Maximum resident set size (kbytes): 311268
+	Exit status: 0

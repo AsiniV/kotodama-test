@@ -275,6 +275,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H24 — Песочница и установка объекта (DONE)
 [x] H25 — Проходимость после перестройки (DONE)
 [x] H26 — Цель гибрида и достижимость ресурсов (DONE)
+[x] H27 — Черновая игра во всех четырёх режимах (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4177,3 +4178,46 @@ passed 2, 3 and 1 checks.
 ### Adjacent bugs noticed (NOT fixed)
 
 No new unrelated defects found. H27 «Черновая игра во всех четырёх режимах» is next.
+
+## H27 — Черновая игра во всех четырёх режимах (2026-12-28)
+
+### What landed
+
+One Russian prompt now reaches automatic Web publication for a defended workshop.
+Both the H26 search and Godot require victory at the gate before construction.
+The workbench costs dungeon loot. The cafe and courtyard share one floor
+so the same cook can walk back to work. H10 replays keys and pointer input
+before settlement. A separate [26-step oracle](tests/fixtures/hybrid_loop_v3.json)
+checks the published game without consulting the generated plan.
+
+### Files touched
+
+Makefile, agent schemas, v3 planner, hybrid plan, progression search, validator,
+`backend/services/godot_v3/`, H27 fixture, generation tests, [live evidence](tests/live/artifacts/h27/live.log) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-hybrid-loop` passed 31 checks, including rejection of a victory
+with a missing worker. `unshare -Urn make -j4 --output-sync=target verify-offline` passed
+1,713 Python tests, 11/11 mocked contracts and 36 frontend tests. The live
+PostgreSQL checkpoint skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+`make test-ir3-squad-combat-live test-ir3-rebuild-live test-ir3-route-live` passed 3, 1 and 4.
+Untagged, v1 and golden v2 trees matched `726c8565a82229ee2e8527ff2d6010bcec899f92` byte for byte.
+
+On Fedora 45, `/usr/bin/time -v make test-ir3-hybrid-loop-live` passed 2/2 with local
+Qwen3 on Radeon 8060S, isolated Godot 4.3 and Chromium. Each ZIP matched its
+published files. Both crews reached three distinct spots, repelled the raid,
+rejected placement on the hatch, built once and crossed the hatch again.
+Reload and reopening from the library preserved both kills, the cook on duty
+and one bench. Repeated serving and attacks gave no extra rewards.
+
+| Game | Coins | Loot | Generation | ZIP bytes | First control | Chromium rAF p95 |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| [Mira](tests/live/artifacts/h27/lighthouse/trace.json) | 0 → 6 → 2 | 0 → 3 → 1 | 46.870 s | 8,340,115 | 2.936 s | 66.67 ms |
+| [Lina](tests/live/artifacts/h27/harbor/trace.json) | 0 → 11 → 4 | 0 → 5 → 2 | 46.141 s | 8,340,088 | 2.978 s | 66.67 ms |
+
+The table excludes earlier RX 9070 XT diagnostics, including an interrupted run (exit 143).
+
+### Adjacent bugs noticed (NOT fixed)
+
+The overhead player and cook labels overlap near the counter. H28 «Рецепт модели вместо исполняемого текста» is next.

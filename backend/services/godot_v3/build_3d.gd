@@ -155,6 +155,8 @@ func _physics_process(_delta: float) -> void:
 	if action == "remove_build" and result.has("instance_id"):
 		reason = "removed"
 		_placed = Vector3.INF
+	if commit and _room.has_node("HUD/Construction"):
+		print("Build: ", reason)
 	var valid := reason in ["ok", "placed", "removed"]
 	var color := ACCENT if valid else Color.SALMON
 	_panel.modulate = color
@@ -324,6 +326,7 @@ func _restore(zone: Node3D) -> void:
 	if rules.zone == zone.get_meta("zone_id"):
 		for record: Dictionary in rules.placements:
 			_materialize(zone, record)
+			print("Restored bench: ", record.instance_id)
 
 
 func _materialize(zone: Node3D, record: Dictionary) -> void:
@@ -335,6 +338,7 @@ func _materialize(zone: Node3D, record: Dictionary) -> void:
 		body.collision_layer = 2
 		body.set_meta("instance_id", record.instance_id)
 		var collision := CollisionShape3D.new()
+		collision.name = "Collision"
 		var shape := BoxShape3D.new()
 		shape.size = SIZE
 		collision.shape = shape

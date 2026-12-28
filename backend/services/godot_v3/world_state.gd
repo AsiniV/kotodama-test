@@ -483,7 +483,13 @@ func _adjust(staged: Dictionary, bundle: Dictionary, batches: int) -> bool:
 	return true
 
 
+func _defense_pending() -> bool:
+	var target: String = _state.get("build", {}).get("requires_defeat", "")
+	return not target.is_empty() and not _state.applied_operations.has("defeat:" + target)
+
+
 func _read_build(result: Dictionary) -> void:
+	result.locked = _defense_pending()
 	result.zone = _state.build.zone_id
 	result.price = _state.build.price.duplicate()
 	result.plot = _plot()
@@ -518,6 +524,9 @@ func _plot() -> Rect2:
 
 
 func _change_build(action: String, id: String, point: Vector3, turn: int, commit: bool, live: bool) -> Dictionary:
+	# Apply the same gate to a live click and H19 replay, in journal order.
+	if _defense_pending():
+		return {"reason": "inactive"}
 	var rule: Dictionary = _state.build
 	var current: Dictionary = _state.placements
 	var journal: Dictionary = _state.applied_operations
@@ -777,6 +786,8 @@ func _publish_order(feedback := "") -> void:
 	var order: Dictionary = _state.order
 	_order_paused = order.status == "cooking" and not _station_active()
 	var ticket := order.duplicate(true)
+	if _state.get("build", {}).has("requires_defeat") and order.status == "served":
+		ticket.resume_station = not _defense_pending()
 	if _cook_lost():
 		ticket.worker_lost = true
 	get_node("/root/SignalBus").emit_signal(&"module_order_3d", ticket, _order_paused, feedback)
