@@ -1,0 +1,44 @@
+{
+  "zones": ["Quay", "Rift"],
+  "start_zone_id": "Quay",
+  "rts": true,
+  "navigation": true,
+  "build": {"object_id":"workbench", "price":{"resource_id":"Shell", "quantity":4}},
+  "combat_zones": ["Rift"],
+  "player_combat": {"team":"Sky", "max_health":12, "melee":{"damage":2, "radius":1.8, "cooldown_ms":600}},
+  "entities": [
+    {"entity_id":"Atelier", "zone_id":"Quay", "body":"static"},
+    {"entity_id":"Bridge", "zone_id":"Quay", "body":"trigger"},
+    {"entity_id":"Nell", "zone_id":"Quay", "body":"actor", "brain":"worker",
+     "combat":{"team":"Sky", "max_health":8, "melee":{"damage":1, "radius":2, "cooldown_ms":600}}},
+    {"entity_id":"Wasp", "zone_id":"Quay", "body":"actor", "combat":{"team":"Dusk", "max_health":4}},
+    {"entity_id":"Echo", "zone_id":"Rift", "body":"actor", "combat":{"team":"Dusk", "max_health":6}},
+    {"entity_id":"Pier", "zone_id":"Rift", "body":"trigger"}
+  ],
+  "actions": [],
+  "transitions": [
+    {"trigger_id":"Bridge", "target_zone_id":"Rift", "action":"interact",
+     "requires_resource":{"resource_id":"Amber", "quantity":1}},
+    {"trigger_id":"Pier", "target_zone_id":"Quay", "action":"interact"}
+  ],
+  "ledger": {
+    "resources":[{"resource_id":"Shell", "kind":"currency"}, {"resource_id":"Amber", "kind":"item"}],
+    "initial":[{"owner_id":"player", "items":[{"resource_id":"Shell", "quantity":7}]}],
+    "exchanges":[{"entity_id":"Atelier", "source_id":"player", "recipient_id":"player",
+                  "price":[{"resource_id":"Shell", "quantity":3}], "grant":[{"resource_id":"Amber", "quantity":1}]}]
+  },
+  "progression": {
+    "quests":[
+      {"quest_id":"Key-9", "phrase":"Купи ключ за 3 ракушки", "mode_id":"walk",
+       "effect":{"event":"exchanged", "source_id":"Atelier"}},
+      {"quest_id":"Clear", "phrase":"Отряд атакует осу", "mode_id":"rts",
+       "when":{"quests":["Key-9"], "workers_alive":["Nell"]}, "effect":{"event":"defeated", "source_id":"Wasp"}},
+      {"quest_id":"Duel", "phrase":"Победи эхо за мостом", "mode_id":"combat",
+       "when":{"quests":["Clear"]}, "effect":{"event":"defeated", "source_id":"Echo"}},
+      {"quest_id":"Home", "phrase":"Поставь верстак за 4 ракушки", "mode_id":"sandbox",
+       "when":{"quests":["Duel"]}, "effect":{"event":"built", "source_id":"workbench"}}
+    ],
+    "final":{"phrase":"Вернись на пристань с ключом", "at":{"zone_id":"Quay","mode_id":"walk"},
+             "quests":["Home"], "built":"workbench", "resources":[{"resource_id":"Amber", "quantity":1}]}
+  }
+}

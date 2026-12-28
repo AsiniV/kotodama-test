@@ -26,6 +26,7 @@ signal module_order_3d(order: Dictionary, paused: bool, feedback: String)
 signal module_order_action_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_commit_zone_3d(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary)
 signal module_check_flag_3d(flag: String, result: Dictionary)
+signal module_check_resource_3d(resource_id: String, quantity: int, result: Dictionary)
 signal module_read_combat_3d(entity_id: String, result: Dictionary)
 signal module_request_melee_3d(actor_id: String)
 signal module_check_melee_3d(actor_id: String, result: Dictionary)
@@ -108,6 +109,7 @@ func _enter_tree() -> void:
 	bus.connect(&"module_interact_target_3d", _request_interaction)
 	bus.connect(&"module_level_loaded", _publish_inventory)
 	bus.connect(&"module_check_flag_3d", _check_flag)
+	bus.connect(&"module_check_resource_3d", _check_resource)
 	bus.connect(&"module_read_combat_3d", _read_combat)
 	bus.connect(&"module_request_melee_3d", _melee)
 	bus.connect(&"module_level_loaded", _loaded)
@@ -274,6 +276,11 @@ func _decode_amounts(bundle: Dictionary) -> bool:
 
 func _check_flag(flag: String, result: Dictionary) -> void:
 	result.value = _state.flags.get(flag, false)
+
+
+func _check_resource(resource_id: String, quantity: int, result: Dictionary) -> void:
+	var stock: Dictionary = _state.entities[_state.player_id].inventory
+	result.value = quantity > 0 and stock.get(resource_id, 0) >= quantity
 
 
 func serialize() -> Dictionary:

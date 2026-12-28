@@ -274,6 +274,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H23 — RTS-бой и возврат работников (DONE)
 [x] H24 — Песочница и установка объекта (DONE)
 [x] H25 — Проходимость после перестройки (DONE)
+[x] H26 — Цель гибрида и достижимость ресурсов (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4139,3 +4140,40 @@ passed 2, 1, 1 and 1 checks.
 
 H19 checks that saved positions are finite but does not check room bounds.
 H26 «Цель гибрида и достижимость ресурсов» is next.
+
+## H26 — Цель гибрида и достижимость ресурсов (2026-12-28)
+
+### What landed
+
+The v3 prompt planner binds quoted phrases to quest IDs, preconditions, catalog
+events and a final condition across walk, combat, RTS and sandbox. One search
+tracks visits, balances, one-shot rewards, worker losses and refundable benches.
+It returns a witness or reports blocked IDs to the designer. Hitting 4,096 states
+or 65,536 action checks leaves the path unknown and requires worker verification.
+These plans stay unbilled. WorldState checks inventory gates without spending the key.
+
+### Files touched
+
+Agent and API schemas, v3 planner, progression search, IR validator, Godot v3
+builder, mode manager and WorldState, Makefile, [plan](tests/fixtures/progression_plan_v3.json),
+[offline tests](tests/test_ir3_progression.py), [live probes](tests/live/ir3_progression.py),
+[logs](tests/live/artifacts/h26/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-progression` passed 35 checks. `unshare -Urn make -j4 --output-sync=target verify-offline`
+passed 1,682 Python tests, 11/11 mocked contracts and 36 frontend tests. The live
+PostgreSQL checkpoint skipped without a DSN. Untagged, v1 and golden v2 builds
+matched `69af8ef8feaaba272e4018f58ddbe876d4e8e0c1` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set,
+`KOTODAMA_IR3_PLANNER_PORT=18026 LLM_DESIGNER_MODEL=qwen3-h26 /usr/bin/time -v make test-ir3-progression-live`
+passed 2/2 on Fedora 45. The [local Qwen3 plan](tests/live/artifacts/h26/planner.json)
+kept Bench7, cost 6 and final balance 2 on Radeon 8060S. In a separate fixture,
+[Godot 4.3](tests/live/artifacts/h26/bot.log) under Xvfb and llvmpipe blocked Bridge,
+then admitted the player with one Amber and four Shell. `make test-ir3-rewards-live test-ir3-squad-combat-live test-ir3-rebuild-live`
+passed 2, 3 and 1 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new unrelated defects found. H27 «Черновая игра во всех четырёх режимах» is next.

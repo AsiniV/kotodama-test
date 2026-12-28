@@ -287,19 +287,17 @@ class _Scene:
             )
         return path
 
-    def hud(self, *, tokens: bool, modes: bool, inventory: bool, order: bool) -> None:
+    def hud(self, *, tokens: bool, modes: bool, inventory: bool, order: bool, combined: bool) -> None:
         layer = self.node("HUD", "CanvasLayer", ".")
         if self.selection:
-            self.node(
-                "Selection",
-                "Control",
-                layer,
-                'script = ExtResource("Build")' if self.build else 'script = ExtResource("Selection")',
-                "visible = false",
-                "mouse_filter = 2",
-                "anchor_right = 1.0",
-                "anchor_bottom = 1.0",
-            )
+            pointers = {"Selection": "Build" if self.build else "Selection"}
+            if combined:
+                pointers = {"Selection": "Selection", "Construction": "Build"}
+            for name, script in pointers.items():
+                self.node(
+                    name, "Control", layer, f'script = ExtResource("{script}")',
+                    "visible = false", "mouse_filter = 2", "anchor_right = 1.0", "anchor_bottom = 1.0",
+                )
             self.resources.append(
                 '[sub_resource type="StyleBoxFlat" id="ModeBar"]\n'
                 "bg_color = Color(0.035, 0.075, 0.12, 0.96)\n"
@@ -585,6 +583,7 @@ def _scene(
             modes=ir.mode_graph is not None,
             inventory=ir.ledger is not None,
             order="OrderHUD" in scripts,
+            combined=bool(ir.build and any("select" in m.allowed_actions for m in graph.modes)),
         )
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
@@ -667,6 +666,12 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         (project / "data").mkdir()
         (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
+        if report.progression:
+            manifest = {
+                "progression": ir.progression.model_dump() if ir.progression else None,
+                "check": report.progression.model_dump(),
+            }
+            (project / "data/progression_3d.json").write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
         (project / "project.godot").write_text(PROJECT, encoding="utf-8")
         # Only trusted bridge code goes into HTML. IDs and model output stay in JSON.
         bridge = modules / "save_web.js"

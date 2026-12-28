@@ -1,0 +1,76 @@
+{
+    "text_description": "3D песочница. Одна комната (ID Loft). У игрока 8 монет (ID brass). Квест (ID Bench7): Поставь верстак за 6 монет. Финал: В комнате стоит верстак и осталось 2 монеты.",
+    "plan": {
+        "start_zone_id": "Loft",
+        "zones": [
+            "Loft"
+        ],
+        "entities": [],
+        "actions": [],
+        "transitions": [],
+        "ledger": {
+            "resources": [
+                {
+                    "resource_id": "brass",
+                    "kind": "currency"
+                }
+            ],
+            "initial": [
+                {
+                    "owner_id": "player",
+                    "items": [
+                        {
+                            "resource_id": "brass",
+                            "quantity": 8
+                        }
+                    ]
+                }
+            ]
+        },
+        "build": {
+            "object_id": "workbench",
+            "price": {
+                "resource_id": "brass",
+                "quantity": 6
+            }
+        },
+        "progression": {
+            "quests": [
+                {
+                    "quest_id": "Bench7",
+                    "phrase": "Поставь верстак за 6 монет",
+                    "mode_id": "sandbox",
+                    "effect": {
+                        "event": "built",
+                        "source_id": "workbench"
+                    }
+                }
+            ],
+            "final": {
+                "at": {
+                    "zone_id": "Loft",
+                    "mode_id": "walk"
+                },
+                "resources": [
+                    {
+                        "resource_id": "brass",
+                        "quantity": 2
+                    }
+                ],
+                "built": "workbench",
+                "phrase": "В комнате стоит верстак и осталось 2 монеты"
+            }
+        }
+    },
+    "progression_check": {
+        "status": "reachable",
+        "runtime_check_required": false,
+        "explored": 5,
+        "dependency_ids": [],
+        "witness": [
+            "walk:entered:sandbox_switch_0",
+            "sandbox:built:workbench",
+            "sandbox:entered:sandbox_switch_0"
+        ]
+    }
+}

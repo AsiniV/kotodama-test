@@ -49,13 +49,16 @@ from backend.schemas.agent_schemas import (
     GameIRV3,
     ModeGraph3D,
     ModeState3D,
+    ProgressionCheck3D,
     RequiredGoal3D,
+    ResourceAmount3D,
     ResourceBundle3D,
     RuntimeFlag3D,
     UnsupportedGameIRVersionError,
     parse_game_ir,
 )
 from backend.services.animation_assets import check_atlas
+from backend.services.ir3_progression import check_progression
 
 __all__ = [
     "IRError",
@@ -100,6 +103,7 @@ class ValidationReport:
 
     errors: list[IRError]
     warnings: list[IRWarning]
+    progression: ProgressionCheck3D | None = None
 
     @property
     def ok(self) -> bool:
@@ -366,7 +370,21 @@ def validate_game_ir(
             _check_build(model, reached, err)
         if not errors and ledger and ledger.rewards:
             _check_rewards(model, reached, err)
-        return ValidationReport(errors, warnings)
+        check = None
+        gated = graph and any(isinstance(t.condition, ResourceAmount3D) for t in graph.transitions)
+        if not errors and (model.progression or gated):
+            try:
+                check = check_progression(model, reached)
+            except ValueError as exc:
+                err("progression.binding", "progression", str(exc))
+            else:
+                deps = ", ".join(check.dependency_ids)
+                if check.status == "deadlock":
+                    err("progression.deadlock", "progression", f"No complete path. Check dependencies [{deps}]")
+                elif check.runtime_check_required:
+                    warn("progression.runtime_check_required", "progression",
+                         f"Search limit reached. Verify dependencies [{deps}] in the worker")
+        return ValidationReport(errors, warnings, check)
 
     entity_ids = collect_ids(model.entities, "entities")
     audio_ids = collect_ids(model.audio_requests, "audio_requests")
@@ -912,7 +930,7 @@ def _check_build(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue) 
     if (
         mode.controls != "pointer" or mode.camera != "rts" or mode.ui != "map"
         or set(mode.allowed_actions) != {"build", "interact"}
-        or [m for m in graph.modes if m.camera == "rts"] != modes
+        or (not model.progression and [m for m in graph.modes if m.camera == "rts"] != modes)
         or {s for s in reached if s.mode_id == mode.mode_id} != {state}
     ):
         err("build.mode", "mode_graph.modes", "use the starting room's top view for construction only")
@@ -1092,6 +1110,10 @@ def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue
         return
     if not weapon or not upgrade or weapon == upgrade:
         err("rewards.route", path, "bind distinct weapon and upgrade exchanges")
+        return
+    if model.progression:
+        # A hybrid can fund purchases through other exchanges or a demolition.
+        # The bounded search checks the actual mandatory steps in graph order.
         return
 
     # One order and one purchase each. Count only the resources available at that step.

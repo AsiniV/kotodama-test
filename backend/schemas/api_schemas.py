@@ -66,7 +66,7 @@ class AssetType(str, Enum):
 # and re-exported here so API code can keep importing it from this module.
 # Canonical shape (Phase 2): controls: dict, text_description: str, plus
 # quest_complexity / dialogue_depth. There must never be a second WizardInput class.
-from backend.schemas.agent_schemas import GameIRV3, GamePlan3D, WizardInput  # noqa: E402,F401 (re-export)
+from backend.schemas.agent_schemas import GameIRV3, GamePlan3D, ProgressionCheck3D, WizardInput  # noqa: E402,F401
 
 
 class PromptStartRequest(BaseModel):
@@ -90,6 +90,7 @@ class PlannedGame3D(PromptStartRequest):
     status: Literal["planned"] = "planned"
     plan: GamePlan3D
     game_ir: GameIRV3
+    progression_check: ProgressionCheck3D | None = None
 
 
 class RemixInput(BaseModel):
