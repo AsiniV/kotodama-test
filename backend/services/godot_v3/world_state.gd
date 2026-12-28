@@ -277,6 +277,10 @@ func _melee(actor_id: String) -> void:
 	var nearest := ""
 	var best := INF
 	for id: String in check.distances:
+		# A squad swing may only hit the ordered ID, even with a closer opponent.
+		# It still needs the same live overlap, range, team and cooldown checks.
+		if check.get("focused", false) and id != check.target_id:
+			continue
 		var entity: Dictionary = _state.entities.get(id, {})
 		if entity.get("health", 0) <= 0 or entity.zone_id != actor.zone_id or entity.combat.team == actor.combat.team:
 			continue
@@ -302,7 +306,7 @@ func _melee(actor_id: String) -> void:
 	bus.emit_signal(&"module_damaged_3d", nearest, actor_id, damage, health)
 	if health == 0:
 		bus.emit_signal(&"module_defeated_3d", nearest, actor_id, operation)
-		if _state.has("rewards") and actor_id == _state.player_id:
+		if _state.has("rewards") or target.get("retired", false):
 			_publish_inventory(actor.zone_id)
 
 
@@ -314,8 +318,16 @@ func _cooldown(id: String, seconds: float) -> void:
 
 func _defeat(target: String, actor_id: String) -> void:
 	var key := "defeat:" + target
+	if _state.applied_operations.has(key):
+		return
 	_state.applied_operations[key] = {"action": "defeat", "actor_id": actor_id, "owner_id": target}
-	if actor_id == _state.player_id:
+	var victim: Dictionary = _state.entities[target]
+	if victim.get("brain") == "worker":
+		# Permanent loss. Keep the ID and any unfinished ticket, never spawn
+		# a substitute or refund ingredients. Save replay derives the same rule.
+		victim.retired = true
+	var actor: Dictionary = _state.entities[actor_id]
+	if actor_id == _state.player_id or actor.get("squad_member", false):
 		_resolve_rewards("defeated:" + target, key)
 
 
@@ -527,8 +539,15 @@ func apply_order(order_id: String, owner_id: String, actor_id: String, product_i
 	return true
 
 
+func _cook_lost() -> bool:
+	var id: String = _state.order.get("worker_id", "")
+	return _state.entities.get(id, {}).get("retired", false)
+
+
 func _stage_order(status: String, staged: Dictionary) -> String:
 	var order: Dictionary = _state.order
+	if status != "served" and _cook_lost():
+		return "Cook unavailable"
 	match status:
 		"cooking":
 			if not _adjust(staged, order.ingredients, -1):
@@ -550,6 +569,8 @@ func _station_active() -> bool:
 		return false
 	if not order.has("worker_id"):
 		return true
+	if _cook_lost():
+		return false
 	var result := {}
 	get_node("/root/SignalBus").emit_signal(&"module_check_work_3d", order.worker_id, result)
 	return result.get("working", false)
@@ -602,7 +623,10 @@ func _commit_order(status: String, owner_id: String, staged: Dictionary) -> void
 func _publish_order(feedback := "") -> void:
 	var order: Dictionary = _state.order
 	_order_paused = order.status == "cooking" and not _station_active()
-	get_node("/root/SignalBus").emit_signal(&"module_order_3d", order.duplicate(true), _order_paused, feedback)
+	var ticket := order.duplicate(true)
+	if _cook_lost():
+		ticket.worker_lost = true
+	get_node("/root/SignalBus").emit_signal(&"module_order_3d", ticket, _order_paused, feedback)
 
 
 func apply_grant(operation_id: String, owner_id: String, actor_id: String, token_id: String) -> bool:

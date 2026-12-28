@@ -271,6 +271,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H20 — Приёмка кафе и подземелья (DONE)
 [x] H21 — Камера RTS и выделение (DONE)
 [x] H22 — Групповой приказ трём юнитам (DONE)
+[x] H23 — RTS-бой и возврат работников (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4016,3 +4017,44 @@ passed all four tests.
 
 H19 skips saving an incomplete registry after a permanent view deletion.
 H23 «RTS-бой и возврат работников» is next.
+
+## H23 — RTS-бой и возврат работников (2026-12-28)
+
+### What landed
+
+Right-clicking a hostile actor orders armed workers to pursue that ID through
+H17 and H15. H22 still handles ground clicks. Mobilization pauses the cook's
+ticket. Survivors return to the same job or post. WorldState permanently retires
+fallen workers by ID and leaves a lost cook's unfinished order paused without a
+refund or replacement. The defeat journal credits the player's loot once per target.
+
+### Files touched
+
+Makefile, v3 planner, validator, builder and runtime in `backend/services/`,
+[plan](tests/fixtures/squad_combat_plan_v3.json), `tests/test_ir3_squad_combat.py`,
+`tests/live/ir3_squad_combat.{gd,py}`, [worker evidence](tests/live/artifacts/h23/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-squad-combat` passed 41 offline checks. With Godot off PATH,
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,576 Python
+tests, 11/11 mocked agent contracts and 36 frontend tests. The live PostgreSQL
+checkpoint skipped without a DSN. Untagged, v1 and golden v2 trees matched
+`652aceec5dd5224dc0d522eac5c790b59697ad03` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-squad-combat-live`
+passed 3/3 in isolated Godot 4.3 on Fedora 45 with Xvfb and llvmpipe.
+[Three workers](tests/live/artifacts/h23/victory/frame-1.png) hit the wolf despite
+a closer enemy. [Ada resumed cooking](tests/live/artifacts/h23/victory/bot.log)
+with 1,450 ms held. Cam returned to the original post. Two report replays and a native
+reload kept one fang and one tea. [Removing the live wolf](tests/live/artifacts/h23/removed/bot.log)
+stopped all further swings without loot. [Ben as cook](tests/live/artifacts/h23/cook_lost/bot.log)
+stayed retired after reload with the order still paused.
+`make test-ir3-group-order-live test-ir3-brain-live test-ir3-melee-live test-ir3-selection-live test-ir3-rewards-live test-ir3-order-live`
+passed 1, 1, 2, 1, 2 and 5 checks. An earlier H14 digest comparison spanned a script edit.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The cook and counter labels overlap in the [walk view](tests/live/artifacts/h23/removed/frame-2.png).
+H19 still skips saves with a missing view.
+H24 «Песочница и установка объекта» is next.

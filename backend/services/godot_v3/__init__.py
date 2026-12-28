@@ -389,6 +389,11 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
     """Initial session data. Keep even the project ID out of executable resources."""
     entities = {}
     positions = {}
+    # Bind credit to trusted squad actors. A stationary ally or an autonomous
+    # fighter in an ordinary H18 arena cannot earn the player's loot.
+    graph = _modes(ir)
+    squad_modes = {m.mode_id for m in graph.modes if m.camera == "rts" and "attack" in m.allowed_actions}
+    squad_zones = {edge.source.zone_id for edge in graph.transitions if edge.source.mode_id in squad_modes}
     for entity in [player, *ir.entities]:
         record: dict[str, object] = {"zone_id": entity.zone_id}
         if interaction := entity.components.interactable:
@@ -397,6 +402,9 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
             record["combat"] = combat.model_dump(exclude_none=True)
         if brain := entity.components.brain:
             record["brain"] = brain
+            if (brain == "worker" and entity.zone_id in squad_zones
+                    and combat and combat.melee and entity.components.visible):
+                record["squad_member"] = True
         entities[entity.entity_id] = record
         if entity.zone_id == ir.start_zone_id:
             pos = entity.transform.position
