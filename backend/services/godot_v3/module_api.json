@@ -1,0 +1,33 @@
+{
+  "api_version": "1.0",
+  "game_ir": 3,
+  "id_types": {
+    "PlayerId": "The implicit player of this world",
+    "OwnerId": "An entity bound to a token, exchange, station or customer",
+    "EntityId": "A world entity, including the player",
+    "TokenId": "The token bound to the owner"
+  },
+  "commands": {
+    "interact": {
+      "request": "module_interact_target_3d",
+      "params": {"owner_id": "OwnerId", "actor_id": "PlayerId"},
+      "requires": "Living player and owner in reach in the active zone. Respect one-shot flags, full price, locks and order stage.",
+      "events": ["module_token_granted", "module_exchanged_3d", "module_order_action_3d"],
+      "plan_fields": ["actions", "ledger.exchanges", "ledger.order"]
+    },
+    "attack": {
+      "request": "module_request_melee_3d",
+      "params": {"actor_id": "PlayerId"},
+      "requires": "Living player with melee ready and an opposing body in range. Recheck a rigged swing at contact.",
+      "events": ["module_damaged_3d", "module_defeated_3d"],
+      "plan_fields": ["player_combat.melee", "combat_zones"]
+    }
+  },
+  "events": {
+    "module_token_granted": {"owner_id": "OwnerId", "actor_id": "PlayerId", "action": "String", "token_id": "TokenId", "operation_id": "OperationId"},
+    "module_exchanged_3d": {"owner_id": "OwnerId", "actor_id": "PlayerId", "operation_id": "OperationId"},
+    "module_order_action_3d": {"owner_id": "OwnerId", "actor_id": "PlayerId", "operation_id": "OperationId"},
+    "module_damaged_3d": {"target_id": "EntityId", "actor_id": "EntityId", "damage": "int", "health": "int"},
+    "module_defeated_3d": {"target_id": "EntityId", "actor_id": "EntityId", "operation_id": "OperationId"}
+  }
+}

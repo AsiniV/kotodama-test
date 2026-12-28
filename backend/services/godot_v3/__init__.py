@@ -22,7 +22,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
-from backend.services.godot_v3 import music, rig, sfx
+from backend.services.godot_v3 import module_api, music, rig, sfx
 from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
@@ -510,6 +510,7 @@ def _world_seed(
         entities[recipe.owner_id]["asset"] = _binding(recipe, models.get(recipe.owner_id))
     seed = {
         "world_id": game_id,
+        "module_api": module_api.API.runtime(),
         "player_id": player.entity_id,
         "entities": entities,
         "zone_snapshot": {"zone_id": ir.start_zone_id, "positions": positions},

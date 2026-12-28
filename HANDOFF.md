@@ -286,6 +286,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H35 — Анимация по действию игрока (DONE)
 [x] H36 — Процедурные звуки действий (DONE)
 [x] H37 — Процедурная музыка и переходы (DONE)
+[x] H38 — Версионированный контракт расширений (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4623,3 +4624,42 @@ The H27 lighthouse fixture also passed `play_round_trip` in the isolated worker.
 
 The Web inventory font shows a missing glyph for the exchange arrow.
 Ruff still flags import order in `ir3_planner.py`. H38 «Версионированный контракт расширений» is next.
+
+## H38 — Версионированный контракт расширений (2026-12-28)
+
+### What landed
+
+Started clean on `h37-ir3-music` at `c3df21cfd28478f1e0f04afa85e40be52ff8449f`.
+The [v3 contract](backend/services/godot_v3/module_api.json) generates
+[core_api.md](core_api.md). The general planner sees the API version and plan
+field bindings. SignalBus accepts `interact` and `attack` through `module_command_3d`.
+WorldState checks version, fields and player identity before its existing guards.
+Five notifications are public. The offline check compares dispatch, typed handlers,
+signals and the generated reference.
+
+### Files touched
+
+Makefile, v3 planner, builder, WorldState, `module_api.{json,py}`,
+`scripts/ir3_module_api.py`, core_api.md, [tests](tests/test_ir3_module_api.py),
+`tests/live/ir3_module_api.{py,gd}`, [worker logs](tests/live/artifacts/h38/) and HANDOFF.
+
+### Verification commands
+
+`python -m scripts.ir3_module_api --write` generated the reference.
+`unshare -Urn make test-ir3-module-api` passed 31 checks. H26, H27 and prompt-start
+passed 35, 31 and 63. With Godot off PATH,
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+1,987 Python tests, 11/11 mocked agent contracts and 36 frontend tests.
+Live PostgreSQL skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set,
+`/usr/bin/time -v make test-ir3-module-api-live` passed on isolated Godot 4.3
+under Xvfb with llvmpipe. [One token and one hit](tests/live/artifacts/h38/bot.log)
+left 3 HP. Eight rejections left state unchanged. H07, H15, H13 and H14 live
+regressions passed 1/2/3/5. The H27 lighthouse fixture passed `play_round_trip`.
+No model or browser ran.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff still flags import order in `ir3_planner.py`. FastAPI still warns about
+the duplicate `game_file` operation ID. H39 «Манифест одного расширения» is next.

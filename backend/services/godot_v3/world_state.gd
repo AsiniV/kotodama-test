@@ -1,10 +1,12 @@
 extends Node
 ## One v3 autoload per game session. Only the room knows about live views.
 const VERSION := 1
+const MODULE_API_VERSION := "1.0"
 const SaveStore := preload("res://scripts/modules/save_3d.gd")
 const Adapter := preload("res://scripts/modules/save_adapter.gd")
 const MAX_QUANTITY := 2_147_483_647
 
+signal module_command_3d(request: Dictionary, result: Dictionary)
 signal module_restore_position_3d(zone_id: String, entity_id: String, result: Dictionary)
 signal module_record_position_3d(zone_id: String, entity_id: String, position: Vector3)
 signal module_position_recorded_3d(zone_id: String, entity_id: String)
@@ -51,6 +53,7 @@ var _resume := {}
 var _elapsed := 0.0
 var _installed := false
 var _state: Dictionary
+var _module_api: Dictionary
 var _recovering := {}
 var _swings := {} # Live view reservations only. Never replay a wind-up from a save.
 var _order_paused := false
@@ -60,6 +63,8 @@ var _building := false
 
 func _enter_tree() -> void:
 	_state = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_3d.json"))
+	_module_api = _state.module_api
+	_state.erase("module_api")
 	_state.version = VERSION
 	_state.flags = {}
 	_state.inactive_zones = {}
@@ -103,6 +108,7 @@ func _enter_tree() -> void:
 	for channel in get_signal_list():
 		if String(channel.name).begins_with("module_") and not bus.has_signal(channel.name):
 			bus.add_user_signal(channel.name, channel.args)
+	bus.connect(&"module_command_3d", _module_command)
 	bus.connect(&"module_session_3d", _session)
 	if _state.has("build"):
 		bus.connect(&"module_build_3d", _build)
@@ -134,6 +140,45 @@ func _ready() -> void:
 		_cooldown(id, _resume.cooldowns[id])
 	set_physics_process(_state.has("order") and _state.order.status == "cooking")
 	machine.state_changed.connect(func(_old, _new): _save())
+
+
+# Only this envelope is public to extensions. Never look up a method or signal by input.
+func _module_command(request: Dictionary, result: Dictionary) -> void:
+	result.clear()
+	result.accepted = false
+	if _module_api.api_version != MODULE_API_VERSION or not is_same(request.get("api_version"), MODULE_API_VERSION):
+		result.error = "api_version"
+		return
+	var action = request.get("action")
+	if not action is String or not _module_api.commands.has(action):
+		result.error = "action"
+		return
+	for key in request:
+		if key not in ["api_version", "action", "params"]:
+			result.error = "commands.%s.%s" % [action, key]
+			return
+	if not request.get("params") is Dictionary:
+		result.error = "commands." + action + ".params"
+		return
+	var params: Dictionary = request.params
+	var fields: Dictionary = _module_api.commands[action]
+	for key in params:
+		if not key is String or not fields.has(key):
+			result.error = "commands.%s.params.%s" % [action, key]
+			return
+	for key: String in fields:
+		var id = params.get(key)
+		if not id is String or not _state.entities.has(id) or (fields[key] == "PlayerId" and id != _state.player_id):
+			result.error = "commands.%s.params.%s" % [action, key]
+			return
+
+	match action:
+		"interact":
+			result.accepted = _request_interaction(params.owner_id, params.actor_id)
+		"attack":
+			result.accepted = _melee(params.actor_id)
+	if not result.accepted:
+		result.error = "commands.%s.requires" % action
 
 
 func _session(result: Dictionary) -> void:
@@ -303,18 +348,19 @@ func _read_combat(entity_id: String, result: Dictionary) -> void:
 		result.max_health = int(entity.combat.max_health)
 
 
-func _melee(actor_id: String) -> void:
+func _melee(actor_id: String) -> bool:
 	if _swings.has(actor_id):
-		return # H17 requests on every tick in range, including recovery.
+		return false # H17 requests on every tick in range, including recovery.
 	var check := {}
 	var target := _melee_target(actor_id, check)
 	if target.is_empty():
-		return
+		return false
 	if not check.has("view"):
 		_strike(actor_id, target) # Original H15 timing for bodies without a rig.
-		return
+		return true
 	_swings[actor_id] = {"view": check.view, "target": target, "victim": check.views[target]}
 	get_node("/root/SignalBus").emit_signal(&"module_melee_started_3d", check.view, target)
+	return true
 
 
 func _finish_melee(actor_id: String, view: int) -> void:
@@ -502,16 +548,17 @@ func _exchange_id(owner_id: String, owner: Dictionary) -> String:
 	return "exchange:%s:%d" % [owner_id, owner.get("exchanges", 0) + 1]
 
 
-func _request_interaction(owner_id: String, actor_id: String) -> void:
+func _request_interaction(owner_id: String, actor_id: String) -> bool:
 	var owner: Dictionary = _state.entities.get(owner_id, {})
 	if owner.has("exchange"):
-		apply_exchange(_exchange_id(owner_id, owner), owner_id, actor_id, 1)
+		return apply_exchange(_exchange_id(owner_id, owner), owner_id, actor_id, 1)
 	elif owner.has("interactable"):
-		apply_grant(_operation_id(owner_id, owner), owner_id, actor_id, owner.interactable.token_id)
+		return apply_grant(_operation_id(owner_id, owner), owner_id, actor_id, owner.interactable.token_id)
 	elif _state.has("order"):
 		var order: Dictionary = _state.order
 		if owner_id in [order.station_id, order.customer_id]:
-			apply_order(order.order_id, owner_id, actor_id, order.product_id)
+			return apply_order(order.order_id, owner_id, actor_id, order.product_id)
+	return false
 
 
 func _interaction_position(owner_id: String, actor_id: String) -> Vector3:
