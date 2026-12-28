@@ -285,6 +285,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H34 — Скелет и клипы персонажа (DONE)
 [x] H35 — Анимация по действию игрока (DONE)
 [x] H36 — Процедурные звуки действий (DONE)
+[x] H37 — Процедурная музыка и переходы (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4579,3 +4580,46 @@ The H27 lighthouse fixture also passed `play_round_trip` in the isolated worker.
 
 Ruff still reports pre-existing import order in the planner and audio generator
 and redundant decorator parentheses in settings. H37 «Процедурная музыка и переходы» is next.
+
+## H37 — Процедурная музыка и переходы (2026-12-28)
+
+### What landed
+
+Started clean on `h36-ir3-sfx` at `0fa2e38edd0dcbaa00b263280eacefc0aa24c4ea`.
+In v3 games that switch between peaceful and attack modes, two six-second
+loops follow committed H08 mode changes. Original CPU oscillators and seeded percussion
+produce 80 BPM cafe and 120 BPM battle PCM16 without a sample bank. Godot
+Stream keeps both loops aligned through reversible 800 ms equal-power fades.
+The M key and HUD button mute only the Music bus. Each project stores this
+preference separately from the H18 reward journal. SFX use their own bus.
+The ACE-Step path is unchanged.
+
+### Files touched
+
+Makefile, v3 planner, [builder and runtime](backend/services/godot_v3/),
+`tests/test_ir3_{music,sfx}.py`, `tests/live/ir3_{music,sfx}.py`, the H37
+worker probe, [evidence](tests/live/artifacts/h37/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-music` passed 20 checks.
+With Godot off PATH, `MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline`
+passed 1,956 Python tests, 11/11 mocked contracts and 36 frontend tests.
+The live PostgreSQL checkpoint skipped without a DSN.
+Untagged, v1 and golden v2 trees matched BASE byte for byte.
+
+With `GODOT_CORE_PATH`, `GODOT_WORKER_SOCKET` and `IR3_WEB_GPU=8060S` set,
+`/usr/bin/time -v make test-ir3-music-live` passed 2/2 on Fedora 45.
+[Godot 4.3](tests/live/artifacts/h37/reversal.log) kept both players and
+playbacks through 20 reversals. [Chromium output](tests/live/artifacts/h37/browser.wav)
+matched the loops after a click. Both gains exceeded 0.1 for 700 ms each way.
+[Music stayed off](tests/live/artifacts/h37/quiet.png) across a door and reload.
+Only a new sale sounded. One fang remained. [Cold render including WAV writes](tests/live/artifacts/h37/report.json)
+took 47.291 ms. `ffprobe` and FFmpeg `astats` measured 48 kHz mono at −17.84 dBFS peak per loop.
+`make test-ir3-mode-live test-ir3-rewards-live test-ir3-sfx-live` passed 1/2/2.
+The H27 lighthouse fixture also passed `play_round_trip` in the isolated worker.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The Web inventory font shows a missing glyph for the exchange arrow.
+Ruff still flags import order in `ir3_planner.py`. H38 «Версионированный контракт расширений» is next.

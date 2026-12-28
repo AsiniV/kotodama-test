@@ -1,0 +1,16 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Style3D: ink
+Tokens: 0
+Local save: new
+H37 {"after_rejection":[1,0.00001],"falling":[0.866055176355838,0.499948430175434],"final":[1,0.00001],"initial":[1,0.00001],"rejected":{"ok":false,"reason":"prepare_failed"},"rising":[0.793400363156523,0.60870016502474],"same_pair":true,"switches":20,"unchanged":true,"voices":[["Music",true,true],["Music",true,true]]}

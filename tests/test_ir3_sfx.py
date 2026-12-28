@@ -106,13 +106,13 @@ async def test_prompt_to_project(planner, tmp_path, web_cli, monkeypatch):
         assert "untrusted.gd" not in (root / "project.godot").read_text()
         seed = json.loads((root / "data/world_3d.json").read_bytes())
         assert seed["sfx"] == {"coin": ["guest"], "hit": ["player"], "place": ["workbench"]}
-        clips = {file.stem: file.read_bytes() for file in root.rglob("*.wav")}
+        clips = {file.stem: file.read_bytes() for file in (root / "assets/audio").glob("*.wav")}
         assert clips == {cue: sfx.synthesize(patch) for cue, patch in sfx.PATCHES.items()}
 
     transport = web_cli.side_effect
 
     async def verify_snapshot(snapshot, mode, *args):
-        assert {file.stem: file.read_bytes() for file in snapshot.rglob("*.wav")} == clips
+        assert {file.stem: file.read_bytes() for file in (snapshot / "assets/audio").glob("*.wav")} == clips
         await transport(snapshot, mode, *args)
 
     web_cli.side_effect = verify_snapshot
@@ -147,7 +147,7 @@ def test_only_bound_cues(tmp_path, fixture, expected):
     ir = assemble_game_ir_v3(plan)
     root = Path(integrate_godot_project(fixture, ir, workspace_path=tmp_path))
     assert json.loads((root / "data/world_3d.json").read_bytes())["sfx"] == expected
-    assert {file.stem for file in root.rglob("*.wav")} == set(expected)
+    assert {file.stem for file in (root / "assets/audio").glob("*.wav")} == set(expected)
 
 
 def test_items_named_coins_do_not_pay(tmp_path):
@@ -202,7 +202,7 @@ def test_browser_evidence(tmp_path, fault):
     report = json.loads((EVIDENCE / "report.json").read_bytes())
     ir = assemble_game_ir_v3(GamePlan3D.model_validate_json(live.PLAN.read_bytes()))
     root = Path(integrate_godot_project("test", ir, workspace_path=tmp_path))
-    files = [*sorted(root.rglob("*.wav")), EVIDENCE / "browser.wav"]
+    files = [*sorted((root / "assets/audio").glob("*.wav")), EVIDENCE / "browser.wav"]
     for file in files:
         assert report["sha256"][file.name] == hashlib.sha256(file.read_bytes()).hexdigest()
     pcm = live.read_pcm(files.pop())
