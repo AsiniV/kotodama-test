@@ -37,7 +37,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator, model_validator
 from pydantic.functional_validators import ModelWrapValidatorHandler
 
 
@@ -721,7 +721,9 @@ def require_2d_ir(data: Any) -> None:
         raise UnsupportedGameIRVersionError("2D assembly cannot consume GameIR v3")
     # Old checkpoints include files/validation. Keep tolerating those extras
     # without silently turning an untagged 3D world into an empty 2D game.
-    world_fields = {"zones", "start_zone_id", "spawn_transform", "mode_graph", "ledger", "player_combat"}
+    world_fields = {
+        "zones", "start_zone_id", "spawn_transform", "mode_graph", "ledger", "player_combat", "asset_recipes",
+    }
     if isinstance(data, Mapping) and world_fields.intersection(data):
         raise UnsupportedGameIRVersionError("3D world fields require schema_version 3")
 
@@ -834,6 +836,93 @@ class Vector3(_IR3Model):
     z: float
 
 
+_Length = Annotated[float, Field(ge=0.001, le=100)]
+_Offset = Annotated[float, Field(ge=-100, le=100)]
+_Degrees = Annotated[float, Field(ge=-360, le=360)]
+
+
+class AssetSize3D(Vector3):
+    x: _Length
+    y: _Length
+    z: _Length
+
+
+class AssetOffset3D(Vector3):
+    x: _Offset
+    y: _Offset
+    z: _Offset
+
+
+class AssetRotation3D(Vector3):
+    """Local YXZ Euler angles in degrees, Y up, forward along -Z."""
+
+    x: _Degrees
+    y: _Degrees
+    z: _Degrees
+
+
+class AssetMaterial3D(_IR3Model):
+    kind: Literal["wood", "metal", "ceramic", "glass", "stone", "plastic", "rubber", "fabric"]
+    color_index: int = Field(ge=0, le=7)
+
+
+class AssetPart3D(_IR3Model):
+    """A primitive positioned relative to its parent's center."""
+
+    shape: Literal["box", "cylinder", "sphere", "capsule", "torus"]
+    dimensions_m: AssetSize3D
+    offset_m: AssetOffset3D
+    rotation_degrees: AssetRotation3D
+    material_index: int = Field(ge=0, le=7)
+
+
+class AssetDetail3D(AssetPart3D):
+    # A finite schema also bounds depth for providers that inline JSON Schema references.
+    children: list[AssetPart3D] = Field(default_factory=list, max_length=4)
+
+
+class AssetRecipe(_IR3Model):
+    """One local model in meters. Material 0 covers the root. IDs never denote paths."""
+
+    schema_version: Literal[1]
+    asset_id: WorldId
+    owner_id: WorldId
+    slot: AssetSlot
+    shape: Literal["table", "mug", "tool", "box", "cylinder", "sphere", "capsule"]
+    details: list[AssetDetail3D] = Field(max_length=8)
+    dimensions_m: AssetSize3D
+    rotation_degrees: AssetRotation3D
+    pivot: AssetOffset3D = Field(description="Origin in meters from the unrotated bounding box center.")
+    palette: list[Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]] = Field(min_length=1, max_length=8)
+    materials: list[AssetMaterial3D] = Field(min_length=1, max_length=8)
+    collision: Literal["none", "box", "capsule", "convex_hull"]
+    seed: int = Field(ge=0, le=2_147_483_647)
+
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def integer_version(cls, value: Any) -> Any:
+        # Literal[1] alone also compares equal to True and 1.0.
+        if type(value) is not int:
+            raise ValueError("Expected integer asset recipe version")
+        return value
+
+    @model_validator(mode="after")
+    def check_parts(self) -> "AssetRecipe":
+        if any(abs(getattr(self.pivot, axis)) * 2 > getattr(self.dimensions_m, axis) for axis in "xyz"):
+            raise ValueError("Pivot must lie inside the asset bounds")
+        if any(m.color_index >= len(self.palette) for m in self.materials):
+            raise ValueError("Unknown palette index")
+        parts = [part for detail in self.details for part in (detail, *detail.children)]
+        if len(parts) > 16:
+            raise ValueError("At most 16 parts across both detail levels")
+        if any(part.material_index >= len(self.materials) for part in parts):
+            raise ValueError("Unknown material index")
+        return self
+
+
+AssetRecipes3D = Annotated[list[AssetRecipe], Field(max_length=64)]
+
+
 class LocalTransform3D(_IR3Model):
     """Local position in meters, Euler angles in YXZ order and dimensionless scale."""
 
@@ -886,6 +975,7 @@ class EntityComponents3D(_IR3Model):
     """Omitted bodies use graph trigger/entry bindings, otherwise a static box."""
 
     body: Literal["actor", "static", "trigger"] | None = None
+    asset_id: WorldId | None = None
     visible: bool = True
     interactable: Interactable3D | None = None
     combat: Combat3D | None = None
@@ -1110,6 +1200,7 @@ class GameIRV3(_IR3Model):
     ground_plane: Literal["XZ"] = "XZ"
     zones: list[Zone3D] = Field(min_length=1, max_length=MAX_IR3_ZONES)
     entities: list[Entity3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
+    asset_recipes: AssetRecipes3D = Field(default_factory=list)
     start_zone_id: WorldId
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
@@ -1128,12 +1219,13 @@ class GameIRV3(_IR3Model):
         return next(f"player_{i}" for i in range(len(ids) + 1) if f"player_{i}" not in ids)
 
 
-# The prompt planner can name objects and actions. Geometry, controls, resource
+# The prompt planner can name objects and describe assets. Placement, controls, resource
 # paths and the player belong to the trusted builder.
 class PlannedEntity3D(_IR3Model):
     entity_id: WorldId
     zone_id: WorldId
     body: Literal["static", "actor", "trigger"]
+    asset_id: WorldId | None = None
     combat: Combat3D | None = None
     brain: Brain3D | None = None
 
@@ -1157,6 +1249,7 @@ class GamePlan3D(_IR3Model):
     start_zone_id: WorldId
     zones: list[WorldId] = Field(min_length=1, max_length=MAX_IR3_ZONES)
     entities: list[PlannedEntity3D] = Field(max_length=MAX_IR3_ENTITIES)
+    asset_recipes: AssetRecipes3D = Field(default_factory=list)
     actions: list[PlannedAction3D] = Field(max_length=MAX_IR3_ENTITIES)
     transitions: list[PlannedDoor3D] = Field(max_length=MAX_IR3_TRANSITIONS)
     ledger: Ledger3D | None = None
@@ -1230,6 +1323,14 @@ class PlannerReply3D(_IR3Model):
             raise
 
 
+def decode_model_json(data: str | bytes) -> Any:
+    """Treat nesting beyond the JSON parser limit as invalid input, before Pydantic runs."""
+    try:
+        return json.loads(data)
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds the decoder limit") from exc
+
+
 def parse_game_ir(data: dict[str, Any] | str | bytes | GameIR | GameIRV3) -> GameIR | GameIRV3:
     """Read the declared shape. Use validate_game_ir for IDs and references.
 
@@ -1237,7 +1338,7 @@ def parse_game_ir(data: dict[str, Any] | str | bytes | GameIR | GameIRV3) -> Gam
     Explicit v1 retains its tag. Never infer a version from coordinates.
     """
     if isinstance(data, str | bytes):
-        data = json.loads(data)
+        data = decode_model_json(data)
     if _game_ir_version(data) == GAME_IR_V3_SCHEMA_VERSION:
         return GameIRV3.model_validate(data)
     return GameIR.model_validate(data)

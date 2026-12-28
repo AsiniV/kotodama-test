@@ -1,0 +1,91 @@
+{
+  "start_zone_id": "workshop",
+  "zones": ["workshop"],
+  "entities": [
+    {"entity_id": "desk", "zone_id": "workshop", "body": "static", "asset_id": "oak_table"},
+    {"entity_id": "cup", "zone_id": "workshop", "body": "static", "asset_id": "blue_mug"},
+    {"entity_id": "hammer", "zone_id": "workshop", "body": "static", "asset_id": "steel_tool"}
+  ],
+  "actions": [],
+  "transitions": [],
+  "asset_recipes": [
+    {
+      "schema_version": 1,
+      "asset_id": "oak_table",
+      "owner_id": "desk",
+      "slot": "background",
+      "shape": "table",
+      "dimensions_m": {"x": 1.6, "y": 0.8, "z": 0.9},
+      "rotation_degrees": {"x": 0, "y": 90, "z": 0},
+      "pivot": {"x": 0, "y": -0.4, "z": 0},
+      "palette": ["#9C643B", "#D8AC70"],
+      "materials": [{"kind": "wood", "color_index": 0}, {"kind": "wood", "color_index": 1}],
+      "details": [
+        {
+          "shape": "box", "material_index": 1,
+          "dimensions_m": {"x": 1.6, "y": 0.06, "z": 0.9},
+          "offset_m": {"x": 0, "y": 0.37, "z": 0},
+          "rotation_degrees": {"x": 0, "y": 0, "z": 0}
+        }
+      ],
+      "collision": "box",
+      "seed": 71
+    },
+    {
+      "schema_version": 1,
+      "asset_id": "blue_mug",
+      "owner_id": "cup",
+      "slot": "item",
+      "shape": "mug",
+      "dimensions_m": {"x": 0.14, "y": 0.12, "z": 0.1},
+      "rotation_degrees": {"x": 0, "y": -45, "z": 0},
+      "pivot": {"x": 0, "y": 0, "z": 0},
+      "palette": ["#2F6498"],
+      "materials": [{"kind": "ceramic", "color_index": 0}],
+      "details": [
+        {
+          "shape": "torus", "material_index": 0,
+          "dimensions_m": {"x": 0.06, "y": 0.012, "z": 0.08},
+          "offset_m": {"x": 0.04, "y": 0, "z": 0},
+          "rotation_degrees": {"x": 90, "y": 0, "z": 0}
+        }
+      ],
+      "collision": "convex_hull",
+      "seed": 72
+    },
+    {
+      "schema_version": 1,
+      "asset_id": "steel_tool",
+      "owner_id": "hammer",
+      "slot": "item",
+      "shape": "tool",
+      "dimensions_m": {"x": 0.16, "y": 0.36, "z": 0.05},
+      "rotation_degrees": {"x": 0, "y": 0, "z": 90},
+      "pivot": {"x": 0, "y": -0.12, "z": 0},
+      "palette": ["#815635", "#828987", "#232221"],
+      "materials": [
+        {"kind": "wood", "color_index": 0},
+        {"kind": "metal", "color_index": 1},
+        {"kind": "rubber", "color_index": 2}
+      ],
+      "details": [
+        {
+          "shape": "box", "material_index": 1,
+          "dimensions_m": {"x": 0.14, "y": 0.04, "z": 0.04},
+          "offset_m": {"x": 0, "y": 0.16, "z": 0},
+          "rotation_degrees": {"x": 0, "y": 0, "z": 0},
+          "children": [
+            {
+              "shape": "cylinder", "material_index": 2,
+              "dimensions_m": {"x": 0.04, "y": 0.01, "z": 0.04},
+              "offset_m": {"x": 0.075, "y": 0, "z": 0},
+              "rotation_degrees": {"x": 0, "y": 0, "z": 90}
+            }
+          ]
+        }
+      ],
+      "collision": "capsule",
+      "seed": 73
+    }
+  ]
+}

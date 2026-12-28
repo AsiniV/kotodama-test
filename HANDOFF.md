@@ -276,6 +276,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H25 — Проходимость после перестройки (DONE)
 [x] H26 — Цель гибрида и достижимость ресурсов (DONE)
 [x] H27 — Черновая игра во всех четырёх режимах (DONE)
+[x] H28 — Рецепт модели вместо исполняемого текста (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4221,3 +4222,34 @@ The table excludes earlier RX 9070 XT diagnostics, including an interrupted run 
 ### Adjacent bugs noticed (NOT fixed)
 
 The overhead player and cook labels overlap near the counter. H28 «Рецепт модели вместо исполняемого текста» is next.
+
+## H28 — Рецепт модели вместо исполняемого текста (2026-12-28)
+
+### What landed
+
+The v3 planner accepts `AssetRecipe` v1 for a prop or actor that references the
+same asset ID. The builder assigns each ID a local JSON resource. Slots may
+repeat. Shapes, materials and collisions use closed lists. Each world allows
+64 recipes, each with up to 16 parts across two detail levels. Invalid data
+fails before project creation. Recipe plans stay unbilled and keep H04 geometry.
+
+### Files touched
+
+Makefile, `backend/schemas/agent_schemas.py`, v3 planner, IR validator, LLM
+JSON decoding, Godot v3 builder, [fixture](tests/fixtures/asset_recipe_plan_v3.json),
+[offline tests](tests/test_ir3_asset_recipe.py) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-asset-recipe test-integrator-geometry test-ir3-hybrid-loop test-art-comfyui test-ir-validator`
+passed 47, 33, 31, 13 and 103 checks. `unshare -Urn make -j4 --output-sync=target verify-offline`
+passed 1,757 Python tests, 11/11 mocked agent contracts and 36 frontend tests.
+The live PostgreSQL checkpoint skipped with its DSN disabled. Untagged, v1,
+golden v2, H04 workshop and both H27 project trees matched
+`1f879573e70ca5c3b506f60331c8ab3e29d804c0` byte for byte. H28 validates data
+only. No live inference, GPU, browser, Godot or Blender run was required.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI warned about a duplicate OpenAPI operation ID for `game_file` in
+`backend/api/preview.py`. H29 «Изолированное выполнение Blender» is next.
