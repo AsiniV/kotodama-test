@@ -32,5 +32,8 @@ func _refresh(order: Dictionary, paused: bool, feedback: String) -> void:
 			title = "Order %s    ·    %s served" % [order.order_id, order.product_id]
 			step = "Paid    +%s" % price
 	if order.has("worker_id") and order.status in ["requested", "cooking"]:
-		step += "    ·    Right click to send %s" % order.worker_id
+		if order.get("worker_lost", false):
+			step = "Unavailable    ·    %s has fallen" % order.worker_id
+		else:
+			step += "    ·    Right click to send %s" % order.worker_id
 	text = title + "\n" + (feedback + "    ·    " if feedback else "") + step

@@ -1,0 +1,39 @@
+{
+  "zones": ["cafe"],
+  "start_zone_id": "cafe",
+  "rts": true,
+  "navigation": true,
+  "player_combat": {"team": "blue", "max_health": 12},
+  "entities": [
+    {"entity_id": "ada", "zone_id": "cafe", "body": "actor", "brain": "worker",
+     "combat": {"team": "blue", "max_health": 8, "melee": {"damage": 1, "radius": 2.2, "cooldown_ms": 600}}},
+    {"entity_id": "ben", "zone_id": "cafe", "body": "actor", "brain": "worker",
+     "combat": {"team": "blue", "max_health": 2, "melee": {"damage": 1, "radius": 2.2, "cooldown_ms": 600}}},
+    {"entity_id": "cam", "zone_id": "cafe", "body": "actor", "brain": "worker",
+     "combat": {"team": "blue", "max_health": 8, "melee": {"damage": 1, "radius": 2.2, "cooldown_ms": 600}}},
+    {"entity_id": "wolf", "zone_id": "cafe", "body": "actor", "brain": "enemy",
+     "combat": {"team": "red", "max_health": 8, "melee": {"damage": 2, "radius": 1.25, "cooldown_ms": 1100}}},
+    {"entity_id": "decoy", "zone_id": "cafe", "body": "actor", "combat": {"team": "red", "max_health": 6}},
+    {"entity_id": "counter", "zone_id": "cafe", "body": "static"},
+    {"entity_id": "guest", "zone_id": "cafe", "body": "actor"}
+  ],
+  "actions": [],
+  "transitions": [],
+  "ledger": {
+    "resources": [
+      {"resource_id": "coins", "kind": "currency"},
+      {"resource_id": "leaves", "kind": "item"},
+      {"resource_id": "tea", "kind": "item"},
+      {"resource_id": "fang", "kind": "item"}
+    ],
+    "initial": [{"owner_id": "player", "items": [{"resource_id": "leaves", "quantity": 2}]}],
+    "recipes": [{"recipe_id": "brew", "product_id": "tea", "duration_ms": 4000,
+                 "ingredients": [{"resource_id": "leaves", "quantity": 2}]}],
+    "order": {"order_id": "A1", "recipe_id": "brew", "station_id": "counter", "customer_id": "guest",
+              "worker_id": "ada", "payment": {"resource_id": "coins", "quantity": 7}},
+    "rewards": [
+      {"rule_id": "drop", "when": {"event": "defeated", "source_id": "wolf"},
+       "then": {"command": "grant", "resource_id": "fang", "quantity": 1}}
+    ]
+  }
+}

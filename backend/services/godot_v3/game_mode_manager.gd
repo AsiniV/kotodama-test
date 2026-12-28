@@ -6,10 +6,11 @@ signal module_mode_action_3d(mode_id: String, action: String, position: Vector2)
 signal module_install_zone_3d(zone: Node3D, spawn: Transform3D, result: Dictionary)
 signal module_zone_finished_3d(source: String, target: String, reason: String)
 signal module_move_input_3d(stick: Vector2)
-signal module_selection_input_3d(event: InputEventMouse)
+signal module_selection_input_3d(event: InputEventMouse, can_attack: bool)
 signal module_selection_cancel_3d()
 signal module_selection_changed_3d(ids: PackedStringArray)
 signal module_group_move_3d(ids: PackedStringArray, point: Vector3)
+signal module_group_attack_3d(ids: PackedStringArray, target_id: String)
 signal module_group_control_3d(body: CharacterBody3D, held: bool, result: Dictionary)
 signal module_group_order_changed_3d(order: Dictionary)
 
@@ -81,19 +82,27 @@ func _check_interaction(_owner: String, _actor: String, result: Dictionary) -> v
 	result.allowed = _enabled() and _direct("interact")
 
 
-func _check_melee(_actor: String, result: Dictionary) -> void:
+func _squad_mode() -> bool:
+	return _active.camera == "rts" and "attack" in _active.allowed_actions
+
+
+func _check_melee(actor: String, result: Dictionary) -> void:
 	result.allowed = _enabled() and _direct("attack")
+	if _enabled() and _squad_mode():
+		var body: Node = _room.view_for(actor)
+		result.allowed = body != null and body.has_meta("brain")
 
 
 func _cafe_order(ticket: Dictionary, _paused: bool, _feedback: String) -> void:
 	_cook = ticket.get("worker_id", "")
 
 
-func _brain_context(_body: CharacterBody3D, _station: String, result: Dictionary) -> void:
+func _brain_context(body: CharacterBody3D, _station: String, result: Dictionary) -> void:
 	result.enabled = _enabled()
 	result.command = _direct("move")
 	result.group = _active.camera == "rts" and "move" in _active.allowed_actions
-	result.combat = _direct("attack")
+	result.squad = _squad_mode()
+	result.combat = _direct("attack") or (result.squad and body.get_meta("brain") == "enemy")
 
 
 func _state_changed(_old: int, _new: int) -> void:
@@ -328,7 +337,9 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 				caption += "   ·   Click to select"
 			if mode.camera == "rts":
 				caption = "RTS    ·    WASD  Pan    ·    Wheel  Zoom    ·    Click / drag  Select"
-				if "move" in mode.allowed_actions:
+				if "attack" in mode.allowed_actions:
+					caption = "RTS   ·   WASD  Pan   ·   Wheel  Zoom   ·   Drag  Select   ·   Right click  Move / Attack"
+				elif "move" in mode.allowed_actions:
 					caption += "    ·    Right click  Move"
 				caption += "    ·    E  Return"
 		_:
@@ -404,7 +415,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 			if "move" not in _active.allowed_actions:
 				return
-		_bus.emit_signal(&"module_selection_input_3d", event)
+		_bus.emit_signal(&"module_selection_input_3d", event, _squad_mode())
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		if _direct("move"):

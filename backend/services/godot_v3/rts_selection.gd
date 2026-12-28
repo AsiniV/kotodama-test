@@ -8,6 +8,7 @@ const INK := Color(0.03, 0.09, 0.15)
 @onready var _room := get_parent().get_parent()
 
 var _ids := PackedStringArray()
+var _enemy := ""
 var _pressed := false
 var _start: Vector2
 var _cursor: Vector2
@@ -17,6 +18,7 @@ var _base_size: float
 func _ready() -> void:
 	_bus.connect(&"module_selection_input_3d", _pointer)
 	_bus.connect(&"module_selection_cancel_3d", _cancel)
+	_bus.connect(&"module_group_order_changed_3d", _order)
 	visibility_changed.connect(_context)
 	get_viewport().size_changed.connect(_cancel)
 
@@ -31,6 +33,11 @@ func _context() -> void:
 
 func _cancel() -> void:
 	_pressed = false
+	queue_redraw()
+
+
+func _order(order: Dictionary) -> void:
+	_enemy = order.target if order.action == "attack" and order.status == "attacking" else ""
 	queue_redraw()
 
 
@@ -52,7 +59,7 @@ func _blocked(point: Vector2) -> bool:
 	return false
 
 
-func _pointer(event: InputEventMouse) -> void:
+func _pointer(event: InputEventMouse, can_attack: bool) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventMouseMotion:
@@ -70,10 +77,15 @@ func _pointer(event: InputEventMouse) -> void:
 		elif _pressed:
 			_cancel()
 			if not _blocked(_cursor):
-				_pick()
+				_commit(_pick(_cursor))
 	elif event.pressed and not _blocked(event.position):
 		var camera := get_viewport().get_camera_3d()
 		if event.button_index == MOUSE_BUTTON_RIGHT and not _pressed and not _ids.is_empty():
+			if can_attack:
+				var targets := _pick(event.position, true)
+				if not targets.is_empty():
+					_bus.emit_signal(&"module_group_attack_3d", _ids.duplicate(), targets[0])
+					return
 			var zone := camera.get_parent().get_parent() as Node3D
 			var floor_plane := Plane(Vector3.UP, zone.global_position.y)
 			var origin := camera.project_ray_origin(event.position)
@@ -85,21 +97,22 @@ func _pointer(event: InputEventMouse) -> void:
 			camera.size = clampf(camera.size * step, _base_size * 0.25, _base_size * 2.0)
 
 
-func _unit(id: String) -> MeshInstance3D:
+func _unit(id: String, hostile := false) -> MeshInstance3D:
 	var body := _room.view_for(id) as CharacterBody3D
 	var player := _room.get_node_or_null(_room.player_path) as CharacterBody3D
 	if body == null or player == null or body == player or body.get_parent() != player.get_parent():
 		return null
 	if body.is_queued_for_deletion() or not body.can_process() or not body.has_meta("team"):
 		return null
-	if body.get_meta("team") != player.get_meta("team"):
+	var ally: bool = body.get_meta("team") == player.get_meta("team")
+	if ally == hostile:
 		return null
 	var visual := body.get_node_or_null("Visual") as MeshInstance3D
 	return visual if visual != null and visual.is_visible_in_tree() else null
 
 
-func _project(id: String) -> Vector3:
-	var unit := _unit(id)
+func _project(id: String, hostile := false) -> Vector3:
+	var unit := _unit(id, hostile)
 	if unit == null:
 		return Vector3.ZERO
 	var camera := get_viewport().get_camera_3d()
@@ -115,9 +128,9 @@ func _project(id: String) -> Vector3:
 	return Vector3(point.x, point.y, maxf(6.0, point.distance_to(edge)))
 
 
-func _pick() -> void:
-	var box := Rect2(_start, _cursor - _start).abs()
-	var drag := _start.distance_to(_cursor) >= DRAG_PIXELS
+func _pick(point: Vector2, hostile := false) -> PackedStringArray:
+	var box := Rect2(_start, point - _start).abs()
+	var drag := not hostile and _start.distance_to(point) >= DRAG_PIXELS
 	var hits := PackedStringArray()
 	var best := INF
 	var player := _room.get_node(_room.player_path) as CharacterBody3D
@@ -127,7 +140,7 @@ func _pick() -> void:
 		var id: String = child.get_meta("entity_id")
 		if _room.view_for(id) != child:
 			continue
-		var circle := _project(id)
+		var circle := _project(id, hostile)
 		if circle.z <= 0.0:
 			continue
 		var center := Vector2(circle.x, circle.y)
@@ -135,12 +148,12 @@ func _pick() -> void:
 			if box.has_point(center):
 				hits.append(id)
 		else:
-			var distance := center.distance_to(_cursor)
+			var distance := center.distance_to(point)
 			if distance <= circle.z and (distance < best or (distance == best and id < hits[0])):
 				best = distance
 				hits = PackedStringArray([id])
 	hits.sort()
-	_commit(hits)
+	return hits
 
 
 func _commit(ids: PackedStringArray) -> void:
@@ -152,7 +165,7 @@ func _commit(ids: PackedStringArray) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or _ids.is_empty():
+	if not is_visible_in_tree() or (_ids.is_empty() and _enemy.is_empty()):
 		return
 	# An off-screen unit remains selected. Remove a defeated or despawned unit.
 	var live := PackedStringArray()
@@ -164,6 +177,21 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	if not _enemy.is_empty():
+		var target := _project(_enemy, true)
+		if target.z > 0.0:
+			var point := Vector2(target.x, target.y)
+			var stats := {}
+			_bus.emit_signal(&"module_read_combat_3d", _enemy, stats)
+			var health := "%s  %d/%d" % [_enemy.left(16), stats.health, stats.max_health]
+			var font := get_theme_default_font()
+			var at := point + Vector2(target.z + 12.0, 6)
+			if at.x + font.get_string_size(health).x > size.x:
+				at.x = point.x - target.z - 12.0 - font.get_string_size(health).x
+			draw_arc(point, target.z + 5.0, 0, TAU, 48, INK, 5.0, true)
+			draw_arc(point, target.z + 5.0, 0, TAU, 48, Color.SALMON, 2.5, true)
+			draw_string_outline(font, at, health, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, INK)
+			draw_string(font, at, health)
 	var circles := {}
 	for id in _ids:
 		circles[id] = _project(id)
@@ -183,7 +211,8 @@ func _draw() -> void:
 					continue
 				var bounds := Rect2(at - Vector2(0, 16), Vector2(width, 20))
 				if bounds.grow(other.z + 6).has_point(Vector2(other.x, other.y)):
-					at = center + Vector2(circle.z + 12.0, 6)
+					var offset := circle.z + 12.0 if _enemy.is_empty() else -width - circle.z - 12.0
+					at = center + Vector2(offset, 6)
 					break
 			draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, INK)
 			draw_string(font, at, label)

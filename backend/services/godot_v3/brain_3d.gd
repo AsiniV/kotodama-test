@@ -13,6 +13,7 @@ var state := State.IDLE
 var source := ""
 var target_id := ""
 var _station := ""
+var _post: Vector3
 var _retry := 0.0
 var _sync_work := false
 @onready var _id: String = _body.get_meta("entity_id")
@@ -57,15 +58,21 @@ func _check_work(worker: String, result: Dictionary) -> void:
 func _check_melee(actor: String, result: Dictionary) -> void:
 	if actor == _id and state == State.ATTACK:
 		result.target_id = target_id
+		result.focused = source == "squad"
 
 
 func _defeated(victim: String, _attacker: String, _operation: String) -> void:
-	if victim == _id or victim == target_id:
-		_change(State.IDLE)
+	if victim == _id or (victim == target_id and source != "squad"):
+		var stats := {}
+		_bus.emit_signal(&"module_read_combat_3d", victim, stats)
+		if stats.get("health", -1) == 0:
+			_change(State.IDLE)
 
 
 func _context() -> Dictionary:
 	var result := {}
+	if source == "squad":
+		result.focus = target_id
 	if _region != null and is_inside_tree():
 		_bus.emit_signal(&"module_brain_context_3d", _body, _station, result)
 	return result if result.get("installed", false) and result.get("enabled", false) else {}
@@ -89,10 +96,28 @@ func _change(next: State, intent := "", target := "") -> void:
 func _group_control(body: CharacterBody3D, held: bool, result: Dictionary) -> void:
 	if body != _body or _body.get_meta("brain") != "worker":
 		return
-	if held and _context().get("group", false):
-		_change(State.MOVE, "group")
+	if held:
+		var facts := _context()
+		if not facts.get("group", false):
+			return
+		if result.has("target_id"):
+			if not facts.squad or not _body.has_node("Melee"):
+				return
+			if source != "return":
+				_post = _body.global_position
+			_retry = 0.0
+			_change(State.MOVE, "squad", result.target_id)
+		else:
+			_change(State.MOVE, "group")
 		result.accepted = true
-	elif not held and source == "group":
+	elif source == "squad":
+		# H14 keeps the cook bound to the outstanding ticket. Other workers
+		# return to their own posts, with no new bodies or assignments.
+		_change(State.IDLE)
+		if _station.is_empty() and _body.can_process() and not _body.is_queued_for_deletion():
+			_change(State.MOVE, "return")
+			super._request(_body, _post)
+	elif source == "group":
 		_change(State.IDLE)
 
 
@@ -109,6 +134,10 @@ func _request(body: CharacterBody3D, point: Vector3) -> void:
 
 
 func _finish(reason: String) -> void:
+	if source == "squad":
+		# H22 owns release, including a failed pursuit.
+		super._finish(reason)
+		return
 	if reason in ["stuck", "unreachable", "map_unavailable"] and source not in ["player", "group"]:
 		_retry = 0.5
 	_change(State.IDLE)
@@ -133,26 +162,30 @@ func _physics_process(delta: float) -> void:
 	if facts.is_empty():
 		# H09 locks the source while staging a door. Freeze a point order until
 		# rollback resumes it or H16 reports zone_changed on actual tree exit.
-		if source not in ["player", "group"]:
+		if source not in ["player", "group", "squad", "return"]:
 			_change(State.IDLE)
 		return
 	_retry = maxf(0.0, _retry - delta)
-	if (source == "player" and facts.command) or (source == "group" and facts.group):
+	if (source == "player" and facts.command) or (source == "group" and facts.group) or source == "return":
 		super._physics_process(delta)
+		return
+	if source == "squad" and (not facts.squad or not facts.has("enemy")):
+		# The group releases all survivors together, including on target loss.
 		return
 	if _retry > 0.0:
 		_change(State.IDLE)
 		return
 
-	if facts.combat and facts.has("enemy"):
+	if (facts.combat or source == "squad") and facts.has("enemy"):
+		var intent := "squad" if source == "squad" else "combat"
 		if state == State.WORK:
 			_change(State.IDLE)
 			return
 		if facts.in_range:
-			_change(State.ATTACK, "combat", facts.enemy)
+			_change(State.ATTACK, intent, facts.enemy)
 			_bus.emit_signal(&"module_request_melee_3d", _id)
 			return
-		_change(State.MOVE, "combat", facts.enemy)
+		_change(State.MOVE, intent, facts.enemy)
 		# Reuse a path while the opponent stays near its last known position.
 		if not _active or _goal.distance_to(facts.point) > 0.20:
 			super._request(_body, facts.point)

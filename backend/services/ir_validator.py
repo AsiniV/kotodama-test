@@ -902,14 +902,27 @@ def _check_selection(
     }
     active = {state for state in reached if state.mode_id in rts}
     reachable = {state.mode_id for state in active}
+    armed = {
+        e.zone_id for e in model.entities
+        if e.components.brain == "worker" and e.components.visible and e.components.combat and e.components.combat.melee
+    }
+    opponents = {
+        e.zone_id for e in model.entities
+        if e.components.visible and e.components.combat and model.player_combat
+        and e.components.combat.team != model.player_combat.team
+    }
     for i, mode in enumerate(graph.modes):
         if mode.mode_id not in rts:
             continue
         if mode.mode_id not in reachable:
             err("selection.unreachable", f"mode_graph.modes[{i}]", "RTS requires a reachable context")
         actions = set(mode.allowed_actions)
-        if mode.controls != "pointer" or mode.ui != "map" or actions - {"move"} != {"select", "interact"}:
+        if mode.controls != "pointer" or mode.ui != "map" or actions - {"move", "attack"} != {"select", "interact"}:
             err("selection.mode", f"mode_graph.modes[{i}]", "RTS requires pointer, map, select and interact")
+        if "attack" in actions:
+            zones = {s.zone_id for s in active if s.mode_id == mode.mode_id}
+            if "move" not in actions or not zones <= armed & opponents:
+                err("selection.mode", f"mode_graph.modes[{i}]", "RTS attack needs movement, armed workers and enemies")
     move_modes = {m.mode_id for m in graph.modes if "move" in m.allowed_actions}
     move_rooms = {s.zone_id for s in active if s.mode_id in move_modes}
     mobile = {
@@ -946,8 +959,8 @@ def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue
     """Check ID bindings, instant grant dependencies and the cost of one cafe round trip."""
     ledger, hero, graph = model.ledger, model.player_combat, model.mode_graph
     path = "ledger.rewards"
-    if not ledger or not ledger.order or not hero or not hero.melee or not graph:
-        err("rewards.context", path, "rewards require a cafe order and player melee")
+    if not ledger or not ledger.order or not hero or not graph:
+        err("rewards.context", path, "rewards require a cafe order and combat")
         return
     order = ledger.order
     recipe = next(r for r in ledger.recipes if r.recipe_id == order.recipe_id)
@@ -956,6 +969,14 @@ def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue
     modes = {m.mode_id: m for m in graph.modes if m.controls == "character"}
     actions = [(s.zone_id, modes[s.mode_id].allowed_actions) for s in reached if s.mode_id in modes]
     arenas = {zone for zone, allowed in actions if "attack" in allowed}
+    squad_modes = {m.mode_id for m in graph.modes if m.camera == "rts" and "attack" in m.allowed_actions}
+    squad_rooms = {s.zone_id for s in reached if s.mode_id in squad_modes}
+    squad_drops = bool(squad_rooms) and all(
+        r.when.event == "defeated" and r.then.command == "grant" for r in ledger.rewards
+    )
+    if not squad_drops and not hero.melee:
+        err("rewards.context", path, "equipment requires player melee")
+        return
     service = {zone for zone, allowed in actions if "interact" in allowed and "attack" not in allowed}
     if cafe not in service or entities[order.customer_id].zone_id not in service:
         err("rewards.service", path, "cooking and serving need reachable service modes")
@@ -973,14 +994,20 @@ def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue
     drops: dict[str, int] = {}
     edges: dict[str, list[str]] = defaultdict(list)
     weapon = upgrade = None
+    rewarded = set()
     for i, rule in enumerate(ledger.rewards):
         field = f"{path}[{i}]"
         event, source, cmd = rule.when.event, rule.when.source_id, rule.then
         if event == "defeated":
             target = entities.get(source)
             combat = target.components.combat if target else None
-            if not target or target.zone_id not in arenas or not combat or combat.team == hero.team:
+            if squad_drops and (not target or target.zone_id not in squad_rooms or not target.components.visible):
+                err("rewards.enemy", field, "squad loot requires a visible RTS opponent")
+            elif not target or target.zone_id not in arenas | squad_rooms or not combat or combat.team == hero.team:
                 err("rewards.enemy", field, f"expected a reachable hostile actor, got {source!r}")
+            if target and target.zone_id in squad_rooms and source in rewarded:
+                err("rewards.duplicate", field, "bind at most one reward per squad target")
+            rewarded.add(source)
         if cmd.command == "equip":
             store = stores.get(source)
             if event != "exchanged" or not store or weapon:
@@ -1015,6 +1042,8 @@ def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue
     for i, rule in enumerate(ledger.rewards):
         if rule.when.event == "granted" and rule.when.source_id not in drops:
             err("rewards.unavailable", f"{path}[{i}].when", f"no grant for {rule.when.source_id!r}")
+    if squad_drops:
+        return
     if not weapon or not upgrade or weapon == upgrade:
         err("rewards.route", path, "bind distinct weapon and upgrade exchanges")
         return

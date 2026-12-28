@@ -80,8 +80,12 @@ func _brain_context(body: CharacterBody3D, station_id: String, result: Dictionar
 	if sphere == null:
 		return
 	var reach: float = sphere.shape.radius
-	var best := maxf(4.0, reach)
+	# Explicit squad orders can pursue beyond the autonomous aggro radius.
+	var focus: String = result.get("focus", "")
+	var best := maxf(4.0, reach) if focus.is_empty() else INF
 	for id: String in _views:
+		if not focus.is_empty() and id != focus:
+			continue
 		var target := view_for(id)
 		if not target.has_meta("team") or target.get_meta("team") == body.get_meta("team"):
 			continue

@@ -47,7 +47,11 @@ Without attacks omit melee and combat_zones. The switch is automatic. Do not add
 For selection alone omit brains. For group movement set "navigation":true and give each mobile ally
 "brain":"worker" and the player's team. Right click moves the selected workers to distinct spots.
 If a cafe order has multiple workers, specify its single cook in ledger.order.worker_id.
-Never supply selected IDs, paths or destinations. Group attacks are unsupported."""
+For squad combat give those workers melee and add a hostile actor in the same room. Right click
+on an opponent orders a focused attack. An enemy brain with melee can fight back in RTS.
+Keep the cafe out of combat_zones and omit player melee for RTS-only attacks. A surviving cook
+resumes the same order. For loot use one defeated -> grant rule per target in ledger.rewards
+with a new item, no weapon or upgrade required. Never supply selected IDs, targets or paths."""
 
 # The extra example competes with the H12 counter orientation instruction.
 # Offer it only for recipe requests. The validated plan still determines admission.
@@ -218,7 +222,15 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
     unarmed_rts = plan.rts and plan.player_combat and not plan.player_combat.melee and not combat_zones
     if not unarmed_rts and bool(combat_zones) != bool(plan.player_combat):
         raise ValueError("Provide both player_combat and combat_zones for melee")
-    if any(e.brain == "enemy" and e.zone_id not in combat_zones for e in plan.entities):
+    workers = [e for e in plan.entities if e.zone_id == plan.start_zone_id and e.brain == "worker" and e.combat]
+    squad = plan.rts and any(e.combat and e.combat.melee for e in workers) and any(
+        e.zone_id == plan.start_zone_id and e.combat and plan.player_combat and e.combat.team != plan.player_combat.team
+        for e in plan.entities
+    )
+    if any(
+        e.brain == "enemy" and e.zone_id not in combat_zones and not (squad and e.zone_id == plan.start_zone_id)
+        for e in plan.entities
+    ):
         raise ValueError("Enemies require a combat zone")
     if (
         plan.ledger
@@ -291,10 +303,12 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         )
         direct = ModeState3D(zone_id=zone, mode_id=modes[zone].mode_id)
         overview = ModeState3D(zone_id=zone, mode_id=_RTS.mode_id)
-        mobile = any(e.zone_id == zone and e.brain == "worker" and e.combat for e in plan.entities)
-        presets[_RTS.mode_id] = (
-            _RTS.model_copy(update={"allowed_actions": [*_RTS.allowed_actions, "move"]}) if mobile else _RTS
-        )
+        actions = [*_RTS.allowed_actions]
+        if workers:
+            actions.append("move")
+        if squad:
+            actions.append("attack")
+        presets[_RTS.mode_id] = _RTS.model_copy(update={"allowed_actions": actions})
         for source, target in ((direct, overview), (overview, direct)):
             edges.append(Transition3D(trigger_id=switch, action="interact", source=source, target=target))
 
