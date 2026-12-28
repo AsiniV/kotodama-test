@@ -6,6 +6,9 @@ signal module_mode_action_3d(mode_id: String, action: String, position: Vector2)
 signal module_install_zone_3d(zone: Node3D, spawn: Transform3D, result: Dictionary)
 signal module_zone_finished_3d(source: String, target: String, reason: String)
 signal module_move_input_3d(stick: Vector2)
+signal module_selection_input_3d(event: InputEventMouse)
+signal module_selection_cancel_3d()
+signal module_selection_changed_3d(ids: PackedStringArray)
 
 const ZoneCandidate := preload("res://scripts/modules/zone_candidate.gd")
 const DIRECTIONS := ["move_left", "move_right", "move_up", "move_down"]
@@ -29,6 +32,7 @@ var _distance: float
 @onready var _tokens := _room.get_node_or_null("HUD/Tokens") as Label
 @onready var _inventory := _room.get_node_or_null("HUD/Inventory") as Label
 @onready var _order := _room.get_node_or_null("HUD/Order") as Label
+@onready var _selection := _room.get_node_or_null("HUD/Selection") as Control
 
 
 func _enter_tree() -> void:
@@ -100,6 +104,8 @@ func _show_state() -> void:
 
 
 func _clear_input() -> void:
+	if _selection != null:
+		_bus.emit_signal(&"module_selection_cancel_3d")
 	# Do not release or rebind shared Core actions. Wait for neutral in this context.
 	_blocked.clear()
 	for key in DIRECTIONS:
@@ -241,6 +247,10 @@ func _apply_camera(camera: Camera3D, prepared: Dictionary) -> void:
 
 func _activate(next: Dictionary, prepared: Dictionary) -> void:
 	var previous: String = _active.get("mode_id", "")
+	_active = next
+	if _selection != null:
+		_camera.set_cull_mask_value(2, next.camera != "rts")
+		_selection.visible = next.camera == "rts"
 	if _tokens != null:
 		_tokens.visible = next.ui == "hud"
 	if _inventory != null:
@@ -257,8 +267,12 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 			var zone: String = _player().get_parent().get_meta("zone_id")
 			_label.text = "%s    ·    WASD  Move    ·    E  Token / Door" % zone.left(24)
 			print("Room: ", zone, " / ", next.camera)
+		if _selection != null and next.controls == "character":
+			for route: Dictionary in _routes().values():
+				if _plan.modes[route.target].camera == "rts":
+					_label.text = (_label.text + "    E  RTS at center").strip_edges()
+					break
 		_caption = _label.text
-	_active = next
 	_bus.emit_signal(&"module_mode_changed_3d", previous, next.mode_id)
 
 
@@ -274,6 +288,10 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 	var distance := _distance if camera == _camera else camera.position.z
 	var projection := Camera3D.PROJECTION_ORTHOGONAL
 	match mode.camera:
+		"rts":
+			if _selection == null:
+				return {}
+			view.basis = Basis(Vector3.RIGHT, -PI / 2.0)
 		"overhead":
 			pass
 		"isometric":
@@ -298,12 +316,18 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 			caption = "Map"
 			if mode.controls == "pointer" and "select" in mode.allowed_actions:
 				caption += "   ·   Click to select"
+			if mode.camera == "rts":
+				caption = "RTS    ·    WASD  Pan    ·    Wheel  Zoom    ·    Click / drag  Select    ·    E  Return"
 		_:
 			return {}
 	return {"view": view, "distance": distance, "size": size, "projection": projection, "caption": caption}
 
 
 func _process(_delta: float) -> void:
+	# GUI controls can consume a release after a world press.
+	if _selection != null and _mouse_down and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_mouse_down = false
+		_bus.emit_signal(&"module_selection_cancel_3d")
 	if _enabled() and _active.camera == "follow":
 		var body := _player()
 		if body != null:
@@ -314,11 +338,11 @@ func _strength(action: String) -> float:
 	return 0.0 if _blocked.has(action) else Input.get_action_strength(action)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	for key in _blocked.keys():
 		if not Input.is_action_pressed(key):
 			_blocked.erase(key)
-	if not _enabled() or not _direct("move"):
+	if not _enabled() or (not _direct("move") and _active.camera != "rts"):
 		return
 	var stick: Vector2
 	if not _blocked.is_empty():
@@ -329,7 +353,15 @@ func _physics_process(_delta: float) -> void:
 		).limit_length()
 	else:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if not stick.is_zero_approx():
+	if stick.is_zero_approx():
+		return
+	if _active.camera == "rts":
+		# Pan in the room's local XZ plane, including in yawed rooms.
+		var floor_shape := _view.get_parent().get_node("Floor/Collision") as CollisionShape3D
+		var half: Vector3 = floor_shape.shape.size * 0.5
+		var point := _view.position + Vector3(stick.x, 0, stick.y) * _camera.size * delta
+		_view.position = Vector3(clampf(point.x, -half.x, half.x), point.y, clampf(point.z, -half.z, half.z))
+	else:
 		_bus.emit_signal(&"module_move_input_3d", stick)
 
 
@@ -353,6 +385,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not _enabled():
+		return
+	if _active.camera == "rts" and event is InputEventMouse:
+		get_viewport().set_input_as_handled()
+		_bus.emit_signal(&"module_selection_input_3d", event)
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		if _direct("move"):
@@ -401,6 +437,13 @@ func _use_trigger() -> bool:
 		var edge: Dictionary = routes[trigger]
 		if edge.action != "interact":
 			continue
+		# RTS has no direct movement. Its local return must still work if the
+		# player has left the trigger, e.g. after restoring a saved position.
+		if _active.camera == "rts":
+			if edge.has("zone") or not is_same(edge.condition, true) or _plan.modes[edge.target].controls != "character":
+				continue
+			_bus.emit_signal(&"module_request_mode_3d", edge.target, trigger, "interact", {})
+			return true
 		var area := body.get_parent().get_node_or_null("Entity_" + trigger) as Area3D
 		if area != null and area.overlaps_body(body):
 			_bus.emit_signal(&"module_request_mode_3d", edge.target, trigger, "interact", {})
