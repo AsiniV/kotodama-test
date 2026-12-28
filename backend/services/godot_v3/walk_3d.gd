@@ -8,7 +8,12 @@ const WALK_SPEED := 3.0 # meters per second
 
 var _player := Vector3.ZERO
 var _ai := Vector3.ZERO
+var _entered_at: int
 @onready var _managed := has_meta("brain")
+
+
+func _enter_tree() -> void:
+	_entered_at = Engine.get_physics_frames()
 
 
 func _ready() -> void:
@@ -44,6 +49,10 @@ func _physics_process(delta: float) -> void:
 	var direction := _ai if _player.is_zero_approx() else _player
 	_player = Vector3.ZERO
 	_ai = Vector3.ZERO
+	# After H09 reparenting, the physics server still sees the player at the
+	# old door until the next tick. An arriving actor must not slide on it.
+	if _managed and Engine.get_physics_frames() == _entered_at:
+		return
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
 	if not is_on_floor():

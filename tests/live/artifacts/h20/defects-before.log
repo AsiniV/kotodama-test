@@ -1,0 +1,17 @@
+Selected output from the H20 reproductions before each fix on 2026-12-28.
+
+Original coffee request to the local planner
+LLM output failed validation (PlannerReply3D, attempt 1/4): Every passage needs a trigger entity and one transition. Triggers {'door_to_basement', 'ladder'}, doors {'door_to_basement', 'ladder'}
+LLM output failed validation (PlannerReply3D, attempt 2/4): Every passage needs a trigger entity and one transition. Triggers {'door_to_basement', 'ladder'}, doors {'door_to_basement', 'ladder'}
+LLM output failed validation (PlannerReply3D, attempt 3/4): Every passage needs a trigger entity and one transition. Triggers {'door_to_basement', 'ladder'}, doors {'door_to_basement', 'ladder'}
+LLM output failed validation (PlannerReply3D, attempt 4/4): Every passage needs a trigger entity and one transition. Triggers {'door_to_basement', 'ladder'}, doors {'door_to_basement', 'ladder'}
+<class 'backend.services.llm_client.LLMSchemaValidationError'> LLM output failed PlannerReply3D validation after 4 attempt(s): Every passage needs a trigger entity and one transition. Triggers {'door_to_basement', 'ladder'}, doors {'door_to_basement', 'ladder'}
+
+E       assert (502 == 200)
+FAILED tests/generation/test_ir3_cafe_loop.py::test_repair_rejected_cafe_plan
+1 failed in 0.20s
+
+E           assert (3.0, 0.0) == approx((2.781...36 ± 1.1e-06))
+E             Max absolute difference: 1.123819780247736
+FAILED tests/generation/test_ir3_cafe_loop.py::test_hatch_and_stairs_are_aligned_with_overhead_input
+1 failed, 1 passed in 0.21s

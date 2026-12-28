@@ -1,0 +1,691 @@
+{
+  "text": "В 3D-кафе у меня 0 монет. Есть ингредиенты для одной чашки. Подай кофе за 6 монет, купи оружие за 4 и спустись через люк. Победи стража и принеси кристалл в кафе, чтобы открыть новый рецепт",
+  "terms": {
+    "cafe": "cafe",
+    "dungeon": "dungeon",
+    "ingredient": "coffee_beans",
+    "drink": "coffee",
+    "payment": 6,
+    "weapon": "sword",
+    "price": 4,
+    "enemy": "guard",
+    "loot": "crystal",
+    "recipe": "espresso"
+  },
+  "project_id": "b468b0be-c967-4128-9d98-e66ab3dad1d0",
+  "job_id": "6a707238-253b-4bda-8113-664cf18083aa",
+  "chromium": "161.0.8219.4",
+  "starts": [
+    "new",
+    "loaded",
+    "loaded",
+    "loaded"
+  ],
+  "samples": {
+    "start": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "requested",
+      "inventory": {
+        "coffee_beans": 1
+      },
+      "health": {
+        "guard": 6,
+        "player": 24
+      },
+      "applied_operations": {}
+    },
+    "cooking": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "cooking",
+      "inventory": {
+        "coffee_beans": 0
+      },
+      "health": {
+        "guard": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      }
+    },
+    "ready": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "ready",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 1
+      },
+      "health": {
+        "guard": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      }
+    },
+    "paid": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 6
+      },
+      "health": {
+        "guard": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      }
+    },
+    "armed": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1
+      },
+      "health": {
+        "guard": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        }
+      }
+    },
+    "combat": {
+      "zone": "dungeon",
+      "mode_id": "combat",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1
+      },
+      "health": {
+        "guard": 6,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        }
+      }
+    },
+    "won": {
+      "zone": "dungeon",
+      "mode_id": "combat",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "restored_loot": {
+      "zone": "dungeon",
+      "mode_id": "combat",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "returned": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "restored_cafe": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "used": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 0,
+        "espresso": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        },
+        "exchange:menu:1": {
+          "action": "exchange",
+          "owner_id": "menu",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      }
+    },
+    "retry": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 0,
+        "espresso": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        },
+        "exchange:menu:1": {
+          "action": "exchange",
+          "owner_id": "menu",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      }
+    },
+    "restored_product": {
+      "zone": "cafe",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "coffee_beans": 0,
+        "coffee": 0,
+        "coins": 2,
+        "sword": 1,
+        "crystal": 0,
+        "espresso": 1
+      },
+      "health": {
+        "guard": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:guard": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "guard"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:guard",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        },
+        "exchange:menu:1": {
+          "action": "exchange",
+          "owner_id": "menu",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      }
+    }
+  }
+}

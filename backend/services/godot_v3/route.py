@@ -22,7 +22,7 @@ class _Record(BaseModel):
 
 
 class Step(_Record):
-    action: Literal["move_left", "move_right", "move_up", "move_down", "interact"]
+    action: Literal["move_left", "move_right", "move_up", "move_down", "interact", "attack"]
     ticks: int = Field(ge=1, le=600)
 
 
@@ -32,6 +32,14 @@ class RoutePlan(_Record):
     @property
     def max_frames(self) -> int:
         return 1 + sum(step.ticks for step in self.route)
+
+
+class Economy(_Record):
+    order: str
+    damage: int
+    health: dict[str, int]
+    causes: dict[str, str]
+    bodies: dict[str, tuple[float, float, float]]
 
 
 class Sample(_Record):
@@ -48,6 +56,7 @@ class Sample(_Record):
     operations: list[str]
     camera: str = ""
     hud: str = ""
+    economy: Economy | None = None
 
 
 class Trace(_Record):

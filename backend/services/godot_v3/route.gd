@@ -1,7 +1,7 @@
 extends SceneTree
 ## Worker-only input replay. Collect raw observations, including failed attempts.
 const KEYS := {
-	"move_left": KEY_A, "move_right": KEY_D, "move_up": KEY_W, "move_down": KEY_S, "interact": KEY_E,
+	"move_left": KEY_A, "move_right": KEY_D, "move_up": KEY_W, "move_down": KEY_S, "interact": KEY_E, "attack": KEY_SPACE,
 }
 
 var player: CharacterBody3D
@@ -55,6 +55,29 @@ func _observe(action: String, ticks: int) -> Dictionary:
 		"areas": areas, "contacts": contacts, "events": events,
 		"inventory": state.entities[actor].inventory, "operations": state.applied_operations.keys(),
 	}
+	if state.has("order") and state.has("rewards"):
+		var health := {}
+		for id: String in state.entities:
+			if state.entities[id].has("health"):
+				health[id] = state.entities[id].health
+		var bodies := {}
+		for body in zone.get_children():
+			var id: String = body.get_meta("entity_id", "")
+			if health.has(id):
+				bodies[id] = [body.position.x, body.position.y, body.position.z]
+		var causes := {}
+		for id: String in state.applied_operations:
+			var record: Dictionary = state.applied_operations[id]
+			if record.has("cause"):
+				causes[id] = record.cause
+		sample.economy = {
+			"order": state.order.status, "damage": state.entities[actor].combat.melee.damage,
+			"health": health, "causes": causes, "bodies": bodies,
+		}
+		for path in ["HUD/Inventory", "HUD/Order"]:
+			var label := current_scene.get_node(path) as Label
+			if label.is_visible_in_tree():
+				sample.hud += label.text + "\n"
 	events = []
 	return sample
 
@@ -94,6 +117,11 @@ func _run() -> void:
 		return
 	bus.connect(&"module_zone_finished_3d", func(source, target, reason):
 		events.append(["zone", source, target, reason]))
+	if current_scene.has_node("HUD/Order"):
+		bus.connect(&"module_mode_action_3d", func(mode, action, _point): events.append(["input", mode, action]))
+		bus.connect(&"module_damaged_3d", func(target, actor, damage, health):
+			events.append(["hit", target, actor, str(damage), str(health)]))
+		bus.connect(&"module_defeated_3d", func(target, actor, op): events.append(["defeat", target, actor, op]))
 	await _capture(1)
 	await physics_frame
 	var samples := [_observe("", 0)]

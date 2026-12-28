@@ -35,7 +35,8 @@ def profile_key(wizard: WizardInput | PlannedGame3D, operation: str) -> str:
     settings = get_settings()
     if isinstance(wizard, PlannedGame3D):
         # The planner already finished before admission. Only the worker affects this profile.
-        return hashlib.sha256(f"ir3-round-trip-v1:{operation}:{settings.godot_worker_socket}".encode()).hexdigest()
+        route = "cafe-loop" if wizard.plan.ledger else "round-trip"
+        return hashlib.sha256(f"ir3-{route}-v1:{operation}:{settings.godot_worker_socket}".encode()).hexdigest()
     backend = settings.llm_backend.lower()
     if backend == "auto":
         backend = "openai" if settings.openai_api_key else "ollama"

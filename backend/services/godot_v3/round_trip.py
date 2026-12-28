@@ -7,7 +7,8 @@ from PIL import Image
 from pydantic import BaseModel
 
 from backend.schemas.agent_schemas import GamePlan3D
-from backend.services.godot_v3 import MAIN_SCENE
+from backend.services.cafe_plan import cafe_terms
+from backend.services.godot_v3 import MAIN_SCENE, cafe_loop
 from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
 
 
@@ -43,6 +44,9 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         or trace.trailing_events
     ):
         raise ValueError("Invalid 3D route environment or late events")
+    if terms := cafe_terms(plan):
+        cafe_loop.verify(terms, trace)
+        return
     home = plan.start_zone_id
     away = next(zone for zone in plan.zones if zone != home)
     doors = {edge.target_zone_id: edge.trigger_id for edge in plan.transitions}
@@ -93,7 +97,7 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
 
 
 async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
-    route = inputs(plan)
+    route = cafe_loop.inputs() if cafe_terms(plan) else inputs(plan)
     output = project.parent / "playtests" / "run-1"
     output.parent.mkdir(exist_ok=True)
     trace = await play_route(project, output, route)
@@ -105,7 +109,7 @@ async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
                 raise ValueError("Missing or blank 3D viewport")
     # Pass/fail only. No 2D scoring, VLM or code repair for this trusted scene.
     return RoundTripReport(
-        rooms_visited=[trace.samples[i].zone for i in (0, 4, 6)],
+        rooms_visited=[s.zone for s in trace.samples if ["load", s.zone] in s.events],
         log_paths=[str(output / name) for name in ("import.log", "bot.log")],
         screenshots=[str(path) for path in screenshots],
     )

@@ -268,6 +268,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H17 — Поведение работника и противника (DONE)
 [x] H18 — Добыча связывает два режима (DONE)
 [x] H19 — Сохранение и миграция состояния (DONE)
+[x] H20 — Приёмка кафе и подземелья (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3889,3 +3890,46 @@ passed 1, 1, 2 and 6 checks.
 
 The Web HUD shows a missing glyph for the exchange arrow. The v3 controls
 have no new-game action after defeat. H20 «Приёмка кафе и подземелья» is next.
+
+## H20 — Приёмка кафе и подземелья (2026-12-28)
+
+### What landed
+
+The H11 planner expands a drink, weapon and loot recipe into existing v3 rules.
+H12 now checks the entire cycle with H10 key input before publishing. Separate
+[reproductions](tests/live/artifacts/h20/defects-before.log) cover the invalid
+plan and the off-axis hatch. The actor now waits for the physics server to
+discard the old doorway contact on arrival. The extra planner example is
+limited to recipe requests to preserve the H12 museum layout.
+
+### Files touched
+
+Makefile, agent schemas, planner, `cafe_plan.py`, v3 builder, runtime and route,
+orchestration, ETA, studio form, [cases](tests/fixtures/cafe_loop_v3.json),
+generation tests, [live evidence](tests/live/artifacts/h20/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-cafe-loop` passed 27 offline checks. Untagged, v1 and golden v2
+builds matched `52006da` byte for byte.
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,468 Python
+tests, 11/11 agent contracts and 36 frontend tests. The live PostgreSQL test
+skipped without a DSN.
+
+On Fedora 45, [`/usr/bin/time -v make test-ir3-cafe-loop-live`](tests/live/artifacts/h20/live.log)
+passed 3/3 with local Qwen3 on Radeon 8060S, isolated Godot 4.3 and Chromium.
+[Coffee](tests/live/artifacts/h20/coffee/trace.json) unlocked espresso with 6 − 4 = 2
+coins left. [Tea](tests/live/artifacts/h20/tea/trace.json) unlocked nectar with 11 − 7 = 4 coins left.
+Each game reloaded after victory, return and one use plus retry. The same
+swing dealt 2 unarmed and 6 equipped. With the drop removed, both crossings
+and defeat succeeded. The recipe stayed locked and publication rolled back
+without a debit or hold.
+`make test-ir3-rewards-live test-ir3-save-live test-ir3-route-live` passed
+2, 2 and 4 tests. `make test-ir3-brain-live` passed one.
+
+### Adjacent bugs noticed (NOT fixed)
+
+[`make test-ir3-web-live`](tests/live/artifacts/h20/h12.log) passed 2/3.
+The legacy cafe token case also failed on `52006da`. Local Qwen3 chose
+`navigation=true` on both revisions, so H12 returned an unbilled preview.
+H21 «Камера RTS и выделение» is next.

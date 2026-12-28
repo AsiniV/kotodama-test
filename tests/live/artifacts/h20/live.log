@@ -1,0 +1,85 @@
+H20 live acceptance on 2026-12-28 (+05:00). Selected output from one run.
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Local Qwen3 inference, disposable SQLite and LangGraph MemorySaver, no media providers.
+Godot in a network-isolated bwrap worker with Xvfb and llvmpipe. Chromium used SwiftShader.
+Private FastAPI on localhost:8000. Next.js on localhost:3020. All model calls used 127.0.0.1.
+llama-server -m "$MODEL" -a qwen3-h20 --host 127.0.0.1 --port 18020 -ngl 99 -np 1 -c 32768 -fa on --device Vulkan1 --split-mode none -lv 4
+0.00.250.976 I llama_prepare_model_devices: using device Vulkan1 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c9:00.0) - 129278 MiB free
+0.00.306.448 I print_info: general.name          = Qwen3-30B-A3B-Instruct-2507
+0.00.314.526 I load_tensors: offloaded 49/49 layers to GPU
+Godot 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+
+KOTODAMA_PROMPT_UI_URL=http://localhost:3020 KOTODAMA_IR3_PLANNER_PORT=18020 LLM_DESIGNER_MODEL=qwen3-h20 GODOT_CORE_PATH="$PWD/godot_core" GODOT_WORKER_SOCKET="$SOCKET" IR3_CAFE_ARTIFACTS="$OUTPUT" /usr/bin/time -v make test-ir3-cafe-loop-live
+ GET /projects?project=b468b0be-c967-4128-9d98-e66ab3dad1d0 200 in 6ms
+ GET /preview/b468b0be-c967-4128-9d98-e66ab3dad1d0 200 in 18ms
+ GET /preview/b468b0be-c967-4128-9d98-e66ab3dad1d0 200 in 22ms
+ GET /preview/b468b0be-c967-4128-9d98-e66ab3dad1d0 200 in 23ms
+ GET /preview/b468b0be-c967-4128-9d98-e66ab3dad1d0 200 in 21ms
+ GET /projects?project=daa40764-21e8-4687-8669-3232c6222358 200 in 5ms
+ GET /preview/daa40764-21e8-4687-8669-3232c6222358 200 in 20ms
+ GET /preview/daa40764-21e8-4687-8669-3232c6222358 200 in 22ms
+ GET /preview/daa40764-21e8-4687-8669-3232c6222358 200 in 23ms
+ GET /preview/daa40764-21e8-4687-8669-3232c6222358 200 in 23ms
+ GET /projects?project=f00bc087-7454-4916-86b9-448ed46d1812 200 in 6ms
+
+coffee 161.0.8219.4 В 3D-кафе у меня 0 монет. Есть ингредиенты для одной чашки. Подай кофе за 6 монет, купи оружие за 4 и спустись через люк. Победи стража и принеси кристалл в кафе, чтобы открыть новый рецепт
+2026-12-28 14:09:49,805 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18020/v1/chat/completions "HTTP/1.1 200 OK"
+b468b0be-c967-4128-9d98-e66ab3dad1d0 ready cafe='cafe' dungeon='dungeon' ingredient='coffee_beans' drink='coffee' payment=6 weapon='sword' price=4 enemy='guard' loot='crystal' recipe='espresso'
+start cafe requested {'coffee_beans': 1} {'guard': 6, 'player': 24}
+cooking cafe cooking {'coffee_beans': 0} {'guard': 6, 'player': 24}
+ready cafe ready {'coffee_beans': 0, 'coffee': 1} {'guard': 6, 'player': 24}
+paid cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 6} {'guard': 6, 'player': 24}
+armed cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1} {'guard': 6, 'player': 24}
+combat dungeon served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1} {'guard': 6, 'player': 23}
+won dungeon served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 1} {'guard': 0, 'player': 23}
+restored_loot dungeon served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 1} {'guard': 0, 'player': 23}
+returned cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 1} {'guard': 0, 'player': 23}
+restored_cafe cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 1} {'guard': 0, 'player': 23}
+used cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 0, 'espresso': 1} {'guard': 0, 'player': 23}
+retry cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 0, 'espresso': 1} {'guard': 0, 'player': 23}
+restored_product cafe served {'coffee_beans': 0, 'coffee': 0, 'coins': 2, 'sword': 1, 'crystal': 0, 'espresso': 1} {'guard': 0, 'player': 23}
+tea 161.0.8219.4 В 3D-чайной (ID teahouse) у меня 0 монет и листья для одной чашки. Подай чай (ID tea) за 11 монет, купи копьё (ID spear) за 7 и спустись через люк в склеп (ID crypt). Победи голема (ID golem) и принеси янтарь (ID amber) в чайную, чтобы открыть новый рецепт (ID nectar).
+2026-12-28 14:11:13,725 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18020/v1/chat/completions "HTTP/1.1 200 OK"
+daa40764-21e8-4687-8669-3232c6222358 ready cafe='teahouse' dungeon='crypt' ingredient='leaves' drink='tea' payment=11 weapon='spear' price=7 enemy='golem' loot='amber' recipe='nectar'
+start teahouse requested {'leaves': 1} {'golem': 6, 'player': 24}
+cooking teahouse cooking {'leaves': 0} {'golem': 6, 'player': 24}
+ready teahouse ready {'leaves': 0, 'tea': 1} {'golem': 6, 'player': 24}
+paid teahouse served {'leaves': 0, 'tea': 0, 'coins': 11} {'golem': 6, 'player': 24}
+armed teahouse served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1} {'golem': 6, 'player': 24}
+combat crypt served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1} {'golem': 6, 'player': 23}
+won crypt served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 1} {'golem': 0, 'player': 23}
+restored_loot crypt served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 1} {'golem': 0, 'player': 23}
+returned teahouse served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 1} {'golem': 0, 'player': 23}
+restored_cafe teahouse served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 1} {'golem': 0, 'player': 23}
+used teahouse served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 0, 'nectar': 1} {'golem': 0, 'player': 23}
+retry teahouse served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 0, 'nectar': 1} {'golem': 0, 'player': 23}
+restored_product teahouse served {'leaves': 0, 'tea': 0, 'coins': 4, 'spear': 1, 'amber': 0, 'nectar': 1} {'golem': 0, 'player': 23}
+missing_drop 161.0.8219.4 В 3D-кафе у меня 0 монет. Есть ингредиенты для одной чашки. Подай кофе за 6 монет, купи оружие за 4 и спустись через люк. Победи стража и принеси кристалл в кафе, чтобы открыть новый рецепт
+2026-12-28 14:12:09,540 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18020/v1/chat/completions "HTTP/1.1 200 OK"
+f00bc087-7454-4916-86b9-448ed46d1812 blocked cafe='cafe' dungeon='dungeon' ingredient='coffee_beans' drink='coffee' payment=6 weapon='sword' price=4 enemy='guard' loot='crystal' recipe='espresso'
+Generation failed after 1 attempts. Rollback successful. Last error: Playtest failed: Cafe balance or loot journal mismatch at step 11 debits=0 holds=0
+3 passed, 14 warnings in 160.66s (0:02:40)
+	Command being timed: "make test-ir3-cafe-loop-live"
+	User time (seconds): 7.26
+	System time (seconds): 3.76
+	Percent of CPU this job got: 6%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:41.93
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 254608
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 311211
+	Voluntary context switches: 146266
+	Involuntary context switches: 4197
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 544
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
