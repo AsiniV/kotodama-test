@@ -1553,7 +1553,10 @@ class OrchestratorService:
             is_3d = isinstance(state.get("wizard_input"), PlannedGame3D)
             ir = (GameIRV3 if is_3d else GameIR).model_validate(state["game_ir"])
             if is_3d and ir.asset_recipes:
-                project = await build_model_candidate(workspace.name, ir, workspace_path=workspace)
+                lease = current_lease.get()
+                project = await build_model_candidate(
+                    workspace.name, ir, workspace_path=workspace, account_id=lease.user_id if lease else None,
+                )
             else:
                 project = Path(await asyncio.to_thread(
                     integrate_godot_project, workspace.name, ir, workspace_path=workspace,

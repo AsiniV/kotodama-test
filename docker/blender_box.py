@@ -1,8 +1,13 @@
 """Trusted Blender entry point. Working directory and both filenames are worker-owned."""
 import json
+import sys
 from pathlib import Path
 
 import bpy
+
+# Only the read-only worker image supplies export options.
+sys.path.insert(0, "/opt/worker")
+from backend.services.blender_protocol import EXPORT_SETTINGS  # noqa: E402
 
 box = json.loads(Path("box.json").read_bytes())
 x, y, z = box["dimensions_m"]
@@ -16,8 +21,7 @@ rgb = bytes.fromhex(box["color"][1:])
 material.diffuse_color = [*((c / 255) ** 2.2 for c in rgb), 1.0]
 cube.data.materials.append(material)
 result = bpy.ops.export_scene.gltf(
-    filepath=str(Path("model.glb").absolute()), export_format="GLB",
-    export_yup=True, export_animations=False, export_texcoords=False,
+    filepath=str(Path("model.glb").absolute()), **EXPORT_SETTINGS,
 )
 if result != {"FINISHED"}:
     raise RuntimeError("Blender export failed")

@@ -888,7 +888,7 @@ class AssetRecipe(_IR3Model):
     asset_id: WorldId
     owner_id: WorldId
     slot: AssetSlot
-    shape: Literal["table", "door", "character", "mug", "tool", "reward", "box", "cylinder", "sphere", "capsule"]
+    shape: Literal["table", "chair", "door", "character", "mug", "tool", "reward", "box", "cylinder", "sphere", "capsule"]
     details: list[AssetDetail3D] = Field(max_length=8)
     dimensions_m: AssetSize3D
     rotation_degrees: AssetRotation3D

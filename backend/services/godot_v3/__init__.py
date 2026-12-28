@@ -19,9 +19,10 @@ from backend.schemas.agent_schemas import (
     Room3D,
     Vector3,
 )
-from backend.services.blender_dispatch import render_box
+from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
 from backend.services.godot_v3.geometry import Model, models_for, normalize
+from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
 
 OVERHEAD_YAW = 22
@@ -116,6 +117,7 @@ class _Scene:
                     ]
                 )
             )
+        self.packed_scenes: dict[str, str] = {}
         self.nodes: list[str] = []
         self.shapes: dict[tuple[str, str], int] = {}
 
@@ -218,9 +220,12 @@ class _Scene:
         self.node("Collision", "CollisionShape3D", parent, f"position = Vector3{offset}", yaw,
                   f'shape = SubResource("{key}")')
         if visible:
-            self.resources.append(
-                f'[ext_resource type="PackedScene" path="res://models/{recipe.asset_id}/model.glb" id="{key}"]'
-            )
+            if model.resource_id not in self.packed_scenes:
+                self.packed_scenes[model.resource_id] = key
+                self.resources.append(
+                    f'[ext_resource type="PackedScene" path="res://{model.glb_path}" id="{key}"]'
+                )
+            key = self.packed_scenes[model.resource_id]
             self.node("Visual", "Node3D", parent, yaw, 'script = ExtResource("Model")',
                       f'source = ExtResource("{key}")', f"dimensions = Vector3{model.size}",
                       f"parts = {json.dumps(model.parts)}", f"materials = {json.dumps(model.materials)}")
@@ -437,6 +442,7 @@ def _recipe_path(asset_id: str) -> str:
 
 async def produce_glb(
     project: Path, recipe: AssetRecipe, *, timeout: float = MAX_SECONDS, normalized: bool = False,
+    cache: ModelCache | None = None,
 ) -> Path:
     """Explicit production step on a private v3 candidate. Planning stays unbilled and offline."""
     recipe = AssetRecipe.model_validate(recipe)
@@ -455,27 +461,34 @@ async def produce_glb(
 
     check_candidate()
     model = normalize(recipe) if normalized else None
-    report, data = await render_box(model.box_recipe() if model else recipe, timeout=timeout)
-    if model:
-        data = model.compose(data)
-        report.update(source_sha256=report["sha256"], sha256=hashlib.sha256(data).hexdigest(),
-                      size=len(data), dimensions_m=model.size, pivot_m=model.pivot, collision_owner="room")
+
+    async def render() -> tuple[dict, bytes]:
+        report, data = await render_box(model.box_recipe() if model else recipe, timeout=timeout)
+        if model:
+            data = model.compose(data)
+            report.update(source_sha256=report["sha256"], sha256=hashlib.sha256(data).hexdigest(),
+                          size=len(data), dimensions_m=model.size, pivot_m=model.pivot, collision_owner="room")
+        check_candidate()
+        return report, data
+
+    report, data = await cache.get_or_create(model, render) if cache and model else await render()
     check_candidate()  # A newer request may have replaced the recipe or won publication.
     report.update(asset_id=recipe.asset_id, owner_id=recipe.owner_id)
-    # Keep both files out of the project until the entire reply has passed validation.
-    with tempfile.TemporaryDirectory(dir=project.parent) as temp:
-        bundle = Path(temp) / "bundle"
-        bundle.mkdir(mode=0o700)
-        (bundle / "model.glb").write_bytes(data)
-        (bundle / "report.json").write_text(json.dumps(report, sort_keys=True), encoding="utf-8")
-        models.mkdir(exist_ok=True)
-        if models.resolve() != models:
-            raise ValueError("Unsafe model directory")
-        bundle.rename(target)
+    models.mkdir(exist_ok=True)
+    if models.resolve() != models:
+        raise ValueError("Unsafe model directory")
+    write_bundle(target, project.parent, report, data)
     return target
 
 
-def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
+def _binding(recipe: AssetRecipe, model: Model | None) -> dict:
+    binding = {"asset_id": recipe.asset_id, "slot": recipe.slot, "resource": f"res://{_recipe_path(recipe.asset_id)}"}
+    if model:
+        binding.update(resource_id=model.resource_id, glb=f"res://{model.glb_path}")
+    return binding
+
+
+def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D, models: dict[str, Model]) -> str:
     """Initial session data. Keep even the project ID out of executable resources."""
     entities = {}
     positions = {}
@@ -500,11 +513,7 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
             pos = entity.transform.position
             positions[entity.entity_id] = [pos.x, pos.y, pos.z]
     for recipe in ir.asset_recipes:
-        entities[recipe.owner_id]["asset"] = {
-            "asset_id": recipe.asset_id,
-            "slot": recipe.slot,
-            "resource": f"res://{_recipe_path(recipe.asset_id)}",
-        }
+        entities[recipe.owner_id]["asset"] = _binding(recipe, models.get(recipe.owner_id))
     seed = {
         "world_id": game_id,
         "player_id": player.entity_id,
@@ -695,29 +704,50 @@ def _scene(
 
 
 def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) -> Path:
-    return _build_candidate(game_id, ir, workspace_path, normalized=False)
+    project, _ = _build_candidate(game_id, ir, workspace_path, normalized=False)
+    return project
 
 
 def check_required_models(project: Path, ir: GameIRV3) -> None:
+    if not ir.asset_recipes:
+        return
+    models = models_for(ir)
+    entities = json.loads((project / "data/world_3d.json").read_bytes())["entities"]
+    checked = set()
     for recipe in ir.asset_recipes:
-        path = project / "models" / recipe.asset_id / "model.glb"
-        label = f"required GLB {path.relative_to(project)} for entity {recipe.owner_id}"
-        if path.resolve() != path or not path.is_file() or not path.stat().st_size:
-            raise ValueError(f"Missing or unsafe {label}")
-        report = json.loads(path.with_name("report.json").read_bytes())
-        if (report["asset_id"] != recipe.asset_id or report["owner_id"] != recipe.owner_id
-                or report["sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()):
-            raise ValueError(f"Mismatched {label}")
+        model = models[recipe.owner_id]
+        label = f"required GLB {model.glb_path} for entity {recipe.owner_id}"
+        try:
+            expected = recipe.model_dump_json().encode()
+            if (read_file(project / _recipe_path(recipe.asset_id), len(expected)) != expected
+                    or entities[recipe.owner_id]["asset"] != _binding(recipe, model)):
+                raise ValueError("Invalid asset binding")
+            if model.resource_id in checked:
+                continue
+            report, _ = read_bundle((project / model.glb_path).parent, model)
+            if report["asset_id"] != model.recipe.asset_id or report["owner_id"] != model.recipe.owner_id:
+                raise ValueError("Invalid resource owner")
+            checked.add(model.resource_id)
+        except (OSError, KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ValueError(f"Mismatched {label}") from exc
 
 
-async def build_model_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None = None) -> Path:
+async def build_model_candidate(
+    game_id: str, ir: GameIRV3, *, workspace_path: Path | None = None, account_id: int | None = None,
+) -> Path:
     """Explicit local conversion. Return a private project only after all assets are published."""
     ir = GameIRV3.model_validate(ir)
-    project = _build_candidate(game_id, ir, workspace_path, normalized=True)
+    project, models = _build_candidate(game_id, ir, workspace_path, normalized=True)
     try:
+        cache = None
         for recipe in ir.asset_recipes:
+            if models[recipe.owner_id].recipe.asset_id != recipe.asset_id:
+                continue
             try:
-                await produce_glb(project, recipe, normalized=True)
+                if cache is None:
+                    directory = cache_directory(project.parent.parent, game_id, account_id)
+                    cache = ModelCache(directory, await blender_version())
+                await produce_glb(project, recipe, normalized=True, cache=cache)
             except (ValueError, OSError, TimeoutError) as exc:
                 raise ValueError(f"Required GLB {recipe.asset_id} for entity {recipe.owner_id}: "
                                  f"{str(exc) or type(exc).__name__}") from exc
@@ -728,7 +758,9 @@ async def build_model_candidate(game_id: str, ir: GameIRV3, *, workspace_path: P
         raise
 
 
-def _build_candidate(game_id: str, ir: GameIRV3, workspace_path: Path | None, *, normalized: bool) -> Path:
+def _build_candidate(
+    game_id: str, ir: GameIRV3, workspace_path: Path | None, *, normalized: bool,
+) -> tuple[Path, dict[str, Model]]:
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())
@@ -819,7 +851,7 @@ def _build_candidate(game_id: str, ir: GameIRV3, workspace_path: Path | None, *,
             for recipe in ir.asset_recipes:
                 # Stage the exact input required for explicit, isolated production.
                 (project / _recipe_path(recipe.asset_id)).write_text(recipe.model_dump_json(), encoding="utf-8")
-        (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
+        (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player, models), encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
         if report.progression:
             manifest = {
@@ -839,7 +871,7 @@ def _build_candidate(game_id: str, ir: GameIRV3, workspace_path: Path | None, *,
         (project / "export_presets.cfg").write_text(
             preset.rstrip() + "\nhtml/head_include=" + json.dumps(head) + "\n", encoding="utf-8"
         )
-        return project
+        return project, models
     except Exception:
         shutil.rmtree(candidate)
         raise

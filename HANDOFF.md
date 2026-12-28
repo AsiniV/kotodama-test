@@ -280,6 +280,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H29 — Изолированное выполнение Blender (DONE)
 [x] H30 — Нормализация моделей и коллизий (DONE)
 [x] H31 — Первый комплект моделей из промпта (DONE)
+[x] H32 — Повторное использование GLB (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4379,3 +4380,44 @@ state on reload. ComfyUI calls totaled zero.
 FastAPI still warns about the duplicate OpenAPI operation ID for `game_file`.
 The first cold Next.js sign-in form timed out. Subsequent runs passed.
 H32 «Повторное использование GLB» is next.
+
+## H32 — Повторное использование GLB (2026-12-28)
+
+### What landed
+
+The v3 builder shares a checked GLB by canonical recipe (including seed),
+generator revision, export settings and the isolated worker's Blender version.
+The lease account scopes the private cache. Standalone builds use project
+scope. A per-key file lock and directory rename serialize fills. Hits recheck
+the digest, mesh and materials. Each entity keeps its own transform, binding
+and physics. Started clean on `h31-ir3-model-pipeline` at
+`2e809ff75ab1fd8308294b960a34ee7b9a6b5fe0`.
+
+### Files touched
+
+Makefile, asset schema and planner catalog, Blender protocol, dispatch and worker,
+orchestration, v3 builder, geometry and [cache](backend/services/godot_v3/model_cache.py),
+[fixtures](tests/fixtures/chairs_v3.py), H29–H32 tests, [live evidence](tests/live/artifacts/h32/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-model-cache test-ir3-model-pipeline test-integrator-geometry test-ir3-blender-worker test-ir3-asset-recipe test-ir-validator test-worker-dispatch`
+passed 23, 17, 59, 32, 47, 103 and 15 checks. Untagged, v1, golden v2 and H04
+project trees matched the base byte for byte.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+1,855 Python tests, 11/11 mocked contracts and 36 frontend tests. The live
+PostgreSQL checkpoint skipped with its DSN disabled.
+
+With `BLENDER_DIR` and `GODOT_WORKER_SOCKET` set, [the Fedora 45 run](tests/live/artifacts/h32/live.log)
+of `/usr/bin/time -v make test-ir3-model-cache-live` passed. On the [same IR](tests/live/artifacts/h32/measurements.json),
+candidate builds took 456.43 ms cold (one Blender 4.5.18 export) and 48.47 ms
+warm (zero exports), excluding Godot import. Isolated Godot 4.3 on llvmpipe
+loaded one PackedScene for [20 chairs](tests/live/artifacts/h32/chairs.png).
+Moving and rotating one left 19 unchanged. Two concurrent requests for metal
+legs shared one new export. Independent Blender exports were not compared for
+byte determinism. H29 and H30 live targets passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI still warns about the duplicate OpenAPI operation ID for `game_file`.
+H33 «Читаемый стиль в WebGL 2» is next.
