@@ -17,6 +17,7 @@ func _ready() -> void:
 			_clips[cue] = load("res://assets/audio/%s.wav" % cue) as AudioStreamWAV
 	for i in VOICES:
 		var voice := AudioStreamPlayer.new()
+		voice.bus = &"SFX"
 		add_child(voice)
 		_voices.append(voice)
 	var bus := get_node("/root/SignalBus")

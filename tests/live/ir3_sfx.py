@@ -58,7 +58,7 @@ def output_sink():
 
 
 @asynccontextmanager
-async def monitor(sink):
+async def monitor(sink, directory=ART):
     capture = await asyncio.create_subprocess_exec(
         "parec",
         "--raw",
@@ -87,7 +87,7 @@ async def monitor(sink):
             capture.terminate()
         await capture.wait()
         await task
-        with wave.open(str(ART / "browser.wav"), "wb") as stream:
+        with wave.open(str(directory / "browser.wav"), "wb") as stream:
             stream.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
             stream.writeframes(pcm)
 
@@ -232,18 +232,10 @@ async def test_voice_pool(tmp_path):
     print(result["version"], report)
 
 
-async def test_chromium(ownership_db, bearer_for, monkeypatch, tmp_path):
+@asynccontextmanager
+async def preview(project, pid, bearer_for, monkeypatch):
+    """Real worker export, owner preview and a private, gesture-gated Chromium output."""
     pw = pytest.importorskip("playwright.async_api", reason="Install Playwright and Chromium")
-    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
-    pid = ir3_save.A
-    async with ownership_db.begin() as db:
-        db.add(Project(id=pid, name="Action sounds", user_id=1))
-    ir = assemble_game_ir_v3(GamePlan3D.model_validate_json(PLAN.read_bytes()))
-    project = Path(integrate_godot_project(pid, ir, workspace_path=tmp_path / pid))
-    ART.mkdir(parents=True, exist_ok=True)
-    files = sorted((project / "assets/audio").glob("*.wav"))
-    clips = {file.stem: read_pcm(file) for file in files}
-    assert set(clips) == {"coin", "hit", "place"}
     html = paths.project_exports(pid, 1) / str(uuid4()) / "index.html"
     result = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
@@ -273,18 +265,33 @@ async def test_chromium(ownership_db, bearer_for, monkeypatch, tmp_path):
                 assert response.ok
                 async with page.expect_console_message(lambda m: "Local save: new" in m.text, timeout=45000):
                     await page.goto((await response.json())["preview_url"])
-                await page.locator("canvas").click()
-                assert await page.evaluate("navigator.userActivation.hasBeenActive")
                 webgl = await renderer(page, logs)
-                async with monitor(sink) as cursor:
-                    events = await play(page, cursor)
+                yield page, sink, {"godot": result.godot_version, "chromium": browser.version, "webgl": webgl}, html
             finally:
                 await browser.close()
     assert not errors, errors
+
+
+async def test_chromium(ownership_db, bearer_for, monkeypatch, tmp_path):
+    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
+    pid = ir3_save.A
+    async with ownership_db.begin() as db:
+        db.add(Project(id=pid, name="Action sounds", user_id=1))
+    ir = assemble_game_ir_v3(GamePlan3D.model_validate_json(PLAN.read_bytes()))
+    project = Path(integrate_godot_project(pid, ir, workspace_path=tmp_path / pid))
+    ART.mkdir(parents=True, exist_ok=True)
+    files = sorted((project / "assets/audio").glob("*.wav"))
+    clips = {file.stem: read_pcm(file) for file in files}
+    assert set(clips) == {"coin", "hit", "place"}
+    async with preview(project, pid, bearer_for, monkeypatch) as (page, sink, versions, html):
+        await page.locator("canvas").click()
+        assert await page.evaluate("navigator.userActivation.hasBeenActive")
+        await page.keyboard.press("m")
+        await page.wait_for_timeout(250)  # Drain the pre-mute browser output before isolating SFX.
+        async with monitor(sink) as cursor:
+            events = await play(page, cursor)
     report = {
-        "godot": result.godot_version,
-        "chromium": browser.version,
-        "webgl": webgl,
+        **versions,
         "events": events,
         "rate": RATE,
         "clock": "PCM frame offsets at input, first observed matching save and fitted waveform onset",

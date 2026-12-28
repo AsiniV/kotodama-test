@@ -22,7 +22,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
-from backend.services.godot_v3 import rig, sfx
+from backend.services.godot_v3 import music, rig, sfx
 from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
@@ -33,6 +33,7 @@ SIGNAL_BUS = "scripts/core/signal_bus.gd"
 INPUT_MANAGER = "scripts/core/input_manager.gd"
 STATE_MACHINE = "scripts/core/state_machine.gd"
 WORLD_STATE = "scripts/modules/world_state.gd"
+AUDIO_BUSES = "scripts/modules/audio_buses.tres"
 PROJECT = f"""config_version=5
 
 [application]
@@ -88,6 +89,7 @@ class _Scene:
         self.build = build
         self.pickups = "Pickup" in scripts
         self.group_order = "GroupOrder" in scripts
+        self.music = "ModeMusic" in scripts
         self.courtyard = courtyard
         self.resources = [
             f'[ext_resource type="Script" path="res://scripts/modules/{file}" id="{key}"]'
@@ -378,7 +380,7 @@ class _Scene:
                 'script = ExtResource("InventoryHUD")',
                 "offset_left = 24.0",
                 f"offset_top = {58.0 if tokens else 18.0}",
-                "offset_right = 936.0",
+                f"offset_right = {784.0 if self.music else 936.0}",
                 "autowrap_mode = 3",
                 f"theme_override_font_sizes/font_size = {18 if self.rewards else 22}",
                 "theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.14, 1)",
@@ -693,6 +695,13 @@ def _scene(
         scene.node("Controls", "Label", "HUD", 'text = "WASD   Move     ·     E   Pick up"',
                    "offset_left = 24.0", "offset_top = 486.0", "theme_override_font_sizes/font_size = 22",
                    "theme_override_constants/outline_size = 5", "mouse_filter = 2")
+    if scene.music:
+        scene.node(
+            "ModeMusic", "Button", "HUD", 'script = ExtResource("ModeMusic")', "process_mode = 3",
+            "anchor_left = 1.0", "anchor_right = 1.0", "offset_left = -158.0", "offset_right = -24.0",
+            "offset_top = 18.0", "offset_bottom = 54.0",
+            "focus_mode = 0", "toggle_mode = true", "theme_override_font_sizes/font_size = 16",
+        )
     if "ActionSFX" in scripts:
         scene.node("ActionSFX", "Node", ".", 'script = ExtResource("ActionSFX")')
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
@@ -804,6 +813,9 @@ def _build_candidate(
         components=EntityComponents3D(body="actor", combat=ir.player_combat),
     )
     graph = _modes(ir)
+    # Bind by capability, never by a user-supplied mode/zone name.
+    if len({"attack" in m.allowed_actions for m in graph.modes}) == 2:
+        scripts["ModeMusic"] = "mode_music_3d.gd"
     if any(m.camera == "rts" for m in graph.modes):
         scripts["Selection"] = "rts_selection.gd"
         if ir.build:
@@ -839,8 +851,10 @@ def _build_candidate(
     try:
         # Never overlay an existing project or copy a tree containing generated scripts or editor caches.
         modules = Path(__file__).parent
+        audio = bool(cues) or "ModeMusic" in scripts
         for source, target in (
             (core / SIGNAL_BUS, SIGNAL_BUS),
+            *([(core / AUDIO_BUSES, AUDIO_BUSES)] if audio else []),
             (core / INPUT_MANAGER, INPUT_MANAGER),
             (core / STATE_MACHINE, STATE_MACHINE),
             (modules / "world_state.gd", WORLD_STATE),
@@ -865,6 +879,8 @@ def _build_candidate(
             (project / rig.LIBRARY).write_bytes(rig.library())
         if cues:
             sfx.render(project, cues)
+        if "ModeMusic" in scripts:
+            music.render(project)
         (project / "data").mkdir()
         if ir.asset_recipes:
             (project / "data/asset_recipes").mkdir()
@@ -879,7 +895,10 @@ def _build_candidate(
                 "check": report.progression.model_dump(),
             }
             (project / "data/progression_3d.json").write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
-        (project / "project.godot").write_text(PROJECT, encoding="utf-8")
+        settings = PROJECT
+        if audio:
+            settings += f'\n[audio]\nbuses/default_bus_layout="res://{AUDIO_BUSES}"\n'
+        (project / "project.godot").write_text(settings, encoding="utf-8")
         # Only trusted bridge code goes into HTML. IDs and model output stay in JSON.
         bridge = modules / "save_web.js"
         template = core / "export_presets.cfg"

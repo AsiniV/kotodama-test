@@ -1,0 +1,120 @@
+{
+  "marks": {
+    "click": 24000,
+    "cook": 138240,
+    "serve": 276480,
+    "buy": 344160,
+    "battle": 496800,
+    "won": 526080,
+    "cafe": 954240,
+    "return": 1150080,
+    "mute": 1256160,
+    "quiet": 1368000,
+    "reload": 1445760,
+    "sale": 1635840,
+    "unmute": 1683840
+  },
+  "restored_inventory": {
+    "beans": 4,
+    "leaves": 0,
+    "tea": 0,
+    "coins": 2,
+    "blade": 1,
+    "fang": 1
+  },
+  "restored_journal": {
+    "order:A1:cooking": {
+      "action": "cooking",
+      "owner_id": "bar",
+      "actor_id": "player",
+      "order_id": "A1"
+    },
+    "order:A1:ready": {
+      "action": "ready",
+      "owner_id": "bar",
+      "actor_id": "player",
+      "order_id": "A1"
+    },
+    "order:A1:served": {
+      "action": "served",
+      "owner_id": "guest",
+      "actor_id": "player",
+      "order_id": "A1"
+    },
+    "exchange:outfit:1": {
+      "action": "exchange",
+      "owner_id": "outfit",
+      "actor_id": "player",
+      "quantity": 1,
+      "source_id": "player",
+      "recipient_id": "player"
+    },
+    "reward:arm": {
+      "action": "equip",
+      "cause": "exchange:outfit:1",
+      "actor_id": "player"
+    },
+    "defeat:wolf": {
+      "action": "defeat",
+      "actor_id": "player",
+      "owner_id": "wolf"
+    },
+    "reward:drop": {
+      "action": "grant",
+      "cause": "defeat:wolf",
+      "actor_id": "player"
+    },
+    "reward:improve": {
+      "action": "unlock",
+      "cause": "reward:drop",
+      "actor_id": "player"
+    }
+  },
+  "godot": "4.3.stable.official.77dcf97d8",
+  "chromium": "161.0.8219.4",
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [
+      960,
+      540
+    ]
+  },
+  "render_ms": 47.291,
+  "rate": 48000,
+  "capture": "parec, private Chromium monitor, marks in PCM frames",
+  "sha256": {
+    "coin.wav": "4703994b17166141db0da3ccc6088a4a75387289db0501282f6d42bfcb684594",
+    "hit.wav": "a167f89efe0b8808df701d4660cad38ee142a1f880435531eb9be11aeb4d5679",
+    "battle.wav": "8ad254ae067d2eb9abc45f87950ed94a6fee0c769f20eac783de31cd487475de",
+    "cafe.wav": "483d7558a6d897453ab4428dd897e4ce90d699d8bb0b632322d9f23b1b7a57bd",
+    "index.pck": "5ad449e38018b34b8ca9c56b9269cd5e3f532ef18fa5268e0a090da89a35516c",
+    "browser.wav": "8a1e9ad2b2f1dc783814d3111791f08a9f99aea4f24a63cc63464d162c27bfbc"
+  },
+  "mix": {
+    "onset": 30016,
+    "fades": {
+      "cafe": {
+        "overlap_ms_above_0.1": 700,
+        "midpoint_gains": [
+          0.773,
+          0.636
+        ]
+      },
+      "return": {
+        "overlap_ms_above_0.1": 700,
+        "midpoint_gains": [
+          0.632,
+          0.775
+        ]
+      }
+    },
+    "start": 1.0,
+    "loop": 1.0,
+    "battle": 1.0,
+    "cafe": 1.0,
+    "return": 1.0,
+    "quiet_peak_outside_sale": 0.0,
+    "sale_match": 1.0
+  }
+}
