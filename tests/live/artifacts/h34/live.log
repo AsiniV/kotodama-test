@@ -1,0 +1,24 @@
+H34 on Fedora 45, 2026-12-28. Selected output from the final local run.
+DRI_PRIME=pci-0000_c9_00_0 IR3_WEB_GPU=8060S /usr/bin/time -v make test-ir3-rig-live
+The missing-work, root-track and duplicate jobs each intentionally supplied one invalid snapshot.
+python -m pytest tests/live/ir3_rig.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+native 4.3.stable.official.77dcf97d8 llvmpipe (LLVM 23.1.5, 256 bits) ['attack', 'idle', 'walk', 'work'] drift 0 H05 1.00000011920929
+missing-work ERROR: Rejected rig at /root/World/Zone_workshop/Player/Visual (res://models/hero/model.glb): Missing required clip work
+root-track ERROR: Rejected rig at /root/World/Zone_workshop/Player/Visual (res://models/hero/model.glb): Invalid track idle/Spine
+duplicate ERROR: Rejected rig at /root/World/Zone_workshop/Player/Visual (res://models/hero/model.glb): Expected a single seven-bone skeleton
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [960, 540]}
+web 4.3.stable.official.77dcf97d8 WebKit WebGL ['attack', 'idle', 'walk', 'work'] drift 0 H05 1.00000011920929
+5 passed, 5 warnings in 46.71s
+	Command being timed: "make test-ir3-rig-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:47.52
+	Exit status: 0
+
+make test-ir3-geometry-live test-ir3-walk-live
+python -m pytest tests/live/ir3_geometry.py -q -s -rs -p no:libtmux
+1 passed in 11.48s
+python -m pytest tests/live/ir3_walk.py -q -s -rs -p no:libtmux
+1 passed in 13.22s
