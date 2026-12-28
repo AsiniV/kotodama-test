@@ -9,6 +9,9 @@ signal module_move_input_3d(stick: Vector2)
 signal module_selection_input_3d(event: InputEventMouse)
 signal module_selection_cancel_3d()
 signal module_selection_changed_3d(ids: PackedStringArray)
+signal module_group_move_3d(ids: PackedStringArray, point: Vector3)
+signal module_group_control_3d(body: CharacterBody3D, held: bool, result: Dictionary)
+signal module_group_order_changed_3d(order: Dictionary)
 
 const ZoneCandidate := preload("res://scripts/modules/zone_candidate.gd")
 const DIRECTIONS := ["move_left", "move_right", "move_up", "move_down"]
@@ -20,6 +23,7 @@ var _switching := false
 var _blocked := {}
 var _mouse_down := false
 var _caption := ""
+var _cook := ""
 var _overview: Transform3D
 var _size: float
 var _distance: float
@@ -53,6 +57,7 @@ func _ready() -> void:
 	_bus.connect(&"module_check_interaction_3d", _check_interaction)
 	_bus.connect(&"module_check_melee_3d", _check_melee)
 	_bus.connect(&"module_brain_context_3d", _brain_context)
+	_bus.connect(&"module_order_3d", _cafe_order)
 	var session := {}
 	_bus.emit_signal(&"module_session_3d", session)
 	if not _switch(_plan.start if session.mode.is_empty() else session.mode):
@@ -80,9 +85,14 @@ func _check_melee(_actor: String, result: Dictionary) -> void:
 	result.allowed = _enabled() and _direct("attack")
 
 
+func _cafe_order(ticket: Dictionary, _paused: bool, _feedback: String) -> void:
+	_cook = ticket.get("worker_id", "")
+
+
 func _brain_context(_body: CharacterBody3D, _station: String, result: Dictionary) -> void:
 	result.enabled = _enabled()
 	result.command = _direct("move")
+	result.group = _active.camera == "rts" and "move" in _active.allowed_actions
 	result.combat = _direct("attack")
 
 
@@ -317,7 +327,10 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 			if mode.controls == "pointer" and "select" in mode.allowed_actions:
 				caption += "   ·   Click to select"
 			if mode.camera == "rts":
-				caption = "RTS    ·    WASD  Pan    ·    Wheel  Zoom    ·    Click / drag  Select    ·    E  Return"
+				caption = "RTS    ·    WASD  Pan    ·    Wheel  Zoom    ·    Click / drag  Select"
+				if "move" in mode.allowed_actions:
+					caption += "    ·    Right click  Move"
+				caption += "    ·    E  Return"
 		_:
 			return {}
 	return {"view": view, "distance": distance, "size": size, "projection": projection, "caption": caption}
@@ -388,6 +401,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _active.camera == "rts" and event is InputEventMouse:
 		get_viewport().set_input_as_handled()
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+			if "move" not in _active.allowed_actions:
+				return
 		_bus.emit_signal(&"module_selection_input_3d", event)
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -416,15 +432,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _order_worker(screen: Vector2) -> void:
 	var zone := _player().get_parent() as Node3D
-	for actor in zone.get_children():
-		if actor.get_meta("brain", "") != "worker" or not actor.can_process():
-			continue
-		var floor_plane := Plane(Vector3.UP, zone.global_position.y)
-		var point = floor_plane.intersects_ray(_camera.project_ray_origin(screen), _camera.project_ray_normal(screen))
-		if point != null:
-			get_viewport().set_input_as_handled()
-			_bus.emit_signal(&"module_navigate_3d", actor, point)
+	var actor := _room.view_for(_cook) as CharacterBody3D
+	if actor == null or not actor.can_process():
 		return
+	var floor_plane := Plane(Vector3.UP, zone.global_position.y)
+	var point = floor_plane.intersects_ray(_camera.project_ray_origin(screen), _camera.project_ray_normal(screen))
+	if point != null:
+		get_viewport().set_input_as_handled()
+		_bus.emit_signal(&"module_navigate_3d", actor, point)
 
 
 func _use_trigger() -> bool:

@@ -1001,6 +1001,7 @@ class Order3D(_IR3Model):
     recipe_id: WorldId
     station_id: WorldId
     customer_id: WorldId
+    worker_id: WorldId | None = None
     payment: ResourceAmount3D
 
 

@@ -1,0 +1,31 @@
+{
+  "zones": ["cafe"],
+  "start_zone_id": "cafe",
+  "rts": true,
+  "navigation": true,
+  "player_combat": {"team": "blue", "max_health": 12},
+  "entities": [
+    {"entity_id": "barista", "zone_id": "cafe", "body": "actor", "brain": "worker", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "counter", "zone_id": "cafe", "body": "static"},
+    {"entity_id": "guest", "zone_id": "cafe", "body": "actor"},
+    {"entity_id": "north", "zone_id": "cafe", "body": "static"},
+    {"entity_id": "south", "zone_id": "cafe", "body": "static"},
+    {"entity_id": "ada", "zone_id": "cafe", "body": "actor", "brain": "worker", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "ben", "zone_id": "cafe", "body": "actor", "brain": "worker", "combat": {"team": "blue", "max_health": 8}},
+    {"entity_id": "cam", "zone_id": "cafe", "body": "actor", "brain": "worker", "combat": {"team": "blue", "max_health": 8}}
+  ],
+  "actions": [],
+  "transitions": [],
+  "ledger": {
+    "resources": [
+      {"resource_id": "coins", "kind": "currency"},
+      {"resource_id": "leaves", "kind": "item"},
+      {"resource_id": "tea", "kind": "item"}
+    ],
+    "initial": [{"owner_id": "player", "items": [{"resource_id": "leaves", "quantity": 2}]}],
+    "recipes": [{"recipe_id": "brew", "product_id": "tea", "duration_ms": 2400,
+                 "ingredients": [{"resource_id": "leaves", "quantity": 2}]}],
+    "order": {"order_id": "A1", "recipe_id": "brew", "station_id": "counter", "customer_id": "guest",
+              "worker_id": "barista", "payment": {"resource_id": "coins", "quantity": 7}}
+  }
+}

@@ -72,8 +72,15 @@ func _pointer(event: InputEventMouse) -> void:
 			if not _blocked(_cursor):
 				_pick()
 	elif event.pressed and not _blocked(event.position):
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var camera := get_viewport().get_camera_3d()
+		var camera := get_viewport().get_camera_3d()
+		if event.button_index == MOUSE_BUTTON_RIGHT and not _pressed and not _ids.is_empty():
+			var zone := camera.get_parent().get_parent() as Node3D
+			var floor_plane := Plane(Vector3.UP, zone.global_position.y)
+			var origin := camera.project_ray_origin(event.position)
+			var point = floor_plane.intersects_ray(origin, camera.project_ray_normal(event.position))
+			if point != null:
+				_bus.emit_signal(&"module_group_move_3d", _ids.duplicate(), point)
+		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var step := 0.8 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.25
 			camera.size = clampf(camera.size * step, _base_size * 0.25, _base_size * 2.0)
 
@@ -157,8 +164,11 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	var circles := {}
 	for id in _ids:
-		var circle := _project(id)
+		circles[id] = _project(id)
+	for id in _ids:
+		var circle: Vector3 = circles[id]
 		if circle.z > 0.0:
 			var center := Vector2(circle.x, circle.y)
 			draw_arc(center, circle.z + 5.0, 0, TAU, 48, INK, 5.0, true)
@@ -167,6 +177,14 @@ func _draw() -> void:
 			var font := get_theme_default_font()
 			var width := font.get_string_size(label).x
 			var at := center + Vector2(-width * 0.5, circle.z + 27.0)
+			# A tight column at a group destination can cover the next ring.
+			for other: Vector3 in circles.values():
+				if other.z <= 0 or other.y <= circle.y:
+					continue
+				var bounds := Rect2(at - Vector2(0, 16), Vector2(width, 20))
+				if bounds.grow(other.z + 6).has_point(Vector2(other.x, other.y)):
+					at = center + Vector2(circle.z + 12.0, 6)
+					break
 			draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, INK)
 			draw_string(font, at, label)
 	if _pressed and _start.distance_to(_cursor) >= DRAG_PIXELS:

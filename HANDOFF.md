@@ -270,6 +270,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H19 — Сохранение и миграция состояния (DONE)
 [x] H20 — Приёмка кафе и подземелья (DONE)
 [x] H21 — Камера RTS и выделение (DONE)
+[x] H22 — Групповой приказ трём юнитам (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -3974,3 +3975,44 @@ passed 1, 1, 1 and 2 checks. Both H20 worker routes passed with fixture terms.
 
 Ruff still reports the same 79 findings in the agent schemas and IR validator
 as at the base revision. H22 «Групповой приказ трём юнитам» is next.
+
+## H22 — Групповой приказ трём юнитам (2026-12-28)
+
+### What landed
+
+A right-click in RTS snapshots the selected IDs. The group controller checks
+the destination and reserves distinct spots on H16's navigation mesh. It
+staggers departures through H17. H05 moves the bodies. The HUD and SignalBus
+report each member and the group. A new order
+or leaving RTS cancels pending movement. With multiple workers, the cafe
+order names its cook by ID. Single-worker plans keep the H17 default.
+
+### Files touched
+
+Makefile, agent schemas, v3 planner and validator, `backend/services/godot_v3/`,
+[plan](tests/fixtures/group_order_plan_v3.json), `tests/test_ir3_group_order.py`,
+`tests/live/ir3_group_order.{gd,py}`, [worker evidence](tests/live/artifacts/h22/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-group-order test-ir3-selection test-ir3-navigation test-ir3-brain test-ir3-order test-ir3-mode`
+passed 30, 37, 31, 42, 70 and 25 offline checks. With Godot off PATH,
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,535 Python
+tests, 11/11 mocked contracts and 36 frontend tests. The live PostgreSQL
+checkpoint skipped without a DSN. Untagged, v1 and golden v2 trees matched
+`f7a35d0` byte for byte.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-group-order-live`
+passed twice on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+[Three workers](tests/live/artifacts/h22/frame-1.png) crossed a 1.4 m doorway
+and stopped at least 1.13 m apart. An island click returned three unreachable
+results without movement. Removing the moving leader on the return yielded
+[partial 2/3](tests/live/artifacts/h22/frame-2.png). The [60 Hz trace](tests/live/artifacts/h22/bot.log)
+shows two cancellations, including a selection change, and zero orders to the
+barista with less than 0.5 mm drift. `make test-ir3-navigation-live test-ir3-brain-live test-ir3-selection-live test-ir3-mode-live`
+passed all four tests.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H19 skips saving an incomplete registry after a permanent view deletion.
+H23 «RTS-бой и возврат работников» is next.

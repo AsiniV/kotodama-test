@@ -37,12 +37,17 @@ _WALK = Mode3D(mode_id="walk", controls="character", camera="overhead", ui="hud"
 _COMBAT = _WALK.model_copy(update={"mode_id": "combat", "allowed_actions": [*_WALK.allowed_actions, "attack"]})
 _RTS = Mode3D(mode_id="rts", controls="pointer", camera="rts", ui="map", allowed_actions=["select", "interact"])
 
-_SELECTION = re.compile(r"\b(?:rts|стратег\w*|выдел\w*|рамк\w*|select\w*|отряд\w*)\b", re.IGNORECASE)
+_SELECTION = re.compile(
+    r"\b(?:rts|стратег\w*|выдел\w*|рамк\w*|select\w*|отряд\w*|приказ\w*|squad|group orders?)\b", re.IGNORECASE
+)
 _RTS_HINT = """For RTS selection in the starting room set "rts":true. E at the center toggles the top view.
 Use player_combat and actor combat for teams even without melee, e.g. {"team":"blue","max_health":10}.
 Supply at least one actor on the player's team in that room. Opponents use a different team.
-Without attacks omit melee and combat_zones. The switch is automatic. Do not add a trigger or brain
-for selection. Click and box selection, pan and zoom only. Group commands are unsupported."""
+Without attacks omit melee and combat_zones. The switch is automatic. Do not add a trigger.
+For selection alone omit brains. For group movement set "navigation":true and give each mobile ally
+"brain":"worker" and the player's team. Right click moves the selected workers to distinct spots.
+If a cafe order has multiple workers, specify its single cook in ledger.order.worker_id.
+Never supply selected IDs, paths or destinations. Group attacks are unsupported."""
 
 # The extra example competes with the H12 counter orientation instruction.
 # Offer it only for recipe requests. The validated plan still determines admission.
@@ -286,7 +291,10 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
         )
         direct = ModeState3D(zone_id=zone, mode_id=modes[zone].mode_id)
         overview = ModeState3D(zone_id=zone, mode_id=_RTS.mode_id)
-        presets[_RTS.mode_id] = _RTS
+        mobile = any(e.zone_id == zone and e.brain == "worker" and e.combat for e in plan.entities)
+        presets[_RTS.mode_id] = (
+            _RTS.model_copy(update={"allowed_actions": [*_RTS.allowed_actions, "move"]}) if mobile else _RTS
+        )
         for source, target in ((direct, overview), (overview, direct)):
             edges.append(Transition3D(trigger_id=switch, action="interact", source=source, target=target))
 
