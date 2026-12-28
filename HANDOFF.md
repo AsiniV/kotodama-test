@@ -272,6 +272,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H21 — Камера RTS и выделение (DONE)
 [x] H22 — Групповой приказ трём юнитам (DONE)
 [x] H23 — RTS-бой и возврат работников (DONE)
+[x] H24 — Песочница и установка объекта (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4058,3 +4059,42 @@ passed 1, 1, 2, 1, 2 and 5 checks. An earlier H14 digest comparison spanned a sc
 The cook and counter labels overlap in the [walk view](tests/live/artifacts/h23/removed/frame-2.png).
 H19 still skips saves with a missing view.
 H24 «Песочница и установка объекта» is next.
+
+## H24 — Песочница и установка объекта (2026-12-28)
+
+### What landed
+
+The v3 catalog offers a workbench in the starting room. A plan chooses
+construction or RTS selection for the center switch. E toggles the top view.
+R rotates the 2 × 1 m preview by 90°. Clicking rechecks
+the plot, occupancy, collisions, floor support and funds. WorldState commits
+the debit and instance ID together. H19 replays the journal and H09 restores
+solid benches before checking the return spawn.
+
+### Files touched
+
+Makefile, agent schemas, v3 planner, validator, builder and runtime in
+`backend/services/godot_v3/`, [plan](tests/fixtures/build_plan_v3.json),
+`tests/test_ir3_build.py`, `tests/live/ir3_build.{gd,py}`,
+[worker evidence](tests/live/artifacts/h24/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-build` passed 42 offline checks. Untagged, v1 and golden v2
+trees matched `a86d369a53feb47fc4c8c12c65d14140dd252e3d` byte for byte.
+`unshare -Urn make -j4 --output-sync=target verify-offline` passed 1,618 Python
+tests, 11/11 mocked contracts and 36 frontend tests. The live PostgreSQL
+checkpoint skipped without a DSN.
+
+With `GODOT_CORE_PATH` and `GODOT_WORKER_SOCKET` set, `/usr/bin/time -v make test-ir3-build-live`
+passed 2/2 twice on Fedora 45 in isolated Godot 4.3 with Xvfb and llvmpipe.
+The [original room](tests/live/artifacts/h24/bot.log) and [translated room at 30°](tests/live/artifacts/h24/yaw/bot.log)
+each charged 5 of 10 coins once on double-click. All nine rejected clicks
+preserved the snapshot, including overlap, wall, missing support and zero funds.
+Both [benches](tests/live/artifacts/h24/frame-2.png) kept their IDs after a
+round trip and native reload. `make test-ir3-zone-change-live test-ir3-ledger-live test-ir3-selection-live test-ir3-group-order-live`
+passed 6, 3, 1 and 1 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H16 bakes navigation on zone load only. H25 «Проходимость после перестройки» is next.

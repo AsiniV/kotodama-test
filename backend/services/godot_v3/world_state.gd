@@ -14,6 +14,11 @@ signal module_token_granted(owner_id: String, actor_id: String, action: String, 
 signal module_token_count_3d(count: int)
 signal module_exchanged_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_inventory_3d(resources: Dictionary, inventory: Dictionary)
+signal module_build_3d(point: Vector3, turn: int, commit: bool, result: Dictionary)
+signal module_check_build_3d(zone: String, center: Vector3, turn: int, result: Dictionary)
+signal module_built_3d(record: Dictionary)
+signal module_read_build_3d(result: Dictionary)
+signal module_restore_builds_3d(zone: Node3D)
 signal module_rewards_3d(damage: int, offers: Dictionary, feedback: String)
 signal module_order_3d(order: Dictionary, paused: bool, feedback: String)
 signal module_order_action_3d(owner_id: String, actor_id: String, operation_id: String)
@@ -41,6 +46,7 @@ var _state: Dictionary
 var _recovering := {}
 var _order_paused := false
 var _offers := {}
+var _building := false
 
 
 func _enter_tree() -> void:
@@ -52,6 +58,11 @@ func _enter_tree() -> void:
 	var player: Dictionary = _state.entities[_state.player_id]
 	if not player.has("inventory"):
 		player.inventory = {}
+	if _state.has("build"):
+		if not _decode_amounts(_state.build.price):
+			push_error("Invalid construction price")
+			return
+		_state.placements = {}
 	for id: String in _state.entities:
 		var entity: Dictionary = _state.entities[id]
 		if entity.has("combat"):
@@ -84,6 +95,9 @@ func _enter_tree() -> void:
 		if String(channel.name).begins_with("module_") and not bus.has_signal(channel.name):
 			bus.add_user_signal(channel.name, channel.args)
 	bus.connect(&"module_session_3d", _session)
+	if _state.has("build"):
+		bus.connect(&"module_build_3d", _build)
+		bus.connect(&"module_read_build_3d", _read_build)
 	bus.connect(&"module_mode_changed_3d", _mode_changed)
 	bus.connect(&"module_restore_position_3d", _restore_position)
 	bus.connect(&"module_commit_zone_3d", _commit_zone)
@@ -190,6 +204,15 @@ func _replay(journal: Dictionary) -> bool:
 			return false
 		if key.begins_with("reward:"):
 			if not _state.applied_operations.has(key):
+				return false
+			continue
+		if record.action == "build":
+			if not _state.has("build") or not record.get("x") is float or not record.get("z") is float \
+					or not record.get("turn") is float or record.turn not in [0.0, 1.0, 2.0, 3.0]:
+				return false
+			# Recompute the footprint, ID and cost. H19 compares the complete rebuilt record.
+			var point := Vector3(record.x, 0, record.z)
+			if _place(point, int(record.turn), true, false).get("instance_id") != key:
 				return false
 			continue
 		var owner_id = record.get("owner_id")
@@ -446,6 +469,89 @@ func _adjust(staged: Dictionary, bundle: Dictionary, batches: int) -> bool:
 			return false
 		staged[id] = balance
 	return true
+
+
+func _read_build(result: Dictionary) -> void:
+	result.zone = _state.build.zone_id
+	result.price = _state.build.price.duplicate()
+	result.plot = _plot()
+	result.placements = _state.placements.values().duplicate(true)
+
+
+func _build(point: Vector3, turn: int, commit: bool, result: Dictionary) -> void:
+	result.clear()
+	if _building or _state.zone_snapshot.zone_id != _state.build.zone_id:
+		result.reason = "inactive"
+		return
+	_building = true
+	result.merge(_place(point, turn, commit, true))
+	_building = false
+
+
+func _footprint(point: Vector3, turn: int) -> Rect2:
+	var size := Vector2(2, 1) if turn % 2 == 0 else Vector2(1, 2)
+	var corner := Vector2(point.x, point.z) - size * 0.5
+	return Rect2((corner + Vector2(0.5, 0.5)).floor(), size)
+
+
+func _plot() -> Rect2:
+	# Only whole floor cells with clearance from each wall.
+	var half: Array = _state.build.half_extent
+	var limit := Vector2(half[0], half[1]).ceil() - Vector2.ONE
+	return Rect2(-limit, 2 * limit)
+
+
+func _place(point: Vector3, turn: int, commit: bool, live: bool) -> Dictionary:
+	var rule: Dictionary = _state.build
+	if not point.is_finite() or turn < 0 or turn > 3:
+		return {"reason": "invalid"}
+	var rect := _footprint(point, turn)
+	var pos := rect.get_center()
+	var center := Vector3(pos.x, 0, pos.y)
+	var result := {"center": center}
+	var half := Vector2(rule.half_extent[0], rule.half_extent[1])
+	if absf(pos.x) > half.x or absf(pos.y) > half.y:
+		result.reason = "outside"
+	elif not _plot().encloses(rect):
+		result.reason = "wall"
+	else:
+		for placed: Dictionary in _state.placements.values():
+			if rect.intersects(_footprint(Vector3(placed.x, 0, placed.z), placed.turn)):
+				result.reason = "occupied"
+				break
+	if result.has("reason"):
+		return result
+	if live:
+		var site := {}
+		get_node("/root/SignalBus").emit_signal(&"module_check_build_3d", rule.zone_id, center, turn, site)
+		result.reason = site.get("reason", "inactive") if site.get("allowed", false) else "inactive"
+		if result.reason != "ok":
+			return result
+	var player: Dictionary = _state.entities[_state.player_id]
+	var paid: Dictionary = player.inventory.duplicate()
+	if not _adjust(paid, rule.price, -1):
+		result.reason = "funds"
+		return result
+	result.reason = "ok"
+	if not commit:
+		return result
+
+	# No deletion in this catalog. Zone + grid origin uniquely identifies a permanent instance.
+	var id := "build:%s:%s:%d:%d" % [rule.object_id, rule.zone_id, rect.position.x, rect.position.y]
+	var record := {
+		"action": "build", "actor_id": _state.player_id, "instance_id": id, "object_id": rule.object_id,
+		"zone_id": rule.zone_id, "x": pos.x, "z": pos.y, "turn": turn,
+	}
+	# No notifications or awaits between the debit, occupancy and journal writes.
+	player.inventory = paid
+	_state.placements[id] = record
+	_state.applied_operations[id] = record
+	result.instance_id = id
+	if live:
+		_save()
+		get_node("/root/SignalBus").emit_signal(&"module_built_3d", record.duplicate(true))
+		_publish_inventory(rule.zone_id)
+	return result
 
 
 func apply_exchange(operation_id: String, owner_id: String, actor_id: String, quantity: Variant) -> bool:

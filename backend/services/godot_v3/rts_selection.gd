@@ -59,6 +59,13 @@ func _blocked(point: Vector2) -> bool:
 	return false
 
 
+func _ground_point(screen: Vector2) -> Variant:
+	var camera := get_viewport().get_camera_3d()
+	var zone := camera.get_parent().get_parent() as Node3D
+	var floor_plane := Plane(Vector3.UP, zone.global_position.y)
+	return floor_plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
+
+
 func _pointer(event: InputEventMouse, can_attack: bool) -> void:
 	if not is_visible_in_tree():
 		return
@@ -86,10 +93,7 @@ func _pointer(event: InputEventMouse, can_attack: bool) -> void:
 				if not targets.is_empty():
 					_bus.emit_signal(&"module_group_attack_3d", _ids.duplicate(), targets[0])
 					return
-			var zone := camera.get_parent().get_parent() as Node3D
-			var floor_plane := Plane(Vector3.UP, zone.global_position.y)
-			var origin := camera.project_ray_origin(event.position)
-			var point = floor_plane.intersects_ray(origin, camera.project_ray_normal(event.position))
+			var point = _ground_point(event.position)
 			if point != null:
 				_bus.emit_signal(&"module_group_move_3d", _ids.duplicate(), point)
 		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
