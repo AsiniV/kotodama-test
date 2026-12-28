@@ -6,7 +6,7 @@
 # все recipe-строки начинаются с НАСТОЯЩИХ табов.
 # =============================================================================
 
-.PHONY: test-ir3-rewards test-ir3-rewards-live test-ir3-brain test-ir3-brain-live test-ir3-navigation test-ir3-navigation-live test-ir3-melee test-ir3-melee-live test-ir3-order test-ir3-order-live \
+.PHONY: test-ir3-save test-ir3-save-live test-ir3-rewards test-ir3-rewards-live test-ir3-brain test-ir3-brain-live test-ir3-navigation test-ir3-navigation-live test-ir3-melee test-ir3-melee-live test-ir3-order test-ir3-order-live \
         test-ir3-ledger test-ir3-ledger-live test-ir3-web test-ir3-web-live test-ir3-planner-live test-ir3-route test-ir3-route-live test-ir3-zone-change test-ir3-zone-change-live test-ir3-mode test-ir3-mode-live test-ir3-state test-ir3-state-live test-ir3-interact test-ir3-interact-live test-ir3-walk test-ir3-walk-live test-ir3-scene-live test-hybrid-baseline test-prompt-benchmark test-prompt-benchmark-live help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         test-one-prompt-ui test-one-prompt-ui-live test-wizard-lore test-wizard-lore-live test-auto-web-export test-auto-web-export-live test-stage-eta test-stage-eta-live test-durable-generation test-durable-generation-live test-reservation-recovery test-run-history test-run-history-live test-fastlane-workdir \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
@@ -55,6 +55,8 @@ help:
 	@echo "  test-module-interactable Check interaction triggers, prompts and quest references offline"
 	@echo "  test-module-combat   Check combat parameters and signal payloads offline"
 	@echo "  test-integrator-geometry Check 2D and v3 rooms, bodies, resources and cameras offline"
+	@echo "  test-ir3-save        Check v3 save contracts, migration and Web storage offline"
+	@echo "  test-ir3-save-live   Reopen worker exports in a persistent Chromium profile via FastAPI"
 	@echo "  test-ir3-rewards     Check v3 reward rules, prices and worker evidence offline"
 	@echo "  test-ir3-rewards-live  Play the cafe and combat loop via GODOT_WORKER_SOCKET and Xvfb"
 	@echo "  test-ir3-brain       Check v3 worker orders, enemy targeting and motion evidence offline"
@@ -264,6 +266,12 @@ test-module-combat:
 
 test-integrator-geometry:
 	python -m pytest tests/test_integrator_geometry.py tests/test_ir3_scene.py -q -p no:libtmux
+
+test-ir3-save:
+	python -m pytest tests/test_ir3_save.py -q -p no:libtmux
+
+test-ir3-save-live:
+	python -m pytest tests/live/ir3_save.py -q -s -rs -p no:libtmux
 
 test-ir3-rewards:
 	python -m pytest tests/test_ir3_rewards.py -q -p no:libtmux
@@ -520,7 +528,7 @@ test-hybrid-baseline:
 test-prompt-benchmark-live:
 	python -m pytest tests/generation/prompt_benchmark/live.py -q -s -rs -p no:libtmux
 
-verify-offline: test-ir3-rewards test-ir3-brain test-ir3-navigation test-ir3-melee test-ir3-order test-ir3-ledger test-ir3-web test-ir3-route test-ir3-zone-change test-ir3-mode test-ir3-state test-ir3-interact test-ir3-walk test-prompt-benchmark test-hybrid-baseline test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-wizard-lore test-auto-web-export test-vlm-qa test-worker-sandbox test-worker-dispatch test-stage-eta test-durable-generation test-reservation-recovery test-run-history test-fastlane-workdir
+verify-offline: test-ir3-save test-ir3-rewards test-ir3-brain test-ir3-navigation test-ir3-melee test-ir3-order test-ir3-ledger test-ir3-web test-ir3-route test-ir3-zone-change test-ir3-mode test-ir3-state test-ir3-interact test-ir3-walk test-prompt-benchmark test-hybrid-baseline test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-wizard-lore test-auto-web-export test-vlm-qa test-worker-sandbox test-worker-dispatch test-stage-eta test-durable-generation test-reservation-recovery test-run-history test-fastlane-workdir
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------

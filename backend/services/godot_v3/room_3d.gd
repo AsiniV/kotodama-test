@@ -4,16 +4,58 @@ extends Node3D
 var _views := {}
 
 
+func _enter_tree() -> void:
+	# Select the saved zone before any camera, brain or combat view starts.
+	var session := {}
+	get_node("/root/SignalBus").emit_signal(&"module_session_3d", session)
+	var player := get_node(player_path) as CharacterBody3D
+	var zone := player.get_parent()
+	if session.zone != zone.get_meta("zone_id"):
+		var scene := load("res://scenes/zone_%s.tscn" % session.zone) as PackedScene
+		zone.remove_child(player)
+		zone.free()
+		zone = scene.instantiate()
+		zone.add_child(player)
+		add_child(zone)
+		move_child(zone, 0)
+		player_path = get_path_to(player)
+	# Install saved transforms before registering the bodies with physics.
+	for child in zone.get_children():
+		_bind(child)
+
+
+func _snapshot(positions: Dictionary, _goals: Dictionary) -> void:
+	for id: String in _views:
+		var point := view_for(id).position
+		if point.is_finite():
+			positions[id] = [point.x, point.y, point.z]
+
+
+func _notice(message: String) -> void:
+	if message.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	var label := Label.new()
+	label.text = message
+	label.position = Vector2(24, 200)
+	label.add_theme_constant_override("outline_size", 6)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(label)
+	add_child(layer)
+	print(message)
+
+
 func _ready() -> void:
-	# A cold Web launch enters the main scene before WorldState._ready connects
-	# the restore signal. Bind initial children only once all autoloads are ready.
 	var player := get_node(player_path) as CharacterBody3D
 	var zone := player.get_parent()
 	zone.child_entered_tree.connect(_bind)
 	zone.child_exiting_tree.connect(_unbind)
-	for child in zone.get_children():
-		_bind(child)
 	var bus := get_node("/root/SignalBus")
+	var session := {}
+	bus.emit_signal(&"module_session_3d", session)
+	_notice(session.message)
+	bus.connect(&"module_save_notice_3d", _notice)
+	bus.connect(&"module_snapshot_3d", _snapshot)
 	bus.connect(&"module_check_interaction_3d", _check_interaction)
 	bus.connect(&"module_check_melee_3d", _check_melee)
 	bus.connect(&"module_brain_context_3d", _brain_context)

@@ -16,6 +16,7 @@ var _active := {}
 var _switching := false
 var _blocked := {}
 var _mouse_down := false
+var _caption := ""
 var _overview: Transform3D
 var _size: float
 var _distance: float
@@ -48,8 +49,11 @@ func _ready() -> void:
 	_bus.connect(&"module_check_interaction_3d", _check_interaction)
 	_bus.connect(&"module_check_melee_3d", _check_melee)
 	_bus.connect(&"module_brain_context_3d", _brain_context)
-	if not _switch(_plan.start):
+	var session := {}
+	_bus.emit_signal(&"module_session_3d", session)
+	if not _switch(_plan.start if session.mode.is_empty() else session.mode):
 		push_error("Cannot prepare the initial 3D mode")
+	_show_state()
 
 
 func _player() -> CharacterBody3D:
@@ -80,8 +84,19 @@ func _brain_context(_body: CharacterBody3D, _station: String, result: Dictionary
 
 func _state_changed(_old: int, _new: int) -> void:
 	_clear_input()
-	if _label != null and _state.get_state_name() == "GAME_OVER":
-		_label.text = "Defeated"
+	_show_state()
+
+
+func _show_state() -> void:
+	if _label == null:
+		return
+	match _state.get_state_name():
+		"GAME_OVER":
+			_label.text = "Defeated"
+		"PAUSED":
+			_label.text = "Paused    ·    Esc to resume"
+		_:
+			_label.text = _caption
 
 
 func _clear_input() -> void:
@@ -242,6 +257,7 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 			var zone: String = _player().get_parent().get_meta("zone_id")
 			_label.text = "%s    ·    WASD  Move    ·    E  Token / Door" % zone.left(24)
 			print("Room: ", zone, " / ", next.camera)
+		_caption = _label.text
 	_active = next
 	_bus.emit_signal(&"module_mode_changed_3d", previous, next.mode_id)
 

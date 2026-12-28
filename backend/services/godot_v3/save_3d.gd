@@ -1,0 +1,137 @@
+extends RefCounted
+## Local storage only. The previous slot is updated exclusively from a validated primary.
+const VERSION := 2
+const UNAVAILABLE := "Local storage unavailable. Progress will not be saved."
+const MAX_BYTES := 4 * 1024 * 1024
+
+var status := "new"
+var message := ""
+var _key: String
+var _id: String
+var _web: JavaScriptObject
+var _flush: JavaScriptObject
+var _last := ""
+var _payload := ""
+var _locked := false
+
+
+func _stop(reason: String, notice: String) -> void:
+	_locked = true
+	status = reason
+	message = notice
+
+
+func _read(key: String) -> String:
+	if _web != null:
+		var value = _web.read(key)
+		if value is String:
+			return value
+		_stop("unavailable", UNAVAILABLE)
+		return ""
+	var path := "user://" + key
+	if not FileAccess.file_exists(path):
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		_stop("unavailable", UNAVAILABLE)
+		return ""
+	if file.get_length() > MAX_BYTES:
+		return "invalid"
+	return file.get_as_text()
+
+
+func _write(key: String, text: String) -> bool:
+	if _web != null:
+		return _web.write(key, text)
+	var path := "user://" + key
+	var temp := path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	return FileAccess.get_file_as_string(temp) == text and DirAccess.rename_absolute(temp, path) == OK
+
+
+func open(world_id: String, flush: Callable, decode: Callable) -> Dictionary:
+	_id = world_id
+	_key = "kotodama.ir3." + _id.sha256_text()
+	if OS.has_feature("web"):
+		_web = JavaScriptBridge.get_interface("KotodamaSave")
+		_flush = JavaScriptBridge.create_callback(func(_args): flush.call())
+		if _web == null or not _web.open(_key, _flush):
+			_stop("unavailable", UNAVAILABLE)
+			return {}
+
+	var damaged := false
+	for slot in [_key, _key + ".previous"]:
+		var raw := _read(slot)
+		if _locked:
+			return {}
+		if raw.is_empty():
+			continue
+		damaged = true
+		var envelope := JSON.new()
+		if raw.length() > MAX_BYTES or envelope.parse(raw) != OK or not envelope.data is Dictionary:
+			continue
+		var doc: Dictionary = envelope.data
+		var version = doc.get("version")
+		if not version is float:
+			continue
+		if version > VERSION:
+			_stop("newer", "Save needs a newer game version. Autosave disabled.")
+			return {}
+		# Missing or malformed fields are corruption. A well-formed foreign ID
+		# instead locks this session so that it cannot overwrite another world.
+		if not doc.get("world_id") is String or not doc.get("project_id", _id) is String:
+			continue
+		if doc.world_id != _id or doc.get("project_id", _id) != _id:
+			_stop("foreign", "Save belongs to another world. Autosave disabled.")
+			return {}
+		var data := JSON.new()
+		if version == VERSION:
+			if not doc.has("project_id") or not doc.get("payload") is String \
+					or not is_same(doc.get("checksum"), doc.payload.sha256_text()) or data.parse(doc.payload) != OK:
+				continue
+		elif version == 1:
+			# H07 serialized a plain WorldState snapshot. It had no persistent file of its own.
+			data.data = doc
+		else:
+			continue
+		if not data.data is Dictionary:
+			continue
+		var restored: Dictionary = decode.call(data.data, int(version))
+		if restored.is_empty():
+			continue
+		status = "loaded"
+		if slot != _key:
+			status = "recovered"
+			message = "Recovered the previous save."
+		elif version == 1:
+			status = "migrated"
+			_last = raw
+		else:
+			_last = raw
+			_payload = doc.payload
+		return restored
+	if damaged:
+		_stop("invalid", "No compatible save found. Autosave disabled.")
+	return {}
+
+
+func save(data: Dictionary) -> void:
+	if _locked:
+		return
+	var payload := JSON.stringify(data, "", false, true)
+	if payload == _payload:
+		return
+	var raw := JSON.stringify({
+		"version": VERSION, "project_id": _id, "world_id": _id,
+		"payload": payload, "checksum": payload.sha256_text(),
+	})
+	if raw.to_utf8_buffer().size() > MAX_BYTES or (not _last.is_empty() and not _write(_key + ".previous", _last)) \
+			or not _write(_key, raw):
+		_stop("unavailable", UNAVAILABLE)
+		return
+	_last = raw
+	_payload = payload
