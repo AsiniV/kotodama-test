@@ -40,6 +40,7 @@ var _distance: float
 @onready var _inventory := _room.get_node_or_null("HUD/Inventory") as Label
 @onready var _order := _room.get_node_or_null("HUD/Order") as Label
 @onready var _selection := _room.get_node_or_null("HUD/Selection") as Control
+@onready var _construction := _room.get_node_or_null("HUD/Construction") as Control
 
 
 func _enter_tree() -> void:
@@ -182,7 +183,10 @@ func _condition_met(condition: Variant) -> bool:
 	if condition is bool:
 		return condition
 	var result := {}
-	_bus.emit_signal(&"module_check_flag_3d", condition.flag, result)
+	if condition.has("resource_id"):
+		_bus.emit_signal(&"module_check_resource_3d", condition.resource_id, int(condition.quantity), result)
+	else:
+		_bus.emit_signal(&"module_check_flag_3d", condition.flag, result)
 	return result.get("value", false)
 
 
@@ -278,7 +282,9 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 	_active = next
 	if _selection != null:
 		_camera.set_cull_mask_value(2, next.camera != "rts")
-		_selection.visible = next.camera == "rts"
+		_selection.visible = next.camera == "rts" and (_construction == null or "select" in next.allowed_actions)
+		if _construction != null:
+			_construction.visible = "build" in next.allowed_actions
 	if _tokens != null:
 		_tokens.visible = next.ui == "hud"
 	if _inventory != null:
@@ -295,7 +301,10 @@ func _activate(next: Dictionary, prepared: Dictionary) -> void:
 			var zone: String = _player().get_parent().get_meta("zone_id")
 			_label.text = "%s    ·    WASD  Move    ·    E  Token / Door" % zone.left(24)
 			print("Room: ", zone, " / ", next.camera)
-		if _selection != null and next.controls == "character":
+		if _construction != null and next.controls == "character" and not _routes().is_empty() \
+				and _routes().values().any(func(edge): return "build" in _plan.modes[edge.target].allowed_actions):
+			_label.text += "    E  RTS / Build at switches"
+		elif _selection != null and next.controls == "character":
 			for route: Dictionary in _routes().values():
 				if _plan.modes[route.target].camera == "rts":
 					var name := "Build" if "build" in _plan.modes[route.target].allowed_actions else "RTS"

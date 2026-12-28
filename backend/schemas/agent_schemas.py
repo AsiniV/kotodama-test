@@ -37,7 +37,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 from pydantic.functional_validators import ModelWrapValidatorHandler
 
 
@@ -929,6 +929,12 @@ class RuntimeFlag3D(_IR3Model):
     flag: WorldId
 
 
+class ResourceAmount3D(_IR3Model):
+    resource_id: WorldId
+    # Sparse balances. Keep JSON numbers exact even when Godot decodes them as doubles.
+    quantity: int = Field(gt=0, le=2_147_483_647)
+
+
 class Transition3D(_IR3Model):
     """A trigger has at most one destination in each source state."""
 
@@ -939,7 +945,7 @@ class Transition3D(_IR3Model):
         default=None, description="Target-zone entity transform. Omit only to keep position in the same zone."
     )
     action: WorldId | None = Field(default=None, description="Required player action, if any, in the source mode.")
-    condition: bool | RuntimeFlag3D = True
+    condition: bool | RuntimeFlag3D | ResourceAmount3D = True
 
 
 class ModeGraph3D(_IR3Model):
@@ -959,12 +965,6 @@ class ModeGraph3D(_IR3Model):
 class Resource3D(_IR3Model):
     resource_id: WorldId
     kind: Literal["item", "currency"]
-
-
-class ResourceAmount3D(_IR3Model):
-    resource_id: WorldId
-    # Sparse balances. Keep JSON numbers exact even when Godot decodes them as doubles.
-    quantity: int = Field(gt=0, le=2_147_483_647)
 
 
 ResourceBundle3D = Annotated[list[ResourceAmount3D], Field(min_length=1, max_length=64)]
@@ -1051,6 +1051,55 @@ class Build3D(_IR3Model):
     price: ResourceAmount3D
 
 
+class GoalConditions3D(_IR3Model):
+    """Conjunction on the current state. Resources are held, never implicitly spent."""
+
+    at: RequiredGoal3D | None = None
+    resources: list[ResourceAmount3D] = Field(default_factory=list, max_length=64)
+    quests: list[WorldId] = Field(default_factory=list, max_length=64)
+    workers_alive: list[WorldId] = Field(default_factory=list, max_length=64)
+    built: WorldId | None = None
+
+
+class QuestEffect3D(_IR3Model):
+    """Observe a catalog effect by its owner. Only the catalog can change balances."""
+
+    event: Literal["token", "exchanged", "cooked", "served", "defeated", "worker_lost", "selected", "built", "entered"]
+    source_id: WorldId
+
+
+GoalPhrase3D = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+class Quest3D(_IR3Model):
+    quest_id: WorldId
+    phrase: GoalPhrase3D
+    mode_id: Literal["walk", "combat", "rts", "sandbox"]
+    when: GoalConditions3D = Field(default_factory=GoalConditions3D)
+    effect: QuestEffect3D
+
+
+class FinalGoal3D(GoalConditions3D):
+    phrase: GoalPhrase3D
+
+
+class Progression3D(_IR3Model):
+    """All quests must occur on one playthrough before the final condition holds."""
+
+    quests: list[Quest3D] = Field(default_factory=list, max_length=64)
+    final: FinalGoal3D
+
+
+class ProgressionCheck3D(_IR3Model):
+    """Computed by the validator, never accepted from the planner."""
+
+    status: Literal["reachable", "deadlock", "unknown"]
+    runtime_check_required: bool
+    explored: int
+    dependency_ids: list[WorldId]
+    witness: list[str]
+
+
 class GameIRV3(_IR3Model):
     """3D world with a required version tag and explicit, game-wide IDs."""
 
@@ -1063,6 +1112,7 @@ class GameIRV3(_IR3Model):
     start_zone_id: WorldId
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
+    progression: Progression3D | None = None
     ledger: Ledger3D | None = None
     build: Build3D | None = None
     player_combat: Combat3D | None = None
@@ -1098,6 +1148,7 @@ class PlannedDoor3D(_IR3Model):
     target_zone_id: WorldId
     action: Literal["interact"]
     requires_entity_id: WorldId | None = None
+    requires_resource: ResourceAmount3D | None = None
 
 
 class GamePlan3D(_IR3Model):
@@ -1113,6 +1164,7 @@ class GamePlan3D(_IR3Model):
     navigation: bool = False
     rts: bool = False
     build: Build3D | None = None
+    progression: Progression3D | None = None
 
 
 class CafeLoop3D(_IR3Model):
