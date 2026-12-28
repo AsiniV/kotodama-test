@@ -966,12 +966,33 @@ class Exchange3D(_IR3Model):
     grant: ResourceBundle3D
 
 
+class Recipe3D(_IR3Model):
+    """One batch consumes the ingredients and produces one item."""
+
+    recipe_id: WorldId
+    ingredients: ResourceBundle3D
+    product_id: WorldId
+    duration_ms: int = Field(gt=0, le=2_147_483_647)
+
+
+class Order3D(_IR3Model):
+    """One request per session. The price is in game currency."""
+
+    order_id: WorldId
+    recipe_id: WorldId
+    station_id: WorldId
+    customer_id: WorldId
+    payment: ResourceAmount3D
+
+
 class Ledger3D(_IR3Model):
     """Local to one game session. Omitted balances start at zero."""
 
     resources: list[Resource3D] = Field(min_length=1, max_length=64)
     initial: list[Inventory3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES + 1)
     exchanges: list[Exchange3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
+    recipes: list[Recipe3D] = Field(default_factory=list, max_length=64)
+    order: Order3D | None = None
 
 
 class GameIRV3(_IR3Model):

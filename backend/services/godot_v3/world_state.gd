@@ -12,6 +12,8 @@ signal module_token_granted(owner_id: String, actor_id: String, action: String, 
 signal module_token_count_3d(count: int)
 signal module_exchanged_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_inventory_3d(resources: Dictionary, inventory: Dictionary)
+signal module_order_3d(order: Dictionary, paused: bool, feedback: String)
+signal module_order_action_3d(owner_id: String, actor_id: String, operation_id: String)
 signal module_commit_zone_3d(source: String, target: String, leaving: Dictionary, entering: Dictionary, result: Dictionary)
 signal module_check_flag_3d(flag: String, result: Dictionary)
 
@@ -19,6 +21,7 @@ var _state: Dictionary
 
 
 func _ready() -> void:
+	set_physics_process(false)
 	_state = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_3d.json"))
 	_state.version = VERSION
 	_state.flags = {}
@@ -38,6 +41,13 @@ func _ready() -> void:
 					or not _decode_amounts(rule.price) or not _decode_amounts(rule.grant):
 				push_error("Invalid exchange terms")
 				return
+	if _state.has("order"):
+		var order: Dictionary = _state.order
+		if not _decode_amounts(order.ingredients) or not _decode_amounts(order.payment):
+			push_error("Invalid order terms")
+			return
+		order.status = "requested"
+		order.remaining_ms = order.duration_ms
 
 	var bus := get_node("/root/SignalBus")
 	for channel in get_signal_list():
@@ -132,6 +142,10 @@ func _request_interaction(owner_id: String, actor_id: String) -> void:
 		apply_exchange(_exchange_id(owner_id, owner), owner_id, actor_id, 1)
 	elif owner.has("interactable"):
 		apply_grant(_operation_id(owner_id, owner), owner_id, actor_id, owner.interactable.token_id)
+	elif _state.has("order"):
+		var order: Dictionary = _state.order
+		if owner_id in [order.station_id, order.customer_id]:
+			apply_order(order.order_id, owner_id, actor_id, order.product_id)
 
 
 func _interaction_position(owner_id: String, actor_id: String) -> Vector3:
@@ -139,6 +153,16 @@ func _interaction_position(owner_id: String, actor_id: String) -> Vector3:
 	var result := {}
 	get_node("/root/SignalBus").emit_signal(&"module_check_interaction_3d", owner_id, actor_id, result)
 	return result.get("position", Vector3.INF) if result.get("allowed", false) else Vector3.INF
+
+
+func _adjust(staged: Dictionary, bundle: Dictionary, batches: int) -> bool:
+	# Only adjust private copies. Each factor fits 31 bits, the product fits int64.
+	for id: String in bundle:
+		var balance: int = staged.get(id, 0) + bundle[id] * batches
+		if balance < 0 or balance > MAX_QUANTITY:
+			return false
+		staged[id] = balance
+	return true
 
 
 func apply_exchange(operation_id: String, owner_id: String, actor_id: String, quantity: Variant) -> bool:
@@ -157,19 +181,19 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 	var source: Dictionary = _state.entities[rule.source_id]
 	var recipient: Dictionary = _state.entities[rule.recipient_id]
 	# Stage the whole debit before any credit, even for the same account and resource.
-	# Each factor is at most 2^31 - 1, so the intermediate product fits a signed int64.
 	var paid: Dictionary = source.get("inventory", {}).duplicate()
-	for id: String in rule.price:
-		var balance: int = paid.get(id, 0) - rule.price[id] * quantity
-		if balance < 0:
-			return false
-		paid[id] = balance
+	if not _adjust(paid, rule.price, -quantity):
+		return false
 	var received: Dictionary = paid if rule.source_id == rule.recipient_id else recipient.get("inventory", {}).duplicate()
-	for id: String in rule.grant:
-		var balance: int = received.get(id, 0) + rule.grant[id] * quantity
-		if balance > MAX_QUANTITY:
+	if not _adjust(received, rule.grant, quantity):
+		return false
+	# Keep one slot for the batch already paid for, then reserve its item until delivery.
+	if _state.has("order"):
+		var order: Dictionary = _state.order
+		if order.status == "cooking" and rule.recipient_id == actor_id and received.get(order.product_id, 0) == MAX_QUANTITY:
 			return false
-		received[id] = balance
+		if order.status == "ready" and rule.source_id == actor_id and paid.get(order.product_id, 0) == 0:
+			return false
 
 	# No await or callback between the first write and the journal entry.
 	source.inventory = paid
@@ -183,6 +207,83 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 	get_node("/root/SignalBus").emit_signal(&"module_exchanged_3d", owner_id, actor_id, operation_id)
 	_publish_inventory(owner.zone_id)
 	return true
+
+
+func apply_order(order_id: String, owner_id: String, actor_id: String, product_id: String) -> bool:
+	# E at the station starts one batch. Only E at the customer can settle it.
+	var order: Dictionary = _state.get("order", {})
+	if order.is_empty() or order.order_id != order_id or actor_id != _state.player_id:
+		return false
+	if owner_id not in [order.station_id, order.customer_id] or order.status == "served":
+		return false
+	var position := _interaction_position(owner_id, actor_id)
+	if not position.is_finite() or _state.entities[owner_id].zone_id != _state.zone_snapshot.zone_id:
+		return false
+	if product_id != order.product_id:
+		_publish_order("Wrong item")
+		return false
+	var staged: Dictionary = _state.entities[actor_id].inventory.duplicate()
+	var next: String
+	if owner_id == order.station_id and order.status == "requested":
+		if not _adjust(staged, order.ingredients, -1):
+			_publish_order("Missing ingredients")
+			return false
+		if staged.get(product_id, 0) == MAX_QUANTITY:
+			_publish_order("Inventory full")
+			return false
+		next = "cooking"
+	elif owner_id == order.customer_id and order.status == "ready":
+		if not _adjust(staged, {product_id: 1}, -1) or not _adjust(staged, order.payment, 1):
+			_publish_order("Cannot settle order")
+			return false
+		next = "served"
+	else:
+		return false
+	_state.zone_snapshot.positions[actor_id] = [position.x, position.y, position.z]
+	_commit_order(next, owner_id, staged)
+	return true
+
+
+func _station_active() -> bool:
+	return _state.entities[_state.order.station_id].zone_id == _state.zone_snapshot.zone_id
+
+
+func _physics_process(delta: float) -> void:
+	# Scaled Godot physics time only. No wall clock or catch-up after returning to the station zone.
+	if not _station_active() or not get_node("/root/StateMachine").is_game_active():
+		return
+	var order: Dictionary = _state.order
+	var previous: float = order.remaining_ms
+	order.remaining_ms = maxf(0.0, previous - delta * 1000.0)
+	if is_zero_approx(order.remaining_ms):
+		order.remaining_ms = 0.0
+		var staged: Dictionary = _state.entities[_state.player_id].inventory.duplicate()
+		if _adjust(staged, {order.product_id: 1}, 1):
+			_commit_order("ready", order.station_id, staged)
+	elif ceili(previous / 1000.0) != ceili(order.remaining_ms / 1000.0):
+		_publish_order()
+
+
+func _commit_order(status: String, owner_id: String, staged: Dictionary) -> void:
+	# Each forward-only transition owns one journal entry. Publish only after all writes.
+	var order: Dictionary = _state.order
+	var actor: String = _state.player_id
+	var operation := "order:%s:%s" % [order.order_id, status]
+	_state.entities[actor].inventory = staged
+	order.status = status
+	set_physics_process(status == "cooking")
+	_state.applied_operations[operation] = {
+		"action": status, "owner_id": owner_id, "actor_id": actor, "order_id": order.order_id,
+	}
+	if status != "ready":
+		get_node("/root/SignalBus").emit_signal(&"module_order_action_3d", owner_id, actor, operation)
+	_publish_inventory(_state.zone_snapshot.zone_id)
+
+
+func _publish_order(feedback := "") -> void:
+	var order: Dictionary = _state.order
+	var paused: bool = order.status == "cooking" and not _station_active()
+	get_node("/root/SignalBus").emit_signal(&"module_order_3d", order.duplicate(true), paused, feedback)
 
 
 func apply_grant(operation_id: String, owner_id: String, actor_id: String, token_id: String) -> bool:
@@ -228,3 +329,5 @@ func _publish_inventory(zone_id: String) -> void:
 	bus.emit_signal(&"module_token_count_3d", total)
 	if not resources.is_empty():
 		bus.emit_signal(&"module_inventory_3d", resources.duplicate(), inventory.duplicate())
+	if _state.has("order"):
+		_publish_order()

@@ -1,0 +1,41 @@
+{
+  "zones": ["cafe", "yard"],
+  "start_zone_id": "cafe",
+  "entities": [
+    {"entity_id": "bar", "zone_id": "cafe", "body": "static"},
+    {"entity_id": "guest", "zone_id": "cafe", "body": "actor"},
+    {"entity_id": "door", "zone_id": "cafe", "body": "trigger"},
+    {"entity_id": "arch", "zone_id": "yard", "body": "trigger"}
+  ],
+  "actions": [],
+  "transitions": [
+    {"trigger_id": "door", "target_zone_id": "yard", "action": "interact"},
+    {"trigger_id": "arch", "target_zone_id": "cafe", "action": "interact"}
+  ],
+  "ledger": {
+    "resources": [
+      {"resource_id": "coins", "kind": "currency"},
+      {"resource_id": "leaves", "kind": "item"},
+      {"resource_id": "milk", "kind": "item"},
+      {"resource_id": "cocoa", "kind": "item"},
+      {"resource_id": "cookie", "kind": "item"},
+      {"resource_id": "tea", "kind": "item"},
+      {"resource_id": "mocha", "kind": "item"}
+    ],
+    "initial": [{"owner_id": "player", "items": [
+      {"resource_id": "coins", "quantity": 4},
+      {"resource_id": "leaves", "quantity": 4},
+      {"resource_id": "milk", "quantity": 2},
+      {"resource_id": "cocoa", "quantity": 3},
+      {"resource_id": "cookie", "quantity": 1}
+    ]}],
+    "recipes": [
+      {"recipe_id": "brew", "product_id": "tea", "duration_ms": 3600,
+       "ingredients": [{"resource_id": "leaves", "quantity": 2}, {"resource_id": "milk", "quantity": 1}]},
+      {"recipe_id": "mix", "product_id": "mocha", "duration_ms": 5000,
+       "ingredients": [{"resource_id": "cocoa", "quantity": 1}, {"resource_id": "milk", "quantity": 2}]}
+    ],
+    "order": {"order_id": "A1", "recipe_id": "brew", "station_id": "bar", "customer_id": "guest",
+              "payment": {"resource_id": "coins", "quantity": 7}}
+  }
+}

@@ -11,6 +11,7 @@ from backend.schemas.agent_schemas import (
     GameIRV3,
     GamePlan3D,
     Interactable3D,
+    Ledger3D,
     LocalTransform3D,
     Mode3D,
     ModeGraph3D,
@@ -47,7 +48,7 @@ Return {"unsupported": [], "plan": {...}}. Use ONLY this component catalog:
   A passage belongs to the room the player is leaving. Include the return passage in the other room.
 - actions: {"action":"grant_token","entity_id":"desk","token_id":"pass"} gives one token ONCE
   on E near that static or actor entity. At most one action per entity.
-- Optional ledger for in-game inventory and fixed exchanges only. Omit for a token game.
+- Optional ledger for in-game inventory, fixed exchanges and one cafe order. Omit for a token game.
   resources declare unique resource_id and kind "item" or "currency". No grant_token IDs here.
   initial gives each owner_id its starting items. Omitted balances are zero.
   exchanges bind E at a static or actor entity_id without another action. Deduct the complete
@@ -58,6 +59,14 @@ Return {"unsupported": [], "plan": {...}}. Use ONLY this component catalog:
    "initial":[{"owner_id":"player","items":[{"resource_id":"ore","quantity":2}]}],
    "exchanges":[{"entity_id":"forge","source_id":"player","recipient_id":"player",
    "price":[{"resource_id":"ore","quantity":2}],"grant":[{"resource_id":"coin","quantity":1}]}]}
+- For a cafe add recipes and one order INSIDE ledger. Example:
+  "recipes":[{"recipe_id":"brew","ingredients":[{"resource_id":"leaves","quantity":2}],
+  "product_id":"tea","duration_ms":3000}],
+  "order":{"order_id":"table1","recipe_id":"brew","station_id":"kettle","customer_id":"guest",
+  "payment":{"resource_id":"coins","quantity":5}}
+  Declare ingredients and product as items, payment as currency. Give the player starting ingredients.
+  Bind E on a static station to cook one product, and on an actor customer to serve it once.
+  These entities have no other actions or exchanges. Use positive integers for time and payment.
 - transitions: each trigger opens exactly one door on E. Its trigger_id is the passage entity_id.
   Specify target_zone_id and action "interact". If it requires a token, set requires_entity_id to the
   entity granting it in the source room, never to the token ID. Omit it for an unlocked passage.
@@ -86,6 +95,14 @@ class UnsupportedMechanicError(Exception):
 
 def _position(x: float = 0, z: float = 0) -> LocalTransform3D:
     return LocalTransform3D(position=Vector3(x=x, y=0, z=z))
+
+
+def _ledger_ids(ledger: Ledger3D) -> set[str]:
+    ids = {r.resource_id for r in ledger.resources}
+    ids.update(r.recipe_id for r in ledger.recipes)
+    if ledger.order:
+        ids.add(ledger.order.order_id)
+    return ids
 
 
 def is_web_plan(plan: GamePlan3D) -> bool:
@@ -122,7 +139,7 @@ def assemble_game_ir_v3(plan: GamePlan3D) -> GameIRV3:
     # One central arrival marker per destination. Model-invented marker names drift between requests.
     reserved.update(owners, (action.token_id for action in plan.actions))
     if plan.ledger:
-        reserved.update(r.resource_id for r in plan.ledger.resources)
+        reserved.update(_ledger_ids(plan.ledger))
     available = (f"entry_{i}" for i in count() if f"entry_{i}" not in reserved)
     entries = {zone: next(available) for zone in sorted({d.target_zone_id for d in plan.transitions})}
     modes = {zone: _WALK for zone in plan.zones}
@@ -218,7 +235,7 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
             *(a.token_id for a in reply.plan.actions),
         }
         if ir.ledger:
-            ids.update(r.resource_id for r in ir.ledger.resources)
+            ids.update(_ledger_ids(ir.ledger))
         missing = set(explicit_ids(text)) - ids
         if missing:
             raise ValueError(f"Preserve explicit IDs exactly: {sorted(missing)}")

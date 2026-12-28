@@ -188,7 +188,7 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)", "light_energy = 0.65"
         )
 
-    def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False, exchange: bool = False) -> str:
+    def entity(self, entity: Entity3D, body: str, parent: str, *, player: bool = False, action: str = "") -> str:
         kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "trigger": "Area3D", "entry": "Marker3D"}
         path = self.node(
             "Player" if player else f"Entity_{entity.entity_id}",
@@ -207,13 +207,25 @@ class _Scene:
                 feet=True,
                 visible=entity.components.visible,
             )
-        if exchange:
+        if action in ("cook", "serve"):
+            self.node(
+                "Nameplate",
+                "Label3D",
+                path,
+                f'text = "{entity.entity_id}"',
+                f"position = Vector3(0, {2.35 if body == 'actor' else 1.55}, 0)",
+                "billboard = 1",
+                "font_size = 36",
+                "pixel_size = 0.012",
+                "outline_size = 10",
+            )
+        if action:
             self.node(
                 "Interactable",
                 "Area3D",
                 path,
                 'script = ExtResource("Interactable")',
-                'action = "exchange"',
+                f'action = "{action}"',
                 "radius = 1.5",
             )
         elif interaction := entity.components.interactable:
@@ -229,7 +241,7 @@ class _Scene:
             )
         return path
 
-    def hud(self, *, tokens: bool, modes: bool, inventory: bool) -> None:
+    def hud(self, *, tokens: bool, modes: bool, inventory: bool, order: bool) -> None:
         layer = self.node("HUD", "CanvasLayer", ".")
         if modes:
             self.node(
@@ -254,6 +266,23 @@ class _Scene:
                 "autowrap_mode = 3",
                 "theme_override_font_sizes/font_size = 22",
                 "theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.14, 1)",
+                "theme_override_constants/outline_size = 6",
+                "mouse_filter = 2",
+            )
+        if order:
+            self.node(
+                "Order",
+                "Label",
+                layer,
+                'script = ExtResource("OrderHUD")',
+                "offset_left = 24.0",
+                "offset_right = 936.0",
+                "offset_bottom = 475.0",
+                "grow_vertical = 0",
+                "vertical_alignment = 2",
+                "autowrap_mode = 3",
+                "theme_override_font_sizes/font_size = 21",
+                "theme_override_colors/font_color = Color(1, 0.86, 0.52, 1)",
                 "theme_override_constants/outline_size = 6",
                 "mouse_filter = 2",
             )
@@ -305,6 +334,15 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
                 "recipient_id": rule.recipient_id,
                 "price": {r.resource_id: r.quantity for r in rule.price},
                 "grant": {r.resource_id: r.quantity for r in rule.grant},
+            }
+        if order := ledger.order:
+            recipe = next(r for r in ledger.recipes if r.recipe_id == order.recipe_id)
+            seed["order"] = {
+                **order.model_dump(exclude={"payment"}),
+                "payment": {order.payment.resource_id: order.payment.quantity},
+                "ingredients": {r.resource_id: r.quantity for r in recipe.ingredients},
+                "product_id": recipe.product_id,
+                "duration_ms": recipe.duration_ms,
             }
     return json.dumps(seed, allow_nan=False, sort_keys=True)
 
@@ -369,11 +407,13 @@ def _scene(
     scene.room(parent, zone.room, zone.transform.scale)
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
     inferred.update({edge.trigger_id: "trigger" for edge in graph.transitions})
-    exchanges = {rule.entity_id for rule in ir.ledger.exchanges} if ir.ledger else set()
+    actions = {rule.entity_id: "exchange" for rule in ir.ledger.exchanges} if ir.ledger else {}
+    if ir.ledger and (order := ir.ledger.order):
+        actions.update({order.station_id: "cook", order.customer_id: "serve"})
     for entity in ir.entities:
         if entity.zone_id == zone.zone_id:
             body = entity.components.body or inferred.get(entity.entity_id, "static")
-            scene.entity(entity, body, parent, exchange=entity.entity_id in exchanges)
+            scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""))
     if not main:
         return scene.render()
 
@@ -382,7 +422,12 @@ def _scene(
         if script in scripts and any(m.controls == "character" and action in m.allowed_actions for m in graph.modes):
             scene.node(script, "Node", player_path, f'script = ExtResource("{script}")')
     if "TokenHUD" in scripts or ir.mode_graph or ir.ledger:
-        scene.hud(tokens="TokenHUD" in scripts, modes=ir.mode_graph is not None, inventory=ir.ledger is not None)
+        scene.hud(
+            tokens="TokenHUD" in scripts,
+            modes=ir.mode_graph is not None,
+            inventory=ir.ledger is not None,
+            order="OrderHUD" in scripts,
+        )
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
 
@@ -401,8 +446,10 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
         scripts.update(INTERACTION_SCRIPTS)
         scripts["TokenHUD"] = "token_hud.gd"
     if ir.ledger:
-        if ir.ledger.exchanges:
+        if ir.ledger.exchanges or ir.ledger.order:
             scripts.update(INTERACTION_SCRIPTS)
+        if ir.ledger.order:
+            scripts["OrderHUD"] = "order_hud.gd"
         scripts["InventoryHUD"] = "inventory_hud.gd"
     player = Entity3D(entity_id=ir.player_id, zone_id=ir.start_zone_id, transform=ir.spawn_transform)
     graph = _modes(ir)

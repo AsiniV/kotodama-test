@@ -222,7 +222,7 @@ def validate_game_ir(
         if ledger := model.ledger:
             resources = collect_ids(ledger.resources, "ledger.resources", "resource_id")
             collect_ids(ledger.initial, "ledger.initial", "owner_id")
-            collect_ids(ledger.exchanges, "ledger.exchanges", "entity_id")
+            exchanges = collect_ids(ledger.exchanges, "ledger.exchanges", "entity_id")
             entries = {edge.entry_point_id for edge in graph.transitions} if graph else set()
             owners = {
                 e.entity_id: e
@@ -235,10 +235,15 @@ def validate_game_ir(
                 if key not in accounts:
                     err("ledger.unknown_account", path, f"unknown inventory owner {key!r}")
 
-            def check_bundle(bundle: ResourceBundle3D, path: str) -> None:
+            def check_resource(key: str, path: str, kind: str | None = None) -> None:
+                if key not in resources:
+                    err("ledger.unknown_resource", path, f"unknown resource {key!r}")
+                elif kind and ledger.resources[resources[key]].kind != kind:
+                    err("ledger.resource_kind", path, f"expected {kind} for {key!r}")
+
+            def check_bundle(bundle: ResourceBundle3D, path: str, kind: str | None = None) -> None:
                 for key, index in collect_ids(bundle, path, "resource_id").items():
-                    if key not in resources:
-                        err("ledger.unknown_resource", f"{path}[{index}].resource_id", f"unknown resource {key!r}")
+                    check_resource(key, f"{path}[{index}].resource_id", kind)
 
             for i, entity in enumerate(model.entities):
                 if (rule := entity.components.interactable) and rule.token_id in resources:
@@ -261,6 +266,25 @@ def validate_game_ir(
                 check_account(exchange.recipient_id, f"{path}.recipient_id")
                 check_bundle(exchange.price, f"{path}.price")
                 check_bundle(exchange.grant, f"{path}.grant")
+            recipes = collect_ids(ledger.recipes, "ledger.recipes", "recipe_id")
+            for i, recipe in enumerate(ledger.recipes):
+                path = f"ledger.recipes[{i}]"
+                check_bundle(recipe.ingredients, f"{path}.ingredients", "item")
+                check_resource(recipe.product_id, f"{path}.product_id", "item")
+            if order := ledger.order:
+                if order.recipe_id not in recipes:
+                    err("order.unknown_recipe", "ledger.order.recipe_id", f"unknown recipe {order.recipe_id!r}")
+                check_resource(order.payment.resource_id, "ledger.order.payment.resource_id", "currency")
+                for field, body in (("station_id", "static"), ("customer_id", "actor")):
+                    key = getattr(order, field)
+                    entity = owners.get(key)
+                    if (
+                        entity is None
+                        or (entity.components.body or "static") != body
+                        or entity.components.interactable
+                        or key in exchanges
+                    ):
+                        err("order.invalid_owner", f"ledger.order.{field}", f"expected unbound {body}, got {key!r}")
         if graph is not None:
             collect_ids(graph.modes, "mode_graph.modes", "mode_id")
             _check_mode_references(graph, zone_ids, {e.entity_id: e.zone_id for e in model.entities}, err, warn)
