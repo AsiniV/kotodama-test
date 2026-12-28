@@ -672,5 +672,9 @@ func _publish_rewards(feedback := "") -> void:
 			"available": _state.applied_operations.has(rule.requires),
 			"used": _state.entities[id].has("exchanges"),
 		}
+		if rule.has("recipe_id"):
+			offers[id].recipe = rule.recipe_id
+			offers[id].home = _state.entities[id].zone_id
+			offers[id].local = offers[id].home == _state.zone_snapshot.zone_id
 	var damage := int(_state.entities[_state.player_id].combat.melee.damage)
 	get_node("/root/SignalBus").emit_signal(&"module_rewards_3d", damage, offers, feedback)

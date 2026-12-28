@@ -42,6 +42,12 @@ func _rewards(damage: int, offers: Dictionary, feedback: String) -> void:
 		var status := "E" if offer.available else "Locked"
 		if not offer.available and not offer.loot_id.is_empty():
 			lines.append("Locked    %s    ·    Find %s" % [id, offer.loot_id])
+		elif offer.has("recipe"):
+			if not offer.local:
+				lines.append("Return to %s with %s" % [offer.home, offer.loot_id])
+			else:
+				var use := "Served" if offer.used else "E at %s with %s" % [id, _amounts(offer.price)]
+				lines.append("Recipe unlocked    %s    ·    %s" % [offer.recipe, use])
 		elif not offer.used:
 			lines.append("%s    %s    ·    %s → %s" % [status, id, _amounts(offer.price), _amounts(offer.grant)])
 	text = "\n".join(lines)

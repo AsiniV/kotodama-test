@@ -1,0 +1,14 @@
+[
+  {
+    "name": "coffee",
+    "text": "В 3D-кафе у меня 0 монет. Есть ингредиенты для одной чашки. Подай кофе за 6 монет, купи оружие за 4 и спустись через люк. Победи стража и принеси кристалл в кафе, чтобы открыть новый рецепт",
+    "initial": 0, "paid": 6, "price": 4, "change": 2,
+    "drink": "coffee", "enemy": "guard", "loot": "crystal"
+  },
+  {
+    "name": "tea",
+    "text": "В 3D-чайной (ID teahouse) у меня 0 монет и листья для одной чашки. Подай чай (ID tea) за 11 монет, купи копьё (ID spear) за 7 и спустись через люк в склеп (ID crypt). Победи голема (ID golem) и принеси янтарь (ID amber) в чайную, чтобы открыть новый рецепт (ID nectar).",
+    "initial": 0, "paid": 11, "price": 7, "change": 4,
+    "drink": "tea", "enemy": "golem", "loot": "amber", "weapon": "spear", "cafe": "teahouse", "dungeon": "crypt", "recipe": "nectar"
+  }
+]

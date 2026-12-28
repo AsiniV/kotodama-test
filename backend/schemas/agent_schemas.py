@@ -1104,8 +1104,24 @@ class GamePlan3D(_IR3Model):
     navigation: bool = False
 
 
+class CafeLoop3D(_IR3Model):
+    """Terms of one drink, one weapon and one loot recipe. No executable fields."""
+
+    cafe: WorldId
+    dungeon: WorldId
+    ingredient: WorldId
+    drink: WorldId
+    payment: int = Field(gt=0, le=2_147_483_647)
+    weapon: WorldId
+    price: int = Field(gt=0, le=2_147_483_647)
+    enemy: WorldId
+    loot: WorldId
+    recipe: WorldId
+
+
 class PlannerReply3D(_IR3Model):
     unsupported: list[WorldId] = Field(max_length=32)
+    cafe_loop: CafeLoop3D | None = None
     plan: GamePlan3D | None = None
 
     @model_validator(mode="wrap")

@@ -1,0 +1,25 @@
+H12 regression probes on 2026-12-28. Same local Qwen3 and unchanged H12 prompts.
+BASE 52006da8d5ac5bdb2dd8ad04ece9f6a9a55ce267
+The Web probes used the same Next.js form against each FastAPI checkout.
+
+MUSEUM from tests/generation/ir3_web_live.py
+BASE plan_from_prompt
+{"counter_side": "right", "start_zone_id": "museum", "zones": ["museum", "gallery"], "entities": [{"entity_id": "kiosk", "zone_id": "museum", "body": "static"}, {"entity_id": "door", "zone_id": "museum", "body": "trigger"}, {"entity_id": "return_door", "zone_id": "gallery", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "kiosk", "token_id": "ticket"}], "transitions": [{"trigger_id": "door", "target_zone_id": "gallery", "action": "interact"}, {"trigger_id": "return_door", "target_zone_id": "museum", "action": "interact"}], "combat_zones": [], "navigation": false}
+Before scoping the compact example to recipe requests
+{"counter_side": "left", "start_zone_id": "museum", "zones": ["museum", "gallery"], "entities": [{"entity_id": "kiosk", "zone_id": "museum", "body": "static"}, {"entity_id": "door", "zone_id": "museum", "body": "trigger"}, {"entity_id": "return_path", "zone_id": "gallery", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "kiosk", "token_id": "ticket"}], "transitions": [{"trigger_id": "door", "target_zone_id": "gallery", "action": "interact"}, {"trigger_id": "return_path", "target_zone_id": "museum", "action": "interact"}], "combat_zones": [], "navigation": false}
+E             At index 2 diff: 'left' != 'right'
+After scoping the example
+{"counter_side": "right", "start_zone_id": "museum", "zones": ["museum", "gallery"], "entities": [{"entity_id": "kiosk", "zone_id": "museum", "body": "static", "combat": null, "brain": null}, {"entity_id": "door", "zone_id": "museum", "body": "trigger", "combat": null, "brain": null}, {"entity_id": "return_door", "zone_id": "gallery", "body": "trigger", "combat": null, "brain": null}], "actions": [{"action": "grant_token", "entity_id": "kiosk", "token_id": "ticket"}], "transitions": [{"trigger_id": "door", "target_zone_id": "gallery", "action": "interact", "requires_entity_id": null}, {"trigger_id": "return_door", "target_zone_id": "museum", "action": "interact", "requires_entity_id": null}], "ledger": null, "player_combat": null, "combat_zones": [], "navigation": false}
+museum played through Играть with matching html/js/wasm/pck IDs
+
+CAFE from tests/generation/ir3_web_live.py
+BASE plan_from_prompt
+{"counter_side": "left", "start_zone_id": "cafe", "zones": ["cafe", "warehouse"], "entities": [{"entity_id": "counter", "zone_id": "cafe", "body": "static"}, {"entity_id": "door_to_warehouse", "zone_id": "cafe", "body": "trigger"}, {"entity_id": "return_door", "zone_id": "warehouse", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "counter", "token_id": "token"}], "transitions": [{"trigger_id": "door_to_warehouse", "target_zone_id": "warehouse", "action": "interact", "requires_entity_id": "counter"}, {"trigger_id": "return_door", "target_zone_id": "cafe", "action": "interact"}], "combat_zones": [], "navigation": true}
+BASE python -m pytest 'tests/generation/ir3_web_live.py::test_ir3_web_live[cafe]' -q -s -rs -p no:libtmux
+E       assert 'project_id' in {'game_ir': {'entities': [{'components': {'body': 'static', 'brain': None, 'combat': None, 'interactable': {'action': ...д с камерой за спиной и вернись в кафе к изометрической камере. Показывай число жетонов. Второй жетон получать нельзя'}
+1 failed, 2 warnings in 4.33s
+H20 plan_from_prompt
+{"counter_side": "left", "start_zone_id": "cafe", "zones": ["cafe", "warehouse"], "entities": [{"entity_id": "counter", "zone_id": "cafe", "body": "static"}, {"entity_id": "door_to_warehouse", "zone_id": "cafe", "body": "trigger"}, {"entity_id": "return_door", "zone_id": "warehouse", "body": "trigger"}], "actions": [{"action": "grant_token", "entity_id": "counter", "token_id": "token"}], "transitions": [{"trigger_id": "door_to_warehouse", "target_zone_id": "warehouse", "action": "interact", "requires_entity_id": "counter"}, {"trigger_id": "return_door", "target_zone_id": "cafe", "action": "interact"}], "combat_zones": [], "navigation": true}
+H20 make test-ir3-web-live
+E       assert 'project_id' in {'game_ir': {'entities': [{'components': {'body': 'static', 'brain': None, 'combat': None, 'interactable': {'action': ...д с камерой за спиной и вернись в кафе к изометрической камере. Показывай число жетонов. Второй жетон получать нельзя'}
+1 failed, 2 passed, 9 warnings in 67.22s (0:01:07)

@@ -19,6 +19,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.ir_validator import validate_game_ir
 
+OVERHEAD_YAW = 22
 MAIN_SCENE = "scenes/room_3d.tscn"
 SIGNAL_BUS = "scripts/core/signal_bus.gd"
 INPUT_MANAGER = "scripts/core/input_manager.gd"
@@ -157,7 +158,7 @@ class _Scene:
             self.geometry(body, material, size)
 
         # Orthographic framing of the projected room bounds at the candidate's 16:9 aspect ratio.
-        pitch, yaw = math.radians(50), math.radians(22)
+        pitch, yaw = math.radians(50), math.radians(OVERHEAD_YAW)
         horizontal = w * math.cos(yaw) + d * math.sin(yaw)
         depth = w * math.sin(yaw) + d * math.cos(yaw)
         # Camera3D's orthographic size and clipping distances are world-space lengths.
@@ -167,7 +168,8 @@ class _Scene:
         iso_size = 1.15 * extent * (w + d + 2 * h) / math.sqrt(6)
         distance = w + d + h
         pivot = self.node(
-            "View", "Node3D", parent, f"position = Vector3(0, {h/2}, 0)", "rotation_degrees = Vector3(-50, 22, 0)"
+            "View", "Node3D", parent, f"position = Vector3(0, {h/2}, 0)",
+            f"rotation_degrees = Vector3(-50, {OVERHEAD_YAW}, 0)",
         )
         self.node(
             "Camera3D",
@@ -393,8 +395,15 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
                     if cmd.command == "equip":
                         entities[source]["exchange"]["requires"] = f"order:{order.order_id}:served"
                     elif cmd.command == "unlock":
-                        entities[cmd.exchange_id]["exchange"]["requires"] = f"reward:{reward.rule_id}"
-                        entities[cmd.exchange_id]["exchange"]["loot_id"] = source
+                        offer = entities[cmd.exchange_id]["exchange"]
+                        offer["requires"] = f"reward:{reward.rule_id}"
+                        offer["loot_id"] = source
+                        for other in ledger.recipes:
+                            if (other.recipe_id != order.recipe_id
+                                    and offer["price"] == {i.resource_id: i.quantity for i in other.ingredients}
+                                    and offer["grant"] == {other.product_id: 1}):
+                                offer["recipe_id"] = other.recipe_id
+                                break
                 seed["rewards"] = rules
     return json.dumps(seed, allow_nan=False, sort_keys=True)
 

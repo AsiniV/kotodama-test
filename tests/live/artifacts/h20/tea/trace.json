@@ -1,0 +1,691 @@
+{
+  "text": "В 3D-чайной (ID teahouse) у меня 0 монет и листья для одной чашки. Подай чай (ID tea) за 11 монет, купи копьё (ID spear) за 7 и спустись через люк в склеп (ID crypt). Победи голема (ID golem) и принеси янтарь (ID amber) в чайную, чтобы открыть новый рецепт (ID nectar).",
+  "terms": {
+    "cafe": "teahouse",
+    "dungeon": "crypt",
+    "ingredient": "leaves",
+    "drink": "tea",
+    "payment": 11,
+    "weapon": "spear",
+    "price": 7,
+    "enemy": "golem",
+    "loot": "amber",
+    "recipe": "nectar"
+  },
+  "project_id": "daa40764-21e8-4687-8669-3232c6222358",
+  "job_id": "aaf74147-52d3-45b4-ae78-4177e768f990",
+  "chromium": "161.0.8219.4",
+  "starts": [
+    "new",
+    "loaded",
+    "loaded",
+    "loaded"
+  ],
+  "samples": {
+    "start": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "requested",
+      "inventory": {
+        "leaves": 1
+      },
+      "health": {
+        "golem": 6,
+        "player": 24
+      },
+      "applied_operations": {}
+    },
+    "cooking": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "cooking",
+      "inventory": {
+        "leaves": 0
+      },
+      "health": {
+        "golem": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      }
+    },
+    "ready": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "ready",
+      "inventory": {
+        "leaves": 0,
+        "tea": 1
+      },
+      "health": {
+        "golem": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      }
+    },
+    "paid": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 11
+      },
+      "health": {
+        "golem": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        }
+      }
+    },
+    "armed": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1
+      },
+      "health": {
+        "golem": 6,
+        "player": 24
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        }
+      }
+    },
+    "combat": {
+      "zone": "crypt",
+      "mode_id": "combat",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1
+      },
+      "health": {
+        "golem": 6,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        }
+      }
+    },
+    "won": {
+      "zone": "crypt",
+      "mode_id": "combat",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "restored_loot": {
+      "zone": "crypt",
+      "mode_id": "combat",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "returned": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "restored_cafe": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        }
+      }
+    },
+    "used": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 0,
+        "nectar": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        },
+        "exchange:menu:1": {
+          "action": "exchange",
+          "owner_id": "menu",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      }
+    },
+    "retry": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 0,
+        "nectar": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        },
+        "exchange:menu:1": {
+          "action": "exchange",
+          "owner_id": "menu",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      }
+    },
+    "restored_product": {
+      "zone": "teahouse",
+      "mode_id": "walk",
+      "order": "served",
+      "inventory": {
+        "leaves": 0,
+        "tea": 0,
+        "coins": 4,
+        "spear": 1,
+        "amber": 0,
+        "nectar": 1
+      },
+      "health": {
+        "golem": 0,
+        "player": 23
+      },
+      "applied_operations": {
+        "order:cup:cooking": {
+          "action": "cooking",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:ready": {
+          "action": "ready",
+          "owner_id": "bar",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "order:cup:served": {
+          "action": "served",
+          "owner_id": "guest",
+          "actor_id": "player",
+          "order_id": "cup"
+        },
+        "exchange:shop:1": {
+          "action": "exchange",
+          "owner_id": "shop",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "reward:arm": {
+          "action": "equip",
+          "cause": "exchange:shop:1",
+          "actor_id": "player"
+        },
+        "defeat:golem": {
+          "action": "defeat",
+          "actor_id": "player",
+          "owner_id": "golem"
+        },
+        "reward:drop": {
+          "action": "grant",
+          "cause": "defeat:golem",
+          "actor_id": "player"
+        },
+        "reward:learn": {
+          "action": "unlock",
+          "cause": "reward:drop",
+          "actor_id": "player"
+        },
+        "exchange:menu:1": {
+          "action": "exchange",
+          "owner_id": "menu",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      }
+    }
+  }
+}

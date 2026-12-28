@@ -1579,7 +1579,8 @@ class OrchestratorService:
         try:
             if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
                 report = await play_round_trip(Path(state["godot_project_path"]), planned.plan)
-                return {"playtest_report": report, "messages": ["✓ 3D round trip passed, one token after retry"]}
+                outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"
+                return {"playtest_report": report, "messages": [f"✓ 3D round trip passed, {outcome}"]}
             config = PlaytestConfig(
                 workspace_path=str(Path(state["godot_project_path"]).parent),
                 max_frames=900,
