@@ -1,0 +1,38 @@
+H35 on Fedora 45, 2026-12-28. Selected output of local opt-in runs.
+BLENDER_DIR and GODOT_WORKER_SOCKET pointed to local isolated workers.
+/usr/bin/time -v make test-ir3-clip-control-live
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/live/ir3_clip_control.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+direct 4.3-stable (official) ['idle', 'walk', 'attack', 'idle'] [{'arm': 76, 'body': 32229033330, 'clip': 'attack', 'damage': 3, 'hp': 5, 'ms': 0, 'reported_hp': 5, 'source': 'player', 'speed': 0, 'target': 'wolf', 'tick': 58, 'time': 0.300000011920929, 'x': 0.307830691337585, 'z': 0.394005388021469}]
+cafe 4.3-stable (official) ['work', 'walk', 'attack', 'work'] [{'arm': 76, 'body': 34443625851, 'clip': 'attack', 'damage': 1, 'hp': 0, 'ms': 3050.00000000001, 'reported_hp': 0, 'source': 'ada', 'speed': 0, 'target': 'wolf', 'tick': 159, 'time': 0.300000011920929, 'x': 0.349998354911804, 'z': 1.15000009536743}]
+solo 4.3-stable (official) ['work', 'walk', 'idle', 'work'] []
+3 passed in 42.87s
+	Command being timed: "make test-ir3-clip-control-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:43.14
+	Exit status: 0
+
+H34 library probe and H05 command with automatic walk playback, followed by H30 bind-pose checks.
+DRI_PRIME=pci-0000_c9_00_0 IR3_WEB_GPU=8060S /usr/bin/time -v make test-ir3-rig-live test-ir3-geometry-live
+python -m pytest tests/live/ir3_rig.py -q -s -rs -p no:libtmux
+native 4.3.stable.official.77dcf97d8 llvmpipe (LLVM 23.1.5, 256 bits) ['attack', 'idle', 'walk', 'work'] drift 0 H05 1.00000011920929
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [960, 540]}
+web 4.3.stable.official.77dcf97d8 WebKit WebGL ['attack', 'idle', 'walk', 'work'] drift 0 H05 1.00000011920929
+5 passed, 5 warnings in 45.45s
+python -m pytest tests/live/ir3_geometry.py -q -s -rs -p no:libtmux
+1 passed in 11.34s
+	Command being timed: "make test-ir3-rig-live test-ir3-geometry-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:57.81
+	Exit status: 0
+
+Additional live regressions. The first run ended after H14 and H15 was restarted.
+python -m pytest tests/live/ir3_order.py -q -s -rs -p no:libtmux
+5 passed in 94.61s (0:01:34)
+python -m pytest tests/live/ir3_melee.py -q -s -rs -p no:libtmux
+2 passed in 39.77s
+python -m pytest tests/live/ir3_brain.py -q -s -rs -p no:libtmux
+1 passed in 19.52s
+python -m pytest tests/live/ir3_walk.py -q -s -rs -p no:libtmux
+1 passed in 13.26s
+python -m pytest tests/live/ir3_squad_combat.py -q -s -rs -p no:libtmux
+3 passed in 55.33s

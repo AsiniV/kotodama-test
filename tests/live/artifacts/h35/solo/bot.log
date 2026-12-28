@@ -1,0 +1,12 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Style3D: ink
+Local save: new
+H35 {"case":"solo","display":"X11","frames":[{"arm":66.11,"body":32933676405,"clip":"work","hp":0,"ms":3316.66666666667,"speed":0,"tick":34,"time":0.283333333333333,"x":-1.89999997615814,"z":0},{"arm":-21.33,"body":32933676405,"clip":"walk","hp":0,"ms":3183.33333333334,"speed":2.99999690055847,"tick":42,"time":0.133333195580377,"x":-1.50000035762787,"z":0},{"arm":-0.6,"body":32933676405,"clip":"idle","hp":0,"ms":2650.00000000001,"speed":0,"tick":74,"time":0.05,"x":-0.05000062286854,"z":-0.00000011402622},{"arm":66.11,"body":32933676405,"clip":"work","hp":0,"ms":1783.33333333335,"speed":0,"tick":126,"time":0.283333333333333,"x":-1.80000007152557,"z":0.0000000515486213714667}],"hero_clip":"work","hits":[],"hz":60,"max_error_m":0,"modes":["walk"],"ready":{"arm":-1.4,"body":32933676405,"clip":"idle","hp":0,"ms":0,"speed":0,"tick":240,"time":0.116666666666667,"x":-1.80000007152557,"z":0.0000000515486213714667},"renderer":"llvmpipe (LLVM 23.1.5, 256 bits)","starts":[],"tea":1,"version":"4.3-stable (official)"}

@@ -30,6 +30,11 @@ signal module_check_resource_3d(resource_id: String, quantity: int, result: Dict
 signal module_read_combat_3d(entity_id: String, result: Dictionary)
 signal module_request_melee_3d(actor_id: String)
 signal module_check_melee_3d(actor_id: String, result: Dictionary)
+signal module_melee_started_3d(view: int, target_id: String)
+signal module_melee_contact_3d(actor_id: String, view: int, result: Dictionary)
+signal module_melee_finished_3d(actor_id: String, view: int)
+signal module_cancel_melee_3d(view: int)
+signal module_target_position_3d(target_id: String, result: Dictionary)
 signal module_damaged_3d(target_id: String, actor_id: String, damage: int, health: int)
 signal module_defeated_3d(target_id: String, actor_id: String, operation_id: String)
 signal module_brain_context_3d(body: CharacterBody3D, station_id: String, result: Dictionary)
@@ -47,6 +52,7 @@ var _elapsed := 0.0
 var _installed := false
 var _state: Dictionary
 var _recovering := {}
+var _swings := {} # Live view reservations only. Never replay a wind-up from a save.
 var _order_paused := false
 var _offers := {}
 var _building := false
@@ -112,6 +118,8 @@ func _enter_tree() -> void:
 	bus.connect(&"module_check_resource_3d", _check_resource)
 	bus.connect(&"module_read_combat_3d", _read_combat)
 	bus.connect(&"module_request_melee_3d", _melee)
+	bus.connect(&"module_melee_contact_3d", _contact)
+	bus.connect(&"module_melee_finished_3d", _finish_melee)
 	bus.connect(&"module_level_loaded", _loaded)
 
 
@@ -296,22 +304,58 @@ func _read_combat(entity_id: String, result: Dictionary) -> void:
 
 
 func _melee(actor_id: String) -> void:
+	if _swings.has(actor_id):
+		return # H17 requests on every tick in range, including recovery.
+	var check := {}
+	var target := _melee_target(actor_id, check)
+	if target.is_empty():
+		return
+	if not check.has("view"):
+		_strike(actor_id, target) # Original H15 timing for bodies without a rig.
+		return
+	_swings[actor_id] = {"view": check.view, "target": target, "victim": check.views[target]}
+	get_node("/root/SignalBus").emit_signal(&"module_melee_started_3d", check.view, target)
+
+
+func _finish_melee(actor_id: String, view: int) -> void:
+	if _swings.get(actor_id, {}).get("view") == view:
+		_swings.erase(actor_id)
+
+
+func _contact(actor_id: String, view: int, result: Dictionary) -> void:
+	var swing: Dictionary = _swings.get(actor_id, {})
+	if swing.get("view") != view or swing.has("spent"):
+		return
+	# Re-query the live registry, input mode and H17 lock. A new body with
+	# the same world ID, or a closer bystander, cannot inherit this strike.
+	var check := {}
+	var target := _melee_target(actor_id, check, swing.target)
+	if target.is_empty() or check.get("contact") != view or check.get("view") != view \
+			or check.views[target] != swing.victim:
+		return
+	swing.spent = true
+	result.hit = true
+	_strike(actor_id, target)
+
+
+func _melee_target(actor_id: String, check: Dictionary, locked := "") -> String:
 	var actor: Dictionary = _state.entities.get(actor_id, {})
 	if actor.get("health", 0) <= 0 or actor.zone_id != _state.zone_snapshot.zone_id or _recovering.has(actor_id):
-		return
+		return ""
 	var rule: Dictionary = actor.combat.get("melee", {})
 	if rule.is_empty():
-		return
+		return ""
 	var bus := get_node("/root/SignalBus")
-	var check := {}
 	bus.emit_signal(&"module_check_melee_3d", actor_id, check)
 	if not check.get("allowed", false) or not check.has("distances"):
-		return
+		return ""
 
 	# A capsule can overlap the sphere before the actor's origin is in range.
 	var nearest := ""
 	var best := INF
 	for id: String in check.distances:
+		if not locked.is_empty() and id != locked:
+			continue
 		# A squad swing may only hit the ordered ID, even with a closer opponent.
 		# It still needs the same live overlap, range, team and cooldown checks.
 		if check.get("focused", false) and id != check.target_id:
@@ -323,10 +367,16 @@ func _melee(actor_id: String) -> void:
 		if distance <= rule.radius * rule.radius and (distance < best or (distance == best and id < nearest)):
 			nearest = id
 			best = distance
-	if nearest.is_empty() or (actor.has("brain") and check.get("target_id", "") != nearest):
-		return
+	if actor.has("brain") and check.get("target_id", "") != nearest:
+		return ""
+	return nearest
 
-	# A single synchronous commit per press. Reentrant callbacks see the cooldown and journal.
+
+func _strike(actor_id: String, nearest: String) -> void:
+	# Both paths commit once. Reentrant callbacks see the cooldown and journal.
+	var bus := get_node("/root/SignalBus")
+	var actor: Dictionary = _state.entities[actor_id]
+	var rule: Dictionary = actor.combat.melee
 	var target: Dictionary = _state.entities[nearest]
 	var damage := mini(target.health, int(rule.damage))
 	var health: int = target.health - damage

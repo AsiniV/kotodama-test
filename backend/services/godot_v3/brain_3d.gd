@@ -86,6 +86,8 @@ func _change(next: State, intent := "", target := "") -> void:
 	if state != next and next not in ALLOWED[state]:
 		push_error("Illegal actor transition %s -> %s" % [State.keys()[state], State.keys()[next]])
 		return
+	if state == State.ATTACK:
+		_bus.emit_signal(&"module_cancel_melee_3d", _body.get_instance_id())
 	_active = false
 	_pending = false
 	state = next
