@@ -58,11 +58,14 @@ def _catalog(ir: GameIRV3, reached: set[ModeState3D]) -> dict[ModeState3D, list[
         if edge.condition is False:
             continue
         guard = edge.condition
+        need = ("token", guard.flag) if isinstance(guard, RuntimeFlag3D) else None
+        if ir.build and ir.build.requires_defeat and "build" in modes[edge.target.mode_id].allowed_actions:
+            need = ("defeated", ir.build.requires_defeat)
         actions[edge.source].append(
             _Action(
                 ("entered", edge.trigger_id),
                 target=edge.target,
-                needs=("token", guard.flag) if isinstance(guard, RuntimeFlag3D) else None,
+                needs=need,
                 hold=guard if isinstance(guard, ResourceAmount3D) else None,
             )
         )

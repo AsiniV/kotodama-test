@@ -79,7 +79,8 @@ INTERACTION_SCRIPTS = {
 
 class _Scene:
     def __init__(
-        self, scripts: dict[str, str], player_team: str | None, rewards: bool, selection: bool, build: bool
+        self, scripts: dict[str, str], player_team: str | None, rewards: bool, selection: bool, build: bool,
+        courtyard: bool = False,
     ) -> None:
         self.player_team = player_team
         self.rewards = rewards
@@ -92,7 +93,8 @@ class _Scene:
                 for key, file in scripts.items()
             ],
             '[ext_resource type="Shader" path="res://scripts/modules/floor.gdshader" id="Grid"]',
-            '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")',
+            '[sub_resource type="ShaderMaterial" id="Floor"]\nshader = ExtResource("Grid")'
+            + ("\nshader_parameter/courtyard = true" if courtyard else ""),
         ]
         materials = {**MATERIALS, "Ally": "0.24, 0.66, 0.98, 1"} if player_team else MATERIALS
         if selection:
@@ -152,7 +154,7 @@ class _Scene:
         if visible:
             self.node("Visual", "MeshInstance3D", parent, *offset, f'mesh = SubResource("Mesh{index}")')
 
-    def room(self, parent: str, room: Room3D, scale: Vector3) -> None:
+    def room(self, parent: str, room: Room3D, scale: Vector3, yaw_degrees: int = OVERHEAD_YAW) -> None:
         w, d, h = room.width, room.depth, room.height
         for name, position, size, material in (
             ("Floor", (0, -0.1, 0), (w, 0.2, d), "Floor"),
@@ -165,7 +167,7 @@ class _Scene:
             self.geometry(body, material, size)
 
         # Orthographic framing of the projected room bounds at the candidate's 16:9 aspect ratio.
-        pitch, yaw = math.radians(50), math.radians(OVERHEAD_YAW)
+        pitch, yaw = math.radians(50), math.radians(yaw_degrees)
         horizontal = w * math.cos(yaw) + d * math.sin(yaw)
         depth = w * math.sin(yaw) + d * math.cos(yaw)
         # Camera3D's orthographic size and clipping distances are world-space lengths.
@@ -176,7 +178,7 @@ class _Scene:
         distance = w + d + h
         pivot = self.node(
             "View", "Node3D", parent, f"position = Vector3(0, {h/2}, 0)",
-            f"rotation_degrees = Vector3(-50, {OVERHEAD_YAW}, 0)",
+            f"rotation_degrees = Vector3(-50, {yaw_degrees}, 0)",
         )
         self.node(
             "Camera3D",
@@ -433,6 +435,8 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
             "price": {build.price.resource_id: build.price.quantity},
             "half_extent": [room.width / 2, room.depth / 2],
         }
+        if build.requires_defeat:
+            seed["build"]["requires_defeat"] = build.requires_defeat
     if ledger := ir.ledger:
         seed["resources"] = {r.resource_id: r.kind for r in ledger.resources}
         for inventory in ledger.initial:
@@ -525,12 +529,14 @@ def _scene(
     zone_scripts = {"Interactable", "Combat"}
     if any(e.zone_id == zone.zone_id and e.components.brain for e in ir.entities):
         zone_scripts.update(("Walk", "Brain"))
+    workshop = bool(ir.build and ir.build.requires_defeat)
     scene = _Scene(
         scripts if main else {k: v for k, v in scripts.items() if k in zone_scripts},
         ir.player_combat.team if ir.player_combat else None,
         rewards=bool(ir.ledger and ir.ledger.rewards),
         selection="Selection" in scripts,
         build=ir.build is not None,
+        courtyard=workshop and zone.zone_id == ir.start_zone_id,
     )
     if main:
         scene.node(
@@ -556,7 +562,8 @@ def _scene(
         *([f"metadata/build_exits = {json.dumps(exits)}"] if ir.build and zone.zone_id == ir.start_zone_id else []),
     )
     parent = f"Zone_{zone.zone_id}" if main else "."
-    scene.room(parent, zone.room, zone.transform.scale)
+    # Align the walk camera with the courtyard grid for the continuous cafe floor.
+    scene.room(parent, zone.room, zone.transform.scale, 0 if workshop else OVERHEAD_YAW)
     if ir.navigation or ir.build:
         scene.node("Walkable", "NavigationRegion3D", parent, "use_edge_connections = false")
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
@@ -567,7 +574,11 @@ def _scene(
     for entity in ir.entities:
         if entity.zone_id == zone.zone_id:
             body = entity.components.body or inferred.get(entity.entity_id, "static")
-            scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""))
+            path = scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""))
+            if workshop and (body == "trigger" or entity.entity_id == "gate"):
+                label = entity.entity_id.split("_switch")[0]
+                scene.node("Sign", "Label3D", path, f'text = "{label}"', "position = Vector3(0, 1.65, 0)",
+                           "billboard = 1", "font_size = 34", "pixel_size = 0.012", "outline_size = 10")
     if not main:
         return scene.render()
 

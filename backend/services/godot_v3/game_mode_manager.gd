@@ -62,6 +62,9 @@ func _ready() -> void:
 	_bus.connect(&"module_check_melee_3d", _check_melee)
 	if _room.has_node("HUD/Build"):
 		_bus.connect(&"module_check_build_3d", _check_build)
+	if _construction != null and _order != null:
+		_bus.connect(&"module_selection_changed_3d", func(ids): print("Squad: ", ",".join(ids)))
+		_bus.connect(&"module_group_order_changed_3d", func(order): print("Order: ", order.status))
 	_bus.connect(&"module_brain_context_3d", _brain_context)
 	_bus.connect(&"module_order_3d", _cafe_order)
 	var session := {}
@@ -167,6 +170,14 @@ func _request(target: String, trigger: String, action: String, result: Dictionar
 	if edge.is_empty() or edge.target != target or edge.action != action or not _condition_met(edge.condition):
 		result.reason = "unavailable"
 		return
+	if "build" in _plan.modes[target].allowed_actions:
+		var rules := {}
+		_bus.emit_signal(&"module_read_build_3d", rules)
+		if rules.get("locked", false):
+			result.reason = "defense_pending"
+			if _label != null:
+				_label.text = "Defend the gate in RTS before building"
+			return
 	if edge.has("zone"):
 		var body := _player()
 		var area := body.get_parent().get_node_or_null("Entity_" + trigger) as Area3D

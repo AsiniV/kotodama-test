@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "name": "lighthouse",
+      "text": "Создай небольшое 3D-приключение «Мастерская у маяка». В кафе у меня 0 монет, кофе и вода на один заказ. Подай напиток гостю за 6 монет. За 4 купи клинок и войди через люк в подземелье. Победи стража и забери 3 кристалла. Во дворе включи вид сверху. Выдели рамкой бариста Миру и двух рабочих, отправь их к воротам и отбей атаку. После защиты разреши мне поставить верстак за 2 кристалла, не перекрывая вход. Вернись в кафе. Мира снова работает, верстак стоит во дворе, в кошельке 2 монеты и 1 кристалл. Сохрани прогресс.",
+      "cook": "Mira", "ingredient": "coffee", "weapon": "blade", "enemy": "guard", "loot": "crystal",
+      "paid": 6, "price": 4, "change": 2, "drop": 3, "cost": 2, "left": 1
+    },
+    {
+      "name": "harbor",
+      "text": "Создай 3D-приключение «Мастерская в гавани». В кафе у меня 0 монет, чай и вода на один заказ. Подай напиток гостю за 11 монет. За 7 купи копьё и войди через люк в подземелье. Победи голема и забери 5 янтарей. Во дворе включи вид сверху. Выдели рамкой бариста Лину и двух рабочих, отправь их к воротам и отбей атаку. После защиты разреши мне поставить верстак за 3 янтаря, не перекрывая вход. Вернись в кафе. Лина снова работает, верстак стоит во дворе, в кошельке 4 монеты и 2 янтаря. Сохрани прогресс.",
+      "cook": "Lina", "ingredient": "tea", "weapon": "spear", "enemy": "golem", "loot": "amber",
+      "paid": 11, "price": 7, "change": 4, "drop": 5, "cost": 3, "left": 2
+    }
+  ],
+  "columns": ["input", "zone", "mode", "order", "coins", "loot", "guard_defeated", "gate_defended", "benches"],
+  "steps": [
+    ["open",           "cafe",    "walk",    "requested", 0,        0,      false, false, 0],
+    ["cook",           "cafe",    "walk",    "cooking",   0,        0,      false, false, 0],
+    ["wait_ready",     "cafe",    "walk",    "ready",     0,        0,      false, false, 0],
+    ["serve",          "cafe",    "walk",    "served",    "paid",   0,      false, false, 0],
+    ["serve_again",    "cafe",    "walk",    "served",    "paid",   0,      false, false, 0],
+    ["buy",            "cafe",    "walk",    "served",    "change", 0,      false, false, 0],
+    ["hatch",          "dungeon", "combat",  "served",    "change", 0,      false, false, 0],
+    ["attack",         "dungeon", "combat",  "served",    "change", "drop", true,  false, 0],
+    ["attack_again",   "dungeon", "combat",  "served",    "change", "drop", true,  false, 0],
+    ["stairs",         "cafe",    "walk",    "served",    "change", "drop", true,  false, 0],
+    ["early_build",    "cafe",    "walk",    "served",    "change", "drop", true,  false, 0],
+    ["overview",       "cafe",    "rts",     "served",    "change", "drop", true,  false, 0],
+    ["drag_three",     "cafe",    "rts",     "served",    "change", "drop", true,  false, 0],
+    ["move_to_gate",   "cafe",    "rts",     "served",    "change", "drop", true,  false, 0],
+    ["repel",          "cafe",    "rts",     "served",    "change", "drop", true,  true,  0],
+    ["leave_overview", "cafe",    "walk",    "served",    "change", "drop", true,  true,  0],
+    ["build_mode",     "cafe",    "sandbox", "served",    "change", "drop", true,  true,  0],
+    ["block_entrance", "cafe",    "sandbox", "served",    "change", "drop", true,  true,  0],
+    ["place",          "cafe",    "sandbox", "served",    "change", "left", true,  true,  1],
+    ["place_again",    "cafe",    "sandbox", "served",    "change", "left", true,  true,  1],
+    ["leave_build",    "cafe",    "walk",    "served",    "change", "left", true,  true,  1],
+    ["cross_entrance", "dungeon", "combat",  "served",    "change", "left", true,  true,  1],
+    ["return",         "cafe",    "walk",    "served",    "change", "left", true,  true,  1],
+    ["at_counter",     "cafe",    "walk",    "served",    "change", "left", true,  true,  1],
+    ["reload",         "cafe",    "walk",    "served",    "change", "left", true,  true,  1],
+    ["reopen",         "cafe",    "walk",    "served",    "change", "left", true,  true,  1]
+  ],
+  "crew": ["cook", "worker_a", "worker_b"],
+  "gate": [4, -2],
+  "bench": [4, 2.5]
+}

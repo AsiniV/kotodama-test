@@ -1049,6 +1049,7 @@ class Build3D(_IR3Model):
 
     object_id: Literal["workbench"]
     price: ResourceAmount3D
+    requires_defeat: WorldId | None = None
 
 
 class GoalConditions3D(_IR3Model):
@@ -1180,6 +1181,35 @@ class CafeLoop3D(_IR3Model):
     enemy: WorldId
     loot: WorldId
     recipe: WorldId
+
+
+class WorkshopGoals3D(_IR3Model):
+    serve: GoalPhrase3D
+    buy: GoalPhrase3D
+    duel: GoalPhrase3D
+    defend: GoalPhrase3D
+    build: GoalPhrase3D
+    wallet: GoalPhrase3D
+
+
+class HybridLoop3D(_IR3Model):
+    """One drink, a weapon, a dungeon drop and a defended workshop."""
+
+    cook: WorldId
+    ingredient: WorldId
+    weapon: WorldId
+    enemy: WorldId
+    loot: WorldId
+    payment: int = Field(gt=0, le=2_147_483_647)
+    price: int = Field(gt=0, le=2_147_483_647)
+    drop: int = Field(gt=0, le=2_147_483_647)
+    cost: int = Field(gt=0, le=2_147_483_647)
+    phrases: WorkshopGoals3D
+
+
+class HybridReply3D(_IR3Model):
+    unsupported: list[WorldId] = Field(max_length=32)
+    hybrid_loop: HybridLoop3D | None = None
 
 
 class PlannerReply3D(_IR3Model):

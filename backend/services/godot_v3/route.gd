@@ -7,6 +7,8 @@ const KEYS := {
 var player: CharacterBody3D
 var events := []
 var scales := []
+var selected := PackedStringArray()
+var group_status := ""
 
 
 func _initialize() -> void:
@@ -17,6 +19,16 @@ func _key(action: String, down: bool) -> void:
 	var event := InputEventKey.new()
 	event.keycode = KEYS[action]
 	event.physical_keycode = event.keycode
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _pointer(step: Dictionary, down: bool) -> void:
+	var point: Array = step.end if step.action == "drag" and not down else step.point
+	var event := InputEventMouseButton.new()
+	event.position = root.get_camera_3d().unproject_position(Vector3(point[0], 0, point[1]))
+	event.button_index = MOUSE_BUTTON_RIGHT if step.action == "right" else MOUSE_BUTTON_LEFT
 	event.pressed = down
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
@@ -45,6 +57,8 @@ func _observe(action: String, ticks: int) -> Dictionary:
 	if camera != null:
 		if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
 			view = "follow"
+		elif is_equal_approx(camera.global_basis.z.y, 1.0):
+			view = "rts"
 		elif is_equal_approx(camera.global_basis.z.y, 1.0 / sqrt(3.0)):
 			view = "isometric"
 	var hud := current_scene.get_node_or_null("HUD/Tokens") as Label
@@ -78,6 +92,20 @@ func _observe(action: String, ticks: int) -> Dictionary:
 			var label := current_scene.get_node(path) as Label
 			if label.is_visible_in_tree():
 				sample.hud += label.text + "\n"
+	if state.has("build") and state.has("order"):
+		var bus := root.get_node("SignalBus")
+		var session := {}
+		var work := {}
+		bus.emit_signal(&"module_session_3d", session)
+		bus.emit_signal(&"module_check_work_3d", state.order.worker_id, work)
+		var benches := {}
+		for child in zone.get_children():
+			if child.has_meta("instance_id") and child is StaticBody3D and not child.get_node("Collision").disabled:
+				benches[child.get_meta("instance_id")] = [child.position.x, child.position.z]
+		sample.workshop = {
+			"mode": session.mode, "cook": state.order.worker_id, "working": work.get("working", false),
+			"selected": Array(selected), "group": group_status, "benches": benches,
+		}
 	events = []
 	return sample
 
@@ -117,6 +145,9 @@ func _run() -> void:
 		return
 	bus.connect(&"module_zone_finished_3d", func(source, target, reason):
 		events.append(["zone", source, target, reason]))
+	if current_scene.has_node("HUD/Construction"):
+		bus.connect(&"module_selection_changed_3d", func(ids): selected = ids)
+		bus.connect(&"module_group_order_changed_3d", func(order): group_status = order.status)
 	if current_scene.has_node("HUD/Order"):
 		bus.connect(&"module_mode_action_3d", func(mode, action, _point): events.append(["input", mode, action]))
 		bus.connect(&"module_damaged_3d", func(target, actor, damage, health):
@@ -129,11 +160,16 @@ func _run() -> void:
 	for step in plan.route:
 		var action: String = step.action
 		var start := frame
-		_key(action, true)
+		if step.has("point"):
+			_pointer(step, true)
+			_pointer(step, false)
+		else:
+			_key(action, true)
 		for tick in int(step.ticks):
 			await physics_frame
 			frame += 1
-		_key(action, false)
+		if not step.has("point"):
+			_key(action, false)
 		samples.append(_observe(action, frame - start))
 	await _capture(frame)
 	print("Route3D:report ", JSON.stringify({

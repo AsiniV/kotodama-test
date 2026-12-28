@@ -316,7 +316,9 @@ def validate_game_ir(
                     check_resource(key, f"{path}[{index}].resource_id", kind)
 
             if model.build:
-                check_resource(model.build.price.resource_id, "build.price.resource_id", "currency")
+                # A defended workshop may spend the dungeon drop directly.
+                kind = "item" if model.build.requires_defeat else "currency"
+                check_resource(model.build.price.resource_id, "build.price.resource_id", kind)
             for i, entity in enumerate(model.entities):
                 if (rule := entity.components.interactable) and rule.token_id in resources:
                     err(
@@ -924,6 +926,12 @@ def _check_build(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue) 
     if not model.build or not model.ledger or not graph or len(modes) != 1:
         err("build.binding", "build", "construction requires one catalog entry, ledger and build mode")
         return
+    if target := model.build.requires_defeat:
+        if not model.progression or not any(
+            q.mode_id == "rts" and q.effect.event == "defeated" and q.effect.source_id == target
+            for q in model.progression.quests
+        ):
+            err("build.defense", "build.requires_defeat", "bind a mandatory RTS defeat before construction")
     mode = modes[0]
     zone = next(z for z in model.zones if z.zone_id == model.start_zone_id)
     state = ModeState3D(zone_id=zone.zone_id, mode_id=mode.mode_id)
@@ -1107,6 +1115,10 @@ def _check_rewards(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue
         if rule.when.event == "granted" and rule.when.source_id not in drops:
             err("rewards.unavailable", f"{path}[{i}].when", f"no grant for {rule.when.source_id!r}")
     if squad_drops:
+        return
+    if model.build and model.build.requires_defeat and weapon and not upgrade:
+        if model.build.price.resource_id not in drops:
+            err("rewards.route", path, "construction requires a dedicated drop")
         return
     if not weapon or not upgrade or weapon == upgrade:
         err("rewards.route", path, "bind distinct weapon and upgrade exchanges")

@@ -1,0 +1,406 @@
+{
+  "counter_side": "left",
+  "start_zone_id": "cafe",
+  "zones": [
+    "cafe",
+    "dungeon"
+  ],
+  "entities": [
+    {
+      "entity_id": "bar",
+      "zone_id": "cafe",
+      "body": "static",
+      "combat": null,
+      "brain": null
+    },
+    {
+      "entity_id": "guest",
+      "zone_id": "cafe",
+      "body": "actor",
+      "combat": null,
+      "brain": null
+    },
+    {
+      "entity_id": "shop",
+      "zone_id": "cafe",
+      "body": "static",
+      "combat": null,
+      "brain": null
+    },
+    {
+      "entity_id": "hatch",
+      "zone_id": "cafe",
+      "body": "trigger",
+      "combat": null,
+      "brain": null
+    },
+    {
+      "entity_id": "stairs",
+      "zone_id": "dungeon",
+      "body": "trigger",
+      "combat": null,
+      "brain": null
+    },
+    {
+      "entity_id": "golem",
+      "zone_id": "dungeon",
+      "body": "actor",
+      "combat": {
+        "team": "red",
+        "max_health": 6,
+        "melee": {
+          "damage": 1,
+          "radius": 1.3,
+          "cooldown_ms": 1200
+        }
+      },
+      "brain": "enemy"
+    },
+    {
+      "entity_id": "Lina",
+      "zone_id": "cafe",
+      "body": "actor",
+      "combat": {
+        "team": "blue",
+        "max_health": 24,
+        "melee": {
+          "damage": 2,
+          "radius": 3.2,
+          "cooldown_ms": 600
+        }
+      },
+      "brain": "worker"
+    },
+    {
+      "entity_id": "worker_a",
+      "zone_id": "cafe",
+      "body": "actor",
+      "combat": {
+        "team": "blue",
+        "max_health": 24,
+        "melee": {
+          "damage": 2,
+          "radius": 3.2,
+          "cooldown_ms": 600
+        }
+      },
+      "brain": "worker"
+    },
+    {
+      "entity_id": "worker_b",
+      "zone_id": "cafe",
+      "body": "actor",
+      "combat": {
+        "team": "blue",
+        "max_health": 24,
+        "melee": {
+          "damage": 2,
+          "radius": 3.2,
+          "cooldown_ms": 600
+        }
+      },
+      "brain": "worker"
+    },
+    {
+      "entity_id": "raider",
+      "zone_id": "cafe",
+      "body": "actor",
+      "combat": {
+        "team": "red",
+        "max_health": 12,
+        "melee": {
+          "damage": 1,
+          "radius": 4.0,
+          "cooldown_ms": 1200
+        }
+      },
+      "brain": "enemy"
+    },
+    {
+      "entity_id": "gate",
+      "zone_id": "cafe",
+      "body": "static",
+      "combat": null,
+      "brain": null
+    }
+  ],
+  "actions": [],
+  "transitions": [
+    {
+      "trigger_id": "hatch",
+      "target_zone_id": "dungeon",
+      "action": "interact",
+      "requires_entity_id": null,
+      "requires_resource": {
+        "resource_id": "spear",
+        "quantity": 1
+      }
+    },
+    {
+      "trigger_id": "stairs",
+      "target_zone_id": "cafe",
+      "action": "interact",
+      "requires_entity_id": null,
+      "requires_resource": {
+        "resource_id": "amber",
+        "quantity": 1
+      }
+    }
+  ],
+  "ledger": {
+    "resources": [
+      {
+        "resource_id": "coins",
+        "kind": "currency"
+      },
+      {
+        "resource_id": "tea",
+        "kind": "item"
+      },
+      {
+        "resource_id": "water",
+        "kind": "item"
+      },
+      {
+        "resource_id": "drink",
+        "kind": "item"
+      },
+      {
+        "resource_id": "spear",
+        "kind": "item"
+      },
+      {
+        "resource_id": "amber",
+        "kind": "item"
+      }
+    ],
+    "initial": [
+      {
+        "owner_id": "player",
+        "items": [
+          {
+            "resource_id": "tea",
+            "quantity": 1
+          },
+          {
+            "resource_id": "water",
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "exchanges": [
+      {
+        "entity_id": "shop",
+        "source_id": "player",
+        "recipient_id": "player",
+        "price": [
+          {
+            "resource_id": "coins",
+            "quantity": 7
+          }
+        ],
+        "grant": [
+          {
+            "resource_id": "spear",
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "recipes": [
+      {
+        "recipe_id": "brew",
+        "ingredients": [
+          {
+            "resource_id": "tea",
+            "quantity": 1
+          },
+          {
+            "resource_id": "water",
+            "quantity": 1
+          }
+        ],
+        "product_id": "drink",
+        "duration_ms": 1000
+      }
+    ],
+    "order": {
+      "order_id": "cup",
+      "recipe_id": "brew",
+      "station_id": "bar",
+      "customer_id": "guest",
+      "worker_id": "Lina",
+      "payment": {
+        "resource_id": "coins",
+        "quantity": 11
+      }
+    },
+    "rewards": [
+      {
+        "rule_id": "equip",
+        "when": {
+          "event": "exchanged",
+          "source_id": "shop"
+        },
+        "then": {
+          "command": "equip",
+          "item_id": "spear",
+          "damage_bonus": 4
+        }
+      },
+      {
+        "rule_id": "drop",
+        "when": {
+          "event": "defeated",
+          "source_id": "golem"
+        },
+        "then": {
+          "resource_id": "amber",
+          "quantity": 5,
+          "command": "grant"
+        }
+      }
+    ]
+  },
+  "player_combat": {
+    "team": "blue",
+    "max_health": 24,
+    "melee": {
+      "damage": 2,
+      "radius": 1.8,
+      "cooldown_ms": 600
+    }
+  },
+  "combat_zones": [
+    "dungeon"
+  ],
+  "navigation": true,
+  "rts": true,
+  "build": {
+    "object_id": "workbench",
+    "price": {
+      "resource_id": "amber",
+      "quantity": 3
+    },
+    "requires_defeat": "raider"
+  },
+  "progression": {
+    "quests": [
+      {
+        "quest_id": "serve",
+        "phrase": "Подай напиток гостю за 11 монет.",
+        "mode_id": "walk",
+        "when": {
+          "at": null,
+          "resources": [],
+          "quests": [],
+          "workers_alive": [],
+          "built": null
+        },
+        "effect": {
+          "event": "served",
+          "source_id": "cup"
+        }
+      },
+      {
+        "quest_id": "buy",
+        "phrase": "За 7 купи копьё и войди через люк в подземелье.",
+        "mode_id": "walk",
+        "when": {
+          "at": null,
+          "resources": [],
+          "quests": [
+            "serve"
+          ],
+          "workers_alive": [],
+          "built": null
+        },
+        "effect": {
+          "event": "exchanged",
+          "source_id": "shop"
+        }
+      },
+      {
+        "quest_id": "duel",
+        "phrase": "Победи голема и забери 5 янтарей.",
+        "mode_id": "combat",
+        "when": {
+          "at": null,
+          "resources": [],
+          "quests": [
+            "buy"
+          ],
+          "workers_alive": [],
+          "built": null
+        },
+        "effect": {
+          "event": "defeated",
+          "source_id": "golem"
+        }
+      },
+      {
+        "quest_id": "defend",
+        "phrase": "Во дворе включи вид сверху. Выдели рамкой бариста Лину и двух рабочих, отправь их к воротам и отбей атаку.",
+        "mode_id": "rts",
+        "when": {
+          "at": null,
+          "resources": [],
+          "quests": [
+            "duel"
+          ],
+          "workers_alive": [],
+          "built": null
+        },
+        "effect": {
+          "event": "defeated",
+          "source_id": "raider"
+        }
+      },
+      {
+        "quest_id": "build",
+        "phrase": "После защиты разреши мне поставить верстак за 3 янтаря, не перекрывая вход.",
+        "mode_id": "sandbox",
+        "when": {
+          "at": null,
+          "resources": [],
+          "quests": [
+            "defend"
+          ],
+          "workers_alive": [],
+          "built": null
+        },
+        "effect": {
+          "event": "built",
+          "source_id": "workbench"
+        }
+      }
+    ],
+    "final": {
+      "at": {
+        "zone_id": "cafe",
+        "mode_id": "walk"
+      },
+      "resources": [
+        {
+          "resource_id": "coins",
+          "quantity": 4
+        },
+        {
+          "resource_id": "amber",
+          "quantity": 2
+        }
+      ],
+      "quests": [
+        "build"
+      ],
+      "workers_alive": [
+        "Lina",
+        "worker_a",
+        "worker_b"
+      ],
+      "built": "workbench",
+      "phrase": "Вернись в кафе. Лина снова работает, верстак стоит во дворе, в кошельке 4 монеты и 2 янтаря. Сохрани прогресс."
+    }
+  }
+}

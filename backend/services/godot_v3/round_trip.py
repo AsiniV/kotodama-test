@@ -8,8 +8,9 @@ from pydantic import BaseModel
 
 from backend.schemas.agent_schemas import GamePlan3D
 from backend.services.cafe_plan import cafe_terms
-from backend.services.godot_v3 import MAIN_SCENE, cafe_loop
+from backend.services.godot_v3 import MAIN_SCENE, cafe_loop, hybrid_loop
 from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
+from backend.services.hybrid_plan import hybrid_terms
 
 
 class RoundTripReport(BaseModel):
@@ -44,6 +45,9 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         or trace.trailing_events
     ):
         raise ValueError("Invalid 3D route environment or late events")
+    if workshop := hybrid_terms(plan):
+        hybrid_loop.verify(workshop, trace)
+        return
     if terms := cafe_terms(plan):
         cafe_loop.verify(terms, trace)
         return
@@ -97,7 +101,12 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
 
 
 async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
-    route = cafe_loop.inputs() if cafe_terms(plan) else inputs(plan)
+    if hybrid_terms(plan):
+        route = hybrid_loop.inputs()
+    elif cafe_terms(plan):
+        route = cafe_loop.inputs()
+    else:
+        route = inputs(plan)
     output = project.parent / "playtests" / "run-1"
     output.parent.mkdir(exist_ok=True)
     trace = await play_route(project, output, route)

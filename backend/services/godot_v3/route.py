@@ -26,8 +26,15 @@ class Step(_Record):
     ticks: int = Field(ge=1, le=600)
 
 
+class PointerStep(_Record):
+    action: Literal["drag", "left", "right"]
+    point: tuple[float, float]
+    end: tuple[float, float] | None = None
+    ticks: int = Field(ge=1, le=600)
+
+
 class RoutePlan(_Record):
-    route: list[Step] = Field(min_length=1, max_length=128)
+    route: list[Step | PointerStep] = Field(min_length=1, max_length=128)
 
     @property
     def max_frames(self) -> int:
@@ -40,6 +47,15 @@ class Economy(_Record):
     health: dict[str, int]
     causes: dict[str, str]
     bodies: dict[str, tuple[float, float, float]]
+
+
+class Workshop(_Record):
+    mode: str
+    cook: str
+    working: bool
+    selected: list[str]
+    group: str
+    benches: dict[str, tuple[float, float]]
 
 
 class Sample(_Record):
@@ -57,6 +73,7 @@ class Sample(_Record):
     camera: str = ""
     hud: str = ""
     economy: Economy | None = None
+    workshop: Workshop | None = None
 
 
 class Trace(_Record):
