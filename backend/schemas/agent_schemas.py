@@ -888,7 +888,7 @@ class AssetRecipe(_IR3Model):
     asset_id: WorldId
     owner_id: WorldId
     slot: AssetSlot
-    shape: Literal["table", "door", "character", "mug", "tool", "box", "cylinder", "sphere", "capsule"]
+    shape: Literal["table", "door", "character", "mug", "tool", "reward", "box", "cylinder", "sphere", "capsule"]
     details: list[AssetDetail3D] = Field(max_length=8)
     dimensions_m: AssetSize3D
     rotation_degrees: AssetRotation3D
@@ -1298,6 +1298,19 @@ class HybridLoop3D(_IR3Model):
     drop: int = Field(gt=0, le=2_147_483_647)
     cost: int = Field(gt=0, le=2_147_483_647)
     phrases: WorkshopGoals3D
+
+
+class ModelSet3D(_IR3Model):
+    room: WorldId
+    table: WorldId
+    tool: WorldId
+    reward: WorldId
+    table_width_m: float = Field(default=1.8, ge=0.4, le=4)
+
+
+class ModelSetReply3D(_IR3Model):
+    unsupported: list[WorldId] = Field(max_length=32)
+    models: ModelSet3D | None = None
 
 
 class HybridReply3D(_IR3Model):

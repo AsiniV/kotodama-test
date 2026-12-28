@@ -58,6 +58,13 @@ class Workshop(_Record):
     benches: dict[str, tuple[float, float]]
 
 
+class ModelView(_Record):
+    glb: str
+    visible: bool
+    carried: bool
+    solid: bool
+
+
 class Sample(_Record):
     action: str
     ticks: int
@@ -74,6 +81,8 @@ class Sample(_Record):
     hud: str = ""
     economy: Economy | None = None
     workshop: Workshop | None = None
+    models: dict[str, ModelView] = Field(default_factory=dict)
+    flags: dict[str, bool] = Field(default_factory=dict)
 
 
 class Trace(_Record):

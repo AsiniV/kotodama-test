@@ -1,4 +1,4 @@
-"""Acceptance for the small two-room Web profile. Only key presses cross into the H10 driver."""
+"""Acceptance for published v3 profiles. Only key presses cross into the H10 driver."""
 
 import math
 from pathlib import Path
@@ -7,8 +7,9 @@ from PIL import Image
 from pydantic import BaseModel
 
 from backend.schemas.agent_schemas import GamePlan3D
+from backend.services import model_set
 from backend.services.cafe_plan import cafe_terms
-from backend.services.godot_v3 import MAIN_SCENE, cafe_loop, hybrid_loop
+from backend.services.godot_v3 import MAIN_SCENE, cafe_loop, hybrid_loop, model_route
 from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
 from backend.services.hybrid_plan import hybrid_terms
 
@@ -45,6 +46,9 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         or trace.trailing_events
     ):
         raise ValueError("Invalid 3D route environment or late events")
+    if ids := model_set.bindings(plan):
+        model_route.verify(plan, ids, trace)
+        return
     if workshop := hybrid_terms(plan):
         hybrid_loop.verify(workshop, trace)
         return
@@ -101,7 +105,9 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
 
 
 async def play_round_trip(project: Path, plan: GamePlan3D) -> RoundTripReport:
-    if hybrid_terms(plan):
+    if model_set.bindings(plan):
+        route = model_route.inputs()
+    elif hybrid_terms(plan):
         route = hybrid_loop.inputs()
     elif cafe_terms(plan):
         route = cafe_loop.inputs()

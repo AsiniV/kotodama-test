@@ -9,6 +9,7 @@ var events := []
 var scales := []
 var selected := PackedStringArray()
 var group_status := ""
+var models := {}
 
 
 func _initialize() -> void:
@@ -42,6 +43,9 @@ func _observe(action: String, ticks: int) -> Dictionary:
 	for entity in zone.get_children():
 		if not entity.has_meta("entity_id"):
 			continue
+		# Keep the original imported instance and physical owner across reparenting.
+		if ticks == 0 and player.has_node("Grip") and entity != player and entity.has_node("Visual"):
+			models[entity] = entity.get_node("Visual")
 		var area := entity as Area3D
 		if area == null:
 			area = entity.get_node_or_null("Interactable") as Area3D
@@ -69,6 +73,17 @@ func _observe(action: String, ticks: int) -> Dictionary:
 		"areas": areas, "contacts": contacts, "events": events,
 		"inventory": state.entities[actor].inventory, "operations": state.applied_operations.keys(),
 	}
+	if player.has_node("Grip"):
+		sample.flags = state.flags.duplicate()
+		sample.models = {}
+		for body: Node in models:
+			var visual: Node3D = models[body]
+			if visual.get_child_count() != 1 or visual.get_parent() not in [body, player.get_node("Grip")]:
+				continue
+			sample.models[body.get_meta("entity_id")] = {
+				"glb": visual.get_child(0).scene_file_path, "visible": visual.is_visible_in_tree(),
+				"carried": player.is_ancestor_of(visual), "solid": not body.get_node("Collision").disabled,
+			}
 	if state.has("order") and state.has("rewards"):
 		var health := {}
 		for id: String in state.entities:

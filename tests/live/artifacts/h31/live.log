@@ -1,0 +1,25 @@
+2026-12-28T18:57:00+05:00
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+c9:00.0 Display controller: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] (rev c1)
+  Vulkan0: AMD Radeon RX 9070 XT (RADV GFX1201) (16304 MiB, 15298 MiB free)
+  Vulkan1: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 110048 MiB free)
+./llama-server -m qwen.gguf -a qwen3-h31 --host 127.0.0.1 --port 18031 -ngl 99 -dev Vulkan1 -c 16384 -np 1 -t 16 --no-webui
+drm-pdev:	0000:c9:00.0
+drm-memory-vram:	19644192 KiB
+drm-pdev:	0000:c7:00.0
+drm-memory-vram:	68 KiB
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_model_pipeline_live.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Fedora worker cgroup {'memory.max': '2147483648', 'memory.swap.max': '0', 'pids.max': '128', 'cpu.max': '200000 100000'}
+Сделай 3D-игру в мастерской (ID loft). Поставь деревянный стол (ID desk) шириной 1.8 м, слева переносимый молоток (ID hammer), справа награду в подарочной коробке (ID gift). По E подбери молоток и носи его с собой. Награду можно взять один раз по E.
+Web ZIP 6abc172f-5fdb-40b6-85e1-6dee14a41251 23ed3422-9f53-4dea-84c4-59fd2d71f1de 8304103 786ea1465e1e78038d8897e3446b613b7a05e2958b28ba745fd3ad06eff42093
+Сделай 3D-игру в мастерской (ID loft). Поставь деревянный стол (ID desk) шириной 3.2 м, слева переносимый молоток (ID hammer), справа награду в подарочной коробке (ID gift). По E подбери молоток и носи его с собой. Награду можно взять один раз по E.
+Web ZIP 86ea352c-18d4-445e-8fb7-b6313e9d9158 cf4693bf-f262-4851-a7f6-3ed834807610 8304074 c673f897d5a922760ec9755193f03c2eab566f4d5d474ca3076fcee361766b1e
+Local model HTTP calls [('127.0.0.1', 18031, '/v1/chat/completions'), ('127.0.0.1', 18031, '/v1/chat/completions')] ComfyUI calls 0
+1 passed, 14 warnings in 71.33s (0:01:11)
+	Command being timed: "make test-ir3-model-pipeline-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:12.94
+	Maximum resident set size (kbytes): 310020
+	Exit status: 0

@@ -1,0 +1,212 @@
+{
+  "prompt": "Сделай 3D-игру в мастерской (ID loft). Поставь деревянный стол (ID desk) шириной 1.8 м, слева переносимый молоток (ID hammer), справа награду в подарочной коробке (ID gift). По E подбери молоток и носи его с собой. Награду можно взять один раз по E.",
+  "project": "6abc172f-5fdb-40b6-85e1-6dee14a41251",
+  "web": "23ed3422-9f53-4dea-84c4-59fd2d71f1de",
+  "chromium": "161.0.8219.4",
+  "zip_bytes": 8304103,
+  "zip_sha256": "786ea1465e1e78038d8897e3446b613b7a05e2958b28ba745fd3ad06eff42093",
+  "models": {
+    "desk": {
+      "asset_id": "table_model",
+      "collision_owner": "room",
+      "dimensions_m": [
+        1.8,
+        0.8,
+        0.9
+      ],
+      "elapsed_ms": 327,
+      "job_id": "acd1f51f3d117dbaa622ac7c67c98a01",
+      "owner_id": "desk",
+      "pivot_m": [
+        0.0,
+        -0.4,
+        0.0
+      ],
+      "sha256": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+      "size": 2408,
+      "source_sha256": "8a2ab660cb206473f4869fda00ca5a3776473968c1541ba7cb6943e76e79529b",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS",
+      "assimp_m": [
+        1.8,
+        0.8,
+        0.9
+      ]
+    },
+    "hammer": {
+      "asset_id": "tool_model",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.56,
+        1.05,
+        0.32
+      ],
+      "elapsed_ms": 330,
+      "job_id": "0bdd9b571e2931939c33fe34d8b4f553",
+      "owner_id": "hammer",
+      "pivot_m": [
+        0.0,
+        -0.21,
+        0.0
+      ],
+      "sha256": "1270e25a8392f4568fb57eb27a1207ef3d2ee4f7447fb646b164c5e7e00e4b2d",
+      "size": 2080,
+      "source_sha256": "1acb7d0d539645998803a4a5ecab838e0175df8ec4776b7c45cc39112f1a8942",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS",
+      "assimp_m": [
+        0.56,
+        1.05,
+        0.32
+      ]
+    },
+    "gift": {
+      "asset_id": "reward_model",
+      "collision_owner": "room",
+      "dimensions_m": [
+        0.82,
+        0.85,
+        0.82
+      ],
+      "elapsed_ms": 319,
+      "job_id": "196263956bff67eb43851365c6aa4824",
+      "owner_id": "gift",
+      "pivot_m": [
+        0.0,
+        -0.425,
+        0.0
+      ],
+      "sha256": "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+      "size": 2332,
+      "source_sha256": "d054e969b296daab54036120a19817ae66ea5c4a3360398e76ecb6a0e5cddad7",
+      "status": "ok",
+      "version": "Blender 4.5.18 LTS",
+      "assimp_m": [
+        0.82,
+        0.85,
+        0.82
+      ]
+    }
+  },
+  "stages": {
+    "queue": [
+      0.01052
+    ],
+    "setup": [
+      0.027147
+    ],
+    "integrate_godot": [
+      1.139274
+    ],
+    "playtest": [
+      10.479481
+    ],
+    "commit": [
+      0.01592
+    ]
+  },
+  "states": {
+    "start": {
+      "pixels": {
+        "desk": 4908,
+        "hammer": 790,
+        "gift": 2648
+      },
+      "hammer_x": 444.0,
+      "flags": {},
+      "operations": {},
+      "player": [
+        0,
+        0,
+        0
+      ]
+    },
+    "carry": {
+      "pixels": {
+        "desk": 4908,
+        "hammer": 792,
+        "gift": 2648
+      },
+      "hammer_x": 533.8,
+      "flags": {
+        "hammer": true
+      },
+      "operations": {
+        "grant_token:hammer:hammer:1": {
+          "owner_id": "hammer",
+          "actor_id": "player",
+          "action": "grant_token",
+          "token_id": "hammer"
+        }
+      },
+      "player": [
+        -1.43713474273682,
+        0,
+        0.580640435218811
+      ]
+    },
+    "reward": {
+      "pixels": {
+        "desk": 4908,
+        "hammer": 798,
+        "gift": 0
+      },
+      "hammer_x": 725.2,
+      "flags": {
+        "hammer": true,
+        "gift": true
+      },
+      "operations": {
+        "grant_token:hammer:hammer:1": {
+          "owner_id": "hammer",
+          "actor_id": "player",
+          "action": "grant_token",
+          "token_id": "hammer"
+        },
+        "grant_token:gift:gift:1": {
+          "owner_id": "gift",
+          "actor_id": "player",
+          "action": "grant_token",
+          "token_id": "gift"
+        }
+      },
+      "player": [
+        1.43713474273682,
+        0,
+        -0.58064037561417
+      ]
+    },
+    "reload": {
+      "pixels": {
+        "desk": 4908,
+        "hammer": 798,
+        "gift": 0
+      },
+      "hammer_x": 725.2,
+      "flags": {
+        "hammer": true,
+        "gift": true
+      },
+      "operations": {
+        "grant_token:hammer:hammer:1": {
+          "owner_id": "hammer",
+          "actor_id": "player",
+          "action": "grant_token",
+          "token_id": "hammer"
+        },
+        "grant_token:gift:gift:1": {
+          "owner_id": "gift",
+          "actor_id": "player",
+          "action": "grant_token",
+          "token_id": "gift"
+        }
+      },
+      "player": [
+        1.43713474273682,
+        0,
+        -0.58064037561417
+      ]
+    }
+  },
+  "art_calls": 0
+}

@@ -279,6 +279,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H28 — Рецепт модели вместо исполняемого текста (DONE)
 [x] H29 — Изолированное выполнение Blender (DONE)
 [x] H30 — Нормализация моделей и коллизий (DONE)
+[x] H31 — Первый комплект моделей из промпта (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4338,3 +4339,43 @@ hammer's convex hull. Scene, selection, group order and Blender live targets pas
 
 FastAPI still warns about the duplicate OpenAPI operation ID for `game_file`.
 H31 «Первый комплект моделей из промпта» is next.
+
+## H31 — Первый комплект моделей из промпта (2026-12-28)
+
+### What landed
+
+One 3D room prompt now publishes a table, portable hammer and wrapped reward
+through H28 recipes, isolated Blender and the H30 builder. The input replay
+tracks each imported instance by its original body. E moves the hammer to
+the player and hides the prize on separate one-shot grants. Missing GLBs
+name the asset and entity and block publication. Plain diagnostic builds
+and unbilled previews remain available. Started clean on `h30-ir3-geometry`
+at `51ad070e1a6ee9eb398d0a5b827d6c242c254100`.
+
+### Files touched
+
+Makefile, agent schemas, planner, model presets, orchestration, v3 geometry,
+builder, pickup and route, studio hint, [offline tests](tests/generation/test_ir3_model_pipeline.py),
+GLB fixtures, [live test](tests/generation/ir3_model_pipeline_live.py), evidence and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-model-pipeline` passed 17 checks. With IP networking disabled,
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+1,832 Python tests, 11/11 mocked agent contracts and 36 frontend tests. The live PostgreSQL
+checkpoint skipped without its DSN. Untagged, v1, golden v2 and H04 builds
+matched the base byte for byte. `make test-ir3-geometry-live test-ir3-route-live` passed 1 and 4.
+
+On Fedora 45, [`/usr/bin/time -v make test-ir3-model-pipeline-live`](tests/live/artifacts/h31/live.log)
+passed with local Qwen3 on Radeon 8060S, Blender 4.5.18 LTS, isolated Godot 4.3
+and Chromium. Both automatic ZIPs matched the served games. Assimp measured
+[1.8 m](tests/live/artifacts/h31/1.8/trace.json) and [3.2 m](tests/live/artifacts/h31/3.2/trace.json)
+tables. Only the table GLB changed. The [hammer](tests/live/artifacts/h31/1.8/carry.png)
+and [collected reward](tests/live/artifacts/h31/1.8/reward.png) retained their
+state on reload. ComfyUI calls totaled zero.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI still warns about the duplicate OpenAPI operation ID for `game_file`.
+The first cold Next.js sign-in form timed out. Subsequent runs passed.
+H32 «Повторное использование GLB» is next.

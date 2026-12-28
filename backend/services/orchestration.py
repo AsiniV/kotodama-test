@@ -81,6 +81,7 @@ from backend.services.progress_service import (
 from backend.services.stage_eta import GRAPH_NODES, IR3_NODES
 from backend.schemas.api_schemas import PlannedGame3D
 from backend.services.godot_v3 import MAIN_SCENE as MAIN_SCENE_3D
+from backend.services.godot_v3 import build_model_candidate, check_required_models
 from backend.services.godot_v3.round_trip import RoundTripReport, play_round_trip
 from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from backend.schemas.agent_schemas import (
@@ -1551,9 +1552,12 @@ class OrchestratorService:
             workspace = Path(state["workspace_path"])
             is_3d = isinstance(state.get("wizard_input"), PlannedGame3D)
             ir = (GameIRV3 if is_3d else GameIR).model_validate(state["game_ir"])
-            project = Path(await asyncio.to_thread(
-                integrate_godot_project, workspace.name, ir, workspace_path=workspace,
-            ))
+            if is_3d and ir.asset_recipes:
+                project = await build_model_candidate(workspace.name, ir, workspace_path=workspace)
+            else:
+                project = Path(await asyncio.to_thread(
+                    integrate_godot_project, workspace.name, ir, workspace_path=workspace,
+                ))
             if is_3d:
                 # Promote only inside this lease. The shared workspace still waits for settlement.
                 candidate = project.parent
@@ -1578,8 +1582,12 @@ class OrchestratorService:
         """Run AI Playtester agent (Godot headless; deterministic failure offline)."""
         try:
             if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
-                report = await play_round_trip(Path(state["godot_project_path"]), planned.plan)
+                project = Path(state["godot_project_path"])
+                check_required_models(project, planned.game_ir)
+                report = await play_round_trip(project, planned.plan)
                 outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"
+                if planned.plan.asset_recipes:
+                    outcome = "models and pickups verified"
                 return {"playtest_report": report, "messages": [f"✓ 3D round trip passed, {outcome}"]}
             config = PlaytestConfig(
                 workspace_path=str(Path(state["godot_project_path"]).parent),
