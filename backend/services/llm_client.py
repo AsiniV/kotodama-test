@@ -29,6 +29,7 @@ import httpx
 from pydantic import BaseModel
 
 from backend.core.config import Settings, get_settings
+from backend.schemas.agent_schemas import decode_model_json
 
 logger = logging.getLogger("kotodama.llm")
 
@@ -216,7 +217,7 @@ class LLMClient:
                 ]
                 continue
             try:
-                data = json.loads(_strip_code_fences(raw))
+                data = decode_model_json(_strip_code_fences(raw))
                 output = response_model.model_validate(data)
                 if validate_output is not None:
                     validate_output(output)

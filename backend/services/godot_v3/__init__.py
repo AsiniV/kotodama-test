@@ -397,6 +397,11 @@ class _Scene:
         return "\n\n".join([header, *self.resources, *self.nodes]) + "\n"
 
 
+def _recipe_path(asset_id: str) -> str:
+    # WorldId is a single ASCII identifier. Only the builder chooses directories and extensions.
+    return f"data/asset_recipes/{asset_id}.json"
+
+
 def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
     """Initial session data. Keep even the project ID out of executable resources."""
     entities = {}
@@ -421,6 +426,12 @@ def _world_seed(game_id: str, ir: GameIRV3, player: Entity3D) -> str:
         if entity.zone_id == ir.start_zone_id:
             pos = entity.transform.position
             positions[entity.entity_id] = [pos.x, pos.y, pos.z]
+    for recipe in ir.asset_recipes:
+        entities[recipe.owner_id]["asset"] = {
+            "asset_id": recipe.asset_id,
+            "slot": recipe.slot,
+            "resource": f"res://{_recipe_path(recipe.asset_id)}",
+        }
     seed = {
         "world_id": game_id,
         "player_id": player.entity_id,
@@ -675,6 +686,11 @@ def build_candidate(game_id: str, ir: GameIRV3, *, workspace_path: Path | None) 
             path = project / "scenes" / f"zone_{zone_id}.tscn"
             path.write_text(_scene(ir, player, graph, scripts, zone_id), encoding="utf-8")
         (project / "data").mkdir()
+        if ir.asset_recipes:
+            (project / "data/asset_recipes").mkdir()
+            for recipe in ir.asset_recipes:
+                # Stage validated input only. H04 primitives still own rendering and physics.
+                (project / _recipe_path(recipe.asset_id)).write_text(recipe.model_dump_json(), encoding="utf-8")
         (project / "data/world_3d.json").write_text(_world_seed(game_id, ir, player), encoding="utf-8")
         (project / "data/modes_3d.json").write_text(_mode_data(graph), encoding="utf-8")
         if report.progression:

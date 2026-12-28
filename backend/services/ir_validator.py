@@ -216,6 +216,19 @@ def validate_game_ir(
         graph = model.mode_graph
         trigger_ids = {edge.trigger_id for edge in graph.transitions} if graph else set()
         entries = {edge.entry_point_id for edge in graph.transitions} if graph else set()
+        owners = {
+            e.entity_id: e
+            for e in model.entities
+            if e.components.body != "trigger" and e.entity_id not in trigger_ids and e.entity_id not in entries
+        }
+        asset_ids = collect_ids(model.asset_recipes, "asset_recipes", "asset_id")
+        for i, recipe in enumerate(model.asset_recipes):
+            owner = owners.get(recipe.owner_id)
+            if owner is None or owner.components.asset_id != recipe.asset_id:
+                err(
+                    "asset.invalid_owner", f"asset_recipes[{i}].owner_id",
+                    f"expected a prop or actor bound to {recipe.asset_id!r}, got {recipe.owner_id!r}",
+                )
         if model.navigation or model.build:
             # H05 moves in world XZ. Keep the floor, capsule and all H09 spawns in
             # the same metric frame. Static obstacle boxes may still be scaled.
@@ -256,6 +269,14 @@ def validate_game_ir(
                 err("brain.worker", "ledger.order.worker_id", "name the single worker assigned to this order")
         movers = set()
         for i, entity in enumerate(model.entities):
+            asset_id = entity.components.asset_id
+            if asset_id and (
+                asset_id not in asset_ids or model.asset_recipes[asset_ids[asset_id]].owner_id != entity.entity_id
+            ):
+                err(
+                    "asset.invalid_binding", f"entities[{i}].components.asset_id",
+                    f"expected recipe {asset_id!r} owned by {entity.entity_id!r}",
+                )
             if entity.zone_id not in zone_ids:
                 err("refs.missing_zone", f"entities[{i}].zone_id", f"unknown zone {entity.zone_id!r}")
             if entity.entity_id in trigger_ids and entity.components.body not in (None, "trigger"):
@@ -294,11 +315,6 @@ def validate_game_ir(
             collect_ids(ledger.rewards, "ledger.rewards", "rule_id")
             collect_ids(ledger.initial, "ledger.initial", "owner_id")
             exchanges = collect_ids(ledger.exchanges, "ledger.exchanges", "entity_id")
-            owners = {
-                e.entity_id: e
-                for e in model.entities
-                if e.components.body != "trigger" and e.entity_id not in trigger_ids and e.entity_id not in entries
-            }
             accounts = {model.player_id, *owners}
 
             def check_account(key: str, path: str) -> None:
