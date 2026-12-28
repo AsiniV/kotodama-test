@@ -21,6 +21,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
+from backend.services.godot_v3 import rig
 from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
@@ -184,7 +185,7 @@ class _Scene:
             "Fill", "DirectionalLight3D", parent, "rotation_degrees = Vector3(-25, 115, 0)"
         )
 
-    def model_geometry(self, parent: str, model: Model, visible: bool) -> None:
+    def model_geometry(self, parent: str, model: Model, visible: bool, player: bool) -> None:
         recipe = model.recipe
         key = f"Model{len(self.resources)}"
         kind, dimensions, offset = model.collision()
@@ -199,7 +200,11 @@ class _Scene:
                     f'[ext_resource type="PackedScene" path="res://{model.glb_path}" id="{key}"]'
                 )
             key = self.packed_scenes[model.resource_id]
-            self.node("Visual", "Node3D", parent, yaw, 'script = ExtResource("Model")',
+            script = "Rig" if player else "Model"
+            if player:
+                self.resources.append(f'[ext_resource type="AnimationLibrary" path="res://{rig.LIBRARY}" id="Clips"]')
+            self.node("Visual", "Node3D", parent, yaw, f'script = ExtResource("{script}")',
+                      *(['clips = ExtResource("Clips")'] if player else []),
                       f'source = ExtResource("{key}")', f"dimensions = Vector3{model.size}",
                       f"parts = {json.dumps(model.parts)}", f"materials = {json.dumps(model.materials)}")
 
@@ -230,7 +235,7 @@ class _Scene:
         if brain:
             self.node("Navigator", "NavigationAgent3D", path, 'script = ExtResource("Brain")')
         if model:
-            self.model_geometry(path, model, entity.components.visible)
+            self.model_geometry(path, model, entity.components.visible, player)
         elif body != "entry":
             material = "Static" if body == "rigid" else body.title()
             if combat and combat.team == self.player_team:
@@ -693,6 +698,8 @@ def check_required_models(project: Path, ir: GameIRV3) -> None:
         return
     models = models_for(ir)
     entities = json.loads((project / "data/world_3d.json").read_bytes())["entities"]
+    if ir.player_id in models:
+        rig.check_library(project, ir.player_id)
     checked = set()
     for recipe in ir.asset_recipes:
         model = models[recipe.owner_id]
@@ -781,6 +788,8 @@ def _build_candidate(
             scripts["GroupOrder"] = "group_order_3d.gd"
     if models:
         scripts["Model"] = "model_3d.gd"
+        if ir.player_id in models:
+            scripts["Rig"] = "rig_3d.gd"
         pickups = {
             models[e.entity_id].recipe.shape for e in ir.entities
             if e.entity_id in models and e.components.visible and e.components.interactable
@@ -826,6 +835,9 @@ def _build_candidate(
         for zone_id in sorted(targets):
             path = project / "scenes" / f"zone_{zone_id}.tscn"
             path.write_text(_scene(ir, player, graph, scripts, models, zone_id), encoding="utf-8")
+        if "Rig" in scripts:
+            (project / "models").mkdir()
+            (project / rig.LIBRARY).write_bytes(rig.library())
         (project / "data").mkdir()
         if ir.asset_recipes:
             (project / "data/asset_recipes").mkdir()

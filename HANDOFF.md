@@ -282,6 +282,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H31 — Первый комплект моделей из промпта (DONE)
 [x] H32 — Повторное использование GLB (DONE)
 [x] H33 — Читаемый стиль в WebGL 2 (DONE)
+[x] H34 — Скелет и клипы персонажа (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4461,3 +4462,41 @@ Web ZIP grew by 4,096 and 4,051 bytes. This compares whole builds across revisio
 
 The first cold Next.js sign-in timed out. A warm retry passed.
 H34 «Скелет и клипы персонажа» is next.
+
+## H34 — Скелет и клипы персонажа (2026-12-28)
+
+### What landed
+
+Started clean on `h33-ir3-style` at `8dbce8657f572d3824d1147977de8c3b5fb2d34d`.
+The v3 model builder rigs the built-in H30 character from the checked Blender
+box parts. Root owns Spine and both legs. Spine owns Head and both arms.
+One Skeleton3D drives the seven rigid parts through BoneAttachment3D.
+The original rotation keys live in a separate Godot AnimationLibrary.
+`idle` (2 s), `walk` (0.8 s) and `work` (1.2 s) loop. `attack` (0.6 s) plays once.
+Only idle starts automatically. H05 physics owns movement at up to 3 m/s.
+
+### Files touched
+
+Makefile, v3 planner catalog, [builder and rig](backend/services/godot_v3/),
+[offline tests](tests/test_ir3_rig.py), H30 bind-pose observer,
+[live probe](tests/live/ir3_rig.py), [evidence](tests/live/artifacts/h34/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-rig` passed 12 checks. `MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline`
+passed 1,879 Python tests, 11/11 mocked contracts and 36 frontend tests.
+Live PostgreSQL skipped with its DSN disabled. Untagged, v1, golden v2
+and H04 workshop builds matched BASE byte for byte.
+
+With `BLENDER_DIR`, `GODOT_WORKER_SOCKET` and `IR3_WEB_GPU=8060S` set,
+[`/usr/bin/time -v make test-ir3-rig-live`](tests/live/artifacts/h34/live.log) passed 5/5.
+[Godot 4.3 on Xvfb](tests/live/artifacts/h34/native.json) and the
+[Chromium WebGL 2 export](tests/live/artifacts/h34/web.json) matched at five keys
+and one interpolated pose per clip. Both measured one skeleton, zero root drift
+and 1 m in 20 physics ticks. Missing `work`, a root track and a second skeleton
+each failed import validation. `make test-ir3-geometry-live test-ir3-walk-live` passed both.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The Web export service still warns about deprecated `datetime.utcnow()`.
+H35 «Анимация по действию игрока» is next.

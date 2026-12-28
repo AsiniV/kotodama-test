@@ -95,6 +95,14 @@ func _measure() -> void:
 		if body == null or not body.has_node("Visual/Model"):
 			quit(2)
 			return
+	# H30 measures the imported envelope in its bind pose, independent of idle playback.
+	var hero := player.get_node("Visual/Model")
+	if not hero.has_node("AnimationPlayer") or not hero.has_node("Skeleton3D"):
+		quit(3)
+		return
+	hero.get_node("AnimationPlayer").stop()
+	hero.get_node("Skeleton3D").reset_bone_poses()
+	await process_frame
 	var result := {
 		"zone": loaded, "display": DisplayServer.get_name(), "renderer": RenderingServer.get_video_adapter_name(),
 		"table": _inspect(desk), "hero": _inspect(player), "door": _inspect(door), "tool": _inspect(hammer),
@@ -104,9 +112,9 @@ func _measure() -> void:
 	result.hero.on_floor = player.is_on_floor()
 	result.hero.boot_y_m = []
 	for boot in ["Boot0", "Boot1"]:
-		var foot := player.get_node("Visual/Model/" + boot) as MeshInstance3D
+		var foot := hero.find_child(boot, true, false) as MeshInstance3D
 		result.hero.boot_y_m.append((foot.global_transform * foot.get_aabb()).position.y)
-	result.hero.visor_m = _xyz(player.get_node("Visual/Model/Visor").global_position)
+	result.hero.visor_m = _xyz(hero.find_child("Visor", true, false).global_position)
 	result.hero.hit = _hit(player, center + Vector3.RIGHT, center)
 	result.table.hit = _hit(desk, desk.global_position + Vector3.UP * 1.5, desk.global_position)
 	result.tool.hit = _hit(hammer, hammer.to_global(Vector3.RIGHT), hammer.global_position)
