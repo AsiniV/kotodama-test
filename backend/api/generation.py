@@ -42,6 +42,7 @@ from backend.services.audio_generator import valid_audio_id
 from backend.services.godot_v3.module_edit import (
     REGISTRY, Applied, EditInput, ExtensionConflictError, FloorEdit, FloorRequest, catalog, fingerprint, plan_edit,
 )
+from backend.services.godot_v3.targeted_repair import digest as candidate_digest
 from backend.services.ir3_planner import UnsupportedMechanicError, is_web_plan, plan_from_prompt
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
@@ -293,6 +294,9 @@ async def _run_and_settle(lease: Lease) -> None:
                 await lease.fence(db)
             try:
                 await asyncio.to_thread(snapshot_source, project_id, operation_id, staging=staged_web)
+                if signature := result.get("candidate_sha256"):
+                    if signature != await asyncio.to_thread(candidate_digest, staged_web / operation_id):
+                        raise ValueError("3D source changed after worker acceptance")
                 job = web_job(project_id, user_id, user_id, operation_id)
                 if module:
                     revision = json.loads((staged_web / operation_id / REGISTRY).read_bytes())["save_revision"]
@@ -304,9 +308,11 @@ async def _run_and_settle(lease: Lease) -> None:
                     entry = await get_export_service().prepare_module(job, staged_web)
             except Exception:
                 logger.exception("Could not stage Web export for %s", project_id)
-                if module:
+                if module or result.get("candidate_sha256"):
                     job = None
-                    message = "3D Web export failed. The previous release is still playable."
+                    message = "3D Web export failed."
+                    if module:
+                        message += " The previous release is still playable."
                     await progress.finalize(project_id, success=False, stage="failed", error_message=message)
                     result = {"success": False}
                     if lease.progress.result_snapshot:

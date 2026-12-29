@@ -83,9 +83,9 @@ from backend.services.progress_service import (
 from backend.services.stage_eta import GRAPH_NODES, IR3_NODES
 from backend.schemas.api_schemas import PlannedGame3D
 from backend.services.godot_v3 import MAIN_SCENE as MAIN_SCENE_3D
-from backend.services.godot_v3 import build_model_candidate, check_required_models
+from backend.services.godot_v3 import build_model_candidate, targeted_repair
 from backend.services.godot_v3.module_edit import FloorEdit, install as install_floor
-from backend.services.godot_v3.round_trip import RoundTripReport, play_round_trip
+from backend.services.godot_v3.round_trip import BlockedEntryError, RoundTripReport, play_round_trip
 from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from backend.schemas.agent_schemas import (
     ArchitectInput,
@@ -170,6 +170,9 @@ class GenerationState(TypedDict):
     game_ir_validation: dict[str, Any] | None
     #: Phase 11: IR-repair retries consumed so far (bounded by MAX_IR_RETRIES).
     ir_repair_attempts: int
+    v3_repairs: list[str]
+    v3_recheck: bool
+    candidate_sha256: str | None
     #: Phase 11: agent node the last validation failure was attributed to.
     ir_repair_target: str | None
     coder_output: CoderOutput | None
@@ -188,9 +191,12 @@ class GenerationState(TypedDict):
     skip_agents: list[str]
 
 
-def _after_playtest_router(state: GenerationState) -> Literal["retry", "continue", "rollback"]:
+def _after_playtest_router(state: GenerationState) -> Literal["retry", "recheck", "continue", "rollback"]:
     """Apply the same playtest gate to graph routing and terminal billing."""
     report = state.get("playtest_report")
+    if (isinstance(state.get("wizard_input"), PlannedGame3D) and state.get("v3_recheck")
+            and not state.get("error_message") and report is None):
+        return "recheck"
     if state.get("error_message") or report is None:
         return "rollback"
 
@@ -715,6 +721,7 @@ class OrchestratorService:
             _after_playtest_router,
             {
                 "retry": "coder",
+                "recheck": "playtest",
                 "continue": "commit",
                 "rollback": "rollback",
             },
@@ -892,6 +899,9 @@ class OrchestratorService:
             "game_ir": planned.game_ir if planned else None,
             "game_ir_validation": None,
             "ir_repair_attempts": 0,
+            "v3_repairs": [],
+            "v3_recheck": False,
+            "candidate_sha256": None,
             "ir_repair_target": None,
             "coder_output": None,
             "generated_files": [],
@@ -960,6 +970,8 @@ class OrchestratorService:
                     "generated_files": len(result.get("generated_files") or []),
                     "workspace_path": result.get("workspace_path"),
                 }
+                if result.get("v3_repairs"):
+                    progress.result_snapshot["repairs"] = result["v3_repairs"]
                 if isinstance(report, RoundTripReport):
                     progress.result_snapshot["rooms_visited"] = report.rooms_visited
                 await self._progress._write_backend(progress)
@@ -1551,6 +1563,7 @@ class OrchestratorService:
 
     async def _run_integrate_godot(self, state: GenerationState) -> dict:
         """Build the localized IR in the same workspace that will be committed."""
+        repairs = targeted_repair.Repairs(state.get("v3_repairs", []), state.get("ir_repair_attempts", 0))
         try:
             workspace = Path(state["workspace_path"])
             is_3d = isinstance(state.get("wizard_input"), PlannedGame3D)
@@ -1566,6 +1579,7 @@ class OrchestratorService:
                 lease = current_lease.get()
                 project = await build_model_candidate(
                     workspace.name, ir, workspace_path=workspace, account_id=lease.user_id if lease else None,
+                    repair_model=repairs.model,
                 )
             else:
                 project = Path(await asyncio.to_thread(
@@ -1586,32 +1600,75 @@ class OrchestratorService:
                 raise ValueError(f"Incomplete Godot project: {project}")
             if isinstance(ir, GameIR):
                 await asyncio.to_thread(check_project_audio, project, ir.audio_requests)
-            return {"godot_project_path": str(project), "messages": ["✓ Godot project assembled"]}
+            return {
+                "godot_project_path": str(project), **repairs.update(),
+                "messages": [*repairs.history, "✓ Godot project assembled"],
+            }
         except Exception as e:
             logger.exception("Godot integration failed")
-            return {"error_message": f"Godot integration failed: {e}"}
+            return {**repairs.update(), "error_message": f"Godot integration failed: {e}"}
+
+    async def _playtest_v3(self, state: GenerationState, planned: PlannedGame3D) -> dict:
+        project = Path(state["godot_project_path"])
+        lease = current_lease.get()
+        edit = isinstance(planned, FloorEdit)
+        attempt = state.get("attempt_number", 1)
+        repairs = targeted_repair.Repairs(state.get("v3_repairs", []), state.get("ir_repair_attempts", 0))
+
+        def recheck() -> dict:
+            # Freeze the patch and budget in the same graph step, including the failed H10 output.
+            return {
+                **repairs.update(), "attempt_number": attempt, "v3_recheck": True,
+                "playtest_report": None, "messages": [f"3D repair: {repairs.history[-1]}"],
+            }
+
+        try:
+            revision = lease.operation_id if lease else None
+            if await asyncio.to_thread(targeted_repair.check_routes, project, planned, revision, repairs):
+                return recheck()
+            if await repairs.check_models(project, planned, lease.user_id if lease else None):
+                return recheck()
+
+            options = {}
+            if edit:
+                async with get_db_session() as db:
+                    pin = await db.get(ModuleRollback, lease.project_id)
+                    if not pin or pin.edit_id != revision:
+                        raise LeaseLost(revision)
+                options.update(extension=planned.extension.module_id, save_copy=pin.save_copy or "")
+            signature = await asyncio.to_thread(targeted_repair.digest, project)
+            try:
+                report = await play_round_trip(project, planned.plan, attempt=attempt, **options)
+            except BlockedEntryError as exc:
+                if attempt >= MAX_ATTEMPTS:
+                    raise
+                if signature != await asyncio.to_thread(targeted_repair.digest, project):
+                    raise ValueError("3D candidate changed during playtest") from exc
+                await asyncio.to_thread(targeted_repair.repair_entry, project, planned, exc, repairs)
+                attempt += 1
+                return recheck()
+            if signature != await asyncio.to_thread(targeted_repair.digest, project):
+                raise ValueError("3D candidate changed during playtest")
+            outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"
+            if planned.plan.asset_recipes:
+                outcome = "models and pickups verified"
+            if edit:
+                outcome = "stairs verified in both directions"
+            return {
+                "v3_recheck": False, "candidate_sha256": signature, "playtest_report": report,
+                "messages": [f"✓ 3D round trip passed, {outcome}"],
+            }
+        except LeaseLost:
+            raise
+        except Exception as exc:
+            logger.exception("3D playtest failed")
+            return {**repairs.update(), "v3_recheck": False, "error_message": f"Playtest failed: {exc}"}
 
     async def _run_playtest(self, state: GenerationState) -> dict:
         """Run AI Playtester agent (Godot headless; deterministic failure offline)."""
+        if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
+            return await self._playtest_v3(state, planned)
         try:
-            if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
-                project = Path(state["godot_project_path"])
-                check_required_models(project, planned.game_ir)
-                if isinstance(planned, FloorEdit):
-                    lease = current_lease.get()
-                    async with get_db_session() as db:
-                        pin = await db.get(ModuleRollback, lease.project_id)
-                        if not pin or pin.edit_id != lease.operation_id:
-                            raise LeaseLost(lease.operation_id)
-                    report = await play_round_trip(
-                        project, planned.plan, extension=planned.extension.module_id, save_copy=pin.save_copy or "",
-                    )
-                    return {"playtest_report": report, "messages": ["✓ 3D stairs verified in both directions"]}
-                report = await play_round_trip(project, planned.plan)
-                outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"
-                if planned.plan.asset_recipes:
-                    outcome = "models and pickups verified"
-                return {"playtest_report": report, "messages": [f"✓ 3D round trip passed, {outcome}"]}
             config = PlaytestConfig(
                 workspace_path=str(Path(state["godot_project_path"]).parent),
                 max_frames=900,

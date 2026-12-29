@@ -303,8 +303,7 @@ Never supply paths or code."""
     return reply.addition
 
 
-def fingerprint(project: Path, project_id: str, host: GameIRV3, history: list[Applied] | None = None) -> str:
-    """Pin the exact source before inference and check again in the private lease."""
+def file_hashes(project: Path) -> dict[str, str]:
     if project.resolve() != project or not project.is_dir():
         raise ValueError("Missing or unsafe 3D source")
     hashes = {}
@@ -314,6 +313,12 @@ def fingerprint(project: Path, project_id: str, host: GameIRV3, history: list[Ap
         if path.is_file():
             with path.open("rb") as stream:
                 hashes[path.relative_to(project).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return hashes
+
+
+def fingerprint(project: Path, project_id: str, host: GameIRV3, history: list[Applied] | None = None) -> str:
+    """Pin the exact source before inference and check again in the private lease."""
+    hashes = file_hashes(project)
     seed = module_manifest.decode_object((project / "data/world_3d.json").read_bytes())
     if (
         seed["world_id"] != project_id

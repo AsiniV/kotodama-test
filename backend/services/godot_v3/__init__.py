@@ -6,6 +6,7 @@ import json
 import math
 import shutil
 import tempfile
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from backend.core import paths
@@ -765,6 +766,14 @@ def _rig_owner(ir: GameIRV3, models: dict[str, Model]) -> str | None:
     return None
 
 
+class DamagedModelError(ValueError):
+    """Only a broken bundle may go back to model production. Never rebind an owner."""
+
+    def __init__(self, model: Model):
+        super().__init__(f"Mismatched required GLB {model.glb_path} for entity {model.recipe.owner_id}")
+        self.model = model
+
+
 def check_required_models(project: Path, ir: GameIRV3) -> None:
     if not ir.asset_recipes:
         return
@@ -781,6 +790,9 @@ def check_required_models(project: Path, ir: GameIRV3) -> None:
             if (read_file(project / _recipe_path(recipe.asset_id), len(expected)) != expected
                     or entities[recipe.owner_id]["asset"] != _binding(recipe, model)):
                 raise ValueError("Invalid asset binding")
+        except (OSError, KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ValueError(f"Mismatched {label}") from exc
+        try:
             if model.resource_id in checked:
                 continue
             report, _ = read_bundle((project / model.glb_path).parent, model)
@@ -788,12 +800,13 @@ def check_required_models(project: Path, ir: GameIRV3) -> None:
                 raise ValueError("Invalid resource owner")
             checked.add(model.resource_id)
         except (OSError, KeyError, TypeError, ValueError, RecursionError) as exc:
-            raise ValueError(f"Mismatched {label}") from exc
+            raise DamagedModelError(model) from exc
 
 
 async def build_model_candidate(
     game_id: str, ir: GameIRV3, *, workspace_path: Path | None = None, account_id: int | None = None,
     modules_root: Path | None = None,
+    repair_model: Callable[[Path, Model, ModelCache], Awaitable[None]] | None = None,
 ) -> Path:
     """Explicit local conversion. Return a private project only after all assets are published."""
     ir = GameIRV3.model_validate(ir)
@@ -813,8 +826,18 @@ async def build_model_candidate(
             except (ValueError, OSError, TimeoutError) as exc:
                 raise ValueError(f"Required GLB {recipe.asset_id} for entity {recipe.owner_id}: "
                                  f"{str(exc) or type(exc).__name__}") from exc
-        check_required_models(project, ir)
-        return project
+        for _ in range(len(models) + 1):
+            try:
+                check_required_models(project, ir)
+                return project
+            except DamagedModelError as exc:
+                if not repair_model or not cache:
+                    raise
+                try:
+                    await repair_model(project, exc.model, cache)
+                except (ValueError, OSError, TimeoutError) as failure:
+                    raise ValueError(f"{exc}: {failure}") from failure
+        raise ValueError("Unresolved 3D models")
     except BaseException:
         shutil.rmtree(project.parent)
         raise

@@ -1,0 +1,85 @@
+{
+  "original": {
+    "project_id": "25600cf7-a134-4cec-9b38-14b9752530ce",
+    "job_id": "d35b4999-d36f-479d-a42e-98ea63276d13",
+    "zip_bytes": 9319539,
+    "zip_sha256": "42d79cac9ac2a1912d592ff256acc301660996c2ee57f82b2e97f10d9f665b2b",
+    "members": {
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.apple-touch-icon.png": 12153,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.audio.worklet.js": 7298,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.html": 5936,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.icon.png": 5678,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.js": 331495,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.pck": 1424656,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.png": 21443,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.wasm": 35376909
+    }
+  },
+  "unavailable_run": "aa34c344-2a92-4809-a5e3-6e59fa5a2c9b",
+  "ledger_after_failure": [
+    [
+      1,
+      "generation",
+      "25600cf7-a134-4cec-9b38-14b9752530ce",
+      -1
+    ]
+  ],
+  "accepted": {
+    "project_id": "25600cf7-a134-4cec-9b38-14b9752530ce",
+    "job_id": "d99642fb-4542-485b-8f15-58be2717bb5d",
+    "zip_bytes": 9321383,
+    "zip_sha256": "2200ce39fd715a9f29c8b9aa208a1c9f17eceb3af400e231927e38d80a18432d",
+    "members": {
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.apple-touch-icon.png": 12153,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.audio.worklet.js": 7298,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.html": 5936,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.icon.png": 5678,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.js": 331495,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.pck": 1433776,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.png": 21443,
+      "25600cf7-a134-4cec-9b38-14b9752530ce_web.wasm": 35376909
+    }
+  },
+  "ledger": [
+    [
+      1,
+      "generation",
+      "25600cf7-a134-4cec-9b38-14b9752530ce",
+      -1
+    ],
+    [
+      1,
+      "edit",
+      "c9092735-08ab-4462-a23b-dbf5006eb022",
+      -1
+    ]
+  ],
+  "repairs": [
+    "refs.missing_entity m5_floor_up -> transitions 8a74808f6d7523ae054751d81eba9dfc29783c0c6dbae17ad528f833985f0ae5",
+    "entry.floor m5_floor_arrival -> layout 90730fd04c69b166e81c7f7d6ff235193d6137637899f44f3947caf60cbaa492"
+  ],
+  "worker_rooms": [
+    "cafe",
+    "upper_hall",
+    "cafe"
+  ],
+  "unchanged_files": 41,
+  "unchanged_scenes": {
+    "scenes/room_3d.tscn": "2bcba705e7c044a15b2aa79d6a4729585a8c242bf306ae54ecf1ff9f4a4d4be3",
+    "scenes/zone_cafe.tscn": "71df8a51089fef7f9664145b1c63a94b1cc73dc450918a9a1e212a2523ac7303",
+    "scenes/zone_dungeon.tscn": "0675b41e1cea4033107924f1b94296aaa8d6cfd79a66abd0efdd5ef7164bce9b"
+  },
+  "chromium": "161.0.8219.4",
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [
+      1280,
+      720
+    ]
+  },
+  "browser_rooms": [
+    "upper_hall",
+    "cafe"
+  ]
+}
