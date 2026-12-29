@@ -533,7 +533,8 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         catalog += module_api.API.planner_view()
     catalog += (
         "\nAction sounds are automatic: coin on paid service or sale, impact on confirmed melee damage,"
-        " placement on a new build. Games with both peaceful and attack modes automatically crossfade"
+        " placement on a new build. Automatic visual feedback shows sale income, damage and construction"
+        " only after successful actions. Games with both peaceful and attack modes automatically crossfade"
         " between calm cafe and tense battle music. Do not supply audio, paths or scripts."
     )
     client = await llm_client.get_llm_client()

@@ -1,0 +1,55 @@
+Fedora release 45 (Forty Five)
+Model name: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Installed RAM (GiB) 128
+
+unshare -Urn make test-ir3-feedback
+17 passed, 3 warnings in 1.57s
+
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+11/11 agents produced validated outputs.
+2109 passed, 1 skipped, 1064 warnings in 125.15s (0:02:05)
+Offline verification complete.
+Node tests 42 passed, 0 failed
+
+Isolated worker on GODOT_WORKER_SOCKET with Xvfb and Web templates.
+IR3_WEB_GPU=8060S /usr/bin/time -v make test-ir3-feedback-live test-ir3-sfx-live
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+on ['exchange:guest:1', 'build:workbench:cafe:1:2', 'hit:target:2'] [['cafe', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['yard', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['cafe', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['yard', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['cafe', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['yard', ['FeedbackComponent', 'ActionSFX'], 34611398021]]
+off ['exchange:guest:1', 'build:workbench:cafe:1:2', 'hit:target:2'] [['cafe', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['yard', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['cafe', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['yard', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['cafe', ['FeedbackComponent', 'ActionSFX'], 34611398021], ['yard', ['FeedbackComponent', 'ActionSFX'], 34611398021]]
+.burst ['exchange:guest:1', 'exchange:guest:2', 'exchange:guest:3', 'exchange:guest:4', 'exchange:guest:5', 'exchange:guest:6', 'exchange:guest:7', 'exchange:guest:8', 'exchange:guest:9', 'exchange:guest:10'] []
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [960, 540]}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+3 passed, 5 warnings in 72.91s (0:01:12)
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [960, 540]}
+2 passed, 5 warnings in 33.51s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:48.14
+	Maximum resident set size (kbytes): 214908
+	Exit status: 0
+
+/usr/bin/time -v make test-ir3-clip-control-live test-ir3-melee-live
+python -m pytest tests/live/ir3_clip_control.py -q -s -rs -p no:libtmux
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+3 passed in 44.07s
+python -m pytest tests/live/ir3_melee.py -q -s -rs -p no:libtmux
+2 passed in 41.04s
+	Exit status: 0
+
+/usr/bin/time -v make test-ir3-build-live test-ir3-ledger-live test-ir3-order-live
+python -m pytest tests/live/ir3_build.py -q -s -rs -p no:libtmux
+2 passed in 22.17s
+python -m pytest tests/live/ir3_ledger.py -q -s -rs -p no:libtmux
+3 passed in 44.48s
+python -m pytest tests/live/ir3_order.py -q -s -rs -p no:libtmux
+5 passed in 95.68s (0:01:35)
+	Exit status: 0
+
+2D integrator output compared against 9b91ba5b1667ffb781c0f2b67932478065851bcd (fixture, files, tree digest)
+untagged 39 6c6436db473c0272f9d22e5c091e3e191087604fce0603357d575def7a5f0385
+v1 39 6c6436db473c0272f9d22e5c091e3e191087604fce0603357d575def7a5f0385
+golden-v2 50 6ec368af86f08022fb48703190e9fce6e9fb1703862772504775acababf139f0

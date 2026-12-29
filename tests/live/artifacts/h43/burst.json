@@ -1,0 +1,692 @@
+{
+  "godot": "4.3.stable.official.77dcf97d8",
+  "actions": [],
+  "burst": [
+    [
+      "exchange:guest:7",
+      "+7 shells",
+      0
+    ],
+    [
+      "exchange:guest:8",
+      "+7 shells",
+      0
+    ],
+    [
+      "exchange:guest:9",
+      "+7 shells",
+      0
+    ],
+    [
+      "exchange:guest:10",
+      "+7 shells",
+      0
+    ],
+    [
+      "exchange:guest:5",
+      "+7 shells",
+      0
+    ],
+    [
+      "exchange:guest:6",
+      "+7 shells",
+      0
+    ]
+  ],
+  "clicks": [],
+  "commits": [
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 9,
+          "shells": 9
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:1",
+        "quantity": 1,
+        "serial": 1,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 8,
+          "shells": 16
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:2",
+        "quantity": 1,
+        "serial": 2,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 7,
+          "shells": 23
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:3",
+        "quantity": 1,
+        "serial": 3,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 6,
+          "shells": 30
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:4",
+        "quantity": 1,
+        "serial": 4,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 5,
+          "shells": 37
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:5": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:5",
+        "quantity": 1,
+        "serial": 5,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 4,
+          "shells": 44
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:5": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:6": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:6",
+        "quantity": 1,
+        "serial": 6,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 3,
+          "shells": 51
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:5": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:6": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:7": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:7",
+        "quantity": 1,
+        "serial": 7,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 2,
+          "shells": 58
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:5": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:6": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:7": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:8": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:8",
+        "quantity": 1,
+        "serial": 8,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 1,
+          "shells": 65
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:5": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:6": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:7": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:8": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:9": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:9",
+        "quantity": 1,
+        "serial": 9,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 72
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:10": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:2": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:3": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:4": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:5": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:6": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:7": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:8": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          },
+          "exchange:guest:9": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 44,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:10",
+        "quantity": 1,
+        "serial": 10,
+        "source": "guest",
+        "target": "player"
+      }
+    }
+  ],
+  "drained": [],
+  "setting": 1,
+  "zones": []
+}
