@@ -57,6 +57,7 @@ from backend.schemas.agent_schemas import (
     UnsupportedGameIRVersionError,
     parse_game_ir,
 )
+from backend.services import ir3_flight
 from backend.services.animation_assets import check_atlas
 from backend.services.ir3_progression import check_progression
 
@@ -395,6 +396,11 @@ def validate_game_ir(
                 reached = _check_mode_paths(graph, model.start_zone_id, err)
             if rts and not errors:
                 _check_selection(model, graph, rts, reached, movers, err)
+        if not errors and model.flight:
+            try:
+                ir3_flight.check(model)
+            except ValueError as exc:
+                err("flight.binding", "flight", str(exc))
         if not errors:
             _check_build(model, reached, err)
         if not errors and ledger and ledger.rewards:
