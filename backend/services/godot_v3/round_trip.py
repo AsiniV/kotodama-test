@@ -105,9 +105,17 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         raise ValueError("Incomplete 3D walk to counter or doors")
 
 
+class BlockedEntryError(ValueError):
+    """A complete H10 trace reported a rejected destination in the isolated physics space."""
+
+    def __init__(self, source: str, target: str, reason: str, frame: Path):
+        super().__init__(f"3D transition {source} to {target} rejected: {reason}")
+        self.source, self.target, self.reason, self.frame = source, target, reason, frame
+
+
 async def play_round_trip(
     project: Path, plan: GamePlan3D, *, extension: Literal["floor", "workshop", "recipe"] | None = None,
-    save_copy: str | None = None,
+    save_copy: str | None = None, attempt: int = 1,
 ) -> RoundTripReport:
     if extension:
         route = floor_route.inputs(plan)
@@ -120,17 +128,26 @@ async def play_round_trip(
     else:
         route = inputs(plan)
     output = project.parent / "playtests" / f"run-{extension or 1}"
+    if attempt > 1:
+        output = output.with_name(f"{output.name}-attempt-{attempt}")
     output.parent.mkdir(exist_ok=True)
     if extension:
         trace = await play_route(project, output, route, save_copy=save_copy)
     else:
         trace = await play_route(project, output, route)
-    (floor_route.verify if extension else verify)(plan, trace)
     screenshots = [output / f"frame-{frame}.png" for frame in (1, route.max_frames)]
     for path in screenshots:
         with Image.open(path, formats=["PNG"]) as image:
             if image.size != (960, 540) or image.convert("RGB").getcolors(16) is not None:
                 raise ValueError("Missing or blank 3D viewport")
+    if (trace.scene == f"res://{MAIN_SCENE}" and trace.display == "X11"
+            and trace.time_scales == [1] and not trace.trailing_events):
+        for sample in trace.samples:
+            for event in sample.events:
+                match event:
+                    case ["zone", source, target, ("floor" | "spawn") as reason] if source == sample.zone:
+                        raise BlockedEntryError(source, target, reason, screenshots[-1])
+    (floor_route.verify if extension else verify)(plan, trace)
     # Pass/fail only. No 2D scoring, VLM or code repair for this trusted scene.
     return RoundTripReport(
         rooms_visited=[s.zone for s in trace.samples if ["load", s.zone] in s.events],

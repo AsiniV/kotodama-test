@@ -293,6 +293,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H42 — Проверка цепочки расширений (DONE)
 [x] H43 — Видимая реакция на действия (DONE)
 [x] H44 — Время кадра и вес браузерной сборки (DONE)
+[x] H45 — Адресный ремонт кандидата (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4894,3 +4895,44 @@ One automatic publication took 46.110 s including isolated Godot 4.3.
 H27's Studio replay relies on screenshot time between construction clicks.
 Only the ZIP probe explicitly waits out double-click suppression.
 H45 «Адресный ремонт кандидата» is next.
+
+## H45 — Адресный ремонт кандидата (2026-12-29)
+
+### What landed
+
+Started clean on `h44-ir3-web-budget` at `48cdfb119f4e4612e2e6e7af377ece8de480d933`.
+The private v3 candidate can restore a missing transition reference, a rejected
+arrival position or one damaged GLB from the admitted contract. Each owner gets
+only the affected data and, for physics, a worker frame. The graph checkpoints
+defect fingerprints with the patch. It allows two repairs total and two worker
+runs. Unchanged defects, foreign writes and unavailable processes stop the edit.
+Validation covers H26, module bindings, the H10 route and source hashes through Web staging.
+
+### Files touched
+
+Generation API and graph, v3 builder, module edit, round trip and targeted repair,
+Makefile, graph contract, [offline](tests/generation/test_ir3_targeted_repair.py)
+and [live](tests/generation/ir3_targeted_repair_live.py) tests, evidence and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make -j3 --output-sync=target test-orchestration test-ir3-targeted-repair test-ir3-module-rollback`
+passed 35, 15 and 14 checks. The first full run caught the missing v3 self-edge
+in the graph test. After updating that assertion and checking both 2D failure routes,
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,140 Python tests, 11/11 mocked contracts and 42 UI tests. Only the live
+PostgreSQL checkpoint skipped without a DSN.
+
+With the [H44 worker setup](tests/generation/ir3_web_budget.md), local Qwen on
+port 18045 and `IR3_WEB_GPU=8060S`, [`/usr/bin/time -v make test-ir3-targeted-repair-live`](tests/live/artifacts/h45/verification.txt)
+passed 2/2 on Fedora 45. A missing socket kept the old ZIP and cost zero edits.
+After reference repair, Godot 4.3 [rejected the off-floor spawn](tests/live/artifacts/h45/floor/run-floor/bot.log).
+The [replay](tests/live/artifacts/h45/floor/run-floor-attempt-2/bot.log) and
+[Chromium 161 on Radeon 8060S](tests/live/artifacts/h45/floor/trace.json) crossed both ways.
+All 41 original files matched and one edit was charged. [Blender and H32](tests/live/artifacts/h45/glb/trace.json)
+restored the reward from cache with the original SHA-256 and one generation debit.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The [upstairs HUD](tests/live/artifacts/h45/floor/upper_hall.png) still lacks the shop arrow glyph.
+H46 «Десять независимых сценариев гибрида» is next.

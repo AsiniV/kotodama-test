@@ -754,7 +754,14 @@ def test_every_production_node_has_error_edges(orchestrator):
     assert successors["localization"] == {"localization", "generate_audio", "rollback", "fail"}
     assert successors["generate_audio"] == {"integrate_godot", "rollback", "fail"}
     assert successors["integrate_godot"] == {"playtest", "rollback", "fail"}
-    assert successors["playtest"] == {"commit", "coder", "rollback"}
+    assert successors["playtest"] == {"commit", "coder", "rollback", "playtest"}
+    # Only a staged v3 correction can use the self-edge. Preserve both 2D failure routes.
+    retry = {"attempt_number": 1, "v3_recheck": True}
+    assert orchestration._after_playtest_router(retry) == "rollback"
+    retry["playtest_report"] = make_playtest_report(success=False)
+    assert orchestration._after_playtest_router(retry) == "retry"
+    retry["attempt_number"] = orchestration.MAX_ATTEMPTS
+    assert orchestration._after_playtest_router(retry) == "rollback"
 
 
 # ---------------------------------------------------------------------------

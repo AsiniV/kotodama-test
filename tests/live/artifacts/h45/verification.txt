@@ -1,0 +1,23 @@
+Fedora release 45 (Forty Five)
+Model name: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+DRI_PRIME=pci-0000_c9_00_0 IR3_WEB_GPU=8060S KOTODAMA_IR3_PLANNER_PORT=18045 LLM_DESIGNER_MODEL=qwen3-h45
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+/usr/bin/time -v make test-ir3-targeted-repair-live
+Selected log lines, including the deliberate missing-socket case
+2026-12-29 17:02:58,947 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18045/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-29 17:02:58,967 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+2026-12-29 17:03:43,447 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18045/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-29 17:03:43,471 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/25600cf7-a134-4cec-9b38-14b9752530ce/edit "HTTP/1.1 200 OK"
+ValueError: Godot worker unavailable: [Errno 2] No such file or directory
+2026-12-29 17:03:45,071 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18045/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-29 17:03:45,091 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/25600cf7-a134-4cec-9b38-14b9752530ce/edit "HTTP/1.1 200 OK"
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+2026-12-29 17:04:23,597 - httpx - INFO - HTTP Request: POST http://127.0.0.1:18045/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-29 17:04:23,614 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+Fedora worker cgroup {'memory.max': '2147483648', 'memory.swap.max': '0', 'pids.max': '128', 'cpu.max': '200000 100000'}
+2 passed, 18 warnings in 108.71s (0:01:48)
+	Command being timed: "make test-ir3-targeted-repair-live"
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:50.58
+	Exit status: 0

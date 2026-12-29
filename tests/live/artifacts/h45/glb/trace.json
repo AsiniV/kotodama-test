@@ -1,0 +1,69 @@
+{
+  "accepted": {
+    "project_id": "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a",
+    "job_id": "ee97b507-14c0-4140-8eea-e58e18bb5f86",
+    "zip_bytes": 8318988,
+    "zip_sha256": "4bb61b5d7bcfad4d4d6662236c86080d032caab238b4b085de1b0fce212a2d3c",
+    "members": {
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.apple-touch-icon.png": 12153,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.audio.worklet.js": 7298,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.html": 5935,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.icon.png": 5678,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.js": 331495,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.pck": 129328,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.png": 21443,
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a_web.wasm": 35376909
+    }
+  },
+  "ledger": [
+    [
+      1,
+      "generation",
+      "a2745440-4bd5-4a51-96b1-0e1bf12e1e9a",
+      -1
+    ]
+  ],
+  "repairs": [
+    "asset.corrupt_glb reward_model -> models f3b2e417b8cf532e52bc6aef8124a9aa6fdb876d0d4814c1517d77694f3eaa31"
+  ],
+  "calls": [
+    [
+      "reward_model",
+      "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+      false
+    ],
+    [
+      "table_model",
+      "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+      false
+    ],
+    [
+      "tool_model",
+      "1270e25a8392f4568fb57eb27a1207ef3d2ee4f7447fb646b164c5e7e00e4b2d",
+      false
+    ],
+    [
+      "reward_model",
+      "484b023e6324c9a39257b4b87b6f45a0edd44b93b56929166c6a5538f77adafb",
+      true
+    ]
+  ],
+  "blender": "Blender 4.5.18 LTS",
+  "assimp_m": {
+    "desk": [
+      1.8,
+      0.8,
+      0.9
+    ],
+    "hammer": [
+      0.56,
+      1.05,
+      0.32
+    ],
+    "gift": [
+      0.82,
+      0.85,
+      0.82
+    ]
+  }
+}
