@@ -1,0 +1,739 @@
+{
+  "project": "16a261c6-7129-4cfa-a5fb-7ca0aadd110e",
+  "original": "30026c53-1dec-448c-9ced-e727eaa449f4",
+  "browser": "161.0.8219.4",
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [1182, 665]
+  },
+  "old": {
+    "player_id": "player",
+    "mode_id": "walk",
+    "paused": false,
+    "zone_snapshot": {
+      "zone_id": "cafe",
+      "positions": {
+        "Mira": [-5.54298639297485, 0, -0.26674902439117],
+        "bar": [-7, 0, 0],
+        "gate": [7.5, 0, -2],
+        "guest": [-4, 0, -2.5],
+        "hatch": [-1, 0, 0],
+        "raider": [6, 0, -2],
+        "shop": [-4, 0, 2.5],
+        "worker_a": [4.05045080184937, 0, -0.89109587669373],
+        "worker_b": [3.80346155166626, 0, -3.12488222122192],
+        "entry_0": [-4, 0, 0],
+        "rts_switch_0": [1, 0, 0],
+        "sandbox_switch_0": [3, 0, 0],
+        "player": [-4.92077159881592, 0.000940423051360995, 0.0578308515250683]
+      }
+    },
+    "inactive_zones": {"dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]}},
+    "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+    "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 2, "blade": 1, "crystal": 1}},
+    "flags": {},
+    "applied_operations": {
+      "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+      "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+      "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+      "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+      "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+      "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+      "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+      "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+      "build:workbench:cafe:3:2": {
+        "action": "build",
+        "actor_id": "player",
+        "instance_id": "build:workbench:cafe:3:2",
+        "object_id": "workbench",
+        "zone_id": "cafe",
+        "x": 4,
+        "z": 2.5,
+        "turn": 0
+      }
+    },
+    "cooldowns": {},
+    "goals": {},
+    "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+  },
+  "base_sha256": "6432b7145e79e8551fa210b12c53dd3bbd18708687205ce9b68a74e5146ac04c",
+  "steps": [
+    {
+      "job": "41c1df52-c170-4e82-9967-590a2f03801b",
+      "run": "a4e7ba3d-dfc3-4fad-afb6-2e92da827095",
+      "migration": "Migration3D:ok a4e7ba3d-dfc3-4fad-afb6-2e92da827095 6432b7145e79e8551fa210b12c53dd3bbd18708687205ce9b68a74e5146ac04c",
+      "rooms": ["cafe", "upper_hall", "cafe"],
+      "calls": [{"message_bytes": 2761, "request_bytes": 5644, "model": "qwen3-h42", "prompt_tokens": 696, "status": 200}],
+      "edit_delta": -1,
+      "installed": ["floor"],
+      "changed_modules": ["floor"],
+      "touched_modules": ["floor"],
+      "requires": {},
+      "changed_files_sha256": {
+        "data/extensions_3d.json": "782670c5ae1a42d597aba32b591af4c158558cf55948cb3d7c70c3bdea9004c5",
+        "data/modules/floor/manifest.json": "e42775a4919e6022c5c43d2cb967bd89ee0cbc6c2ecfdf5bd9354e66324e1746",
+        "scenes/floor_landing.tscn": "ac654c0bc84b9ae9796245e4d51f8b4086554703cd7c134f706549298fffe19e",
+        "scenes/zone_upper_hall.tscn": "79c8773119337b61caa05c4884dc52b64c4df279371871c095382f76bf43090d"
+      },
+      "prompt": "Добавь над кафе второй этаж с залом и лестницей туда и обратно. Сохрани мой верстак, деньги и состав команды",
+      "ledger": [[1, "generation", "16a261c6-7129-4cfa-a5fb-7ca0aadd110e", -1], [1, "edit", "a4e7ba3d-dfc3-4fad-afb6-2e92da827095", -1]],
+      "save": {
+        "player_id": "player",
+        "mode_id": "walk",
+        "paused": false,
+        "zone_snapshot": {
+          "zone_id": "upper_hall",
+          "positions": {
+            "m5_floor_arrival": [0, 0, 0],
+            "m5_floor_down": [0, 0, 2.20000004768372],
+            "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+            "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+            "player": [0, 0, 0]
+          }
+        },
+        "inactive_zones": {
+          "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+          "cafe": {
+            "Mira": [-5.54298639297485, 0, -0.26674902439117],
+            "bar": [-7, 0, 0],
+            "entry_0": [-4, 0, 0],
+            "gate": [7.5, 0, -2],
+            "guest": [-4, 0, -2.5],
+            "hatch": [-1, 0, 0],
+            "raider": [6, 0, -2],
+            "rts_switch_0": [1, 0, 0],
+            "sandbox_switch_0": [3, 0, 0],
+            "shop": [-4, 0, 2.5],
+            "worker_a": [4.05045080184937, 0, -0.89109587669373],
+            "worker_b": [3.80346155166626, 0, -3.12488222122192],
+            "m5_floor_return": [-4, 0, 0],
+            "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628]
+          }
+        },
+        "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+        "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 2, "blade": 1, "crystal": 1}},
+        "flags": {},
+        "applied_operations": {
+          "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+          "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+          "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+          "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+          "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+          "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+          "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+          "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+          "build:workbench:cafe:3:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:3:2",
+            "object_id": "workbench",
+            "zone_id": "cafe",
+            "x": 4,
+            "z": 2.5,
+            "turn": 0
+          }
+        },
+        "cooldowns": {},
+        "goals": {},
+        "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+      }
+    },
+    {
+      "job": "4474fb76-a8a8-4245-91d3-f3b3b6d76a24",
+      "run": "5b9f23ea-4fd0-465b-8dc3-2b2ab294889c",
+      "migration": "Migration3D:ok 5b9f23ea-4fd0-465b-8dc3-2b2ab294889c 27f588cbc22a1340ebdac2ed2cd069e8f229f3cbcc6f27e6a65c32fadb457687",
+      "rooms": ["cafe", "upper_hall", "cafe"],
+      "calls": [{"message_bytes": 2701, "request_bytes": 5508, "model": "qwen3-h42", "prompt_tokens": 669, "status": 200}],
+      "edit_delta": -1,
+      "installed": ["floor", "workshop"],
+      "changed_modules": ["workshop"],
+      "touched_modules": ["floor", "workshop"],
+      "requires": {"floor": "1.0.0"},
+      "changed_files_sha256": {
+        "data/extensions_3d.json": "ba1c893f1b83d0c3a73bc743e191073ca1bbed4e38373592c38afc563af3a49e",
+        "data/modules/workshop/manifest.json": "c3157880e71c38baf2657d5e411219fb34344c548fa2b9ce8bc485a40957e51f",
+        "scenes/zone_upper_hall.tscn": "ede14ab626aee5d34e56449894413040ee125a356684836ddd2b6066d4515288"
+      },
+      "prompt": "На втором этаже открой мастерскую с прессом. Продавай там заготовки по одной монете.",
+      "ledger": [
+        [1, "generation", "16a261c6-7129-4cfa-a5fb-7ca0aadd110e", -1],
+        [1, "edit", "a4e7ba3d-dfc3-4fad-afb6-2e92da827095", -1],
+        [1, "edit", "5b9f23ea-4fd0-465b-8dc3-2b2ab294889c", -1]
+      ],
+      "save": {
+        "player_id": "player",
+        "mode_id": "walk",
+        "paused": false,
+        "zone_snapshot": {
+          "zone_id": "upper_hall",
+          "positions": {
+            "m5_floor_arrival": [0, 0, 0],
+            "m5_floor_down": [0, 0, 2.20000004768372],
+            "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+            "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+            "m8_workshop_supply": [3.20000004768372, 0, 0],
+            "m8_workshop_press": [0, 0, -1.79999995231628],
+            "player": [2.09999799728394, 0, 0]
+          }
+        },
+        "inactive_zones": {
+          "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+          "cafe": {
+            "Mira": [-5.54298639297485, 0, -0.26674902439117],
+            "bar": [-7, 0, 0],
+            "entry_0": [-4, 0, 0],
+            "gate": [7.5, 0, -2],
+            "guest": [-4, 0, -2.5],
+            "hatch": [-1, 0, 0],
+            "raider": [6, 0, -2],
+            "rts_switch_0": [1, 0, 0],
+            "sandbox_switch_0": [3, 0, 0],
+            "shop": [-4, 0, 2.5],
+            "worker_a": [4.05045080184937, 0, -0.89109587669373],
+            "worker_b": [3.80346155166626, 0, -3.12488222122192],
+            "m5_floor_return": [-4, 0, 0],
+            "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628]
+          }
+        },
+        "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+        "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 1}},
+        "flags": {},
+        "applied_operations": {
+          "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+          "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+          "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+          "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+          "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+          "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+          "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+          "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+          "build:workbench:cafe:3:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:3:2",
+            "object_id": "workbench",
+            "zone_id": "cafe",
+            "x": 4,
+            "z": 2.5,
+            "turn": 0
+          },
+          "exchange:m8_workshop_supply:1": {
+            "action": "exchange",
+            "owner_id": "m8_workshop_supply",
+            "actor_id": "player",
+            "quantity": 1,
+            "source_id": "player",
+            "recipient_id": "player"
+          }
+        },
+        "cooldowns": {},
+        "goals": {},
+        "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+      }
+    },
+    {
+      "job": "b511cbf3-ec9d-45ed-bb64-3b2548208f43",
+      "run": "b00620d4-c3d2-447d-825d-b96f5f0a9191",
+      "migration": "Migration3D:ok b00620d4-c3d2-447d-825d-b96f5f0a9191 51d8e78d36cfbe04bf1a75b5f11aab50a8e20aebb0b0bb90f371cd0bae5ecaa3",
+      "rooms": ["cafe", "upper_hall", "cafe"],
+      "calls": [{"message_bytes": 2707, "request_bytes": 5508, "model": "qwen3-h42", "prompt_tokens": 670, "status": 200}],
+      "edit_delta": -1,
+      "installed": ["floor", "recipe", "workshop"],
+      "changed_modules": ["recipe"],
+      "touched_modules": ["workshop", "recipe"],
+      "requires": {"workshop": "1.0.0"},
+      "changed_files_sha256": {
+        "data/extensions_3d.json": "0586806125e4cd531b113eba7a3638b5bb826d27090b144f98f64f68a3a2c2d8",
+        "data/modules/recipe/manifest.json": "8d640e8815ae1969263e51d891a9f78426ae350c754a9c9de333142917c8bcc5",
+        "scenes/zone_upper_hall.tscn": "dabe34a3ecbc6008e3b239419c39753742653d050b13a12a24a74deb42225cf5"
+      },
+      "prompt": "Добавь в мастерскую рецепт кулона. На прессе из одной заготовки сделай один кулон.",
+      "ledger": [
+        [1, "generation", "16a261c6-7129-4cfa-a5fb-7ca0aadd110e", -1],
+        [1, "edit", "a4e7ba3d-dfc3-4fad-afb6-2e92da827095", -1],
+        [1, "edit", "5b9f23ea-4fd0-465b-8dc3-2b2ab294889c", -1],
+        [1, "edit", "b00620d4-c3d2-447d-825d-b96f5f0a9191", -1]
+      ]
+    }
+  ],
+  "errors": [],
+  "zip_sha256": "537cfa2bcd8dd0ddf76be4169cef1814ab061d135707e91e06fc67dde2867e87",
+  "continued": {
+    "url": "http://localhost:8000/games/16a261c6-7129-4cfa-a5fb-7ca0aadd110e/b511cbf3-ec9d-45ed-bb64-3b2548208f43/16a261c6-7129-4cfa-a5fb-7ca0aadd110e_web.html",
+    "crafted": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "upper_hall",
+        "positions": {
+          "m5_floor_arrival": [0, 0, 0],
+          "m5_floor_down": [0, 0, 2.20000004768372],
+          "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+          "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+          "m8_workshop_supply": [3.20000004768372, 0, 0],
+          "m8_workshop_press": [0, 0, -1.79999995231628],
+          "player": [0, 0, -0.55000007152557]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+        "cafe": {
+          "Mira": [-5.54298639297485, 0, -0.26674902439117],
+          "bar": [-7, 0, 0],
+          "entry_0": [-4, 0, 0],
+          "gate": [7.5, 0, -2],
+          "guest": [-4, 0, -2.5],
+          "hatch": [-1, 0, 0],
+          "raider": [6, 0, -2],
+          "rts_switch_0": [1, 0, 0],
+          "sandbox_switch_0": [3, 0, 0],
+          "shop": [-4, 0, 2.5],
+          "worker_a": [4.05045080184937, 0, -0.89109587669373],
+          "worker_b": [3.80346155166626, 0, -3.12488222122192],
+          "m5_floor_return": [-4, 0, 0],
+          "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628]
+        }
+      },
+      "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+      "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 0, "m6_recipe_pendant": 1}},
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+        "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+        "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+        "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+        "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+        "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        },
+        "exchange:m8_workshop_supply:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_supply",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "exchange:m8_workshop_press:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_press",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+    },
+    "returned": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "Mira": [-5.54298639297485, 0, -0.26674902439117],
+          "bar": [-7, 0, 0],
+          "gate": [7.5, 0, -2],
+          "guest": [-4, 0, -2.5],
+          "hatch": [-1, 0, 0],
+          "raider": [6, 0, -2],
+          "shop": [-4, 0, 2.5],
+          "worker_a": [4.05045080184937, 0, -0.89109587669373],
+          "worker_b": [3.80346155166626, 0, -3.12488222122192],
+          "entry_0": [-4, 0, 0],
+          "rts_switch_0": [1, 0, 0],
+          "sandbox_switch_0": [3, 0, 0],
+          "m5_floor_return": [-4, 0, 0],
+          "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628],
+          "player": [-4, 0, 0]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+        "upper_hall": {
+          "m5_floor_arrival": [0, 0, 0],
+          "m5_floor_down": [0, 0, 2.20000004768372],
+          "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+          "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+          "m8_workshop_press": [0, 0, -1.79999995231628],
+          "m8_workshop_supply": [3.20000004768372, 0, 0]
+        }
+      },
+      "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+      "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 0, "m6_recipe_pendant": 1}},
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+        "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+        "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+        "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+        "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+        "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        },
+        "exchange:m8_workshop_supply:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_supply",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "exchange:m8_workshop_press:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_press",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+    }
+  },
+  "old-only": {
+    "url": "http://localhost:8000/games/16a261c6-7129-4cfa-a5fb-7ca0aadd110e/b511cbf3-ec9d-45ed-bb64-3b2548208f43/16a261c6-7129-4cfa-a5fb-7ca0aadd110e_web.html",
+    "crafted": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "upper_hall",
+        "positions": {
+          "m5_floor_arrival": [0, 0, 0],
+          "m5_floor_down": [0, 0, 2.20000004768372],
+          "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+          "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+          "m8_workshop_supply": [3.20000004768372, 0, 0],
+          "m8_workshop_press": [0, 0, -1.79999995231628],
+          "player": [0, 0, -0.55000007152557]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+        "cafe": {
+          "Mira": [-5.54298639297485, 0, -0.26674902439117],
+          "bar": [-7, 0, 0],
+          "entry_0": [-4, 0, 0],
+          "gate": [7.5, 0, -2],
+          "guest": [-4, 0, -2.5],
+          "hatch": [-1, 0, 0],
+          "raider": [6, 0, -2],
+          "rts_switch_0": [1, 0, 0],
+          "sandbox_switch_0": [3, 0, 0],
+          "shop": [-4, 0, 2.5],
+          "worker_a": [4.05045080184937, 0, -0.89109587669373],
+          "worker_b": [3.80346155166626, 0, -3.12488222122192],
+          "m5_floor_return": [-4, 0, 0],
+          "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628]
+        }
+      },
+      "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+      "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 0, "m6_recipe_pendant": 1}},
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+        "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+        "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+        "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+        "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+        "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        },
+        "exchange:m8_workshop_supply:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_supply",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "exchange:m8_workshop_press:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_press",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+    },
+    "returned": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "Mira": [-5.54298639297485, 0, -0.26674902439117],
+          "bar": [-7, 0, 0],
+          "gate": [7.5, 0, -2],
+          "guest": [-4, 0, -2.5],
+          "hatch": [-1, 0, 0],
+          "raider": [6, 0, -2],
+          "shop": [-4, 0, 2.5],
+          "worker_a": [4.05045080184937, 0, -0.89109587669373],
+          "worker_b": [3.80346155166626, 0, -3.12488222122192],
+          "entry_0": [-4, 0, 0],
+          "rts_switch_0": [1, 0, 0],
+          "sandbox_switch_0": [3, 0, 0],
+          "m5_floor_return": [-4, 0, 0],
+          "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628],
+          "player": [-4, 0, 0]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+        "upper_hall": {
+          "m5_floor_arrival": [0, 0, 0],
+          "m5_floor_down": [0, 0, 2.20000004768372],
+          "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+          "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+          "m8_workshop_press": [0, 0, -1.79999995231628],
+          "m8_workshop_supply": [3.20000004768372, 0, 0]
+        }
+      },
+      "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+      "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 0, "m6_recipe_pendant": 1}},
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+        "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+        "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+        "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+        "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+        "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        },
+        "exchange:m8_workshop_supply:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_supply",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "exchange:m8_workshop_press:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_press",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+    }
+  },
+  "fresh": {
+    "url": "http://localhost:8000/games/16a261c6-7129-4cfa-a5fb-7ca0aadd110e/b511cbf3-ec9d-45ed-bb64-3b2548208f43/16a261c6-7129-4cfa-a5fb-7ca0aadd110e_web.html",
+    "crafted": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "upper_hall",
+        "positions": {
+          "m5_floor_arrival": [0, 0, 0],
+          "m5_floor_down": [0, 0, 2.20000004768372],
+          "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+          "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+          "m8_workshop_supply": [3.20000004768372, 0, 0],
+          "m8_workshop_press": [0, 0, -1.79999995231628],
+          "player": [0, 0, -0.55000007152557]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+        "cafe": {
+          "Mira": [-5.54298639297485, 0, -0.26674902439117],
+          "bar": [-7, 0, 0],
+          "entry_0": [-4, 0, 0],
+          "gate": [7.5, 0, -2],
+          "guest": [-4, 0, -2.5],
+          "hatch": [-1, 0, 0],
+          "raider": [6, 0, -2],
+          "rts_switch_0": [1, 0, 0],
+          "sandbox_switch_0": [3, 0, 0],
+          "shop": [-4, 0, 2.5],
+          "worker_a": [4.05045080184937, 0, -0.89109587669373],
+          "worker_b": [3.80346155166626, 0, -3.12488222122192],
+          "m5_floor_return": [-4, 0, 0],
+          "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628]
+        }
+      },
+      "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+      "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 0, "m6_recipe_pendant": 1}},
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+        "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+        "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+        "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+        "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+        "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        },
+        "exchange:m8_workshop_supply:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_supply",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "exchange:m8_workshop_press:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_press",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+    },
+    "returned": {
+      "player_id": "player",
+      "mode_id": "walk",
+      "paused": false,
+      "zone_snapshot": {
+        "zone_id": "cafe",
+        "positions": {
+          "Mira": [-5.54298639297485, 0, -0.26674902439117],
+          "bar": [-7, 0, 0],
+          "gate": [7.5, 0, -2],
+          "guest": [-4, 0, -2.5],
+          "hatch": [-1, 0, 0],
+          "raider": [6, 0, -2],
+          "shop": [-4, 0, 2.5],
+          "worker_a": [4.05045080184937, 0, -0.89109587669373],
+          "worker_b": [3.80346155166626, 0, -3.12488222122192],
+          "entry_0": [-4, 0, 0],
+          "rts_switch_0": [1, 0, 0],
+          "sandbox_switch_0": [3, 0, 0],
+          "m5_floor_return": [-4, 0, 0],
+          "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628],
+          "player": [-4, 0, 0]
+        }
+      },
+      "inactive_zones": {
+        "dungeon": {"entry_1": [0, 0, 0], "guard": [1.25000143051147, 0.000821708294097334, 4.20738672346488e-07], "stairs": [-3, 0, 0]},
+        "upper_hall": {
+          "m5_floor_arrival": [0, 0, 0],
+          "m5_floor_down": [0, 0, 2.20000004768372],
+          "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+          "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+          "m8_workshop_press": [0, 0, -1.79999995231628],
+          "m8_workshop_supply": [3.20000004768372, 0, 0]
+        }
+      },
+      "health": {"Mira": 23, "guard": 0, "player": 23, "raider": 0, "worker_a": 23, "worker_b": 22},
+      "inventories": {"player": {"coffee": 0, "water": 0, "drink": 0, "coins": 1, "blade": 1, "crystal": 1, "m8_workshop_blank": 0, "m6_recipe_pendant": 1}},
+      "flags": {},
+      "applied_operations": {
+        "order:cup:cooking": {"action": "cooking", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:ready": {"action": "ready", "owner_id": "bar", "actor_id": "player", "order_id": "cup"},
+        "order:cup:served": {"action": "served", "owner_id": "guest", "actor_id": "player", "order_id": "cup"},
+        "exchange:shop:1": {"action": "exchange", "owner_id": "shop", "actor_id": "player", "quantity": 1, "source_id": "player", "recipient_id": "player"},
+        "reward:equip": {"action": "equip", "cause": "exchange:shop:1", "actor_id": "player"},
+        "defeat:guard": {"action": "defeat", "actor_id": "player", "owner_id": "guard"},
+        "reward:drop": {"action": "grant", "cause": "defeat:guard", "actor_id": "player"},
+        "defeat:raider": {"action": "defeat", "actor_id": "worker_b", "owner_id": "raider"},
+        "build:workbench:cafe:3:2": {
+          "action": "build",
+          "actor_id": "player",
+          "instance_id": "build:workbench:cafe:3:2",
+          "object_id": "workbench",
+          "zone_id": "cafe",
+          "x": 4,
+          "z": 2.5,
+          "turn": 0
+        },
+        "exchange:m8_workshop_supply:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_supply",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        },
+        "exchange:m8_workshop_press:1": {
+          "action": "exchange",
+          "owner_id": "m8_workshop_press",
+          "actor_id": "player",
+          "quantity": 1,
+          "source_id": "player",
+          "recipient_id": "player"
+        }
+      },
+      "cooldowns": {},
+      "goals": {},
+      "order": {"status": "served", "remaining_ms": 0, "worker_id": "Mira"}
+    }
+  }
+}

@@ -57,6 +57,8 @@ async def edit_host(case, ownership_db, bearer_for, prepare_generation, worker_s
         requests.append(messages)
         if len(requests) == 1:
             reply = {"unsupported": [], "hybrid_loop": h27.terms(live.CASE).model_dump()}
+        elif callable(case):
+            reply = {"addition": case(messages)}
         else:
             delta = {
                 "foreign_zone": dict(DELTA, attach_to="dungeon"),

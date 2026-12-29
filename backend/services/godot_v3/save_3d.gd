@@ -60,7 +60,7 @@ func _write(key: String, text: String) -> bool:
 	return FileAccess.get_file_as_string(temp) == text and DirAccess.rename_absolute(temp, path) == OK
 
 
-func open(world_id: String, flush: Callable, decode: Callable, revision := "") -> Dictionary:
+func open(world_id: String, flush: Callable, decode: Callable, revision := "", parents: Array = []) -> Dictionary:
 	_id = world_id
 	_revision = revision
 	var base := "kotodama.ir3." + _id.sha256_text()
@@ -75,9 +75,13 @@ func open(world_id: String, flush: Callable, decode: Callable, revision := "") -
 	# Fork once. An existing revision (including a corrupt one) never silently
 	# restarts from the original journal. The old primary and backup stay paired.
 	var restored := _restore(_key, decode)
-	if _key != base and status == "new":
-		return _restore(base, decode)
-	return restored
+	if _key == base or status != "new":
+		return restored
+	for parent: String in parents:
+		restored = _restore(base + "." + parent, decode)
+		if status != "new":
+			return restored
+	return _restore(base, decode)
 
 
 func check_copy(world_id: String, raw: String, decode: Callable) -> Dictionary:

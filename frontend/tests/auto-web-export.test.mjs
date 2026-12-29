@@ -107,3 +107,18 @@ test('opening preview during export waits for the server URL without a manual jo
   assert.equal(ui.timers.length, 0);
   t.after(() => { delete globalThis.document; });
 });
+
+test('published module edits offer the next attachment until the recipe is installed', async t => {
+  for (const [next, hint] of [['workshop', /мастерскую/], ['recipe', /рецепт/], [null, null]]) {
+    await t.test(next ?? 'complete', async t => {
+      const ui = await open(t, Projects, list(), Response.json({
+        is_3d: true, run_id: 'edit', status: 'completed', web_export: web('ready'),
+        playable: web('ready'), next_extension: next,
+      }));
+      assert.equal(ui.play().length, 1);
+      const fields = ui.page.root.findAllByType('textarea');
+      assert.equal(fields.length, next ? 1 : 0);
+      if (hint) assert.match(fields[0].props.placeholder, hint);
+    });
+  }
+});

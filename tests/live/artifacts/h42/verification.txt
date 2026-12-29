@@ -1,0 +1,47 @@
+Fedora release 45 (Forty Five)
+Model name: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Installed RAM (GiB) 128
+
+unshare -Urn make test-ir3-module-chain
+8 passed, 100 warnings in 5.43s
+
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+11/11 agents produced validated outputs.
+# pass 4
+# fail 0
+# pass 8
+# fail 0
+# pass 7
+# fail 0
+# pass 11
+# fail 0
+# pass 1
+# fail 0
+# pass 2
+# fail 0
+# pass 9
+# fail 0
+2092 passed, 1 skipped, 1061 warnings in 124.72s (0:02:04)
+Offline verification complete.
+
+unshare -Urn python -m pytest tests/test_orchestration_persistence.py -q -rs -p no:libtmux
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+17 passed, 1 skipped in 0.88s
+
+/usr/bin/time -v make test-ir3-module-chain-live
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+python -m pytest tests/generation/ir3_module_chain_live.py -q -s -rs -p no:libtmux
+Conflict {"detail":"Occupied attachment or missing dependency for floor"} 696a1673-da2c-465f-ba9c-7a8317a86ad5 [{'message_bytes': 2703, 'request_bytes': 5494, 'model': 'qwen3-h42', 'prompt_tokens': 672, 'status': 200}]
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+floor 41c1df52-c170-4e82-9967-590a2f03801b [{'message_bytes': 2761, 'request_bytes': 5644, 'model': 'qwen3-h42', 'prompt_tokens': 696, 'status': 200}] dict_keys(['data/extensions_3d.json', 'data/modules/floor/manifest.json', 'scenes/floor_landing.tscn', 'scenes/zone_upper_hall.tscn'])
+workshop 4474fb76-a8a8-4245-91d3-f3b3b6d76a24 [{'message_bytes': 2701, 'request_bytes': 5508, 'model': 'qwen3-h42', 'prompt_tokens': 669, 'status': 200}] dict_keys(['data/extensions_3d.json', 'data/modules/workshop/manifest.json', 'scenes/zone_upper_hall.tscn'])
+recipe b511cbf3-ec9d-45ed-bb64-3b2548208f43 [{'message_bytes': 2707, 'request_bytes': 5508, 'model': 'qwen3-h42', 'prompt_tokens': 670, 'status': 200}] dict_keys(['data/extensions_3d.json', 'data/modules/recipe/manifest.json', 'scenes/zone_upper_hall.tscn'])
+Web ZIP 16a261c6-7129-4cfa-a5fb-7ca0aadd110e b511cbf3-ec9d-45ed-bb64-3b2548208f43 9316569 537cfa2bcd8dd0ddf76be4169cef1814ab061d135707e91e06fc67dde2867e87
+recipe http://localhost:8000/games/16a261c6-7129-4cfa-a5fb-7ca0aadd110e/b511cbf3-ec9d-45ed-bb64-3b2548208f43/16a261c6-7129-4cfa-a5fb-7ca0aadd110e_web.html {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 1, 'blade': 1, 'crystal': 1, 'm8_workshop_blank': 0, 'm6_recipe_pendant': 1}
+old-only http://localhost:8000/games/16a261c6-7129-4cfa-a5fb-7ca0aadd110e/b511cbf3-ec9d-45ed-bb64-3b2548208f43/16a261c6-7129-4cfa-a5fb-7ca0aadd110e_web.html {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 1, 'blade': 1, 'crystal': 1, 'm8_workshop_blank': 0, 'm6_recipe_pendant': 1}
+fresh http://localhost:8000/games/16a261c6-7129-4cfa-a5fb-7ca0aadd110e/b511cbf3-ec9d-45ed-bb64-3b2548208f43/16a261c6-7129-4cfa-a5fb-7ca0aadd110e_web.html {'coffee': 0, 'water': 0, 'drink': 0, 'coins': 1, 'blade': 1, 'crystal': 1, 'm8_workshop_blank': 0, 'm6_recipe_pendant': 1}
+2 passed, 30 warnings in 292.75s (0:04:52)
+Command being timed: "make test-ir3-module-chain-live"
+Elapsed (wall clock) time (h:mm:ss or m:ss): 4:54.27
+Maximum resident set size (kbytes): 325352
+Exit status: 0

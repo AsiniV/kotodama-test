@@ -1603,7 +1603,9 @@ class OrchestratorService:
                         pin = await db.get(ModuleRollback, lease.project_id)
                         if not pin or pin.edit_id != lease.operation_id:
                             raise LeaseLost(lease.operation_id)
-                    report = await play_round_trip(project, planned.plan, floor=True, save_copy=pin.save_copy or "")
+                    report = await play_round_trip(
+                        project, planned.plan, extension=planned.extension.module_id, save_copy=pin.save_copy or "",
+                    )
                     return {"playtest_report": report, "messages": ["✓ 3D stairs verified in both directions"]}
                 report = await play_round_trip(project, planned.plan)
                 outcome = "cafe recipe verified" if planned.plan.ledger else "one token after retry"
@@ -1629,7 +1631,8 @@ class OrchestratorService:
         try:
             changes = _module_names(state["architecture_plan"]) if state.get("architecture_plan") else ["unknown"]
             if isinstance(state.get("wizard_input"), PlannedGame3D):
-                changes = ["3D floor"] if isinstance(state["wizard_input"], FloorEdit) else ["3D round trip"]
+                planned = state["wizard_input"]
+                changes = [f"3D {planned.extension.module_id}"] if isinstance(planned, FloorEdit) else ["3D round trip"]
             commit_hash = await self.workspace_manager.save_result(
                 Path(state["workspace_path"]),
                 changes,

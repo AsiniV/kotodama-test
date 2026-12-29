@@ -1,0 +1,53 @@
+{
+  "project": "d63e82c6-30c9-4cbb-a2ce-83012314930d",
+  "retained_job": "696a1673-da2c-465f-ba9c-7a8317a86ad5",
+  "url": "http://localhost:8000/games/d63e82c6-30c9-4cbb-a2ce-83012314930d/696a1673-da2c-465f-ba9c-7a8317a86ad5/d63e82c6-30c9-4cbb-a2ce-83012314930d_web.html",
+  "prompt": "Добавь второй этаж с залом upper_hall, четырьмя столами и двусторонней лестницей над кафе.",
+  "calls": [{"message_bytes": 2703, "request_bytes": 5494, "model": "qwen3-h42", "prompt_tokens": 672, "status": 200}],
+  "http": 409,
+  "reason": "Occupied attachment or missing dependency for floor",
+  "unchanged_files": 44,
+  "zip_sha256": "d74398ccc1e75c2055e99c4e788ea08c14c44466946b10d7bac8810577188f75",
+  "ledger": [[1, "generation", "d63e82c6-30c9-4cbb-a2ce-83012314930d", -1], [1, "edit", "c1d4edca-a4c5-4974-9a16-98485d67f029", -1]],
+  "edit_delta": 0,
+  "reopened": {
+    "player_id": "player",
+    "mode_id": "walk",
+    "paused": false,
+    "zone_snapshot": {
+      "zone_id": "upper_hall",
+      "positions": {
+        "m5_floor_arrival": [0, 0, 0],
+        "m5_floor_down": [0, 0, 2.20000004768372],
+        "m5_floor_table_0": [-2.79999995231628, 0, -1.79999995231628],
+        "m5_floor_table_1": [2.79999995231628, 0, -1.79999995231628],
+        "player": [0, 0, 0]
+      }
+    },
+    "inactive_zones": {
+      "cafe": {
+        "Mira": [-6, 0, -1],
+        "bar": [-7, 0, 0],
+        "entry_0": [-4, 0, 0],
+        "gate": [7.5, 0, -2],
+        "guest": [-4, 0, -2.5],
+        "hatch": [-1, 0, 0],
+        "raider": [6, 0, -2],
+        "rts_switch_0": [1, 0, 0],
+        "sandbox_switch_0": [3, 0, 0],
+        "shop": [-4, 0, 2.5],
+        "worker_a": [-2, 0, -3.40000009536743],
+        "worker_b": [-0.5, 0, -1.5],
+        "m5_floor_return": [-4, 0, 0],
+        "m5_floor_up": [-5.80000019073486, 0, 2.79999995231628]
+      }
+    },
+    "health": {"Mira": 24, "guard": 6, "player": 24, "raider": 12, "worker_a": 24, "worker_b": 24},
+    "inventories": {"player": {"coffee": 1, "water": 1}},
+    "flags": {},
+    "applied_operations": {},
+    "cooldowns": {},
+    "goals": {},
+    "order": {"status": "requested", "remaining_ms": 1000, "worker_id": "Mira"}
+  }
+}

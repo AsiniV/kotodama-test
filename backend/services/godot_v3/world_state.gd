@@ -104,7 +104,8 @@ func _enter_tree() -> void:
 		order.remaining_ms = order.duration_ms
 
 	# Restore before the main scene enters the tree, including cold Web starts.
-	_resume = _store.open(_state.world_id, _save, _decode_save, Extensions._read().get("save_revision", ""))
+	var registry := Extensions._read()
+	_resume = _store.open(_state.world_id, _save, _decode_save, registry.get("save_revision", ""), registry.get("parents", []))
 	_mode = _resume.get("mode_id", "")
 	var bus := get_node("/root/SignalBus")
 	for channel in get_signal_list():
