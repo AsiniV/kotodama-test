@@ -1,0 +1,64 @@
+2026-12-29T11:29:14+05:00
+Fedora release 45 (Forty Five)
+Model name: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Installed RAM (GiB) 128
+MemTotal:       65450652 kB
+8060S reported VRAM (bytes) 68719476736
+8060S DPM auto
+Current active profile: throughput-performance
+CPU policy performance
+DRI_PRIME=pci-0000_c9_00_0 llama-server --list-devices
+  Vulkan0: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 129278 MiB free)
+  Vulkan1: AMD Radeon RX 9070 XT (RADV GFX1201) (16304 MiB, 15364 MiB free)
+llama.cpp b13533, local Qwen3-30B-A3B-Instruct-2507 Q4_K_M
+llama-server -m "$QWEN_GGUF" -a qwen3-h44 --host 127.0.0.1 --port 18044 -ngl 99 -dev Vulkan0 -c 16384 -np 1 -t 16 --no-webui
+DRM fdinfo for this llama-server
+drm-pdev:	0000:c9:00.0
+drm-total-vram:	19644196 KiB
+drm-engine-compute:	33287598703 ns
+Playwright 1.66.1
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+Worker tmpfs tmpfs rw,seclabel,size=1572864k,mode=755,uid=1000,gid=1000,inode64
+SHA256
+b0799bf5dfe5338aed44c265c99265278fb7c2d7acf2d695bbe3c4eede139229  tests/fixtures/hybrid_loop_v3.json
+46118a5db03e46cd8dbeb89f84e4c859f97725dea784f6d9670590910c6f5ef0  tests/fixtures/web_budget_v3.json
+696fdf6eab3e51853faa1ad9f4aa554032ef2730d9487dfcf13bfd5e7cbb2cd1  fc267845-69b5-4b66-9c6b-4bc4fb6dcfaa.zip
+e1df0d418adf61e782f334d48a6e4b2e2e58f0f2215053dd92504fbd9b871381  fd901825-a1c3-4fc0-9b4e-4efc68358e92.zip
+Host display (headless benchmark uses its own viewport)
+[{'scale': 1, 'size': {'height': 1080, 'width': 1920}, 'mode': [({'height': 1080, 'width': 1920}, 143.9810028076172)]}]
+UPower OnBattery b false
+7.3.8-300.fc45.x86_64
+
+Live series only, no earlier setup or click diagnostics
+/usr/bin/time -v make test-ir3-web-budget-live
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Generator {'planner_warmup_s': 3.294, 'planner_s': [3.316, 3.323, 3.317], 'planner_summary_s': {'median': 3.317, 'p95': 3.323, 'max': 3.323}, 'prompt_to_ready_s': 46.11, 'worker_renderer': 'OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)', 'dense_assembly_s': 1.155, 'dense_export_s': 5.993, 'godot': '4.3.stable.official.77dcf97d8'}
+1 passed, 11 warnings in 628.93s (0:10:28)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:30.28
+	Maximum resident set size (kbytes): 333912
+	Exit status: 0
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+
+Independent replay, excluding pair 0. Milliseconds unless otherwise stated.
+Scene, cache, intervals, median, p95, max, FPS, controls, median control, peak gap, peak input to mode, peak RSS MiB, peak draws
+lighthouse cold 5659 16.665 16.67 16.67 60.0 [924.8, 898.9, 909.7] 909.7 16.67 49.23 1426.3 217
+lighthouse warm 5679 16.665 16.67 16.67 60.0 [907.1, 902.6, 902.8] 902.8 16.67 46.795 1420.4 217
+dense cold 5813 16.665 16.67 16.67 60.0 [935.1, 942.3, 921.6] 935.1 16.67 52.03 1400.2 625
+dense warm 5814 16.665 16.67 33.335 59.99 [925.6, 974.8, 917.4] 925.6 33.335 49.685 1397.0 625
+
+unshare -Urn make test-ir3-web-budget
+16 passed, 9 warnings in 0.60s
+
+Opt-in guard checked separately with no worker socket
+SKIPPED [1] tests/generation/ir3_web_budget_live.py:210: Set GODOT_WORKER_SOCKET for a live X11 worker with Web templates
+1 skipped in 0.03s
+
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+11/11 agents produced validated outputs.
+2125 passed, 1 skipped, 1073 warnings in 114.12s (0:01:54)
+Offline verification complete.
+Node tests 42 passed, 0 failed
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres

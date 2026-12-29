@@ -1,0 +1,14 @@
+{
+  "chromium": "161.0.8219.4",
+  "viewport": [1280, 720],
+  "device_scale_factor": 1,
+  "gpu": "8060S",
+  "warmups": 1,
+  "measurements": 3,
+  "limits": {
+    "frame_p95_ms": 33.3,
+    "zip_bytes": 10485760,
+    "first_control_ms": 3500,
+    "transition_ms": 150
+  }
+}
