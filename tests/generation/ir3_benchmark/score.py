@@ -224,8 +224,13 @@ def media(case, observed):
         return False
     if any("player" not in v.visible for v in views):
         return False
-    if "hud" in case.media and any(s.hud != f"Tokens: {int(i >= 2)}" for i, s in enumerate(observed.trace.samples)):
-        return False
+    if "hud" in case.media:
+        # A player may try the locked door before visiting the token owner.
+        if len(observed.trace.samples) != len(views):
+            return False
+        for sample, (_, state) in zip(observed.trace.samples, checkpoints(case), strict=True):
+            if sample.hud != f"Tokens: {state.wallet.total()}":
+                return False
     if "bench" in case.media and not any(v.solid for v in views):
         return False
     if "squad" in case.media and not any(len(set(v.selected) & set(v.visible)) == 3 for v in views):

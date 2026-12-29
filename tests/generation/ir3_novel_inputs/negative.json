@@ -1,0 +1,7 @@
+{
+  "text": "In my 3D game the player must have unrestricted powered flight with a jetpack, taking off and landing anywhere.",
+  "status": 422,
+  "code": "UNSUPPORTED_3D_MECHANIC",
+  "mechanic": "flight|fly|jetpack",
+  "generation_debits": 0
+}

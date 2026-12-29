@@ -23,15 +23,19 @@ mechanics such as flight or ranged combat return {"unsupported":["mechanic_id"]}
 
 
 def check_quotes(c: HybridLoop3D) -> None:
-    for phrase, expected in [
-        (c.phrases.serve, [c.payment]),
-        (c.phrases.buy, [c.price]),
-        (c.phrases.duel, [c.drop]),
-        (c.phrases.build, [c.cost]),
-        (c.phrases.wallet, [c.payment - c.price, c.drop - c.cost]),
+    errors = []
+    for field, expected in [
+        ("serve", [c.payment]),
+        ("buy", [c.price]),
+        ("duel", [c.drop]),
+        ("build", [c.cost]),
+        ("wallet", [c.payment - c.price, c.drop - c.cost]),
     ]:
+        phrase = getattr(c.phrases, field)
         if [int(n) for n in re.findall(r"\b\d+\b", phrase)] != expected:
-            raise ValueError(f"Quote the requested quantities {expected} exactly, including final balances")
+            errors.append(f"phrases.{field} needs {expected}")
+    if errors:
+        raise ValueError("Copy the full original sentences with these numbers verbatim: " + ", ".join(errors))
 
 
 def expand_hybrid(c: HybridLoop3D) -> GamePlan3D:

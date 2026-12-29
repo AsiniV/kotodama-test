@@ -295,6 +295,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H44 — Время кадра и вес браузерной сборки (DONE)
 [x] H45 — Адресный ремонт кандидата (DONE)
 [x] H46 — Десять независимых сценариев гибрида (DONE)
+[x] H47 — Проверка новых формулировок (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4976,3 +4977,39 @@ and an expired test credential are excluded.
 both themes and hit audio but lacked advancing walk and attack clips.
 The 07 fixture's in-process reopen logs a PLAYING to PLAYING warning in StateMachine.
 H47 «Проверка новых формулировок» is next.
+
+## H47 — Проверка новых формулировок (2026-12-29)
+
+### What landed
+
+Started clean on `h46-ir3-benchmark` at `95dadef53f43f64b41db8104e934531ebe0d06ef`.
+[Five inputs, checkpoints and a separate refusal](tests/generation/ir3_novel_inputs/README.md)
+were pinned before inference. The first run passed 2/5. Changing only the price
+from 6 to 12 left 11 and 5 coins in both Godot and Chromium. Three HTTP 502s
+exposed a room used as a building, missing funds and misquoted trade terms.
+The planner now gives clearer instructions and repair errors. H10 checks
+funded workshops with one or two unobstructed return trips before publication.
+
+### Files touched
+
+Makefile, v3 planner, hybrid quote validation, build route and round trip,
+H46 HUD check, H47 tests, [evidence](tests/live/artifacts/h47/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-novel-inputs` passed 27 tests.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,209 Python tests, 11/11 mocked contracts and 42 UI tests. Only live PostgreSQL
+skipped without a DSN. H46 and both Phase 41 benchmark targets passed 42, 12 and 6.
+
+On Fedora 45 with local Qwen3, isolated Godot 4.3 and Radeon 8060S,
+[`/usr/bin/time -v make test-ir3-novel-inputs-live`](tests/live/artifacts/h47/verification.txt)
+recorded the [first use](tests/live/artifacts/h47/first/summary.json) and a separate
+[5/5 regression](tests/live/artifacts/h47/regression/summary.json) with five owner ZIPs,
+five worker media passes and 3/3 Chromium replays. Both series refused flight
+with HTTP 422 and no debit. Two interrupted regressions stay separate.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The [player health and guest labels](tests/live/artifacts/h47/first/novel-01.png)
+run together near the menu. H48 «Приёмка на Fedora и регрессия 2D» is next.

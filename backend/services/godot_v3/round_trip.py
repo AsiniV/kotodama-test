@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from backend.schemas.agent_schemas import GamePlan3D
 from backend.services import model_set
 from backend.services.cafe_plan import cafe_terms
-from backend.services.godot_v3 import MAIN_SCENE, cafe_loop, floor_route, hybrid_loop, model_route
+from backend.services.godot_v3 import MAIN_SCENE, build_route, cafe_loop, floor_route, hybrid_loop, model_route
 from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
 from backend.services.hybrid_plan import hybrid_terms
 
@@ -55,6 +55,9 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         return
     if terms := cafe_terms(plan):
         cafe_loop.verify(terms, trace)
+        return
+    if tour := build_route.tour(plan):
+        tour.verify(trace)
         return
     home = plan.start_zone_id
     away = next(zone for zone in plan.zones if zone != home)
@@ -125,6 +128,8 @@ async def play_round_trip(
         route = hybrid_loop.inputs()
     elif cafe_terms(plan):
         route = cafe_loop.inputs()
+    elif tour := build_route.tour(plan):
+        route = tour.inputs()
     else:
         route = inputs(plan)
     output = project.parent / "playtests" / f"run-{extension or 1}"
