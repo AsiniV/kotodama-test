@@ -1,0 +1,134 @@
+H47   BASE 95dadef53f43f64b41db8104e934531ebe0d06ef   h47-ir3-novel-inputs
+Host and input hashes before the first planner request
+2026-12-29T18:00:42+05:00
+Fedora release 45 (Forty Five)
+7.3.8-300.fc45.x86_64
+model name	: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+MemTotal:       65450652 kB
+VRAM bytes (c9:00.0)
+68719476736
+Python 3.12.16
+{'fastapi': '0.115.0', 'langgraph': '0.2.35', 'playwright': '1.66.1', 'pydantic': '2.9.2', 'httpx': '0.27.2'}
+mesa-vulkan-drivers-26.2.8-1.fc45.x86_64
+mesa-vulkan-drivers-26.2.8-1.fc45.i686
+/usr/bin/pactl
+/usr/bin/parec
+Google Chrome for Testing 161.0.8219.4
+version: 1.2.0-dev (build 13533, commit 1e74fb875)
+built with GNU 11.4.0 for Linux x86_64
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+Available devices:
+  Vulkan0: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 129278 MiB free)
+  Vulkan1: AMD Radeon RX 9070 XT (RADV GFX1201) (16304 MiB, 15360 MiB free)
+ebccd5944bc94412794790db33feb2300fa1f93b945448b636d5d57ff26c3606  tests/generation/ir3_novel_inputs/goals.json
+96e4c2a01fde97e81d5c02fadec4ad9750fd966852cb539ab8a426e590fbcbe2  tests/generation/ir3_novel_inputs/negative.json
+c35b52231fa4a43ebdef877c45d798212ef295ba3b7bdbca78225d4795a2104a  tests/generation/ir3_novel_inputs/prompts.json
+6e100966e49c69a2d4c163673f606eec1bafe54b4c6170eec5a6a2ee50756ddd  godot
+5c54b5db14199571790576408940843b76e3e46884bf6c79d06b369334f512c1  web_nothreads_release.zip
+6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0  qwen.gguf
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+llama-server -m "$QWEN_GGUF" -a qwen3-h47 --host 127.0.0.1 --port 18047 -ngl 99 -dev Vulkan0 -c 16384 -np 1 -t 16 --no-webui
+DRI_PRIME=pci-0000_c9_00_0 IR3_WEB_GPU=8060S KOTODAMA_IR3_PLANNER_PORT=18047 LLM_DESIGNER_MODEL=qwen3-h47 IR3_SFX_PROVIDER=cpu
+
+First use  workspace/ir3-novel-inputs/live-2hfgr2ap  (first/summary.json and first/hashes.json)
+/usr/bin/time -v make test-ir3-novel-inputs-live
+2026-12-29 18:04:29,084 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): GameIR validation: FAIL
+  ERROR [progression.binding] progression: final requires unknown building gallery
+2026-12-29 18:04:49,742 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): Declare coins in ledger.resources and set ledger.initial
+2026-12-29 18:05:11,557 - kotodama.llm - WARNING - LLM output failed validation (HybridReply3D, attempt 4/4): Quote the requested quantities [7] exactly, including final balances
+first 2 / 5 {'status': 422, 'code': 'UNSUPPORTED_3D_MECHANIC', 'unsupported': ['flight'], 'error': None, 'cost': {'seconds': 0.392, 'generation_debits': 0, 'model_calls': 1, 'prompt_tokens': 2241, 'completion_tokens': 10, 'zip_bytes': None}, 'passed': True}
+1 passed, 14 warnings in 184.25s (0:03:04)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:05.68
+	Maximum resident set size (kbytes): 300408
+	Exit status: 0
+
+Diagnostic regressions after the first series
+Only plan previews for the three refusals, excluded from both full runs.
+Build controls via round_trip.play_round_trip in the same private worker
+rooms_visited=['workshop', 'yard', 'workshop']
+rooms_visited=['workshop', 'bay', 'workshop', 'yard', 'workshop']
+
+Interrupted regression  workspace/ir3-novel-inputs/live-u5e31l4_  (interrupted.json)
+/usr/bin/time -v make test-ir3-novel-inputs-live
+novel-01 True  {'seconds': 65.008, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2641, 'completion_tokens': 57, 'zip_bytes': 9274210}
+novel-02 True  {'seconds': 63.316, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2642, 'completion_tokens': 58, 'zip_bytes': 9274152}
+novel-03 start-prompt HTTP 503 {'seconds': 0.018, 'generation_debits': 0, 'model_calls': 0, 'prompt_tokens': None, 'completion_tokens': None, 'zip_bytes': None}
+novel-04 start-prompt HTTP 503 {'seconds': 0.057, 'generation_debits': 0, 'model_calls': 0, 'prompt_tokens': None, 'completion_tokens': None, 'zip_bytes': None}
+novel-05 start-prompt HTTP 503 {'seconds': 0.051, 'generation_debits': 0, 'model_calls': 0, 'prompt_tokens': None, 'completion_tokens': None, 'zip_bytes': None}
+negative False  {'seconds': 0.058, 'generation_debits': 0, 'model_calls': 0, 'prompt_tokens': None, 'completion_tokens': None, 'zip_bytes': None}
+1 failed, 14 warnings in 129.15s (0:02:09)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:10.70
+	Maximum resident set size (kbytes): 300100
+	Exit status: 2
+Model server exited before the third request. HTTP 503 with zero model calls. No rows reused.
+
+Offline checks
+unshare -Urn make test-ir3-novel-inputs
+27 passed, 12 warnings in 1.32s
+unshare -Urn make -j3 --output-sync=target test-ir3-benchmark test-ir3-build test-ir3-hybrid-loop test-ir3-cafe-loop test-ir3-progression test-ir3-web test-ir3-route test-prompt-benchmark test-hybrid-baseline
+python -m pytest tests/test_ir3_build.py -q -p no:libtmux
+42 passed in 1.84s
+python -m pytest tests/generation/ir3_benchmark/test_benchmark.py -q -p no:libtmux
+42 passed, 12 warnings in 1.12s
+python -m pytest tests/generation/test_ir3_hybrid_loop.py -q -p no:libtmux
+31 passed, 12 warnings in 1.77s
+python -m pytest tests/generation/test_ir3_cafe_loop.py -q -p no:libtmux
+27 passed, 12 warnings in 1.69s
+python -m pytest tests/test_ir3_progression.py -q -p no:libtmux
+35 passed in 2.89s
+python -m pytest tests/generation/test_ir3_web.py -q -p no:libtmux
+8 passed, 19 warnings in 1.86s
+python -m pytest tests/test_ir3_route.py -q -p no:libtmux
+45 passed in 0.77s
+python -m pytest tests/generation/prompt_benchmark/test_hybrid_baseline.py -q -s -p no:libtmux
+6 passed in 0.04s
+python -m pytest tests/generation/prompt_benchmark/test_prompt_benchmark.py -q -p no:libtmux
+12 passed, 12 warnings in 1.32s
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+11/11 agents produced validated outputs.
+# pass 4
+# fail 0
+# pass 8
+# fail 0
+# pass 7
+# fail 0
+# pass 11
+# fail 0
+# pass 1
+# fail 0
+# pass 2
+# fail 0
+# pass 9
+# fail 0
+2209 passed, 1 skipped, 1185 warnings in 129.82s (0:02:09)
+Offline verification complete.
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+
+Second interrupted regression  workspace/ir3-novel-inputs/live-yfoe9wn5  (interrupted-worker.json.gz)
+/usr/bin/time -v make test-ir3-novel-inputs-live
+novel-01 True  {'seconds': 66.306, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2641, 'completion_tokens': 57, 'zip_bytes': 9274181}
+novel-02 True  {'seconds': 63.195, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2642, 'completion_tokens': 58, 'zip_bytes': 9274188}
+novel-03 True  {'seconds': 42.297, 'generation_debits': 1, 'model_calls': 2, 'prompt_tokens': 5235, 'completion_tokens': 501, 'zip_bytes': 8306230}
+novel-04 True  {'seconds': 41.796, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2636, 'completion_tokens': 226, 'zip_bytes': 8355796}
+asyncio.exceptions.IncompleteReadError: 0 bytes read on a total of undefined expected bytes
+novel-05 generation GenerationFailed {'seconds': 41.509, 'generation_debits': 0, 'model_calls': 4, 'prompt_tokens': 6049, 'completion_tokens': 1180, 'zip_bytes': None}
+negative False  {'seconds': 0.056, 'generation_debits': 0, 'model_calls': 0, 'prompt_tokens': None, 'completion_tokens': None, 'zip_bytes': None}
+asyncio.exceptions.IncompleteReadError: 0 bytes read on a total of undefined expected bytes
+1 failed, 26 warnings in 255.85s (0:04:15)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:17.31
+	Maximum resident set size (kbytes): 300796
+The worker disconnected during 05 and the model exited before the refusal. No rows reused.
+
+Complete regression  workspace/ir3-novel-inputs/live-wag_opz0  (regression/summary.json and regression/hashes.json)
+/usr/bin/time -v make test-ir3-novel-inputs-live
+novel-01 True  {'seconds': 65.74, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2641, 'completion_tokens': 57, 'zip_bytes': 9274157}
+novel-02 True  {'seconds': 63.281, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2642, 'completion_tokens': 58, 'zip_bytes': 9274149}
+novel-03 True  {'seconds': 42.408, 'generation_debits': 1, 'model_calls': 2, 'prompt_tokens': 5235, 'completion_tokens': 501, 'zip_bytes': 8306259}
+novel-04 True  {'seconds': 41.6, 'generation_debits': 1, 'model_calls': 1, 'prompt_tokens': 2636, 'completion_tokens': 226, 'zip_bytes': 8355802}
+novel-05 True  {'seconds': 134.306, 'generation_debits': 1, 'model_calls': 4, 'prompt_tokens': 6049, 'completion_tokens': 1180, 'zip_bytes': 9319624}
+negative True  {'seconds': 0.382, 'generation_debits': 0, 'model_calls': 1, 'prompt_tokens': 2317, 'completion_tokens': 10, 'zip_bytes': None}
+regression 5 / 5 {'status': 422, 'code': 'UNSUPPORTED_3D_MECHANIC', 'unsupported': ['flight'], 'error': None, 'cost': {'seconds': 0.382, 'generation_debits': 0, 'model_calls': 1, 'prompt_tokens': 2317, 'completion_tokens': 10, 'zip_bytes': None}, 'passed': True}
+1 passed, 32 warnings in 348.34s (0:05:48)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:49.74
+	Maximum resident set size (kbytes): 351772
+	Exit status: 0

@@ -1,0 +1,197 @@
+{
+  "profile": "live",
+  "series": "regression",
+  "started": "2026-12-29T13:17:52.768627+00:00",
+  "pins": {
+    "prompts.json": "c35b52231fa4a43ebdef877c45d798212ef295ba3b7bdbca78225d4795a2104a",
+    "goals.json": "ebccd5944bc94412794790db33feb2300fa1f93b945448b636d5d57ff26c3606",
+    "negative.json": "96e4c2a01fde97e81d5c02fadec4ad9750fd966852cb539ab8a426e590fbcbe2"
+  },
+  "negative": {
+    "status": 422,
+    "code": "UNSUPPORTED_3D_MECHANIC",
+    "unsupported": [
+      "flight"
+    ],
+    "error": null,
+    "cost": {
+      "seconds": 0.382,
+      "generation_debits": 0,
+      "model_calls": 1,
+      "prompt_tokens": 2317,
+      "completion_tokens": 10,
+      "zip_bytes": null
+    },
+    "passed": true
+  },
+  "rows": [
+    {
+      "id": "novel-01",
+      "case_sha256": "6404829caa19b8b2bba361ca09aa78015cc3a82a7868eceb970ac2b922207cdd",
+      "built": true,
+      "passed": true,
+      "media": true,
+      "browser": true,
+      "won": true,
+      "failure": null,
+      "profile": "live",
+      "project_id": "a241ba43-c76f-4077-8d60-8e1f81c49cf1",
+      "run_id": "a241ba43-c76f-4077-8d60-8e1f81c49cf1",
+      "job_id": "78fc44eb-8457-45b6-ad92-318bdb412e24",
+      "zip_sha256": "55e1fe1fa097642b60bd516adc6f723aef069177a754bce12e9e0ed9f01cbfd1",
+      "candidate_sha256": "6cb804564d733b3ea792f285d8d851e3e3dc76928d245ed932032a007524b209",
+      "published_sha256": "6cb804564d733b3ea792f285d8d851e3e3dc76928d245ed932032a007524b209",
+      "stage": null,
+      "error": null,
+      "timed_out": false,
+      "seconds": 65.74,
+      "wallet": {
+        "balm": 1,
+        "coins": 11,
+        "pick": 1
+      },
+      "cost": {
+        "seconds": 65.74,
+        "generation_debits": 1,
+        "model_calls": 1,
+        "prompt_tokens": 2641,
+        "completion_tokens": 57,
+        "zip_bytes": 9274157
+      }
+    },
+    {
+      "id": "novel-02",
+      "case_sha256": "4d3896f5e8686ab5482b975eb88e18eb1c76774750b3604e4cccadd65d16a7e8",
+      "built": true,
+      "passed": true,
+      "media": true,
+      "browser": true,
+      "won": true,
+      "failure": null,
+      "profile": "live",
+      "project_id": "fc2b0ff2-6160-447e-a687-4d9a736a6ea9",
+      "run_id": "fc2b0ff2-6160-447e-a687-4d9a736a6ea9",
+      "job_id": "162b58ff-8ed1-4072-af4b-a2ae8a23028c",
+      "zip_sha256": "b624bd99ae5f58bc47554e1fc3d96c2e5aac68378f8455de61390663e0c7c8c4",
+      "candidate_sha256": "24d321128996747e9b615cdb2f9debd31dabadf094954d71589304de7118f9a4",
+      "published_sha256": "24d321128996747e9b615cdb2f9debd31dabadf094954d71589304de7118f9a4",
+      "stage": null,
+      "error": null,
+      "timed_out": false,
+      "seconds": 63.281,
+      "wallet": {
+        "balm": 1,
+        "coins": 5,
+        "pick": 1
+      },
+      "cost": {
+        "seconds": 63.281,
+        "generation_debits": 1,
+        "model_calls": 1,
+        "prompt_tokens": 2642,
+        "completion_tokens": 58,
+        "zip_bytes": 9274149
+      }
+    },
+    {
+      "id": "novel-03",
+      "case_sha256": "491f11d41613b0b79b6d616b56880b7a2de3ac1d25461305b802dbc05009a706",
+      "built": true,
+      "passed": true,
+      "media": true,
+      "browser": null,
+      "won": true,
+      "failure": null,
+      "profile": "live",
+      "project_id": "bd7498f6-796f-4205-b0dc-88a0b67e5fb8",
+      "run_id": "bd7498f6-796f-4205-b0dc-88a0b67e5fb8",
+      "job_id": "f8896258-874f-4295-b2ba-9da8b15cb05c",
+      "zip_sha256": "bae97ef0e712b0f610cd0c7c0e75d5590c5d93763362e28c317168674afc8a8f",
+      "candidate_sha256": "746a5a12c62c67699b0e1b2f8f80c80e57b214d328f8af4c1d4d503b6806ffeb",
+      "published_sha256": "746a5a12c62c67699b0e1b2f8f80c80e57b214d328f8af4c1d4d503b6806ffeb",
+      "stage": null,
+      "error": null,
+      "timed_out": false,
+      "seconds": 42.408,
+      "wallet": {
+        "seal": 1
+      },
+      "cost": {
+        "seconds": 42.408,
+        "generation_debits": 1,
+        "model_calls": 2,
+        "prompt_tokens": 5235,
+        "completion_tokens": 501,
+        "zip_bytes": 8306259
+      }
+    },
+    {
+      "id": "novel-04",
+      "case_sha256": "b834a93b5ec484e006a1a411baef05b87c61a96b57541bcc0c65504c96a26aaf",
+      "built": true,
+      "passed": true,
+      "media": true,
+      "browser": null,
+      "won": true,
+      "failure": null,
+      "profile": "live",
+      "project_id": "b7e55d05-4daa-4f34-950f-de1a3665eaa4",
+      "run_id": "b7e55d05-4daa-4f34-950f-de1a3665eaa4",
+      "job_id": "1abdc6f3-89ee-4e93-a128-57f2de17f5f5",
+      "zip_sha256": "c711e845ce8eb590c8e84f1405a94453b1fb9cd54c21fd4eace93ab3446caffb",
+      "candidate_sha256": "666b442821ccf72eb943c569984e489ee6dee1460a4a8dffe900ca66c3357a16",
+      "published_sha256": "666b442821ccf72eb943c569984e489ee6dee1460a4a8dffe900ca66c3357a16",
+      "stage": null,
+      "error": null,
+      "timed_out": false,
+      "seconds": 41.6,
+      "wallet": {
+        "coins": 5
+      },
+      "cost": {
+        "seconds": 41.6,
+        "generation_debits": 1,
+        "model_calls": 1,
+        "prompt_tokens": 2636,
+        "completion_tokens": 226,
+        "zip_bytes": 8355802
+      }
+    },
+    {
+      "id": "novel-05",
+      "case_sha256": "9c7fc0ba61132a42aa5a0aa3a5efc01da44f0246895bb0c3dec630e4a48ec306",
+      "built": true,
+      "passed": true,
+      "media": true,
+      "browser": true,
+      "won": true,
+      "failure": null,
+      "profile": "live",
+      "project_id": "9bb3480a-23d2-42a4-a08e-9f8987eabc69",
+      "run_id": "9bb3480a-23d2-42a4-a08e-9f8987eabc69",
+      "job_id": "8be92e34-ab5c-4dd8-8857-af221fe5a2b7",
+      "zip_sha256": "36e8db54e70cce734ee34364bec7379259c7223594f80ce01e191fc2dd8243d0",
+      "candidate_sha256": "dd55015af83c4272fc92228084003ca9c25546555fdcb83d2a58bde3a741b1ee",
+      "published_sha256": "dd55015af83c4272fc92228084003ca9c25546555fdcb83d2a58bde3a741b1ee",
+      "stage": null,
+      "error": null,
+      "timed_out": false,
+      "seconds": 134.306,
+      "wallet": {
+        "coins": 9,
+        "opal": 5,
+        "spear": 1
+      },
+      "cost": {
+        "seconds": 134.306,
+        "generation_debits": 1,
+        "model_calls": 4,
+        "prompt_tokens": 6049,
+        "completion_tokens": 1180,
+        "zip_bytes": 9319624
+      }
+    }
+  ],
+  "price_pair_verified": true,
+  "won": 5
+}
