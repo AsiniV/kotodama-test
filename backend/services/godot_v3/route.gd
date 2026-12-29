@@ -111,7 +111,7 @@ func _observe(action: String, ticks: int) -> Dictionary:
 			var label := current_scene.get_node(path) as Label
 			if label.is_visible_in_tree():
 				sample.hud += label.text + "\n"
-	if state.has("build") and state.has("order"):
+	if state.has("build") and state.has("order") and state.order.has("worker_id"):
 		var bus := root.get_node("SignalBus")
 		var session := {}
 		var work := {}

@@ -294,6 +294,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H43 — Видимая реакция на действия (DONE)
 [x] H44 — Время кадра и вес браузерной сборки (DONE)
 [x] H45 — Адресный ремонт кандидата (DONE)
+[x] H46 — Десять независимых сценариев гибрида (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4936,3 +4937,42 @@ restored the reward from cache with the original SHA-256 and one generation debi
 
 The [upstairs HUD](tests/live/artifacts/h45/floor/upper_hall.png) still lacks the shop arrow glyph.
 H46 «Десять независимых сценариев гибрида» is next.
+
+## H46 — Десять независимых сценариев гибрида (2026-12-29)
+
+### What landed
+
+Started clean on `h45-ir3-targeted-repair` at `9e2622905256e11ae6ddc6702bff95a2909c90f7`.
+[Ten frozen Russian cases](tests/generation/ir3_benchmark/cases.json) each get one new
+owner start. H10 receives only player inputs. The verifier checks physical views,
+ordered events, WorldState, media and H45 source hashes against the downloaded
+release. Missing and timed-out cases count. Only live runs report a percentage.
+Chromium plays 04, 08 and 10 with a private PCM monitor. H42 stays separate.
+
+### Files touched
+
+Makefile, H10's optional cook guard, [H46 tests and runner](tests/generation/ir3_benchmark/),
+[worker and series evidence](tests/live/artifacts/h46/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-benchmark` passed 42 checks.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,182 Python tests, 11/11 mocked agent contracts and 42 UI tests. Only live
+PostgreSQL skipped without a DSN. H10, H27, H42, H45 and both Phase 41
+benchmark targets passed 45, 31, 8, 15, 12 and 6 offline checks.
+
+On Fedora 45, `make test-ir3-benchmark-worker-live` passed 2/2 on isolated
+Godot 4.3, including rejection of disabled controls.
+`/usr/bin/time -v make test-ir3-benchmark-live` [measured all ten](tests/live/artifacts/h46/verification.txt)
+with local Qwen3 and Chromium 161 on Radeon 8060S. The [series](tests/live/artifacts/h46/summary.json)
+had 4/10 verified builds, 4/10 routes, 3/10 complete media and 3/3 browser passes.
+03, 04 and 10 won (30%). Earlier diagnostics with a Playwright key error
+and an expired test credential are excluded.
+
+### Adjacent bugs noticed (NOT fixed)
+
+01, 02, 05, 06, 07 and 09 returned HTTP 502 on plan validation. 08 played
+both themes and hit audio but lacked advancing walk and attack clips.
+The 07 fixture's in-process reopen logs a PLAYING to PLAYING warning in StateMachine.
+H47 «Проверка новых формулировок» is next.
