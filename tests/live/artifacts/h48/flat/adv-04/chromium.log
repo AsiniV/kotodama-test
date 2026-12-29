@@ -1,0 +1,62 @@
+Player player speed 120.0 tile position 11.0 6.0
+Target bell delta pixels -48.0 -48.0
+Plan [('e', 130), ('pause', 1900), ('far', 0), ('a', 400), ('w', 192), ('pause', 300), ('at-target', 0), ('e', 130)]
+adv-04 ebc89bf6aa614ba2fa7f4876276a556ecd778004b40db35f1184a5b068dc13c2
+Chromium 161.0.8219.4
+127.0.0.1 - - [29/Dec/2026 21:23:28] "GET /0ff811e4-9965-444b-9f11-5161104a763b_web.html HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 21:23:29] "GET /0ff811e4-9965-444b-9f11-5161104a763b_web.png HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 21:23:29] "GET /0ff811e4-9965-444b-9f11-5161104a763b_web.js HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 21:23:29] "GET /0ff811e4-9965-444b-9f11-5161104a763b_web.pck HTTP/1.1" 200 -
+127.0.0.1 - - [29/Dec/2026 21:23:29] "GET /0ff811e4-9965-444b-9f11-5161104a763b_web.wasm HTTP/1.1" 200 -
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+[.WebGL-0x36ec029c0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+127.0.0.1 - - [29/Dec/2026 21:23:29] "GET /0ff811e4-9965-444b-9f11-5161104a763b_web.audio.worklet.js HTTP/1.1" 200 -
+[.WebGL-0x36ec029c0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[.WebGL-0x36ec029c0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[.WebGL-0x36ec029c0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+down e 1.85
+up e 1.981
+down a 3.915
+up a 4.316
+down w 4.316
+up w 4.513
+down e 4.848
+up e 4.98
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=176800, comptype='NONE', compname='not compressed')
+before 960 540 bounds (320, 190, 960, 510)
+7ecfc07316c1fb2c18b4eaf4625001380d62d4a555f18fe225770e3977fa1fb0 adv-04/before.png
+during 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 356
+best scene translation (x,y) px (0, 0)
+99ddb1122662167b453cdba43d642ed605fa3c93c93d0a766189ca8bac7132dd adv-04/during.png
+far 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 0
+best scene translation (x,y) px (0, 0)
+7ecfc07316c1fb2c18b4eaf4625001380d62d4a555f18fe225770e3977fa1fb0 adv-04/far.png
+at-target 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 368
+best scene translation (x,y) px (0, 0)
+23a6458d6f078cc8161b0fdfd4ed96a3fdb680c1344ff2819a05947fc3dd12fa adv-04/at-target.png
+after 960 540 bounds (320, 190, 960, 510)
+pixels differing from first 365
+best scene translation (x,y) px (0, 0)
+11bb76c74609854387971aa9b9f6ffbda68a16c578b6577c62fdabb254100628 adv-04/after.png
+fa4d636c7f1d937fc720c659acc95f03b15744972339a43d3264002900c98e75 adv-04/browser.wav
+Post-click capture 11.05 s, RMS dBFS -14.26 peak dBFS -1.88
+bgm_main_theme.ogg non-silent windows 44 NCC >= 0.50 44
+best three (NCC, recording seconds, source seconds) [(0.9999, 0.75, 2.1899), (0.9998, 4.5, 5.9399), (0.9998, 7.75, 9.1899)]
+sfx_action_0.wav non-silent windows 44 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.4897, 6.0, 4.4546), (0.4227, 3.75, 4.4504), (0.4217, 9.0, 4.4548)]
+Target bell sprite npc.png b0532f58a132a5a2af8c2fdbc1030c8ae200e8baaf1947f0e4d4cc4c60aef8ca
+before best target crop RMS and top left (0.249, (438, 228))
+far best target crop RMS and top left (0.249, (438, 228))
+during best target crop RMS and top left (14.026, (438, 228))
+at-target best target crop RMS and top left (32.174, (438, 228))
+after best target crop RMS and top left (30.202, (438, 228))

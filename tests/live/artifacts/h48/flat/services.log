@@ -1,0 +1,61 @@
+2026-12-29T21:12:09+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+llama net:[4026533767]
+comfy net:[4026533767]
+ace net:[4026533767]
+sfx net:[4026533767]
+s3 net:[4026533767]
+api net:[4026533767]
+{"status":"ok","device":null,"loaded_models":null}
+{"version":"0.49.0","pytorch":"2.14.1+rocm7.2","gpu":"cuda:0 AMD Radeon 8060S Graphics : native"}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+{"status":"healthy","device":null,"loaded_models":null}
+['kotodama-assets', 'kotodama-builds']
+Owner plan diamond, generation balance 20 login remaining > 10h
+openai Qwen3-30B-A3B-Instruct-2507 {"genre":"adventure"}
+probes/theme.ogg 10.0 seconds
+probes/bell.wav 5.0 seconds
+d66c2b5892bc612aea96c0d6b18daf30c8e60ef55ea9db5a41c6cefa59e948d6  bell.wav
+f6e0435f534d2510ab5319594556705e7af484fa9b9456b3306d4c88b94621d5  player.png
+a095f62323c0fd865473032621539d6476e3724243729a3db9e8505c75f10576  reply.json
+55d354acd76d94306eff418b27955af759ccef23bd8ea6fe87d800a07bebbf57  theme.ogg
+2026-12-29T21:12:43+05:00
+adv-01 passed  160.3603
+adv-02 passed  166.7907
+adv-03 passed  157.9807
+adv-04 passed  154.5503
+adv-05 passed  148.6093
+adv-06 passed  176.6796
+adv-07 passed  153.9246
+adv-08 passed  160.4318
+adv-09 passed  156.1577
+adv-10 passed  147.1027
+SKIPPED [1] tests/generation/prompt_benchmark/live.py:48: Set KOTODAMA_BENCHMARK_PROFILE=scripted and GODOT_WORKER_SOCKET for a real worker and FFmpeg
+1 passed, 1 skipped in 1582.66s (0:26:22)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 26:24.02
+	Exit status: 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-29T21:39:07+05:00
+2026-12-29T21:39:07+05:00
+0.00.260.055 I llama_prepare_model_devices: using device Vulkan0 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c9:00.0) - 129278 MiB free
+0.00.376.365 I load_tensors: offloaded 49/49 layers to GPU
+0.01.519.403 I llama_context: flash_attn            = enabled
+0.02.799.365 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 49152, kv_unified = 'false'
+[INFO] AMD arch: gfx1151
+[INFO] ROCm version: (7, 2)
+[INFO] Device: cuda:0 AMD Radeon 8060S Graphics : native
+[INFO] VAE load device: cuda:0, offload device: cpu, dtype: torch.float32
+[INFO] CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cuda:0, dtype: torch.float16
+Local Phase 41 helper hashes
+30c3d1f7b966e717b3fcb614fa2123c155bb69ebef807672f0b02391ca3859a8  browser.py
+2d566f59c731f9c2d45e5286421338ad2d3aff529e2914ad9538765b0144596f  capture_analysis.py
+70eafcbc7b7f7026202175e0762ac900e7c86d3a236aa2aff15e7cab1064c7c5  soundcheck.py
+81adcdb4df0bdf394ef09f8627d23fef188573b56970336e47baaa10eaafefd0  match.py
+f30b5c3dd1fdc47cb98a1972d7aa614a5be072c6b3d6f5e30d1df10664536e44  media.py
+b46a41ef11fa2d26c0c850ed4b8db17c567dd5b2fcdba227fcb321f53c07c0f7  hero.py
+97d2eb4e00db4768fd5424101bfdbc84a82a8021e91e39fcff36c3491f6c7584  probe.py

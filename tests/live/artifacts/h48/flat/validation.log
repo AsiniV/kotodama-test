@@ -1,0 +1,16 @@
+2026-12-29 21:12:46,008 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:14:57,546 - kotodama.services.progress - WARNING - ProgressService: Redis unavailable (Error 111 connecting to 127.0.0.1:6379. Connection refused.); using in-memory store
+2026-12-29 21:15:26,486 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:18:13,065 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:18:14,198 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-29 21:20:50,909 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:23:25,515 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:25:54,324 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:28:50,853 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-29 21:28:51,997 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-29 21:31:24,539 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-29 21:31:37,813 - kotodama.agents.dialogue_writer - ERROR - Dialogue validation failed: Dialogue 'welcome' has orphan nodes. Every node after the first must have an incoming choices[].next link from a reachable node. For a greeting return exactly one node with choices: [].
+2026-12-29 21:31:37,813 - kotodama.llm - WARNING - LLM output failed validation (DialogueTreeList, attempt 1/4): Dialogue validation failed: Dialogue 'welcome' has orphan nodes. Every node after the first must have an incoming choices[].next link from a reachable node. For a greeting return exactly one node with choices: [].
+2026-12-29 21:34:05,122 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-29 21:34:06,125 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-29 21:36:41,351 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences

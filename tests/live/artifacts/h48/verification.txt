@@ -1,0 +1,169 @@
+2026-12-29 Fedora 45 UTC+05. Same clean candidate in a private local clone.
+Initial branch h47-ir3-novel-inputs at 87e0463ac74603721c7e854bc11997e08537d974
+git status --branch   up to date with origin/h47-ir3-novel-inputs, nothing to commit, working tree clean
+The clone's tracking branch refers to the source local checkout.
+llama-server -m Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf -a qwen3-h46 --host 127.0.0.1 --port 18046 -ngl 99 -dev Vulkan0 -c 16384 -np 1 -t 16 --no-webui
+KOTODAMA_IR3_PLANNER_PORT=18046 LLM_DESIGNER_MODEL=qwen3-h46 IR3_SFX_PROVIDER=cpu IR3_WEB_GPU=8060S
+DRI_PRIME=pci-0000_c9_00_0
+
+/usr/bin/time -v make test-ir3-benchmark-worker-live
+2026-12-29T20:57:20+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+worker 2236529 2236531
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2 passed in 26.00s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:27.75
+	Exit status: 0
+2026-12-29T20:57:47+05:00
+
+a  /usr/bin/time -v make test-ir3-benchmark-live
+2026-12-29T20:57:35+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+worker 2237028 2237030
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+{"status":"ok"}
+
+0.02.153.638 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.02.156.590 I srv  server_run_i: model loaded
+hyb-01 start-prompt PlanOnly 14.825
+hyb-02 start-prompt HTTP 502 30.706
+hyb-03 won  43.829
+hyb-04 won  112.572
+hyb-05 start-prompt HTTP 502 11.447
+hyb-06 start-prompt PlanOnly 1.51
+hyb-07 start-prompt PlanOnly 10.276
+hyb-08 media  61.579
+hyb-09 start-prompt HTTP 502 17.839
+hyb-10 won  126.682
+1 passed, 26 warnings in 431.92s (0:07:11)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:13.42
+	Exit status: 0
+2026-12-29T21:04:51+05:00
+
+b  /usr/bin/time -v make test-ir3-benchmark-live
+2026-12-29T21:04:51+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+worker 2246943 2246945
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+{"status":"ok"}
+
+0.02.153.893 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.02.156.881 I srv  server_run_i: model loaded
+hyb-01 start-prompt PlanOnly 14.903
+hyb-02 start-prompt HTTP 502 30.738
+hyb-03 won  43.941
+hyb-04 won  112.564
+hyb-05 start-prompt HTTP 502 11.566
+hyb-06 start-prompt PlanOnly 1.508
+hyb-07 start-prompt PlanOnly 9.974
+hyb-08 media  60.662
+hyb-09 start-prompt HTTP 502 17.725
+hyb-10 won  125.403
+1 passed, 26 warnings in 429.72s (0:07:09)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:11.17
+	Exit status: 0
+2026-12-29T21:12:05+05:00
+
+/usr/bin/time -v make test-ir3-save-live
+2026-12-29T21:01:11+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+worker 2241048 2241050
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2 passed, 8 warnings in 63.38s (0:01:03)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:03.98
+	Exit status: 0
+2026-12-29T21:02:15+05:00
+
+Alias qwen3-h44 on 18044   /usr/bin/time -v make test-ir3-web-budget-live
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2026-12-29T21:39:26+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+worker 2275682 2275684
+{"status":"ok"}
+
+0.03.095.173 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.03.097.910 I srv  server_run_i: model loaded
+1 passed, 11 warnings in 631.31s (0:10:31)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:32.67
+	Exit status: 0
+2026-12-29T21:50:02+05:00
+
+KOTODAMA_BENCHMARK_PROFILE=live /usr/bin/time -v make test-prompt-benchmark-live
+See flat/services.log for probes, network, GPU and timings. The scripted profile was skipped.
+1 passed, 1 skipped in 1582.66s (0:26:22)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 26:24.02
+	Exit status: 0
+
+Non-scoring setup and verification failures
+First H44 namespace probes used a root mapping rejected by Blender, then inherited capabilities rejected by bwrap.
+Using the current UID and dropping capabilities after loopback setup allowed both workers to start.
+The first H44 launcher stopped on an existing pathname before any request. Switched to an unused directory.
+The first partial offline selector was malformed. A second partial check included the pending 2D audit and failed on its missing file.
+No replacement rows, edits, reposts or manual exports entered either corpus.
+
+unshare -Urn make -j3 --output-sync=target test-hybrid-baseline test-prompt-benchmark test-ir3-model-cache test-ir3-web-budget test-ir3-targeted-repair test-ir3-benchmark test-ir3-novel-inputs test-ir3-save
+python -m pytest tests/generation/prompt_benchmark/test_hybrid_baseline.py -q -s -p no:libtmux
+6 passed in 0.04s
+python -m pytest tests/test_ir3_model_cache.py -q -p no:libtmux
+23 passed in 1.62s
+python -m pytest tests/generation/prompt_benchmark/test_prompt_benchmark.py -q -p no:libtmux
+12 passed, 12 warnings in 1.50s
+python -m pytest tests/generation/test_ir3_web_budget.py -q -p no:libtmux
+16 passed, 9 warnings in 0.72s
+python -m pytest tests/generation/ir3_benchmark/test_benchmark.py -q -p no:libtmux
+42 passed, 12 warnings in 1.20s
+python -m pytest tests/generation/ir3_novel_inputs/test_novel.py -q -p no:libtmux
+27 passed, 12 warnings in 1.58s
+python -m pytest tests/test_ir3_save.py -q -p no:libtmux
+30 passed, 3 warnings in 1.36s
+python -m pytest tests/generation/test_ir3_targeted_repair.py -q -p no:libtmux
+15 passed, 88 warnings in 6.86s
+unshare -Urn make test-ir3-acceptance
+24 passed, 30 warnings in 2.09s
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+11/11 agents produced validated outputs.
+# pass 4
+# fail 0
+# pass 8
+# fail 0
+# pass 7
+# fail 0
+# pass 11
+# fail 0
+# pass 1
+# fail 0
+# pass 2
+# fail 0
+# pass 9
+# fail 0
+2229 passed, 1 skipped, 1191 warnings in 125.76s (0:02:05)
+Offline verification complete.
+
+Live PostgreSQL skip reason from the isolated check
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+
+Private file recheck after all three collections. Columns are series, starts, downloads, generation charges, reservations.
+a 10 4 4 0
+hyb-04 PCM replay matched 24d9acd4fd0cf6e73b760873d7b21bc75c4d621482a52a2bbd23e18a0ea75053
+hyb-08 PCM replay matched 35a9a584822df3de8443926a3b60ee457df402a3af398c4a97f90da6ccf0ddf7
+hyb-10 PCM replay matched 3c6f755233d5e1a44cf579ed3e510a25acfb2388d0b84b432b3250827f7ef10a
+b 10 4 4 0
+hyb-04 PCM replay matched 5485ef408536973bd16164db044c50ff13e106c561610421a8c8ca6ed8d9156f
+hyb-08 PCM replay matched bbf97e3ca3cfbcceb80e5b7d1595051d4f52bd9748483a5d3d4f7ce4276902fc
+hyb-10 PCM replay matched a7ea60228ba68956781ac72b6f77f3fcf3173eafe02450fcad609050ac363508
+flat 10 10 10 0

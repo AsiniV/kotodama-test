@@ -1,0 +1,52 @@
+2026-12-29 20:57:45,410 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 1/4): Copy a verbatim user phrase for final. For ordinary actions and visits, omit plan.progression entirely.
+2026-12-29 20:57:49,569 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 2/4): GameIR validation: FAIL
+  ERROR [ledger.token_conflict] entities[0].components.interactable.token_id: legacy token 'brass' cannot also be a ledger resource
+2026-12-29 20:57:53,810 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-01 start-prompt PlanOnly 14.825
+2026-12-29 20:58:01,212 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 1/4): GameIR validation: FAIL
+  ERROR [ledger.token_conflict] entities[2].components.interactable.token_id: legacy token 'tea' cannot also be a ledger resource
+  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'
+2026-12-29 20:58:08,808 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 2/4): GameIR validation: FAIL
+  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'
+2026-12-29 20:58:16,572 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 3/4): GameIR validation: FAIL
+  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'
+2026-12-29 20:58:24,476 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): GameIR validation: FAIL
+  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'
+2026-12-29 20:58:24,478 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 502 Bad Gateway"
+hyb-02 start-prompt HTTP 502 30.706
+2026-12-29 20:58:27,061 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-03 won  43.829
+2026-12-29 20:59:11,893 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-04 won  112.572
+2026-12-29 21:01:04,970 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 1/4): A door must change zones
+2026-12-29 21:01:07,420 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 2/4): A door must change zones
+2026-12-29 21:01:09,878 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 3/4): A door must change zones
+2026-12-29 21:01:12,378 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): A door must change zones
+2026-12-29 21:01:12,380 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 502 Bad Gateway"
+hyb-05 start-prompt HTTP 502 11.447
+2026-12-29 21:01:13,855 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-06 start-prompt PlanOnly 1.51
+2026-12-29 21:01:16,923 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 1/4): GameIR validation: FAIL
+  ERROR [ledger.invalid_owner] ledger.exchanges[0].entity_id: exchange requires an unbound prop or actor, got 'workbench'
+  ERROR [ledger.unknown_resource] ledger.exchanges[0].grant[0].resource_id: unknown resource 'workbench'
+  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'
+  ERROR [order.invalid_owner] ledger.order.customer_id: expected unbound actor, got 'guest'
+2026-12-29 21:01:20,548 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 2/4): GameIR validation: FAIL
+  ERROR [ledger.unknown_resource] ledger.exchanges[0].grant[0].resource_id: unknown resource 'workbench'
+2026-12-29 21:01:24,137 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-07 start-prompt PlanOnly 10.276
+2026-12-29 21:01:25,203 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-08 media  61.579
+2026-12-29 21:02:30,198 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 1/4): Expected exactly one declared owner for grant_token at trapdoor
+2026-12-29 21:02:34,619 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 2/4): Expected exactly one declared owner for grant_token at trapdoor
+2026-12-29 21:02:39,085 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 3/4): Expected exactly one declared owner for grant_token at trapdoor
+2026-12-29 21:02:43,604 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): Expected exactly one declared owner for grant_token at trapdoor
+2026-12-29 21:02:43,605 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 502 Bad Gateway"
+hyb-09 start-prompt HTTP 502 17.839
+2026-12-29 21:02:47,737 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-10 won  126.682
+1 passed, 26 warnings in 431.92s (0:07:11)
+	Exit status: 0

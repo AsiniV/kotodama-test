@@ -1,0 +1,75 @@
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2026-12-29T20:56:59+05:00
+## h48-ir3-acceptance...origin/h48-ir3-acceptance
+87e0463ac74603721c7e854bc11997e08537d974
+Fedora release 45 (Forty Five)
+7.3.8-300.fc45.x86_64
+model name	: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+MemTotal:       65450652 kB
+../../../../bus/pci/drivers/amdgpu
+68719476736
+throughput-performance
+performance
+mesa-vulkan-drivers-26.2.8-1.fc45.x86_64
+mesa-vulkan-drivers-26.2.8-1.fc45.i686
+mesa-dri-drivers-26.2.8-1.fc45.x86_64
+mesa-dri-drivers-26.2.8-1.fc45.i686
+ffmpeg version 9.0.3 Copyright (c) 2000-2026 the FFmpeg developers
+Python 3.12.16
+{'fastapi': '0.115.0', 'langgraph': '0.2.35', 'playwright': '1.66.1', 'httpx': '0.27.2', 'pydantic': '2.9.2'}
+Google Chrome for Testing 161.0.8219.4
+version: 1.2.0-dev (build 13533, commit 1e74fb875)
+built with GNU 11.4.0 for Linux x86_64
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+Available devices:
+  Vulkan0: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 129278 MiB free)
+  Vulkan1: AMD Radeon RX 9070 XT (RADV GFX1201) (16304 MiB, 15161 MiB free)
+H46 A then B. One start per case. Std 480s. Chromium hyb-04/08/10. 10/10 ZIP, routes, media and wins, 3/3 browser per series. H19 reopen #07. H44 profile separately. Phase 41 live 10/10 and Chromium adv-01/04/10, 3600s, poll 2s. H47 recorded separately. Validate job, release, ZIP, debit, reservation.
+{
+  "chromium": "161.0.8219.4",
+  "viewport": [1280, 720],
+  "device_scale_factor": 1,
+  "gpu": "8060S",
+  "warmups": 1,
+  "measurements": 3,
+  "limits": {
+    "frame_p95_ms": 33.3,
+    "zip_bytes": 10485760,
+    "first_control_ms": 3500,
+    "transition_ms": 150
+  }
+}
+7abee22043ace2409d3f3e582fbcf90cf7b7b55d2a51e0e4ae60ea42dc50b92b  tests/generation/ir3_benchmark/cases.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tests/generation/ir3_benchmark/__init__.py
+a7cfcabe6217e7c4a12d440e4cb4cb3a6cf54dc3a0e58d6e0187c5811653e297  tests/generation/ir3_benchmark/browser.py
+c40bea70ee0089ee65352cdddabb9b4b3c9399f5eed5824d5bebf40eb11a44a8  tests/generation/ir3_benchmark/corpus.py
+cd5a80174fa767611ccd2d8629b6d06e2dc878d31980a83d224517f3d85464e1  tests/generation/ir3_benchmark/live.py
+665481d9fd160e1cbe9f788657aecb8b5dd347144d34aef45967bac0bf0f2d88  tests/generation/ir3_benchmark/runner.py
+4d76aed0985e269e1942a079647cbfa60c6628d464195cecfeaea3138a1bdc60  tests/generation/ir3_benchmark/score.py
+6ac0eca388a77066d13961142d296dd5e6019863d6a3f50d12c17e272a17bf56  tests/generation/ir3_benchmark/test_benchmark.py
+0e666166d1ecedd26c045e9486dd14881bf9c23243038e02852bad47cb2131e3  tests/generation/ir3_benchmark/worker.py
+a739e0ad94890e2b51f9fe5ef85e71d34af320772b0e9ebfcd60c9e0bb097f1e  tests/generation/ir3_benchmark/probe.gd
+170e896436dbc8a9eb2ef472527edcee895352e2ce46a8ca50675b9c5350987e  tests/generation/prompt_benchmark/adventure.json
+f403c023c100da387c4f3d0e545b113d532454aa260d1e3a76bd6c732d10fced  tests/generation/prompt_benchmark/live.py
+f2c70619b95c71dc0ce228df46e57111bea4352b121be30b69378f1047d2eb36  tests/generation/prompt_benchmark/runner.py
+893bfe2734cc5f30fb357af6a0f284fbfd6dc76f7446dbf97c2aa8678605966e  tests/generation/prompt_benchmark/route.gd
+9012afbabdc75a0c1ee268435a7cc8f06f8515c8ea052493ec6f4d6009302474  tests/generation/prompt_benchmark/score.py
+ebccd5944bc94412794790db33feb2300fa1f93b945448b636d5d57ff26c3606  tests/generation/ir3_novel_inputs/goals.json
+96e4c2a01fde97e81d5c02fadec4ad9750fd966852cb539ab8a426e590fbcbe2  tests/generation/ir3_novel_inputs/negative.json
+c35b52231fa4a43ebdef877c45d798212ef295ba3b7bdbca78225d4795a2104a  tests/generation/ir3_novel_inputs/prompts.json
+46118a5db03e46cd8dbeb89f84e4c859f97725dea784f6d9670590910c6f5ef0  tests/fixtures/web_budget_v3.json
+d8bee1d9d933964ee9075a4e194502a7685eb93965a899ccb4bdccb200d0f671  docker/godot_worker.py
+996599335fa1ea68cbe36e46f358034836484fb9f08f0ef7a42d24542366ef8c  docker/worker_runtime.py
+acf31453d054216ad730e9c84324af8f609cacb25acab5f321478fc7ed1fa096  backend/services/godot_protocol.py
+6e100966e49c69a2d4c163673f606eec1bafe54b4c6170eec5a6a2ee50756ddd  godot
+5c54b5db14199571790576408940843b76e3e46884bf6c79d06b369334f512c1  templates/4.3.stable/web_nothreads_release.zip
+6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0  qwen.gguf
+31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b  ComfyUI/models/checkpoints/sd_xl_base_1.0.safetensors
+0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd  Qwen3-Embedding-0.6B/model.safetensors
+3f6e0797fad420a39bd33979eb6e840e30989e34a3794e843d23b60ec6e422d7  acestep-v15-turbo/model.safetensors
+da17edb604c40deaf09e9b24974e590d1ca83a374070e5d0884cfa4bed9a99b0  vae/diffusion_pytorch_model.safetensors
+ed9cf1b6172f1a8c2921a9560c21109ff3239524563ced9dce6dcdef41e2f515  05ca3857881c94a2b84026b1111c537d78f5f9f0/model.safetensors
+9b05ea5a4f211d023832f706fb2c0e83e4fc721b6da35ab69ceb0b55eb7800d3  05ca3857881c94a2b84026b1111c537d78f5f9f0/t5gemma-b-b-ul2/model.safetensors
+d56b1d2d9735952c618d6566ac3151a52e1de8b8b9b4d275cbe9e1a978e94d44  blender
+2026-12-29T20:57:16+05:00
