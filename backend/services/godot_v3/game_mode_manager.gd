@@ -20,6 +20,7 @@ signal module_group_order_changed_3d(order: Dictionary)
 const Style := preload("res://scripts/modules/style_3d.gd")
 const ZoneCandidate := preload("res://scripts/modules/zone_candidate.gd")
 const DIRECTIONS := ["move_left", "move_right", "move_up", "move_down"]
+const EYE := Vector3(0, 1.6, 0)
 
 var _bus: Node
 var _plan: Dictionary
@@ -261,7 +262,9 @@ func _install(candidate: ZoneCandidate, target: String) -> String:
 	var size := camera.size
 	var distance := camera.position.z
 	_apply_camera(camera, prepared)
-	if not camera.is_position_in_frustum(candidate.zone.to_global(candidate.spawn.origin + Vector3.UP)):
+	# The first-person body is under the lens. Check the point ahead of the eye instead.
+	var focus := EYE + Vector3.FORWARD if next.camera == "first_person" else Vector3.UP
+	if not camera.is_position_in_frustum(candidate.zone.to_global(candidate.spawn.origin + focus)):
 		return "context"
 
 	# This final swap is synchronous. Keep the previous camera and room until WorldState accepts.
@@ -354,6 +357,10 @@ func _prepare(mode: Dictionary, camera: Camera3D, spawn: Vector3) -> Dictionary:
 		"follow":
 			view = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-35)), spawn + Vector3.UP)
 			distance = 6.0
+			projection = Camera3D.PROJECTION_PERSPECTIVE
+		"first_person":
+			view = Transform3D(Basis.IDENTITY, spawn + EYE)
+			distance = 0.0
 			projection = Camera3D.PROJECTION_PERSPECTIVE
 		_:
 			return {}
