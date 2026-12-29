@@ -107,9 +107,12 @@ static func decode(data: Dictionary, version: int, state: Dictionary, plan: Dict
 			return {}
 		entity.health = int(hp)
 	for id: String in data.cooldowns:
-		var melee: Dictionary = state.entities.get(id, {}).get("combat", {}).get("melee", {})
+		var combat: Dictionary = state.entities.get(id, {}).get("combat", {})
+		# Both attacks reserve the same timer. The weapon profile never comes from the save.
+		var limit := maxf(combat.get("melee", {}).get("cooldown_ms", 0),
+			combat.get("projectile", {}).get("cooldown_ms", 0))
 		var seconds = data.cooldowns[id]
-		if melee.is_empty() or not seconds is float or seconds <= 0 or seconds > melee.cooldown_ms / 1000.0:
+		if not seconds is float or seconds <= 0 or seconds > limit / 1000.0:
 			return {}
 	for id: String in data.goals:
 		if not data.zone_snapshot.positions.has(id) or state.entities[id].get("brain") != "worker" \

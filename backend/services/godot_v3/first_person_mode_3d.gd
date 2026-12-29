@@ -7,11 +7,22 @@ var _web: JavaScriptObject
 var _pointer := ""
 var _first_person := false
 
+@onready var _reticle := get_parent().get_node_or_null("HUD/Reticle") as Label
+
 
 func _ready() -> void:
 	if OS.has_feature("web"):
 		_web = JavaScriptBridge.get_interface("KotodamaPointer")
+	_bus.connect(&"module_check_shot_3d", _aim)
 	super._ready()
+
+
+func _aim(result: Dictionary) -> void:
+	if not _enabled() or not _first_person or not _direct("shoot") or _pointer != "locked":
+		return
+	var center := get_viewport().get_visible_rect().get_center()
+	result.origin = _camera.project_ray_origin(center)
+	result.direction = _camera.project_ray_normal(center).normalized()
 
 
 func _release() -> void:
@@ -20,6 +31,8 @@ func _release() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_mouse_down = false
+	if _reticle != null:
+		_reticle.hide()
 
 
 func _exit_tree() -> void:
@@ -64,11 +77,15 @@ func _sync_pointer() -> void:
 	if status == "blurred" or _pointer == "locked":
 		_clear_input()
 	_pointer = status
+	if _reticle != null:
+		_reticle.visible = status == "locked" and _direct("shoot")
 	_mouse_down = false
 	match status:
 		"locked":
 			_caption = "Mouse  Look    ·    Esc  Release"
-			if _direct("attack"):
+			if _direct("shoot"):
+				_caption = "Click  Shoot    ·    Space  Melee    ·    Esc  Release"
+			elif _direct("attack"):
 				_caption += "    ·    Click  Attack"
 		"pending":
 			_caption = "Requesting mouse capture…    ·    Esc  Cancel"
@@ -118,5 +135,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif not OS.has_feature("web"):
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			get_viewport().set_input_as_handled()
+			return
+		if _direct("shoot") and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			get_viewport().set_input_as_handled()
+			if event.pressed != _mouse_down:
+				_mouse_down = event.pressed
+				if event.pressed:
+					_bus.emit_signal(&"module_mode_action_3d", _active.mode_id, "shoot", event.position)
 			return
 	super._unhandled_input(event)

@@ -300,6 +300,8 @@ def validate_game_ir(
                 path = f"entities[{i}].components.combat"
                 if entity.components.body != "actor" or entity.entity_id in entries:
                     err("combat.invalid_owner", path, "combat requires an actor body outside entry markers")
+                if entity.components.combat.projectile:
+                    err("projectile.owner", path + ".projectile", "only the player can shoot")
                 if not model.player_combat:
                     err("combat.missing_player", path, "declare player_combat for a world with combatants")
             if brain := entity.components.brain:
@@ -396,6 +398,14 @@ def validate_game_ir(
                 reached = _check_mode_paths(graph, model.start_zone_id, err)
             if rts and not errors:
                 _check_selection(model, graph, rts, reached, movers, err)
+        if not errors:
+            weapon = model.player_combat and model.player_combat.projectile
+            shooters = [m for m in graph.modes if "shoot" in m.allowed_actions] if graph else []
+            if weapon and not any(s.mode_id == m.mode_id for s in reached for m in shooters):
+                err("projectile.mode", "player_combat.projectile", "enable shoot in a reachable first-person mode")
+            for mode in shooters:
+                if not weapon or mode.camera != "first_person" or "attack" not in mode.allowed_actions:
+                    err("projectile.context", "mode_graph.modes", "shoot requires first-person combat and a projectile")
         if not errors and model.flight:
             try:
                 ir3_flight.check(model)
@@ -836,7 +846,7 @@ def _check_mode_references(
     for i, mode in enumerate(graph.modes):
         if mode.camera == "first_person" and (
             mode.controls != "character" or mode.ui != "hud" or "move" not in mode.allowed_actions
-            or set(mode.allowed_actions) - {"move", "interact", "attack"}
+            or set(mode.allowed_actions) - {"move", "interact", "attack", "shoot"}
         ):
             err("first_person.mode", f"mode_graph.modes[{i}]", "first_person requires character, hud and movement")
     if graph.start_mode_id not in actions:

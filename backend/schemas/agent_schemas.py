@@ -963,10 +963,20 @@ class Melee3D(_IR3Model):
     cooldown_ms: int = Field(ge=1, le=2_147_483_647)
 
 
+class Projectile3D(_IR3Model):
+    """One straight shot from the player's first-person camera."""
+
+    speed_mps: float = Field(default=32, ge=1, le=1000)
+    lifetime_ms: int = Field(default=750, ge=1, le=5000)
+    damage: int = Field(default=2, ge=1, le=2_147_483_647)
+    cooldown_ms: int = Field(default=160, ge=1, le=60_000)
+
+
 class Combat3D(_IR3Model):
     team: WorldId
     max_health: int = Field(ge=1, le=2_147_483_647)
     melee: Melee3D | None = None
+    projectile: Projectile3D | None = None
 
 
 Brain3D = Literal["worker", "enemy"]

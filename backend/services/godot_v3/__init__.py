@@ -761,6 +761,13 @@ def _scene(
             "offset_top = 18.0", "offset_bottom = 54.0",
             "focus_mode = 0", "toggle_mode = true", "theme_override_font_sizes/font_size = 16",
         )
+    if "Projectiles" in scripts:
+        scene.node("Projectiles", "Node3D", ".", 'script = ExtResource("Projectiles")')
+        scene.node("Reticle", "Label", "HUD", "visible = false", 'text = "+"', "mouse_filter = 2",
+                   "anchor_left = 0.5", "anchor_right = 0.5", "anchor_top = 0.5", "anchor_bottom = 0.5",
+                   "offset_left = -16", "offset_right = 16", "offset_top = -16", "offset_bottom = 16",
+                   "horizontal_alignment = 1", "vertical_alignment = 1", "theme_override_font_sizes/font_size = 22",
+                   "theme_override_constants/outline_size = 4")
     if "ActionSFX" in scripts:
         scene.node("FeedbackComponent", "Node2D", ".", 'script = ExtResource("FeedbackComponent")',
                    "process_mode = 3")
@@ -898,6 +905,8 @@ def _build_candidate(
         scripts["InventoryHUD"] = "inventory_hud.gd"
     if ir.player_combat:
         scripts["Combat"] = "combat_3d.gd"
+        if ir.player_combat.projectile:
+            scripts["Projectiles"] = "projectile_3d.gd"
     if ir.navigation or ir.build:
         scripts["Navigator"] = "navigation_3d.gd"
     if any(entity.components.brain for entity in ir.entities):
