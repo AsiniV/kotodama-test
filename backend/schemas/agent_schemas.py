@@ -1192,6 +1192,17 @@ class ProgressionCheck3D(_IR3Model):
     witness: list[str]
 
 
+class Flight3D(_IR3Model):
+    """Two landing pads in one metric room. Height is measured from the first pad."""
+
+    launch_id: WorldId = "west"
+    landing_id: WorldId = "east"
+    max_height: float = Field(default=3.0, ge=2, le=4)
+    speed: float = Field(default=5.0, ge=1, le=6)
+    vertical_speed: float = Field(default=3.0, ge=1, le=3)
+    fall_y: float = Field(default=-3.0, ge=-10, le=-2)
+
+
 class GameIRV3(_IR3Model):
     """3D world with a required version tag and explicit, game-wide IDs."""
 
@@ -1210,6 +1221,7 @@ class GameIRV3(_IR3Model):
     build: Build3D | None = None
     player_combat: Combat3D | None = None
     navigation: bool = False
+    flight: Flight3D | None = None
 
     @property
     def player_id(self) -> str:
@@ -1296,6 +1308,7 @@ class GamePlan3D(_IR3Model):
     player_combat: Combat3D | None = None
     combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
     navigation: bool = False
+    flight: Flight3D | None = None
     rts: bool = False
     build: Build3D | None = None
     progression: Progression3D | None = None

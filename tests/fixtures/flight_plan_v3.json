@@ -1,0 +1,8 @@
+{
+  "zones": ["sky"],
+  "start_zone_id": "sky",
+  "flight": {"launch_id": "pine", "landing_id": "reef"},
+  "entities": [],
+  "actions": [],
+  "transitions": []
+}

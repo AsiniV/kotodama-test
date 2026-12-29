@@ -297,6 +297,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H46 — Десять независимых сценариев гибрида (DONE)
 [x] H47 — Проверка новых формулировок (DONE)
 [ ] H48 — Приёмка на Fedora и регрессия 2D (IN PROGRESS)
+[x] H49 — Полёт между островами (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5045,3 +5046,43 @@ In both H46 series 01, 06 and 07 stopped at previews, 02, 05 and 09
 failed validation with HTTP 502 and 08 lacked walk and attack progression.
 07 had no build for its in-game resume check. Repeat `make test-ir3-benchmark-live`
 twice from fresh environments after these blockers are addressed.
+
+## H49 — Полёт между островами (2026-12-29)
+
+### What landed
+
+Started clean on `h48-ir3-acceptance` at `a0fefaba68751af291ad524ee8404abf62c4d032`.
+The optional v3 flight profile puts two islands in one room. F switches
+between H05 walking and flight. WASD steers, Space climbs and C descends.
+Landing requires a permitted route, full support and capsule clearance
+within 20 cm of a pad. A fall restores the same player at launch once.
+Prompt starts return an unbilled plan. Air navigation stays outside this profile.
+
+### Files touched
+
+Makefile, HANDOFF, v3 schemas, planner, validator, `ir3_flight.py`, v3 builder,
+`flight_3d.gd`, `flight_mode_3d.gd`, [plan](tests/fixtures/flight_plan_v3.json),
+`tests/test_ir3_flight.py`, `tests/live/ir3_flight.*` and [evidence](tests/live/artifacts/h49/).
+
+### Verification commands
+
+`unshare -Urn make test-ir3-flight` passed 38 checks. H05, H09 and H48 offline
+targets passed 13, 31 and 24. Untagged, v1, golden v2 and three existing v3
+project trees matched the base byte for byte.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+passed 2,267 Python tests, 11/11 mocked agent contracts and 42 UI tests.
+Only live PostgreSQL skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+On Fedora 45 with isolated Godot 4.3, Xvfb and llvmpipe,
+`/usr/bin/time -v make test-ir3-flight-live` passed 3/3. The [player](tests/live/artifacts/h49/crossing/bot.log)
+hit the wall, [flew around it](tests/live/artifacts/h49/crossing/frame-1.png) at 2 m,
+[landed](tests/live/artifacts/h49/crossing/frame-600.png) at 1 m and fell once below −3 m.
+Peak speed was 5 m/s, vertical speed 3 m/s and ceiling 3 m.
+A [blocked capsule](tests/live/artifacts/h49/blocked/bot.log) and a
+[closed route](tests/live/artifacts/h49/locked/bot.log) both kept flight active.
+`make test-ir3-walk-live` and `make test-ir3-zone-change-live` passed 1/1 and 6/6.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H48 remains IN PROGRESS. Both historical H46 series missed the release gate.
+H49 did not repeat those collections or change Phase 41.

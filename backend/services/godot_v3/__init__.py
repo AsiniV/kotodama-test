@@ -142,7 +142,9 @@ class _Scene:
         if visible:
             self.node("Visual", "MeshInstance3D", parent, *offset, f'mesh = SubResource("Mesh{index}")')
 
-    def room(self, parent: str, room: Room3D, scale: Vector3, yaw_degrees: int = OVERHEAD_YAW) -> None:
+    def room(
+        self, parent: str, room: Room3D, scale: Vector3, yaw_degrees: int = OVERHEAD_YAW, *, islands: bool = False,
+    ) -> None:
         w, d, h = room.width, room.depth, room.height
         for name, position, size, material in (
             ("Floor", (0, -0.1, 0), (w, 0.2, d), "Courtyard" if self.courtyard else "Floor"),
@@ -151,11 +153,17 @@ class _Scene:
             ("West", (-(w + 0.2) / 2, h / 2, 0), (0.2, h, d), "Wall"),
             ("East", ((w + 0.2) / 2, h / 2, 0), (0.2, h, d), "Glass"),
         ):
+            if islands and name == "Floor":
+                continue
             body = self.node(name, "StaticBody3D", parent, f"position = Vector3{position}")
-            self.geometry(body, material, size)
+            self.geometry(body, material, size, visible=not islands)
+        if islands:
+            wall = self.node("Wall", "StaticBody3D", parent, f"position = Vector3(0, {h / 2}, 0)")
+            self.geometry(wall, "Wall", (0.5, h, 4))
 
         # Orthographic framing of the projected room bounds at the candidate's 16:9 aspect ratio.
-        pitch, yaw = math.radians(50), math.radians(yaw_degrees)
+        pitch_degrees = 65 if islands else 50
+        pitch, yaw = math.radians(pitch_degrees), math.radians(yaw_degrees)
         horizontal = w * math.cos(yaw) + d * math.sin(yaw)
         depth = w * math.sin(yaw) + d * math.cos(yaw)
         # Camera3D's orthographic size and clipping distances are world-space lengths.
@@ -166,7 +174,7 @@ class _Scene:
         distance = w + d + h
         pivot = self.node(
             "View", "Node3D", parent, f"position = Vector3(0, {h/2}, 0)",
-            f"rotation_degrees = Vector3(-50, {yaw_degrees}, 0)",
+            f"rotation_degrees = Vector3(-{pitch_degrees}, {yaw_degrees}, 0)",
         )
         self.node(
             "Camera3D",
@@ -686,11 +694,14 @@ def _scene(
         "." if main else "",
         *_transform(zone.transform),
         f'metadata/zone_id = "{zone.zone_id}"',
+        *([f"metadata/flight = {json.dumps(ir.flight.model_dump())}",
+           f"metadata/respawn = {_vector(ir.spawn_transform.position)}"] if ir.flight else []),
         *([f"metadata/build_exits = {json.dumps(exits)}"] if ir.build and zone.zone_id == ir.start_zone_id else []),
     )
     parent = f"Zone_{zone.zone_id}" if main else "."
     # Align the walk camera with the courtyard grid for the continuous cafe floor.
-    scene.room(parent, zone.room, zone.transform.scale, 0 if workshop else OVERHEAD_YAW)
+    scene.room(parent, zone.room, zone.transform.scale, 0 if workshop or ir.flight else OVERHEAD_YAW,
+               islands=ir.flight is not None)
     if ir.navigation or ir.build:
         scene.node("Walkable", "NavigationRegion3D", parent, "use_edge_connections = false")
     inferred = {edge.entry_point_id: "entry" for edge in graph.transitions if edge.entry_point_id}
@@ -704,6 +715,15 @@ def _scene(
             body = entity.components.body or inferred.get(entity.entity_id, "static")
             path = scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""),
                                 model=models.get(entity.entity_id))
+            if ir.flight:
+                # The trigger origin is the top of its solid island. No continuous floor spans the gap.
+                point = entity.transform.position
+                pad = scene.node(
+                    f"Island_{entity.entity_id}", "StaticBody3D", parent,
+                    f"position = Vector3({point.x}, {point.y - 0.4}, {point.z})",
+                    f'metadata/flight_pad = "{entity.entity_id}"',
+                )
+                scene.geometry(pad, "Floor", (3.6, 0.8, 3.6))
             if workshop and (body == "trigger" or entity.entity_id == "gate"):
                 label = entity.entity_id.split("_switch")[0]
                 scene.node("Sign", "Label3D", path, f'text = "{label}"', "position = Vector3(0, 1.4, 0)",
@@ -859,6 +879,10 @@ def _build_candidate(
         "WalkInput": "walk_input_3d.gd",
         "GameModeManager": "game_mode_manager.gd",
     }
+    bases = []
+    if ir.flight:
+        bases = [scripts["Walk"], scripts["GameModeManager"]]
+        scripts.update(Walk="flight_3d.gd", GameModeManager="flight_mode_3d.gd")
     cues = sfx.bindings(ir)
     if cues:
         scripts["FeedbackComponent"] = "feedback_3d.gd"
@@ -934,7 +958,7 @@ def _build_candidate(
             (modules / "save_adapter.gd", "scripts/modules/save_adapter.gd"),
             (modules / "extension_registry.gd", "scripts/modules/extension_registry.gd"),
             (modules / "zone_candidate.gd", "scripts/modules/zone_candidate.gd"),
-            *((modules / file, f"scripts/modules/{file}") for file in scripts.values()),
+            *((modules / file, f"scripts/modules/{file}") for file in (*bases, *scripts.values())),
             (modules / "style_3d.gd", "scripts/modules/style_3d.gd"),
             (modules / "ink.gdshader", "scripts/modules/ink.gdshader"),
         ):

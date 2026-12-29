@@ -1,0 +1,12 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Style3D: ink
+Local save: new
+H49 {"approach":[3.9823887348175,1.14999997615814,-0.00000013411045],"around":[-0.60094308853149,1.99999916553497,2.99999928474426],"ceiling":[-4,3,0],"collider":"Wall","crossing":[-0.01760973036289,1.99999916553497,2.99999928474426],"decision":"unavailable","diagonal":[-3.49471712112427,0.928746342658997,0.505282580852509],"edge":[3.9823887348175,1.14999997615814,1.58333337306976],"falls":[],"gap":[-0.60094308853149,0,0],"grounded":false,"high":"flight","hover":[-4,3,0],"hz":60,"landing":"flight","lift":[-4,0.5,0],"max_speed":5.00000286102295,"max_vertical":3.00000071525574,"max_y":3,"min_y":-0.00000000000011,"modes":["walk","flight"],"no_floor":"flight","partial":"flight","start":[-4,0,0],"started_on_floor":true,"stopped":[-0.600261926651,3,0],"takeoff":"flight","touchdown":[3.9823887348175,1.14999997615814,-0.00000013411045],"wall":[-0.600261926651,3,0]}
