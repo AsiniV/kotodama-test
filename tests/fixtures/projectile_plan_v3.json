@@ -1,0 +1,18 @@
+{
+  "zones": ["arena"], "start_zone_id": "arena",
+  "combat_zones": ["arena"], "first_person_zone": "arena",
+  "player_combat": {
+    "team": "blue", "max_health": 10,
+    "melee": {"damage": 3, "radius": 2, "cooldown_ms": 5},
+    "projectile": {"damage": 2, "speed_mps": 24, "lifetime_ms": 322, "cooldown_ms": 10}
+  },
+  "entities": [
+    {"entity_id": "near", "zone_id": "arena", "body": "actor", "combat": {"team": "red", "max_health": 5}},
+    {"entity_id": "far", "zone_id": "arena", "body": "actor", "combat": {"team": "red", "max_health": 3}},
+    {"entity_id": "friend", "zone_id": "arena", "body": "actor", "combat": {"team": "blue", "max_health": 6}},
+    {"entity_id": "behind", "zone_id": "arena", "body": "actor", "combat": {"team": "red", "max_health": 7}},
+    {"entity_id": "covered", "zone_id": "arena", "body": "actor", "combat": {"team": "red", "max_health": 8}},
+    {"entity_id": "late", "zone_id": "arena", "body": "actor", "combat": {"team": "red", "max_health": 9}}
+  ],
+  "actions": [], "transitions": []
+}

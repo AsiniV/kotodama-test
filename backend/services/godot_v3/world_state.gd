@@ -6,6 +6,7 @@ const MODULE_API_VERSION := "1.0"
 const SaveStore := preload("res://scripts/modules/save_3d.gd")
 const Adapter := preload("res://scripts/modules/save_adapter.gd")
 const MAX_QUANTITY := 2_147_483_647
+const SHOT_CAPACITY := 4
 
 # Private v3 notification. The public H38 events keep their original signatures.
 signal module_operation_committed_3d(receipt: Dictionary)
@@ -34,6 +35,9 @@ signal module_check_flag_3d(flag: String, result: Dictionary)
 signal module_check_resource_3d(resource_id: String, quantity: int, result: Dictionary)
 signal module_read_combat_3d(entity_id: String, result: Dictionary)
 signal module_request_melee_3d(actor_id: String)
+signal module_check_shot_3d(result: Dictionary)
+signal module_request_shot_3d(actor_id: String, result: Dictionary)
+signal module_finish_shot_3d(ticket: int, target_id: String)
 signal module_check_melee_3d(actor_id: String, result: Dictionary)
 signal module_melee_started_3d(view: int, target_id: String)
 signal module_melee_contact_3d(actor_id: String, view: int, result: Dictionary)
@@ -57,6 +61,8 @@ var _elapsed := 0.0
 var _installed := false
 var _state: Dictionary
 var _module_api: Dictionary
+var _shots := {} # Live tickets only. Never persist projectiles or reuse a ticket with its pool slot.
+var _next_ticket := 0
 var _recovering := {}
 var _swings := {} # Live view reservations only. Never replay a wind-up from a save.
 var _order_paused := false
@@ -130,6 +136,9 @@ func _enter_tree() -> void:
 	bus.connect(&"module_check_resource_3d", _check_resource)
 	bus.connect(&"module_read_combat_3d", _read_combat)
 	bus.connect(&"module_request_melee_3d", _melee)
+	if player.get("combat", {}).has("projectile"):
+		bus.connect(&"module_request_shot_3d", _request_shot)
+		bus.connect(&"module_finish_shot_3d", _finish_shot)
 	bus.connect(&"module_melee_contact_3d", _contact)
 	bus.connect(&"module_melee_finished_3d", _finish_melee)
 	bus.connect(&"module_level_loaded", _loaded)
@@ -196,6 +205,7 @@ func _session(result: Dictionary) -> void:
 
 
 func _mode_changed(_previous: String, current: String) -> void:
+	_shots.clear()
 	_mode = current
 	_save()
 
@@ -354,6 +364,40 @@ func _read_combat(entity_id: String, result: Dictionary) -> void:
 		result.health = entity.health
 		result.team = entity.combat.team
 		result.max_health = int(entity.combat.max_health)
+		if entity.combat.has("projectile"):
+			result.shot_capacity = SHOT_CAPACITY
+
+
+func _request_shot(actor_id: String, result: Dictionary) -> void:
+	result.clear()
+	if actor_id != _state.player_id or _recovering.has(actor_id) or _swings.has(actor_id):
+		return
+	var actor: Dictionary = _state.entities[actor_id]
+	if actor.health <= 0 or actor.zone_id != _state.zone_snapshot.zone_id or _shots.size() >= SHOT_CAPACITY:
+		return
+	get_node("/root/SignalBus").emit_signal(&"module_check_shot_3d", result)
+	if not result.has("direction"):
+		return
+	var weapon: Dictionary = actor.combat.projectile
+	# Even a miss spends the shared attack cooldown. A later impact must not restart it.
+	_cooldown(actor_id, weapon.cooldown_ms / 1000.0)
+	_next_ticket += 1
+	_shots[_next_ticket] = actor_id
+	result.ticket = _next_ticket
+	result.speed = weapon.speed_mps
+	result.lifetime = weapon.lifetime_ms / 1000.0
+
+
+func _finish_shot(ticket: int, target_id: String) -> void:
+	var actor_id: String = _shots.get(ticket, "")
+	if not _shots.erase(ticket) or target_id.is_empty():
+		return
+	var actor: Dictionary = _state.entities[actor_id]
+	var target: Dictionary = _state.entities.get(target_id, {})
+	if actor.health <= 0 or actor.zone_id != _state.zone_snapshot.zone_id or target.get("health", 0) <= 0 \
+			or target.zone_id != actor.zone_id or target.combat.team == actor.combat.team:
+		return
+	_damage(actor_id, target_id, int(actor.combat.projectile.damage))
 
 
 func _melee(actor_id: String) -> bool:
@@ -438,26 +482,30 @@ func _confirm(operation: String, action: String, source: String, target: String,
 
 
 func _strike(actor_id: String, nearest: String) -> void:
-	# Both paths commit once. Reentrant callbacks see the cooldown and journal.
+	var rule: Dictionary = _state.entities[actor_id].combat.melee
+	_cooldown(actor_id, rule.cooldown_ms / 1000.0)
+	_damage(actor_id, nearest, int(rule.damage))
+
+
+func _damage(actor_id: String, target_id: String, power: int) -> void:
+	# Melee and projectiles commit through the same H15 journal and H43 receipt.
 	var bus := get_node("/root/SignalBus")
 	var actor: Dictionary = _state.entities[actor_id]
-	var rule: Dictionary = actor.combat.melee
-	var target: Dictionary = _state.entities[nearest]
-	var damage := mini(target.health, int(rule.damage))
+	var target: Dictionary = _state.entities[target_id]
+	var damage := mini(target.health, power)
 	var health: int = target.health - damage
 	target.health = health
-	_cooldown(actor_id, rule.cooldown_ms / 1000.0)
-	var operation := "defeat:" + nearest
+	var operation := "defeat:" + target_id
 	if health == 0:
-		_defeat(nearest, actor_id)
-		if nearest == _state.player_id:
+		_defeat(target_id, actor_id)
+		if target_id == _state.player_id:
 			get_node("/root/StateMachine").game_over("defeat")
 	_save()
 	# Health only falls in H15. The resulting HP identifies the same hit across reloads.
-	_confirm("hit:%s:%d" % [nearest, health], "damage", actor_id, nearest, damage)
-	bus.emit_signal(&"module_damaged_3d", nearest, actor_id, damage, health)
+	_confirm("hit:%s:%d" % [target_id, health], "damage", actor_id, target_id, damage)
+	bus.emit_signal(&"module_damaged_3d", target_id, actor_id, damage, health)
 	if health == 0:
-		bus.emit_signal(&"module_defeated_3d", nearest, actor_id, operation)
+		bus.emit_signal(&"module_defeated_3d", target_id, actor_id, operation)
 		if _state.has("rewards") or target.get("retired", false):
 			_publish_inventory(actor.zone_id)
 

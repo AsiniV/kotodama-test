@@ -299,6 +299,7 @@ The accepted 2D version and payments keep their separate queue above.
 [ ] H48 — Приёмка на Fedora и регрессия 2D (IN PROGRESS)
 [x] H49 — Полёт между островами (DONE)
 [x] H50 — Камера от первого лица (DONE)
+[x] H51 — Снаряд и выстрел (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5129,3 +5130,39 @@ passed 1/1 and 6/6.
 
 H48 remains IN PROGRESS after the two H46 series missed the release gate.
 Neither collection was repeated here.
+
+## H51 — Снаряд и выстрел (2026-12-30)
+
+### What landed
+
+Started clean on `h50-ir3-first-person` at `e27e1b835ffb3bdcb2bc5ed7289fd4a50bc767ca`.
+Opt-in `player_combat.projectile` adds one straight shot per captured click.
+Space keeps melee. Four reusable slots sweep from the last position to the
+next, stopping at the first solid or the lifetime limit. WorldState consumes
+each shot once before H15 damage, defeat and H43 feedback. H50 plans stay unbilled.
+
+### Files touched
+
+Makefile, v3 schemas, planner, validator, builder, first-person input,
+`projectile_3d.gd`, WorldState, save adapter, [plan](tests/fixtures/projectile_plan_v3.json),
+`tests/test_ir3_projectile.py`, `tests/live/ir3_projectile*`, [evidence](tests/live/artifacts/h51/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-projectile` passed 37 checks.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+passed 2,324 Python tests, 11/11 mocked contracts, 42 UI and 8 pointer tests.
+Only live PostgreSQL skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+
+On Fedora 45, `/usr/bin/time -v make test-ir3-projectile-live` passed 2/2 with
+the isolated Godot 4.3 worker, Xvfb, Web templates and local Next.js.
+At [24 m/s](tests/live/artifacts/h51/24mps-60hz/bot.log) and [240 m/s](tests/live/artifacts/h51/240mps-15hz/bot.log),
+15/60 Hz physics and measured 15.0 vs 58.3/57.5 FPS on llvmpipe gave identical damage.
+Near and far hits committed once. A 2 cm wall, ally, miss and expiry dealt none.
+After 32 attempts the same four slots were empty. [Chromium 161 on Radeon 8060S](tests/live/artifacts/h51/web.json)
+confirmed [shooting](tests/live/artifacts/h51/shoot.png) and melee in the owner player.
+`make test-ir3-melee-live`, `make test-ir3-first-person-live` and the H19 native legacy test passed 2, 1 and 1.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H48 remains IN PROGRESS. Ruff reported the same 81 findings in the existing Python files as at BASE.

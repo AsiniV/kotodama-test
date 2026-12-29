@@ -1,0 +1,15 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 23.1.5, 256 bits)
+
+[SignalBus] Initialized with 9 default channels
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[StateMachine] Initialized in state: MENU
+Style3D: ink
+First person: free / (0, 0, 0) / Click to look around    ·    WASD  Move    ·    E  Interact
+Local save: new
+First person: locked / (0, 0, 0) / Click  Shoot    ·    Space  Melee    ·    Esc  Release    ·    WASD  Move    ·    E  Interact
+First person: free / (45, -360, 0) / Click to look around    ·    WASD  Move    ·    E  Interact
+H51 {"cap":15,"capture":[true,true,0],"cooldown":0.01,"damage":[["near","near","player",2,3,3],["melee","near","player",3,0,0],["far","far","player",2,1,1],["finish","far","player",1,0,0]],"defeats":[["near","player","defeat:near"],["far","player","defeat:far"]],"display":"X11","elapsed_us":4266688,"engine":"4.3-stable (official)","excess_rejected":true,"feedback":["hit:near:3","hit:near:0","hit:far:1","hit:far:0"],"fps":14.999925000375,"frames":64,"health":{"behind":7,"covered":8,"far":0,"friend":6,"late":9,"near":0,"player":10},"hz":15,"journal":{"defeat:far":{"action":"defeat","actor_id":"player","owner_id":"far"},"defeat:near":{"action":"defeat","actor_id":"player","owner_id":"near"}},"peak":4,"pool":{"attempts":32,"launched":26,"same":true,"size":4,"tickets":0,"visible":0},"receipts":[[1,"hit:near:3",2],[2,"hit:near:0",3],[3,"hit:far:1",2],[4,"hit:far:0",1]],"released":true,"renderer":"llvmpipe (LLVM 23.1.5, 256 bits)","shots":{"expiry":{"active":0,"alignment":1,"damage_count":4,"distance":7.72799968719482,"origin_error":0,"owner":true,"speed":24,"ticket":6,"ticks":5},"far":{"active":0,"alignment":1,"damage_count":3,"distance":5.68377208709717,"origin_error":0,"owner":true,"speed":24,"ticket":2,"ticks":4},"finish":{"active":0,"alignment":1,"damage_count":4,"distance":5.68377208709717,"origin_error":0,"owner":true,"speed":24,"ticket":3,"ticks":4},"friendly":{"active":0,"alignment":1,"damage_count":4,"distance":1.68377232551575,"origin_error":0,"owner":true,"speed":24,"ticket":5,"ticks":2},"miss":{"active":0,"alignment":1,"damage_count":4,"distance":7.72800016403198,"origin_error":0,"owner":true,"speed":24,"ticket":7,"ticks":5},"near":{"active":0,"alignment":1,"damage_count":1,"distance":1.2837723493576,"origin_error":0,"owner":true,"speed":24,"ticket":1,"ticks":1},"wall":{"active":0,"alignment":1,"damage_count":4,"distance":1.12000000476837,"origin_error":0,"owner":true,"speed":24,"ticket":4,"ticks":1}},"wall":[1.12999999523163,0.0199999995529652]}
