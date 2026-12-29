@@ -91,7 +91,7 @@ def check_web(case, trace):
         assert session.count("Restored bench: " + bench["instance_id"]) == 1
 
 
-async def play(page, folder, case, trace, *, revision=None):
+async def play(page, folder, case, trace, *, revision=None, archive_url=None, observe=None):
     pid = trace["project_id"]
     events, errors = trace["events"], []
     web.watch_renderer(page, trace.setdefault("renderer_log", []), errors)
@@ -111,9 +111,15 @@ async def play(page, folder, case, trace, *, revision=None):
         async with page.expect_console_message(lambda m: "Local save:" in m.text, timeout=45000) as ready:
             if name == "reload":
                 await page.reload()
+            elif archive_url:
+                await page.goto(archive_url)
             else:
                 await page.get_by_role("link", name="Играть", exact=True).click()
         trace["starts"].append((await ready.value).text.split("Local save: ")[-1])
+        if archive_url:
+            assert page.url == archive_url
+            await page.locator("canvas").focus()
+            return page
         iframe = page.locator('iframe[title="Игра Godot"]')
         frame = await (await iframe.element_handle()).content_frame()
         assert f"/games/{pid}/{trace['job_id']}/" in frame.url
@@ -144,8 +150,10 @@ async def play(page, folder, case, trace, *, revision=None):
         trace["samples"][name] = data
         print(name, data["zone"], data["mode"], data["wallet"], flush=True)
         if capture:
-            await page.wait_for_timeout(250)
-            await frame.locator("canvas").screenshot(path=folder / f"{name}.png")
+            # Without screenshot latency, separate the retry from Godot's double-click window.
+            await page.wait_for_timeout(700 if archive_url and name == "place" else 250)
+            if not archive_url:
+                await frame.locator("canvas").screenshot(path=folder / f"{name}.png")
 
     async def walk(keys, target):
         for _ in range(10):
@@ -262,9 +270,13 @@ async def play(page, folder, case, trace, *, revision=None):
     assert len(intervals) >= 100
     trace["frames"] = len(intervals)
     trace["raf_p95_ms"] = round(sorted(intervals)[math.ceil(len(intervals) * 0.95) - 1], 2)
-    (folder / "intervals.json").write_text(json.dumps([round(n, 3) for n in intervals]) + "\n")
+    samples = [round(n, 3) for n in intervals]
+    if observe:
+        await observe(frame, samples)
+    else:
+        (folder / "intervals.json").write_text(json.dumps(samples) + "\n")
     for name in ("reload", "reopen"):
-        if name == "reopen":
+        if name == "reopen" and not archive_url:
             await page.goto(web.FRONTEND + "/projects?project=" + pid)
         frame = await open_game(name)
         await page.wait_for_timeout(500)

@@ -7,6 +7,7 @@ import os
 import secrets
 import shutil
 import socket
+from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -180,8 +181,8 @@ async def check_zip(api, page, pid, job, folder):
     print("Web ZIP", pid, job, len(data), digest)
 
 
-@pytest.fixture
-async def studio(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progress):
+@asynccontextmanager
+async def owner_session(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progress):
     pw = pytest.importorskip("playwright.async_api", reason="Install Playwright for Chromium")
     password = secrets.token_urlsafe(16)
     async with ownership_db.begin() as db:
@@ -227,14 +228,21 @@ async def studio(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progres
                 args = ["--enable-unsafe-swiftshader"]
                 if os.getenv("IR3_WEB_GPU"):
                     args = ["--use-angle=gl", "--ozone-platform=x11", "--ignore-gpu-blocklist", "--enable-gpu"]
-                browser = await playwright.chromium.launch(executable_path=CHROMIUM, args=args)
-                try:
-                    yield browser, api, password
-                finally:
-                    await browser.close()
+                yield playwright.chromium, args, api, password
         finally:
             server.should_exit = True
             await task
+
+
+@pytest.fixture
+async def studio(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progress):
+    async with owner_session(ownership_db, bearer_for, monkeypatch, tmp_path, memory_progress) as session:
+        chromium, args, api, password = session
+        browser = await chromium.launch(executable_path=CHROMIUM, args=args)
+        try:
+            yield browser, api, password
+        finally:
+            await browser.close()
 
 
 @pytest.mark.parametrize("case", ["cafe", "museum", "broken"])

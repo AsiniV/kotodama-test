@@ -292,6 +292,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H41 — Возврат к рабочей версии (DONE)
 [x] H42 — Проверка цепочки расширений (DONE)
 [x] H43 — Видимая реакция на действия (DONE)
+[x] H44 — Время кадра и вес браузерной сборки (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4856,3 +4857,40 @@ H13, H14, H15, H24 and H35 live regressions passed 3, 5, 2, 2 and 3 checks.
 Ruff still flags import order in `ir3_planner.py`. FastAPI warns about the
 duplicate `game_file` operation ID.
 H44 «Время кадра и вес браузерной сборки» is next.
+
+## H44 — Время кадра и вес браузерной сборки (2026-12-29)
+
+### What landed
+
+Started clean on `h43-ir3-feedback` at `2dbbf2f3534cd5ce49e6caae69aa3a1e614a84cc`.
+The [H27-based decision](tests/generation/ir3_web_budget.md) fixes 33.3 ms
+frame p95, 10 MiB ZIP, 3.5 s first control and 150 ms transition gap.
+Chromium plays the exact owner downloads through the H27 oracle.
+The second package adds 18 GLB tables and four rigged actors to the same IR.
+
+### Files touched
+
+Makefile, H12/H27 live helpers, H44 profile, browser probe, offline tests,
+[measurements](tests/live/artifacts/h44/report.json), reproduction notes and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-web-budget` passed 16 tests.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,125 Python tests, 11/11 mocked contracts and 42 UI tests.
+Only the live PostgreSQL checkpoint skipped without a DSN.
+
+[`/usr/bin/time -v make test-ir3-web-budget-live`](tests/live/artifacts/h44/verification.txt)
+passed on Fedora 45, Ryzen AI Max+ 395 and Radeon 8060S. Chromium 161.0.8219.4
+ran hardware WebGL 2 at 1280×720, DPR 1. Each scene and cache state had one
+warm-up and three measured runs. All 12 passed. ZIPs were 9,319,503 and
+9,343,280 bytes. Frame median / p95 was 16.665 / 16.67 ms throughout.
+First control peaked at 974.8 ms, transition gap at 33.335 ms and sampled
+browser RSS at 1,426.3 MiB. The warm local planner median was 3.317 s.
+One automatic publication took 46.110 s including isolated Godot 4.3.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H27's Studio replay relies on screenshot time between construction clicks.
+Only the ZIP probe explicitly waits out double-click suppression.
+H45 «Адресный ремонт кандидата» is next.
