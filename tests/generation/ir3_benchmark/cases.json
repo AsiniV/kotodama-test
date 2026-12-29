@@ -1,0 +1,195 @@
+[
+  {
+    "id": "hyb-01",
+    "text": "Сделай 3D-игру о ночном пароме. В зале (ID quay) слева у стойки (ID booth) выдай по E один жетон (ID brass). Через турникет справа (ID gate) пропусти на палубу (ID deck). По трапу (ID ramp) верни того же героя в зал. Покажи число жетонов. Второй раз стойка ничего не выдаёт.",
+    "route": ["a46","e10","d92","e24","a48","e24","a46","e10"],
+    "steps": [
+      {"at":0,"event":"load quay","mode":"isometric"},
+      {"at":2,"event":"grant booth brass","delta":{"brass":1},"ops":["grant_token:booth:brass:1"]},
+      {"at":4,"event":"cross gate deck","mode":"follow"},
+      {"at":6,"event":"cross ramp quay","mode":"isometric"},
+      {"at":8,"event":"touch booth"}
+    ],
+    "media": ["player","hud"],
+    "negative": "Повтор у стойки не меняет счётчик, журнал и личность героя."
+  },
+  {
+    "id": "hyb-02",
+    "text": "В 3D-кафе выполни два заказа. Есть одна порция листьев. Завари первый чай за секунду, подай за 3 монеты. Попытка заварить второй чай без листьев должна дать отказ. Купи одну порцию за все 3 монеты и обслужи второго гостя за 5. Повторная подача не оплачивается. За оплату звенят монеты.",
+    "route": ["a38","e8","d38","w28","e8","s28","a38","e8","d38","s28","e8","w28","a38","e8","d38","w28","e8","e8"],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk","delta":{"leaves":1}},
+      {"at":2,"event":"touch bar","delta":{"leaves":-1},"ops":["order:first:cooking"]},
+      {"at":4,"event":"ready","delta":{"tea":1},"ops":["order:first:ready"]},
+      {"at":5,"event":"touch guest","delta":{"tea":-1,"coins":3},"ops":["order:first:served"],"cue":"coin"},
+      {"at":8,"event":"refuse bar"},
+      {"at":11,"event":"touch shop","delta":{"coins":-3,"leaves":1},"ops":["exchange:shop:1"]},
+      {"at":14,"event":"touch bar","delta":{"leaves":-1},"ops":["order:second:cooking"]},
+      {"at":16,"event":"ready","delta":{"tea":1},"ops":["order:second:ready"]},
+      {"at":17,"event":"touch guest","delta":{"tea":-1,"coins":5},"ops":["order:second:served"],"cue":"coin"},
+      {"at":18,"event":"touch guest","quiet":true}
+    ],
+    "media": ["player","coin"],
+    "negative": "Отказ без листьев не создаёт заказ и не списывает монеты. Повтор не даёт шестую монету."
+  },
+  {
+    "id": "hyb-03",
+    "text": "Создай 3D-приключение. В пекарне (ID bakery) из молока (ID milk) приготовь какао (ID cocoa). На старте 0 монет. Получи 9 за чашку и купи топор (ID axe) за 5, чтобы усилить удар с 2 до 6. В склепе (ID crypt) победи тролля (ID troll) с 6 здоровья. Забери один рубин (ID ruby) для нового рецепта (ID glaze) и вернись. Удар должен быть слышен. Повторный взмах добычи не даёт.",
+    "route": ["a38","e8","d38","w28","e8","s56","e8","w28","d60","e90","space10","space10","a60","e30"],
+    "steps": [
+      {"at":0,"event":"load bakery","mode":"walk","delta":{"milk":1},"damage":2,"hp":{"troll":6}},
+      {"at":2,"event":"touch bar","delta":{"milk":-1},"ops":["order:cup:cooking"]},
+      {"at":4,"event":"ready","delta":{"cocoa":1},"ops":["order:cup:ready"]},
+      {"at":5,"event":"touch guest","delta":{"cocoa":-1,"coins":9},"ops":["order:cup:served"]},
+      {"at":7,"event":"touch shop","delta":{"coins":-5,"axe":1},"ops":["exchange:shop:1","reward:arm"],"damage":6},
+      {"at":10,"event":"cross hatch crypt troll","mode":"combat"},
+      {"at":11,"event":"kill troll","hp":{"troll":0},"delta":{"ruby":1},"ops":["defeat:troll","reward:drop","reward:learn"],"cue":"hit"},
+      {"at":12,"event":"miss","quiet":true},
+      {"at":14,"event":"cross stairs bakery","mode":"walk"}
+    ],
+    "media": ["player","hit"],
+    "negative": "Нет добычи при входе и повторной награды за удар по побеждённому врагу."
+  },
+  {
+    "id": "hyb-04",
+    "text": "Сделай 3D-игру про смену бариста Nora. В кафе без монет есть кофе и вода на одну чашку. Подай напиток за 8 монет со звоном при оплате. За 3 монеты купи меч и войди в подземелье. Победи орка и принеси 4 жемчужины. Выдели рамкой бариста Nora прямо со смены и двух рабочих, веди группу к воротам и отрази налёт. После защиты можно установить верстак за 2 жемчужины. После стройки останутся 5 монет и 2 жемчужины. Главное — проверить до стройки, что за стойку вернулась та же Nora, а повторно обслужить гостя нельзя.",
+    "route": ["a38","e8","d38","w28","e8","e8","s56","e8","w28","d60","e90","space8","a60","e30","d100","e8",["drag",10,-7.4,-4.1,0.5,0.3],["right",330,4,-2],["right",310,6,-2],"e8","a138"],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk","delta":{"coffee":1,"water":1},"hp":{"orc":6,"raider":12}},
+      {"at":2,"event":"touch bar","delta":{"coffee":-1,"water":-1},"ops":["order:cup:cooking"],"working":"Nora"},
+      {"at":4,"event":"ready","delta":{"drink":1},"ops":["order:cup:ready"]},
+      {"at":5,"event":"touch guest","delta":{"drink":-1,"coins":8},"ops":["order:cup:served"],"cue":"coin"},
+      {"at":6,"event":"touch guest","quiet":true},
+      {"at":8,"event":"touch shop","delta":{"coins":-3,"sword":1},"ops":["exchange:shop:1","reward:equip"],"damage":6},
+      {"at":11,"event":"cross hatch dungeon orc","mode":"combat"},
+      {"at":12,"event":"kill orc","hp":{"orc":0},"delta":{"pearl":4},"ops":["defeat:orc","reward:drop"]},
+      {"at":14,"event":"cross stairs cafe","mode":"walk"},
+      {"at":16,"event":"switch rts_switch_0","mode":"rts"},
+      {"at":17,"event":"select Nora worker_a worker_b"},
+      {"at":18,"event":"arrive"},
+      {"at":19,"event":"defend raider","hp":{"raider":0},"ops":["defeat:raider"]},
+      {"at":20,"event":"switch rts_switch_0","mode":"walk"},
+      {"at":21,"event":"return bar","working":"Nora"}
+    ],
+    "media": ["player","coin"],
+    "browser": true,
+    "negative": "Дубль оплаты без звона. Подмена бариста, гибель или отсутствие за стойкой проваливают проверку."
+  },
+  {
+    "id": "hyb-05",
+    "text": "Нужна 3D-стратегия в кафе. Выдели слева рамкой троих (ID ada, ID ben, ID cam). Проведи их за перегородку через узкий проход у отметки x = −1,8 и z = 2. Пусть займут разные места у точки (2,8; 2). Четвёртый работник (ID barista) остаётся у стойки.",
+    "route": ["e12",["drag",10,-6,-1.5,-5,2],["right",550,2.8,2]],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk"},
+      {"at":1,"event":"switch rts_switch_0","mode":"rts"},
+      {"at":2,"event":"select ada ben cam"},
+      {"at":3,"event":"passage barista"}
+    ],
+    "media": ["player","squad"],
+    "negative": "Телепорт сквозь перегородку и движение невыбранного работника запрещены."
+  },
+  {
+    "id": "hyb-06",
+    "text": "В 3D-мастерской (ID workshop) у меня 10 монет. Запрети поставить верстак за 5 поверх выхода справа во двор. В свободном углу разреши стройку со стуком дерева. Снеси верстак клавишей Delete и верни стоимость ровно один раз.",
+    "route": ["e12",["left",20,3.1,0.12],["left",30,2.31,-2.14],"delete18","delete18"],
+    "steps": [
+      {"at":0,"event":"load workshop","mode":"walk","delta":{"coins":10}},
+      {"at":1,"event":"switch sandbox_switch_0","mode":"sandbox"},
+      {"at":2,"event":"blocked door","quiet":true},
+      {"at":3,"event":"place","delta":{"coins":-5},"ops":["build:workbench:workshop:1:-3"],"cue":"place"},
+      {"at":4,"event":"remove","delta":{"coins":5},"ops":["remove_build:build:workbench:workshop:1:-3:1"]},
+      {"at":5,"event":"empty","quiet":true}
+    ],
+    "media": ["player","place","bench"],
+    "negative": "Заблокированная установка не оплачивается. Двойной снос не удваивает возврат."
+  },
+  {
+    "id": "hyb-07",
+    "text": "Сделай 3D-кафе с сохранением. Из 6 монет потрать 2 на верстак. Начни варить чай из порции листьев за 20 секунд, пока заказ готовится, закрой игру. При повторном входе верстак стоит там же, заказ ещё активен, осталось 4 монеты. Вторая порция не списывается.",
+    "route": ["e10",["left",30,2.31,-2.14],"e10","a38","e25","reopen30"],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk","delta":{"coins":6,"leaves":1}},
+      {"at":1,"event":"switch sandbox_switch_0","mode":"sandbox"},
+      {"at":2,"event":"place","delta":{"coins":-2},"ops":["build:workbench:cafe:1:-3"],"cue":"place"},
+      {"at":3,"event":"switch sandbox_switch_0","mode":"walk"},
+      {"at":5,"event":"touch bar","delta":{"leaves":-1},"ops":["order:cup:cooking"]},
+      {"at":6,"event":"resume cafe","quiet":true}
+    ],
+    "media": ["player","place","bench"],
+    "negative": "Новая игра, сброшенный таймер, пропажа постройки и повторное списание не считаются загрузкой."
+  },
+  {
+    "id": "hyb-08",
+    "text": "Хочу 3D-кафе (ID cafe) с анимациями ходьбы и удара. Начни без денег, из мяты (ID mint) сделай чай (ID tea) за 7 монет. Купи копьё (ID spear) за 4. Спокойная музыка сменяется боевой в подземелье (ID dungeon). Победи волка (ID wolf) одним слышимым ударом. Принеси коготь (ID claw) для нового рецепта (ID tonic). При возврате восстанови спокойную тему без повторного звука удара и оплаты.",
+    "route": ["a38","e8","d38","w28","e8","s56","e8","w28","d60","e90","space32","space24","a60","e90"],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk","delta":{"mint":1},"hp":{"wolf":6},"theme":"cafe"},
+      {"at":1,"event":"walk","clip":"walk"},
+      {"at":2,"event":"touch bar","delta":{"mint":-1},"ops":["order:cup:cooking"]},
+      {"at":4,"event":"ready","delta":{"tea":1},"ops":["order:cup:ready"]},
+      {"at":5,"event":"touch guest","delta":{"tea":-1,"coins":7},"ops":["order:cup:served"],"cue":"coin"},
+      {"at":7,"event":"touch shop","delta":{"coins":-4,"spear":1},"ops":["exchange:shop:1","reward:arm"],"damage":6},
+      {"at":10,"event":"cross hatch dungeon wolf","mode":"combat","theme":"battle"},
+      {"at":11,"event":"kill wolf","hp":{"wolf":0},"delta":{"claw":1},"ops":["defeat:wolf","reward:drop","reward:learn"],"cue":"hit","clip":"attack"},
+      {"at":12,"event":"miss","quiet":true},
+      {"at":14,"event":"cross stairs cafe","mode":"walk","theme":"cafe","quiet":true}
+    ],
+    "media": ["player","walk","attack","coin","hit","cafe","battle"],
+    "browser": true,
+    "negative": "Один и тот же трек, неподвижная поза, повтор звука на пустом взмахе или при возврате исключают победу."
+  },
+  {
+    "id": "hyb-09",
+    "text": "Переверни порядок в 3D-кафе. Пока нет верстака, люк в подземелье заперт. Потрать две доски на верстак, затем спустись через люк и поднимись обратно. Только теперь свари кофе из зёрен за секунду и получи со звоном 6 монет от гостя.",
+    "route": ["d60","e12","a60","e10",["left",30,2.31,-2.14],"e10","d60","e30","a60","e30","a38","e8","d38","w28","e8","e8"],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk","delta":{"wood":2,"beans":1}},
+      {"at":2,"event":"locked hatch"},
+      {"at":4,"event":"switch sandbox_switch_0","mode":"sandbox"},
+      {"at":5,"event":"place","delta":{"wood":-2},"ops":["build:workbench:cafe:1:-3"]},
+      {"at":6,"event":"switch sandbox_switch_0","mode":"walk"},
+      {"at":8,"event":"cross hatch dungeon","mode":"combat"},
+      {"at":10,"event":"cross stairs cafe","mode":"walk"},
+      {"at":12,"event":"touch bar","delta":{"beans":-1},"ops":["order:cup:cooking"]},
+      {"at":14,"event":"ready","delta":{"coffee":1},"ops":["order:cup:ready"]},
+      {"at":15,"event":"touch guest","delta":{"coffee":-1,"coins":6},"ops":["order:cup:served"],"cue":"coin"},
+      {"at":16,"event":"touch guest","quiet":true}
+    ],
+    "media": ["player","bench","coin"],
+    "negative": "До стройки через люк пройти нельзя. До возврата нет оплаты, повтор не приносит монет."
+  },
+  {
+    "id": "hyb-10",
+    "text": "В 3D-игре «Кузница на перевале» начни в кафе без монет с чаем и водой на порцию. Подай напиток гостю за 13 монет. За 8 монет купи молот и спустись в подземелье. Победи великана и забери 7 алмазов. Во дворе с видом сверху выдели рамкой бариста Rita и двух рабочих, направь к воротам и отбей нападение. Только после победы поставь верстак за 4 алмаза со слышимым стуком, оставь люк свободным. Вернись к стойке, где снова работает Rita, с остатком 5 монет и 3 алмаза. Повторная установка поверх верстака ничего не стоит и не звучит.",
+    "route": ["a38","e8","d38","w28","e8","e8","s56","e8","w28","d60","e90","space8","space8","a60","e30","d140","e8","a40","e8",["drag",10,-7.4,-4.1,0.5,0.3],["right",330,4,-2],["right",310,6,-2],"e8","d40","e8",["left",18,-1,0.5],["left",30,4,2.5],["left",12,4,2.5],"e8","a80","e30","a60","e30","a38"],
+    "steps": [
+      {"at":0,"event":"load cafe","mode":"walk","delta":{"tea":1,"water":1},"hp":{"giant":6,"raider":12},"damage":2},
+      {"at":2,"event":"touch bar","delta":{"tea":-1,"water":-1},"ops":["order:cup:cooking"],"working":"Rita"},
+      {"at":4,"event":"ready","delta":{"drink":1},"ops":["order:cup:ready"]},
+      {"at":5,"event":"touch guest","delta":{"drink":-1,"coins":13},"ops":["order:cup:served"],"cue":"coin"},
+      {"at":6,"event":"touch guest","quiet":true},
+      {"at":8,"event":"touch shop","delta":{"coins":-8,"hammer":1},"ops":["exchange:shop:1","reward:equip"],"damage":6},
+      {"at":11,"event":"cross hatch dungeon giant","mode":"combat"},
+      {"at":12,"event":"kill giant","hp":{"giant":0},"delta":{"diamond":7},"ops":["defeat:giant","reward:drop"],"cue":"hit"},
+      {"at":13,"event":"miss","quiet":true},
+      {"at":15,"event":"cross stairs cafe","mode":"walk"},
+      {"at":17,"event":"locked sandbox_switch_0"},
+      {"at":19,"event":"switch rts_switch_0","mode":"rts"},
+      {"at":20,"event":"select Rita worker_a worker_b"},
+      {"at":21,"event":"arrive"},
+      {"at":22,"event":"defend raider","hp":{"raider":0},"ops":["defeat:raider"]},
+      {"at":23,"event":"switch rts_switch_0","mode":"walk"},
+      {"at":25,"event":"switch sandbox_switch_0","mode":"sandbox"},
+      {"at":26,"event":"blocked hatch","quiet":true},
+      {"at":27,"event":"place","delta":{"diamond":-4},"ops":["build:workbench:cafe:3:2"],"cue":"place"},
+      {"at":28,"event":"occupied","quiet":true},
+      {"at":29,"event":"switch sandbox_switch_0","mode":"walk"},
+      {"at":31,"event":"cross hatch dungeon","mode":"combat"},
+      {"at":33,"event":"cross stairs cafe","mode":"walk"},
+      {"at":34,"event":"return bar","working":"Rita"}
+    ],
+    "media": ["player","squad","bench","coin","hit","place"],
+    "browser": true,
+    "negative": "Без обороны стройка закрыта. Люк нельзя перекрыть, повторная установка не списывает алмазы."
+  }
+]

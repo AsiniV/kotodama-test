@@ -1,0 +1,71 @@
+H46 2026-12-29   BASE 9e2622905256e11ae6ddc6702bff95a2909c90f7 + sources pinned in hashes.json
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Qwen3 local GGUF, llama-server -ngl 99 -dev Vulkan0 -c 16384 -np 1 -t 16
+DRI_PRIME=pci-0000_c9_00_0 IR3_WEB_GPU=8060S KOTODAMA_IR3_PLANNER_PORT=18046 LLM_DESIGNER_MODEL=qwen3-h46
+
+unshare -Urn make test-ir3-benchmark
+42 passed, 12 warnings in 1.19s
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+11/11 agents produced validated outputs.
+# pass 4
+# fail 0
+# pass 8
+# fail 0
+# pass 7
+# fail 0
+# pass 11
+# fail 0
+# pass 1
+# fail 0
+# pass 2
+# fail 0
+# pass 9
+# fail 0
+2182 passed, 1 skipped, 1173 warnings in 133.35s (0:02:13)
+Offline verification complete.
+
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+/usr/bin/time -v make test-ir3-benchmark-worker-live
+2 passed in 26.48s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:28.28
+	Exit status: 0
+
+/usr/bin/time -v make test-ir3-benchmark-live
+hyb-01 start-prompt HTTP 502 19.884
+hyb-02 start-prompt HTTP 502 25.869
+hyb-03 won  41.322
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-04 won  111.964
+hyb-05 start-prompt HTTP 502 14.051
+hyb-06 start-prompt HTTP 502 7.916
+hyb-07 start-prompt HTTP 502 8.356
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-08 media  61.626
+hyb-09 start-prompt HTTP 502 13.87
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-10 won  126.323
+{'profile': 'live', 'corpus': '7abee22043ace2409d3f3e582fbcf90cf7b7b55d2a51e0e4ae60ea42dc50b92b', 'total': 10, 'browser_total': 3, 'pass_percent': 30.0, 'built': 4, 'passed': 4, 'media': 3, 'browser': 3, 'won': 3}
+1 passed, 26 warnings in 431.82s (0:07:11)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:13.65
+	Exit status: 0
+
+Last planner validation error per rejected start
+2026-12-29 17:32:17,194 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): Copy a verbatim user phrase for final
+hyb-01 start-prompt HTTP 502 19.884
+2026-12-29 17:32:43,026 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): GameIR validation: FAIL
+  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'
+hyb-02 start-prompt HTTP 502 25.869
+2026-12-29 17:35:30,416 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): GameIR validation: FAIL
+  ERROR [brain.worker] entities[0].components.brain: an unassigned worker must be a visible RTS ally
+  ERROR [brain.worker] entities[1].components.brain: an unassigned worker must be a visible RTS ally
+  ERROR [brain.worker] entities[2].components.brain: an unassigned worker must be a visible RTS ally
+  ERROR [brain.worker] entities[3].components.brain: an unassigned worker must be a visible RTS ally
+  WARN  [transitions.runtime_check_required] mode_graph.transitions[0].c
+hyb-05 start-prompt HTTP 502 14.051
+2026-12-29 17:35:38,296 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): Every passage needs a trigger entity and one transition. Triggers {'exit_right'}, doors set()
+hyb-06 start-prompt HTTP 502 7.916
+2026-12-29 17:35:46,658 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): Copy a verbatim user phrase for final
+hyb-07 start-prompt HTTP 502 8.356
+2026-12-29 17:37:02,206 - kotodama.llm - WARNING - LLM output failed validation (PlannerReply3D, attempt 4/4): Declare boards in ledger.resources and set ledger.initial
+hyb-09 start-prompt HTTP 502 13.87
