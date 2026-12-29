@@ -741,6 +741,8 @@ def _scene(
             "focus_mode = 0", "toggle_mode = true", "theme_override_font_sizes/font_size = 16",
         )
     if "ActionSFX" in scripts:
+        scene.node("FeedbackComponent", "Node2D", ".", 'script = ExtResource("FeedbackComponent")',
+                   "process_mode = 3")
         scene.node("ActionSFX", "Node", ".", 'script = ExtResource("ActionSFX")')
     scene.node("GameModeManager", "Node", ".", 'script = ExtResource("GameModeManager")', "process_mode = 3")
     return scene.render()
@@ -836,6 +838,7 @@ def _build_candidate(
     }
     cues = sfx.bindings(ir)
     if cues:
+        scripts["FeedbackComponent"] = "feedback_3d.gd"
         scripts["ActionSFX"] = "action_sfx_3d.gd"
     if any(entity.components.interactable for entity in ir.entities):
         scripts.update(INTERACTION_SCRIPTS)

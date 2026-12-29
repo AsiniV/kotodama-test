@@ -291,6 +291,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H40 — Добавление этажа через edit (DONE)
 [x] H41 — Возврат к рабочей версии (DONE)
 [x] H42 — Проверка цепочки расширений (DONE)
+[x] H43 — Видимая реакция на действия (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4815,3 +4816,43 @@ project returned HTTP 409, kept the playable ZIP byte-identical and cost zero ed
 FastAPI warns about a duplicate `game_file` operation ID. The [shop HUD](tests/live/artifacts/h42/diagnostic.png)
 lacks the exchange arrow glyph. A cold Next.js start timed out at login once.
 The full rerun passed after warming the home page. H43 «Видимая реакция на действия» is next.
+
+## H43 — Видимая реакция на действия (2026-12-29)
+
+### What landed
+
+Started clean on `h42-ir3-module-chain` at `9b91ba5b1667ffb781c0f2b67932478065851bcd`.
+One private SignalBus receipt drives H36 audio and a six-slot v3 FeedbackComponent.
+Sales show net income. Hits briefly replace the target’s H33 material.
+New benches emit a short burst.
+V cycles full, steady and off. Web reduced motion starts steady. Hit IDs use
+the victim and remaining HP. H38 signatures and H19 saves are unchanged.
+
+### Files touched
+
+Makefile, v3 planner, builder, WorldState, action SFX and feedback, [fixture](tests/fixtures/feedback_plan_v3.json),
+[offline tests](tests/test_ir3_feedback.py), H36 and [H43 live probes](tests/live/ir3_feedback.py),
+[evidence](tests/live/artifacts/h43/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-feedback` passed 17 checks.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,109 Python tests, 11/11 mocked contracts and 42 UI tests. Only live PostgreSQL
+skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+
+With an isolated Godot 4.3 worker, Web templates and `IR3_WEB_GPU=8060S`,
+[`/usr/bin/time -v make test-ir3-feedback-live test-ir3-sfx-live`](tests/live/artifacts/h43/verification.txt)
+passed 3/3 and 2/2 on Fedora 45.
+[Worker frames](tests/live/artifacts/h43/on.json) and [Chromium](tests/live/artifacts/h43/web.json)
+matched one [sale](tests/live/artifacts/h43/sale.png), [bench](tests/live/artifacts/h43/place.png)
+and [hit](tests/live/artifacts/h43/hit.png). [Insufficient funds](tests/live/artifacts/h43/funds.png)
+and a repeat sale gave no reward or sound. Five crossings kept one listener
+per view. [FX off](tests/live/artifacts/h43/off.json) preserved all three commits.
+H13, H14, H15, H24 and H35 live regressions passed 3, 5, 2, 2 and 3 checks.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Ruff still flags import order in `ir3_planner.py`. FastAPI warns about the
+duplicate `game_file` operation ID.
+H44 «Время кадра и вес браузерной сборки» is next.

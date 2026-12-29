@@ -137,6 +137,21 @@ def compare(pcm, clips, events):
     return peak
 
 
+async def walk(page, keys, target):
+    # H05 moves in the overhead camera basis. Steer from persisted player positions.
+    yaw = math.radians(22)
+    for _ in range(6):
+        state = await ir3_save.snapshot(page)
+        x, _, z = state["zone_snapshot"]["positions"]["player"]
+        pos = x * math.cos(yaw) - z * math.sin(yaw) if keys == "ad" else x * math.sin(yaw) + z * math.cos(yaw)
+        delta = target - pos
+        if abs(delta) < 0.18:
+            return
+        await page.keyboard.press(keys[delta > 0], delay=max(55, round(abs(delta) / 3 * 1000)))
+        await page.wait_for_timeout(350)
+    pytest.fail(f"Missed {keys} {target} from {pos}")
+
+
 async def play(page, cursor):
     events = []
     press = page.keyboard.press
@@ -168,27 +183,13 @@ async def play(page, cursor):
         if cue:
             await page.wait_for_timeout(550 if cue != "hit" else 350)
 
-    async def walk(keys, target):
-        # H05 moves in the overhead camera basis. Steer from persisted player positions.
-        yaw = math.radians(22)
-        for _ in range(6):
-            state = await ir3_save.snapshot(page)
-            x, _, z = state["zone_snapshot"]["positions"]["player"]
-            pos = x * math.cos(yaw) - z * math.sin(yaw) if keys == "ad" else x * math.sin(yaw) + z * math.cos(yaw)
-            delta = target - pos
-            if abs(delta) < 0.18:
-                return
-            await press(keys[delta > 0], delay=max(55, round(abs(delta) / 3 * 1000)))
-            await page.wait_for_timeout(350)
-        pytest.fail(f"Missed {keys} {target} from {pos}")
-
-    await walk("ad", -2.55)
+    await walk(page, "ad", -2.55)
     await action("cook", "e", "s.order.status === 'ready'")
-    await walk("ad", 2.55)
+    await walk(page, "ad", 2.55)
     paid = "s.order.status === 'served' && s.inventories.player.shells === 7 && s.applied_operations['order:A1:served']"
     await action("serve", "e", paid, "coin")
     await action("serve twice", "e", paid)
-    await walk("ad", 0)
+    await walk(page, "ad", 0)
     await action("preview", "e", "s.mode_id === 'sandbox'")
     built = (
         "s.inventories.player.shells === 2 && "
@@ -197,11 +198,11 @@ async def play(page, cursor):
     await action("place", "click", built, "place")
     await action("occupied", "click", built)
     await action("leave preview", "e", "s.mode_id === 'walk'")
-    await walk("ad", 0.94)
-    await walk("ws", -2.3)
+    await walk(page, "ad", 0.94)
+    await walk(page, "ws", -2.3)
     await action("door", "e", "s.mode_id === 'combat'")
     await action("miss", "Space", "s.health.target === 5")
-    await walk("ad", 1.65)
+    await walk(page, "ad", 1.65)
     await action("strike", "Space", "s.health.target === 2", "hit")
     await action("cooldown", "Space", "s.health.target === 2")
     await action("defeat", "Space", "s.health.target === 0 && s.applied_operations['defeat:target']", "hit")

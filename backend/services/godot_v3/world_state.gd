@@ -7,6 +7,8 @@ const SaveStore := preload("res://scripts/modules/save_3d.gd")
 const Adapter := preload("res://scripts/modules/save_adapter.gd")
 const MAX_QUANTITY := 2_147_483_647
 
+# Private v3 notification. The public H38 events keep their original signatures.
+signal module_operation_committed_3d(receipt: Dictionary)
 signal module_command_3d(request: Dictionary, result: Dictionary)
 signal module_restore_position_3d(zone_id: String, entity_id: String, result: Dictionary)
 signal module_record_position_3d(zone_id: String, entity_id: String, position: Vector3)
@@ -60,6 +62,7 @@ var _swings := {} # Live view reservations only. Never replay a wind-up from a s
 var _order_paused := false
 var _offers := {}
 var _building := false
+var _serial := 0
 
 
 func _enter_tree() -> void:
@@ -423,6 +426,17 @@ func _melee_target(actor_id: String, check: Dictionary, locked := "") -> String:
 	return nearest
 
 
+# Live commits only. No journal growth for ordinary damage, no callbacks during H19 replay.
+func _confirm(operation: String, action: String, source: String, target: String, quantity: int) -> void:
+	_serial += 1
+	var receipt := {
+		"serial": _serial, "operation_id": operation, "action": action,
+		"source": source, "target": target, "quantity": quantity,
+	}
+	receipt.make_read_only()
+	get_node("/root/SignalBus").emit_signal(&"module_operation_committed_3d", receipt)
+
+
 func _strike(actor_id: String, nearest: String) -> void:
 	# Both paths commit once. Reentrant callbacks see the cooldown and journal.
 	var bus := get_node("/root/SignalBus")
@@ -439,6 +453,8 @@ func _strike(actor_id: String, nearest: String) -> void:
 		if nearest == _state.player_id:
 			get_node("/root/StateMachine").game_over("defeat")
 	_save()
+	# Health only falls in H15. The resulting HP identifies the same hit across reloads.
+	_confirm("hit:%s:%d" % [nearest, health], "damage", actor_id, nearest, damage)
 	bus.emit_signal(&"module_damaged_3d", nearest, actor_id, damage, health)
 	if health == 0:
 		bus.emit_signal(&"module_defeated_3d", nearest, actor_id, operation)
@@ -707,6 +723,8 @@ func _change_build(action: String, id: String, point: Vector3, turn: int, commit
 	result.operation_id = key
 	if live:
 		_save()
+		if action == "build":
+			_confirm(key, action, rule.object_id, id, 1)
 		get_node("/root/SignalBus").emit_signal(&"module_built_3d", record.duplicate())
 		_publish_inventory(rule.zone_id)
 	return result
@@ -728,6 +746,7 @@ func apply_exchange(operation_id: String, owner_id: String, actor_id: String, qu
 		return false
 	_state.zone_snapshot.positions[actor_id] = [position.x, position.y, position.z]
 	_save()
+	_confirm(operation_id, "exchange", owner_id, actor_id, quantity)
 	get_node("/root/SignalBus").emit_signal(&"module_exchanged_3d", owner_id, actor_id, operation_id)
 	_publish_inventory(owner.zone_id)
 	return true
@@ -879,6 +898,8 @@ func _commit_order(status: String, owner_id: String, staged: Dictionary) -> void
 	var actor: String = _state.player_id
 	set_physics_process(status == "cooking")
 	_save()
+	if status == "served":
+		_confirm(operation, status, owner_id, actor, 1)
 	if status != "ready":
 		get_node("/root/SignalBus").emit_signal(&"module_order_action_3d", owner_id, actor, operation)
 	_publish_inventory(_state.zone_snapshot.zone_id)

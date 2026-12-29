@@ -1,0 +1,641 @@
+{
+  "godot": "4.3.stable.official.77dcf97d8",
+  "actions": [
+    {
+      "action": "funds",
+      "after": {
+        "hp": 5,
+        "inventory": {
+          "ore": 1,
+          "shells": 2
+        },
+        "journal": {},
+        "placements": {}
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 1,
+          "shells": 2
+        },
+        "journal": {},
+        "placements": {}
+      },
+      "cursor": 0,
+      "frame": 5,
+      "input": 4,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "visible": []
+    },
+    {
+      "action": "sale",
+      "after": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 9
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 1,
+          "shells": 2
+        },
+        "journal": {},
+        "placements": {}
+      },
+      "cursor": 0,
+      "frame": 100,
+      "input": 98,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "replayed": "exchange:guest:1",
+      "visible": []
+    },
+    {
+      "action": "sold out",
+      "after": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 9
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 9
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "cursor": 0,
+      "frame": 152,
+      "input": 150,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "replayed": "exchange:guest:1",
+      "visible": []
+    },
+    {
+      "action": "place",
+      "after": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 9
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "cursor": 0,
+      "frame": 245,
+      "input": 243,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "replayed": "build:workbench:cafe:1:2",
+      "visible": []
+    },
+    {
+      "action": "occupied",
+      "after": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "cursor": 0,
+      "frame": 297,
+      "input": 295,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "replayed": "build:workbench:cafe:1:2",
+      "visible": []
+    },
+    {
+      "action": "miss",
+      "after": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "cursor": 0,
+      "frame": 639,
+      "input": 637,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "replayed": "build:workbench:cafe:1:2",
+      "visible": []
+    },
+    {
+      "action": "hit",
+      "after": {
+        "hp": 2,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "before": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "cursor": 0,
+      "frame": 723,
+      "input": 721,
+      "late": [],
+      "late_cursor": 0,
+      "playing": false,
+      "replayed": "hit:target:2",
+      "visible": []
+    }
+  ],
+  "clicks": [
+    "funds",
+    "ok",
+    "occupied"
+  ],
+  "commits": [
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 9
+        },
+        "journal": {
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {}
+      },
+      "frame": 98,
+      "receipt": {
+        "action": "exchange",
+        "operation_id": "exchange:guest:1",
+        "quantity": 1,
+        "serial": 1,
+        "source": "guest",
+        "target": "player"
+      }
+    },
+    {
+      "data": {
+        "hp": 5,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "frame": 243,
+      "receipt": {
+        "action": "build",
+        "operation_id": "build:workbench:cafe:1:2",
+        "quantity": 1,
+        "serial": 2,
+        "source": "workbench",
+        "target": "build:workbench:cafe:1:2"
+      }
+    },
+    {
+      "data": {
+        "hp": 2,
+        "inventory": {
+          "ore": 0,
+          "shells": 4
+        },
+        "journal": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          },
+          "exchange:guest:1": {
+            "action": "exchange",
+            "actor_id": "player",
+            "owner_id": "guest",
+            "quantity": 1,
+            "recipient_id": "player",
+            "source_id": "player"
+          }
+        },
+        "placements": {
+          "build:workbench:cafe:1:2": {
+            "action": "build",
+            "actor_id": "player",
+            "instance_id": "build:workbench:cafe:1:2",
+            "object_id": "workbench",
+            "turn": 0,
+            "x": 2,
+            "z": 2.5,
+            "zone_id": "cafe"
+          }
+        }
+      },
+      "frame": 721,
+      "receipt": {
+        "action": "damage",
+        "operation_id": "hit:target:2",
+        "quantity": 3,
+        "serial": 3,
+        "source": "player",
+        "target": "target"
+      }
+    }
+  ],
+  "restored": true,
+  "setting": 2,
+  "zones": [
+    [
+      "cafe",
+      [
+        "FeedbackComponent",
+        "ActionSFX"
+      ],
+      34611398021
+    ],
+    [
+      "yard",
+      [
+        "FeedbackComponent",
+        "ActionSFX"
+      ],
+      34611398021
+    ],
+    [
+      "cafe",
+      [
+        "FeedbackComponent",
+        "ActionSFX"
+      ],
+      34611398021
+    ],
+    [
+      "yard",
+      [
+        "FeedbackComponent",
+        "ActionSFX"
+      ],
+      34611398021
+    ],
+    [
+      "cafe",
+      [
+        "FeedbackComponent",
+        "ActionSFX"
+      ],
+      34611398021
+    ],
+    [
+      "yard",
+      [
+        "FeedbackComponent",
+        "ActionSFX"
+      ],
+      34611398021
+    ]
+  ]
+}

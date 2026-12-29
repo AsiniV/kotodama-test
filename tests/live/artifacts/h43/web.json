@@ -1,0 +1,274 @@
+{
+  "godot": "4.3.stable.official.77dcf97d8",
+  "chromium": "161.0.8219.4",
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [
+      960,
+      540
+    ]
+  },
+  "events": [
+    {
+      "action": "funds",
+      "input": 43200,
+      "observed": null,
+      "cue": null,
+      "ids": [],
+      "before": {
+        "wallet": 2,
+        "ore": 1,
+        "hp": 5,
+        "operations": []
+      },
+      "after": {
+        "wallet": 2,
+        "ore": 1,
+        "hp": 5,
+        "operations": []
+      }
+    },
+    {
+      "action": "sale",
+      "input": 146400,
+      "observed": 146880,
+      "cue": "coin",
+      "ids": [
+        "exchange:guest:1"
+      ],
+      "before": {
+        "wallet": 2,
+        "ore": 1,
+        "hp": 5,
+        "operations": []
+      },
+      "after": {
+        "wallet": 9,
+        "ore": 0,
+        "hp": 5,
+        "operations": [
+          "exchange:guest:1"
+        ]
+      },
+      "onset": 148736,
+      "gain": 0.631,
+      "correlation": 1.0,
+      "offset_ms": 38.67
+    },
+    {
+      "action": "sold-out",
+      "input": 192960,
+      "observed": null,
+      "cue": null,
+      "ids": [],
+      "before": {
+        "wallet": 9,
+        "ore": 0,
+        "hp": 5,
+        "operations": [
+          "exchange:guest:1"
+        ]
+      },
+      "after": {
+        "wallet": 9,
+        "ore": 0,
+        "hp": 5,
+        "operations": [
+          "exchange:guest:1"
+        ]
+      }
+    },
+    {
+      "action": "place",
+      "input": 297120,
+      "observed": 298560,
+      "cue": "place",
+      "ids": [
+        "build:workbench:cafe:1:2"
+      ],
+      "before": {
+        "wallet": 9,
+        "ore": 0,
+        "hp": 5,
+        "operations": [
+          "exchange:guest:1"
+        ]
+      },
+      "after": {
+        "wallet": 4,
+        "ore": 0,
+        "hp": 5,
+        "operations": [
+          "build:workbench:cafe:1:2",
+          "exchange:guest:1"
+        ]
+      },
+      "onset": 300288,
+      "gain": 0.7944,
+      "correlation": 1.0,
+      "offset_ms": 36.0
+    },
+    {
+      "action": "hit",
+      "input": 476160,
+      "observed": 476640,
+      "cue": "hit",
+      "ids": [
+        "hit:target:2"
+      ],
+      "before": {
+        "wallet": 4,
+        "ore": 0,
+        "hp": 5,
+        "operations": [
+          "build:workbench:cafe:1:2",
+          "exchange:guest:1"
+        ]
+      },
+      "after": {
+        "wallet": 4,
+        "ore": 0,
+        "hp": 2,
+        "operations": [
+          "build:workbench:cafe:1:2",
+          "exchange:guest:1"
+        ]
+      },
+      "onset": 478464,
+      "gain": 0.8913,
+      "correlation": 1.0,
+      "offset_ms": 38.0
+    }
+  ],
+  "pixels": {
+    "funds-before.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "funds.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "funds-after.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "sale-before.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "sale.png": {
+      "income": 470,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "sale-after.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "sold-out-before.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "sold-out.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "sold-out-after.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "place-before.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "place.png": {
+      "income": 0,
+      "sparks": 191,
+      "damage": 0,
+      "flash": 0
+    },
+    "place-after.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 0
+    },
+    "hit-before.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 1
+    },
+    "hit.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 87,
+      "flash": 1096
+    },
+    "hit-after.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 1
+    },
+    "reload.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 1
+    },
+    "disabled.png": {
+      "income": 0,
+      "sparks": 0,
+      "damage": 0,
+      "flash": 1
+    }
+  },
+  "outside_peak": 0.0,
+  "audio_rate": 48000,
+  "clock": "Private Chromium PCM frames at input, CDP primary save change and matched sound onset",
+  "ids": "H19 journal delta or hit:target:<remaining HP>. Compare with worker receipts in on.json.",
+  "frames": "Before input, during response, after 800 ms. Reload prefers reduced motion, then V turns FX off.",
+  "sha256": {
+    "funds-before.png": "fa13d6f869d645a3ca44b1fd857e55fe484ebe6acf87b7bbf5aad79977a8dd73",
+    "funds.png": "fa13d6f869d645a3ca44b1fd857e55fe484ebe6acf87b7bbf5aad79977a8dd73",
+    "funds-after.png": "fa13d6f869d645a3ca44b1fd857e55fe484ebe6acf87b7bbf5aad79977a8dd73",
+    "sale-before.png": "e53cb95453d7a5458525e0e68628033183f8545ed32457b913c69247a92c1ff9",
+    "sale.png": "ad733470570f1680a1526f96a18056a007fa9e2519df2d9ab0e03f7093195f0d",
+    "sale-after.png": "3594f2ee8f6c30b26ece78b8ec7d7ad7ce9be278b371e03fa5a53dc3768112a0",
+    "sold-out-before.png": "3594f2ee8f6c30b26ece78b8ec7d7ad7ce9be278b371e03fa5a53dc3768112a0",
+    "sold-out.png": "3594f2ee8f6c30b26ece78b8ec7d7ad7ce9be278b371e03fa5a53dc3768112a0",
+    "sold-out-after.png": "3594f2ee8f6c30b26ece78b8ec7d7ad7ce9be278b371e03fa5a53dc3768112a0",
+    "place-before.png": "6d8572327ba957826fad85bbd1797ef72f1599ac4b72cd8af4156234b63233dd",
+    "place.png": "ed6477ee0bb0bd2bf28ae395d987a4a8af82c4bfb5616cf9acf104c09d3c15a8",
+    "place-after.png": "69b95a99d465dce6d937ff470b32a082ec5eb0aa7bbf67e4b1b20c0197a425cf",
+    "hit-before.png": "9b321f1e3fc30e2161c2674e1b667b45aa89d82c5edd3b72cc4e72901d13dbcb",
+    "hit.png": "c846e975b74c85c1f7c3a4245150b6c6943f36dd06eed31d9d930dd62d5ca146",
+    "hit-after.png": "511d3fa9cbef8e9a5ac216629c48e7a9e63ec8675e9ef54925295f59add629ed",
+    "reload.png": "4af4d959e78c3f9831d01686574300c913b4946533586a70487029cb6619d299",
+    "disabled.png": "ca326785982b1838a9b2beabaff2fedbb2695af167b7eb9391339fee14d13522",
+    "index.pck": "5c38e1b344acedaf692b413417e0f5e4b4a1f90e3e5aa1b0cdf4c59364c6ac84",
+    "browser.wav": "2a86e1baff6a17ce12c4adbd4e9d6e3d44870585665199a996d51c5dffc86897"
+  }
+}
