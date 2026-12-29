@@ -1,0 +1,30 @@
+{
+  "jobs": [
+    {
+      "user_id": 1,
+      "project_id": "16227b6b-1337-4a14-acf0-30aa1435a395",
+      "operation_id": "16227b6b-1337-4a14-acf0-30aa1435a395",
+      "status": "completed",
+      "attempts": 1,
+      "leased": 0,
+      "run_id": "16227b6b-1337-4a14-acf0-30aa1435a395",
+      "job_id": "13125cac-4d7c-4467-9c86-e0d5aec96bf9",
+      "publication": "ready",
+      "prompt_sha256": "443f34a8733015b74dab9074e494cbf63a0464f980203a518e2c147f18a37c7b"
+    }
+  ],
+  "charges": [
+    {
+      "user_id": 1,
+      "project_id": "16227b6b-1337-4a14-acf0-30aa1435a395",
+      "token_type": "generation",
+      "reason": "consume",
+      "delta": -1,
+      "ref_id": "16227b6b-1337-4a14-acf0-30aa1435a395",
+      "idempotency_key": "consume:1:16227b6b-1337-4a14-acf0-30aa1435a395"
+    }
+  ],
+  "reservations": 0,
+  "projects": 2,
+  "publications": 1
+}

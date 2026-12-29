@@ -296,6 +296,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H45 — Адресный ремонт кандидата (DONE)
 [x] H46 — Десять независимых сценариев гибрида (DONE)
 [x] H47 — Проверка новых формулировок (DONE)
+[ ] H48 — Приёмка на Fedora и регрессия 2D (IN PROGRESS)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5013,3 +5014,34 @@ with HTTP 422 and no debit. Two interrupted regressions stay separate.
 
 The [player health and guest labels](tests/live/artifacts/h47/first/novel-01.png)
 run together near the menu. H48 «Приёмка на Fedora и регрессия 2D» is next.
+
+## H48 — Приёмка на Fedora и регрессия 2D (2026-12-29)
+
+### What landed
+
+**IN PROGRESS.** Started clean on `h47-ir3-novel-inputs` at
+`87e0463ac74603721c7e854bc11997e08537d974`. Both [Fedora series](tests/generation/ir3_acceptance/README.md)
+had 4/10 automatic ZIPs and routes, 3/10 wins with full media and 3/3
+Chromium passes. Each had four generation debits. Phase 41 separately
+passed 10/10 and 3/3 with ten debits. No open leases or reservations.
+Archived H47 scored 2/5 first and 5/5 after changes. The hybrid line remains open.
+
+### Files touched
+
+Makefile, `tests/generation/ir3_acceptance/`, [evidence](tests/live/artifacts/h48/) and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-benchmark-live` twice, `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live`
+and separate browser recordings produced the results above. H44 passed 12/12
+with `make test-ir3-web-budget-live`. `make test-ir3-save-live` passed 2/2.
+[Offline verification](tests/live/artifacts/h48/verification.txt) passed 24 checks in
+`make test-ir3-acceptance` and 2,229 Python tests, 11/11 mocked contracts
+and 42 UI tests in `make verify-offline`. Live PostgreSQL skipped without a DSN.
+
+### Adjacent bugs noticed (NOT fixed)
+
+In both H46 series 01, 06 and 07 stopped at previews, 02, 05 and 09
+failed validation with HTTP 502 and 08 lacked walk and attack progression.
+07 had no build for its in-game resume check. Repeat `make test-ir3-benchmark-live`
+twice from fresh environments after these blockers are addressed.
