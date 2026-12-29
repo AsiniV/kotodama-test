@@ -113,10 +113,12 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
         <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
-      {ready && status?.is_3d && !active(status) && (playable?.run_id ?? status.run_id) === game.id && <form onSubmit={edit} className="grid gap-2">
+      {ready && status?.is_3d && !active(status) && ((playable?.run_id ?? status.run_id) === game.id || status.next_extension) && <form onSubmit={edit} className="grid gap-2">
         <label className="grid gap-2 text-sm font-medium">Описание изменения
           <Textarea required maxLength={4000} value={description} disabled={editing} rows={3}
-            placeholder="Опишите второй этаж и лестницу"
+            placeholder={status.next_extension === 'recipe' ? 'Опишите рецепт кулона из заготовки на прессе'
+              : status.next_extension === 'workshop' ? 'Опишите мастерскую с прессом на втором этаже'
+              : 'Опишите второй этаж и лестницу'}
             onChange={event => setDescription(event.target.value)} />
         </label>
         {editError && <p role="alert" className="error">{editError}</p>}

@@ -39,7 +39,9 @@ from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
 from backend.services.audio_generator import valid_audio_id
-from backend.services.godot_v3.module_edit import EditInput, FloorEdit, FloorRequest, REGISTRY, fingerprint, plan_edit
+from backend.services.godot_v3.module_edit import (
+    REGISTRY, Applied, EditInput, ExtensionConflictError, FloorEdit, FloorRequest, catalog, fingerprint, plan_edit,
+)
 from backend.services.ir3_planner import UnsupportedMechanicError, is_web_plan, plan_from_prompt
 from backend.services.llm_client import LLMError, LLMSchemaValidationError
 from backend.services.orchestration import get_orchestrator, settle_run
@@ -139,25 +141,43 @@ async def edit_project(
             raise HTTPException(409, "Wait for a published 3D game before editing")
         job = await db.get(GenerationJob, build.run_id)
         if (not job or job.project_id != project_id or job.status != "completed"
-                or job.wizard.get("status") != "planned" or "extension" in job.wizard):
-            raise HTTPException(409, "This project has no available 3D floor attachment")
+                or job.wizard.get("status") != "planned"):
+            raise HTTPException(409, "This project has no available 3D attachment")
+        history = []
         try:
-            base = PlannedGame3D.model_validate(job.wizard)
-            digest = await asyncio.to_thread(fingerprint, paths.godot_project_path(project_id), project_id, base.game_ir)
+            if "extension" in job.wizard:
+                base = FloorEdit.model_validate(job.wizard)
+                if base.text_description == request.text_description:
+                    raise HTTPException(409, "This extension is already installed")
+                prior = Applied(
+                    run_id=build.run_id, extension=base.extension, legacy_slot="base_job_id" not in job.wizard,
+                )
+                history = [*base.history, prior]
+                if len(history) >= len(catalog(base.game_ir)):
+                    raise HTTPException(409, "No free extension attachment")
+            else:
+                base = PlannedGame3D.model_validate(job.wizard)
+            digest = await asyncio.to_thread(
+                fingerprint, paths.godot_project_path(project_id), project_id, base.game_ir, history,
+            )
         except (OSError, KeyError, ValueError) as exc:
             raise HTTPException(409, "Invalid 3D project source") from exc
         try:
-            addition = await plan_edit(EditInput(text_description=request.text_description, host=base.game_ir))
+            addition = await plan_edit(EditInput(
+                text_description=request.text_description, host=base.game_ir, history=history,
+            ))
+        except ExtensionConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
         except (LLMSchemaValidationError, ValueError) as exc:
             raise HTTPException(502, "Invalid 3D extension from the model") from exc
         except LLMError as exc:
             raise HTTPException(503, "Game description service unavailable") from exc
         if not addition:
-            raise HTTPException(422, "Only a new hall with two-way stairs is supported")
+            raise HTTPException(422, "Unsupported 3D extension request")
         request = FloorEdit(
             text_description=request.text_description, plan=base.plan, game_ir=base.game_ir,
             progression_check=base.progression_check, base_run_id=build.run_id, base_job_id=build.job_id,
-            base_sha256=digest, extension=addition,
+            base_sha256=digest, extension=addition, history=history,
         )
     elif request.lore_collection_id is not None:
         await get_collection(request.lore_collection_id, user, db)
@@ -203,7 +223,7 @@ async def _queue_run(
                     raise HTTPException(409, "Project changed during planning")
                 await db.merge(ModuleRollback(
                     project_id=project_id, run_id=release.run_id, job_id=release.job_id, edit_id=operation_id,
-                    data_key=save_key(project_id), save_version=2, save_copy=save_copy,
+                    data_key=save_key(project_id), save_version=2, save_copy=save_copy, active_job_id=None,
                 ))
             elif original and original.get("status") == "planned":
                 raise HTTPException(409, "The 2D wizard cannot edit a 3D project")
@@ -567,6 +587,14 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
         playable, html = await current_web_build(project_id, owner_id, db)
         if html:
             response.playable = playable
+            if playable.run_id and playable.run_id != project_id:
+                job = await db.get(GenerationJob, playable.run_id)
+                if job and job.project_id == project_id and "extension" in job.wizard:
+                    edit = FloorEdit.model_validate(job.wizard)
+                    entries = catalog(edit.game_ir)
+                    index = len(edit.history) + 1
+                    if index < len(entries):
+                        response.next_extension = entries[index].module_id
     if include_thumbnail and response.status in ("completed", "failed"):
         try:
             response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id)

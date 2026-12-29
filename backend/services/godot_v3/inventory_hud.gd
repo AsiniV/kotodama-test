@@ -1,9 +1,12 @@
 extends Label
 ## A disposable view. Balances, including zeroes, always come from WorldState.
+const Extensions := preload("res://scripts/modules/extension_registry.gd")
+var _names := {}
 var _balances := ""
 
 
 func _ready() -> void:
+	_names = Extensions._read().get("resource_names", {})
 	get_node("/root/SignalBus").connect(&"module_inventory_3d", _refresh)
 	get_node("/root/SignalBus").connect(&"module_rewards_3d", _rewards)
 
@@ -12,7 +15,7 @@ func _refresh(resources: Dictionary, inventory: Dictionary) -> void:
 	var wallet := PackedStringArray()
 	var items := PackedStringArray()
 	for id: String in resources:
-		var entry := "%s  %d" % [id, inventory.get(id, 0)]
+		var entry := "%s  %d" % [_names.get(id, id), inventory.get(id, 0)]
 		if resources[id] == "currency":
 			wallet.append(entry)
 		else:

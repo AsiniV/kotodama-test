@@ -290,6 +290,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H39 — Манифест одного расширения (DONE)
 [x] H40 — Добавление этажа через edit (DONE)
 [x] H41 — Возврат к рабочей версии (DONE)
+[x] H42 — Проверка цепочки расширений (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -4775,3 +4776,42 @@ three existing GLBs with Blender 4.5.18.
 
 Local Qwen missed the verbatim final phrase on all four attempts with the H12
 cafe prompt. H41 used the unchanged H40 saved hybrid instead. H42 «Проверка цепочки расширений» is next.
+
+## H42 — Проверка цепочки расширений (2026-12-29)
+
+### What landed
+
+Started clean on `h41-ir3-module-rollback` at `4e078252d95f8ae31d217e51e77375a4fdbb5cb5`.
+Three Studio edits extend one saved v3 cafe hybrid with an upstairs hall,
+a workshop and a press recipe. One coin buys a blank for one pendant, leaving
+the last crystal available. The worker checks pinned module dependencies and
+migrates the latest available save before each Web publication.
+
+### Files touched
+
+Generation, preview, schemas, orchestration, v3 builder, workshop, save and HUD,
+Studio card and client, Makefile, [offline](tests/generation/test_ir3_module_chain.py)
+and [live](tests/generation/ir3_module_chain_live.py) tests, shared helpers, evidence and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-module-chain` passed 8 checks.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline` passed
+2,092 Python tests, 11/11 mocked agent contracts and 42 UI tests. Only live
+PostgreSQL skipped without a DSN. Untagged, v1 and golden v2 trees matched BASE.
+
+`/usr/bin/time -v make test-ir3-module-chain-live` [passed both cases in 4m54s](tests/live/artifacts/h42/verification.txt)
+with local Qwen, Next.js, isolated Godot 4.3 and Chromium on Radeon 8060S.
+The [three edits](tests/live/artifacts/h42/trace.json) used 696, 669 and 670 prompt
+tokens, changed 4, 3 and 3 files and cost one edit each. The same final Web
+build preserved both tables and the [cafe route](tests/live/artifacts/h42/fresh-route.json).
+Continuing, loading [only the original save](tests/live/artifacts/h42/old-only-pendant.png)
+and [starting fresh](tests/live/artifacts/h42/fresh-cafe.png) each yielded one pendant
+after reload. A [conflicting floor](tests/live/artifacts/h42/conflict.json) in a second
+project returned HTTP 409, kept the playable ZIP byte-identical and cost zero edits.
+
+### Adjacent bugs noticed (NOT fixed)
+
+FastAPI warns about a duplicate `game_file` operation ID. The [shop HUD](tests/live/artifacts/h42/diagnostic.png)
+lacks the exchange arrow glyph. A cold Next.js start timed out at login once.
+The full rerun passed after warming the home page. H43 «Видимая реакция на действия» is next.

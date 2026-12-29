@@ -16,6 +16,8 @@ static func seed(state: Dictionary) -> void:
 		state.entities.merge(registry.entities)
 		state.zone_snapshot.positions.merge(registry.positions)
 		state.modules = registry.modules
+		if registry.has("resources"):
+			state.resources.merge(registry.resources)
 
 
 static func modes() -> Dictionary:
@@ -34,15 +36,20 @@ static func migrate(data: Dictionary) -> void:
 	var registry := _read()
 	if registry.is_empty() or not data.get("zone_snapshot") is Dictionary or not data.get("inactive_zones") is Dictionary:
 		return
+	_add_positions(data, registry.host, registry.positions)
+	if registry.has("workshop_positions"):
+		_add_positions(data, "upper_hall", registry.workshop_positions)
+
+
+static func _add_positions(data: Dictionary, zone: String, additions: Dictionary) -> void:
 	var active: Dictionary = data.zone_snapshot
-	var positions = active.get("positions") if is_same(active.get("zone_id"), registry.host) \
-		else data.inactive_zones.get(registry.host)
+	var positions = active.get("positions") if is_same(active.get("zone_id"), zone) else data.inactive_zones.get(zone)
 	if not positions is Dictionary:
-		return
-	for id: String in registry.positions:
+		return # Unvisited zone. The packed scene supplies the initial positions.
+	for id: String in additions:
 		if positions.has(id):
-			return
-	positions.merge(registry.positions)
+			return # Partial groups must still fail H19 validation.
+	positions.merge(additions)
 
 
 static func attach(zone: Node3D) -> void:
@@ -86,6 +93,39 @@ static func attach(zone: Node3D) -> void:
 				_box(body, Vector3(0, 0.9, 0), Vector3(1.3, 0.16, 1.3), "Station")
 				_box(body, Vector3(0, 0.45, 0), Vector3(0.38, 0.9, 0.38), "Oak")
 				_box(body, Vector3(0, 1.11, 0), Vector3(0.2, 0.26, 0.2), "Cream")
+
+			if registry.modules.has("workshop"):
+				_workshop(zone, registry.modules.has("recipe"))
+
+
+static func _workshop(zone: Node3D, has_recipe: bool) -> void:
+	var supply := zone.get_node("Entity_m8_workshop_supply") as StaticBody3D
+	var press := zone.get_node("Entity_m8_workshop_press") as StaticBody3D
+	supply.get_node("Visual").hide()
+	press.get_node("Visual").hide()
+	_box(supply, Vector3(0, 0.45, 0), Vector3(1, 0.9, 1), "Oak")
+	for x in [-0.28, 0.0, 0.28]:
+		_box(supply, Vector3(x, 1.0, 0), Vector3(0.21, 0.2, 0.64), "Tool")
+	_box(press, Vector3(0, 0.4, 0), Vector3(1.2, 0.8, 1.0), "Steel")
+	for x in [-0.45, 0.45]:
+		_box(press, Vector3(x, 1.2, 0), Vector3(0.16, 0.8, 0.3), "Station")
+	_box(press, Vector3(0, 1.56, 0), Vector3(1.2, 0.24, 0.6), "Tool")
+	_box(press, Vector3(0, 1.29, 0), Vector3(0.5, 0.3, 0.45), "Ribbon")
+	_label(supply, "E   Blank · 1 coin")
+	_label(press, "E   Press · Blank to pendant" if has_recipe else "Workshop · Press")
+
+
+static func _label(body: StaticBody3D, text: String) -> void:
+	var sign := body.get_node_or_null("Nameplate") as Label3D
+	if sign == null:
+		sign = Label3D.new()
+		body.add_child(sign)
+	sign.text = text
+	sign.position = Vector3(0, 2.55, 0)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.font_size = 30
+	sign.outline_size = 10
+	sign.pixel_size = 0.012
 
 
 static func _box(parent: Node3D, center: Vector3, size: Vector3, paint: String) -> void:

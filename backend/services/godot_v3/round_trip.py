@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+from typing import Literal
 
 from PIL import Image
 from pydantic import BaseModel
@@ -105,9 +106,10 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
 
 
 async def play_round_trip(
-    project: Path, plan: GamePlan3D, *, floor: bool = False, save_copy: str | None = None,
+    project: Path, plan: GamePlan3D, *, extension: Literal["floor", "workshop", "recipe"] | None = None,
+    save_copy: str | None = None,
 ) -> RoundTripReport:
-    if floor:
+    if extension:
         route = floor_route.inputs(plan)
     elif model_set.bindings(plan):
         route = model_route.inputs()
@@ -117,13 +119,13 @@ async def play_round_trip(
         route = cafe_loop.inputs()
     else:
         route = inputs(plan)
-    output = project.parent / "playtests" / ("run-floor" if floor else "run-1")
+    output = project.parent / "playtests" / f"run-{extension or 1}"
     output.parent.mkdir(exist_ok=True)
-    if floor:
+    if extension:
         trace = await play_route(project, output, route, save_copy=save_copy)
     else:
         trace = await play_route(project, output, route)
-    (floor_route.verify if floor else verify)(plan, trace)
+    (floor_route.verify if extension else verify)(plan, trace)
     screenshots = [output / f"frame-{frame}.png" for frame in (1, route.max_frames)]
     for path in screenshots:
         with Image.open(path, formats=["PNG"]) as image:

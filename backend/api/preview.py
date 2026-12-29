@@ -1,4 +1,5 @@
 """Browser playback of published Godot Web bundles."""
+import json
 import secrets
 from collections.abc import Iterator
 from pathlib import Path
@@ -16,7 +17,7 @@ from backend.api.auth import Database, authenticate_token, bearer
 from backend.api.ownership import CurrentUser, project_owner_id
 from backend.core import paths
 from backend.core.config import get_settings
-from backend.models.schemas import ModuleRollback, ProjectWebBuild, User
+from backend.models.schemas import GenerationJob, ModuleRollback, ProjectWebBuild, User
 from backend.schemas.api_schemas import WebExportStatus
 from backend.services.billing_service import get_billing_service
 from backend.services.web_build import complete_bundle, complete_module_bundle, save_key, web_entry
@@ -113,7 +114,8 @@ async def previous_release(
             if complete_module_bundle(entry):
                 return WebExportStatus(status="ready", run_id=pin.edit_id, job_id=pin.active_job_id), entry
         entry = web_entry(project_id, owner, pin.job_id)
-        if complete_bundle(entry, check_magic=True):
+        valid = complete_bundle(entry, check_magic=True) if pin.run_id == project_id else complete_module_bundle(entry)
+        if valid:
             return WebExportStatus(status="ready", run_id=pin.run_id, job_id=pin.job_id), entry
     return None
 
@@ -193,15 +195,28 @@ async def read_save_copy(
     claims = jwt.get_unverified_claims(kotodama_preview)
     current, _ = await current_web_build(project_id, owner, db)
     if (claims.get("copy_project") != project_id or claims.get("copy_job") != build
-            or current.status != "ready" or current.job_id != build or current.run_id != project_id):
+            or current.status != "ready" or current.job_id != build or not current.run_id):
         raise HTTPException(404, "Build not found")
-    # Only server-generated hexadecimal strings enter this fixed page. Storage is data.
+    # Match the game's newest-first fork order. A profile may have skipped a release.
     key = save_key(project_id)
+    keys = [key]
+    if current.run_id != project_id:
+        job = await db.get(GenerationJob, current.run_id)
+        if not job or job.project_id != project_id or "extension" not in job.wizard:
+            raise HTTPException(404, "Build not found")
+        revisions = [current.run_id, *(item["run_id"] for item in reversed(job.wizard.get("history", [])))]
+        if not all(is_job_id(value) for value in revisions):
+            raise HTTPException(404, "Invalid revision")
+        keys = [*(f"{key}.{revision}" for revision in revisions), key]
     return HTMLResponse(f"""<script>
     addEventListener("message", event => {{
         if (event.source !== parent || event.data !== "{claims['copy_nonce']}" || !event.ports[0]) return;
         try {{
-            const raw = localStorage.getItem("{key}") ?? localStorage.getItem("{key}.previous");
+            let raw = null;
+            for (const key of {json.dumps(keys)}) {{
+                raw = localStorage.getItem(key) ?? localStorage.getItem(key + ".previous");
+                if (raw !== null) break;
+            }}
             event.ports[0].postMessage({{raw}});
         }} catch {{ event.ports[0].postMessage({{error: true}}); }}
     }});

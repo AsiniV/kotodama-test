@@ -91,7 +91,7 @@ def check_web(case, trace):
         assert session.count("Restored bench: " + bench["instance_id"]) == 1
 
 
-async def play(page, folder, case, trace):
+async def play(page, folder, case, trace, *, revision=None):
     pid = trace["project_id"]
     events, errors = trace["events"], []
     web.watch_renderer(page, trace.setdefault("renderer_log", []), errors)
@@ -122,7 +122,7 @@ async def play(page, folder, case, trace):
 
     async def sample(name, condition=lambda s: True, capture=False):
         for _ in range(120):
-            state = await snapshot(frame, pid)
+            state = await snapshot(frame, pid, revision=revision)
             if condition(state):
                 break
             await page.wait_for_timeout(100)
@@ -149,7 +149,7 @@ async def play(page, folder, case, trace):
 
     async def walk(keys, target):
         for _ in range(10):
-            pos = (await snapshot(frame, pid))["zone_snapshot"]["positions"]["player"]
+            pos = (await snapshot(frame, pid, revision=revision))["zone_snapshot"]["positions"]["player"]
             delta = target - pos[0 if keys == "ad" else 2]
             if abs(delta) < 0.21:
                 return
@@ -182,7 +182,7 @@ async def play(page, folder, case, trace):
     await page.keyboard.down("a")
     try:
         async with asyncio.timeout(5):
-            while (await snapshot(frame, pid))["zone_snapshot"]["positions"]["player"][0] >= -4.05:
+            while (await snapshot(frame, pid, revision=revision))["zone_snapshot"]["positions"]["player"][0] >= -4.05:
                 await page.wait_for_timeout(15)
         trace["first_control_ms"] = round((time.perf_counter() - start) * 1000, 1)
     finally:

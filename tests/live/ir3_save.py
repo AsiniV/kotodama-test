@@ -74,8 +74,9 @@ async def server(monkeypatch):
             await task
 
 
-async def snapshot(page, pid=A):
-    return await page.evaluate("k => JSON.parse(JSON.parse(localStorage[k]).payload)", key(pid))
+async def snapshot(page, pid=A, *, revision=None):
+    slot = key(pid) if revision is None else key(pid) + "." + revision
+    return await page.evaluate("k => JSON.parse(JSON.parse(localStorage[k]).payload)", slot)
 
 
 async def wait_state(page, condition):

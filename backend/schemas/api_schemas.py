@@ -405,6 +405,7 @@ class ProjectStatusResponse(BaseModel):
     is_3d: bool = False
     web_export: WebExportStatus | None = None
     playable: WebExportStatus | None = None
+    next_extension: Literal["workshop", "recipe"] | None = None
 
 
 class APIResponse(BaseModel):

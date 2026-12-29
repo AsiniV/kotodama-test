@@ -30,6 +30,7 @@ export type GenerationStatus = Estimate & {
   run_id?: string | null;
   web_export: WebExport;
   playable?: WebExport;
+  next_extension?: 'workshop' | 'recipe' | null;
   status: 'pending' | 'running' | 'completed' | 'failed';
   progress: number;
   current_agent: string | null;
