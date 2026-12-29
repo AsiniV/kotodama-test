@@ -1,0 +1,370 @@
+{
+  "godot": "4.3.stable.official.77dcf97d8",
+  "chromium": "161.0.8219.4",
+  "samples": {
+    "cafe": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "walk",
+      "zone": "cafe",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "a030e517b03ac0b9ec9351894fb0eebf6f7e10ba29198d62a1aee2204e77f00b"
+    },
+    "ready": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "dc2c462be958aa63cfbfe8fd8c23b603f3c6e6c114f498594e1a408f8259b6f6"
+    },
+    "locked": {
+      "lock": true,
+      "pointer": "locked",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "bfe438f8a03a3ba401510bbe4d5f9fa3a641ca030c6b4cb65cf36baf85f90796"
+    },
+    "turn": {
+      "lock": true,
+      "pointer": "locked",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "72dc319fdbd8eec98bcdc8c61bd0f909b2c23089cace22893a868a415d1235af"
+    },
+    "walk": {
+      "lock": true,
+      "pointer": "locked",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -0.94999915361404,
+        0,
+        0.00114362756721675
+      ],
+      "paused": false,
+      "sha256": "ce561be4b7a2f7a47c89bc591ceead3ec7011b53483ff5a68a08b77f3656449c"
+    },
+    "escape": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -0.94999915361404,
+        0,
+        0.00114362756721675
+      ],
+      "paused": false,
+      "sha256": "99d6b61dbc8879aa3609a471f9ac6d92fe92bea47ec30b6712349491397373b9"
+    },
+    "again": {
+      "lock": true,
+      "pointer": "locked",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -0.94999915361404,
+        0,
+        0.00114362756721675
+      ],
+      "paused": false,
+      "sha256": "7e2a1b6495be871e0001608f27d9ce1123622f3368f087578a13c564e001181e"
+    },
+    "back": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -1.24999892711639,
+        0,
+        0.00150477304123342
+      ],
+      "paused": false,
+      "sha256": "a572d49a368db284a1106f62c0e2e9ae2bc6e2413c46d19273d5c915514d170b"
+    },
+    "held": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -1.24999892711639,
+        0,
+        0.00150477304123342
+      ],
+      "paused": false,
+      "sha256": "a572d49a368db284a1106f62c0e2e9ae2bc6e2413c46d19273d5c915514d170b"
+    },
+    "resumed": {
+      "lock": true,
+      "pointer": "locked",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -1.24999892711639,
+        0,
+        0.00150477304123342
+      ],
+      "paused": false,
+      "sha256": "8ae3b7fab0c14ac7cfedfb17c55e015fe24a6ed489c54b587ec1d6e8dca40cec"
+    },
+    "exit": {
+      "lock": true,
+      "pointer": "locked",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        -2.99999737739563,
+        0,
+        0.00361145497299731
+      ],
+      "paused": false,
+      "sha256": "66ba944b697de28393e5e1228f6c54ad9185f02b2f5a96d49128d99ced42905a"
+    },
+    "returned": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "walk",
+      "zone": "cafe",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "a030e517b03ac0b9ec9351894fb0eebf6f7e10ba29198d62a1aee2204e77f00b"
+    },
+    "denied": {
+      "lock": false,
+      "pointer": "denied",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "first_person",
+      "zone": "arena",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "6a46c647bd088c019ec829290661c38d7f81e1286679bc810ed5feef3a19b494"
+    },
+    "fallback": {
+      "lock": false,
+      "pointer": "free",
+      "cursor": "auto",
+      "visible": "visible",
+      "mode": "walk",
+      "zone": "cafe",
+      "player": [
+        0,
+        0,
+        0
+      ],
+      "paused": false,
+      "sha256": "45c9f1e339151f742a5eb1514b58c520baf41f6ddae2712646a8441adda3f5e1"
+    }
+  },
+  "events": [
+    {
+      "status": "free",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "pending",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Requesting mouse capture\u2026    \u00b7    Esc  Cancel    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "locked",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Mouse  Look    \u00b7    Esc  Release    \u00b7    Click  Attack    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "free",
+      "pitch": -80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "blurred",
+      "pitch": -80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "free",
+      "pitch": -80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "pending",
+      "pitch": -80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Requesting mouse capture\u2026    \u00b7    Esc  Cancel    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "locked",
+      "pitch": -80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Mouse  Look    \u00b7    Esc  Release    \u00b7    Click  Attack    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "blurred",
+      "pitch": 80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "free",
+      "pitch": 80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "blurred",
+      "pitch": 80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "free",
+      "pitch": 80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "pending",
+      "pitch": 80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Requesting mouse capture\u2026    \u00b7    Esc  Cancel    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "locked",
+      "pitch": 80.0,
+      "yaw": 90.06898,
+      "roll": 0.0,
+      "caption": "Mouse  Look    \u00b7    Esc  Release    \u00b7    Click  Attack    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "free",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "denied",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Mouse capture blocked    \u00b7    Click to retry    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "blurred",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    },
+    {
+      "status": "free",
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "roll": 0.0,
+      "caption": "Click to look around    \u00b7    WASD  Move    \u00b7    E  Interact"
+    }
+  ],
+  "pck_sha256": "1b4c1c08417464940c0b2c649687d3fe3814dc9a06bb6f2beba7018b4b11b7b3",
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+    "pixels": [
+      1182,
+      665
+    ]
+  },
+  "controls": [
+    "escape",
+    "back",
+    "returned",
+    "denied"
+  ],
+  "music": [
+    "off",
+    "on",
+    "off"
+  ],
+  "away": {
+    "visibility": "visible",
+    "focused": false,
+    "lock": false,
+    "pointer": "blurred"
+  }
+}

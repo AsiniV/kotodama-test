@@ -298,6 +298,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H47 — Проверка новых формулировок (DONE)
 [ ] H48 — Приёмка на Fedora и регрессия 2D (IN PROGRESS)
 [x] H49 — Полёт между островами (DONE)
+[x] H50 — Камера от первого лица (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5086,3 +5087,45 @@ A [blocked capsule](tests/live/artifacts/h49/blocked/bot.log) and a
 
 H48 remains IN PROGRESS. Both historical H46 series missed the release gate.
 H49 did not repeat those collections or change Phase 41.
+
+## H50 — Камера от первого лица (2026-12-29)
+
+### What landed
+
+Started clean on `h49-ir3-flight` at `fc03f7b00f623c6f521a79dba204865abce53396`.
+The optional `first_person_zone` selects an eye-level camera with ±80° pitch.
+H08 owns input and H05 projects the view onto the floor. An unhandled click
+requests capture. Esc, focus loss and leaving the mode release it.
+A denied request leaves keyboard travel and retry available. Prompt starts
+return an unbilled plan pending a dedicated H10 route.
+
+### Files touched
+
+Makefile, v3 schema, planner, validator, builder, GameModeManager,
+`first_person_mode_3d.gd`, `pointer_lock.js`, player help, H50 Python and
+Node tests, [browser evidence](tests/live/artifacts/h50/) and HANDOFF.
+
+### Verification commands
+
+`unshare -Urn make test-ir3-first-person` passed 20 Python and 8 Node tests.
+H08, H09, H05, H49 and H48 offline targets passed 25, 31, 13, 38 and 24.
+Untagged, v1 and golden v2 trees matched the base byte for byte.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+passed 2,287 Python tests, 11/11 mocked agent contracts, 42 UI tests and
+8 pointer tests. Only live PostgreSQL skipped without `KOTODAMA_TEST_POSTGRES_DSN`.
+
+On Fedora 45, `/usr/bin/time -v make test-ir3-first-person-live` passed twice
+with the isolated Godot 4.3 worker, local Next.js and Chromium 161 on Radeon
+8060S. The [iframe trace](tests/live/artifacts/h50/report.json) records a
+90° turn, 0.95 m along −X, both pitch limits, Esc and a second tab taking focus.
+Headless Chromium kept visibility at `visible`. The iframe lost focus and
+capture, held W caused no drift on return and both HUD and player buttons worked.
+The [cafe](tests/live/artifacts/h50/cafe.png) and [return](tests/live/artifacts/h50/returned.png)
+matched exactly. [Sandbox denial](tests/live/artifacts/h50/denied.png) still
+allowed walking back. `make test-ir3-mode-live test-ir3-zone-change-live`
+passed 1/1 and 6/6.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H48 remains IN PROGRESS after the two H46 series missed the release gate.
+Neither collection was repeated here.

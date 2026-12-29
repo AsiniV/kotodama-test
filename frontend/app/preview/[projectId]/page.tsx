@@ -97,6 +97,7 @@ function Player({ id, client }: { id: string; client: GameClient }) {
     </div>
     {controls && <Modal title="Управление игрой" close={() => setControls(false)}>
       <p>Нажмите на игровое поле, чтобы передать ввод игре. Клавиши, геймпад и сенсорный ввод зависят от настроек проекта.</p>
+      <p className="mt-3">В режиме от первого лица щёлкните по игре для обзора мышью. Esc освобождает курсор. После смены вкладки щёлкните по игре ещё раз.</p>
       <p className="mt-3 text-muted-foreground">Чтобы выйти из полноэкранного режима, нажмите Esc или «Свернуть».</p>
     </Modal>}
   </section>;

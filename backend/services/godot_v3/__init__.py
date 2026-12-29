@@ -910,6 +910,10 @@ def _build_candidate(
     )
     graph = _modes(ir)
     # Bind by capability, never by a user-supplied mode/zone name.
+    first_person = any(m.camera == "first_person" for m in graph.modes)
+    if first_person:
+        bases.append(scripts["GameModeManager"])
+        scripts["GameModeManager"] = "first_person_mode_3d.gd"
     if len({"attack" in m.allowed_actions for m in graph.modes}) == 2:
         scripts["ModeMusic"] = "mode_music_3d.gd"
     if any(m.camera == "rts" for m in graph.modes):
@@ -1000,12 +1004,14 @@ def _build_candidate(
             settings += f'\n[audio]\nbuses/default_bus_layout="res://{AUDIO_BUSES}"\n'
         (project / "project.godot").write_text(settings, encoding="utf-8")
         # Only trusted bridge code goes into HTML. IDs and model output stay in JSON.
-        bridge = modules / "save_web.js"
+        bridges = [modules / "save_web.js"]
+        if first_person:
+            bridges.append(modules / "pointer_lock.js")
         template = core / "export_presets.cfg"
-        for resource in (bridge, template):
+        for resource in (*bridges, template):
             if resource.resolve() != resource or not resource.is_file():
                 raise ValueError(f"Missing or unsafe trusted resource: {resource.name}")
-        head = "<script>" + bridge.read_text(encoding="utf-8") + "</script>"
+        head = "".join("<script>" + bridge.read_text(encoding="utf-8") + "</script>" for bridge in bridges)
         preset = template.read_text(encoding="utf-8")
         (project / "export_presets.cfg").write_text(
             preset.rstrip() + "\nhtml/head_include=" + json.dumps(head) + "\n", encoding="utf-8"

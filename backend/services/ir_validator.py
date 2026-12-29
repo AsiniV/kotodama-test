@@ -833,6 +833,12 @@ def _check_mode_references(
     warn: _ReportIssue,
 ) -> None:
     actions = {mode.mode_id: mode.allowed_actions for mode in graph.modes}
+    for i, mode in enumerate(graph.modes):
+        if mode.camera == "first_person" and (
+            mode.controls != "character" or mode.ui != "hud" or "move" not in mode.allowed_actions
+            or set(mode.allowed_actions) - {"move", "interact", "attack"}
+        ):
+            err("first_person.mode", f"mode_graph.modes[{i}]", "first_person requires character, hud and movement")
     if graph.start_mode_id not in actions:
         err("refs.missing_mode", "mode_graph.start_mode_id", f"unknown start mode {graph.start_mode_id!r}")
 
@@ -977,7 +983,7 @@ def _check_build(model: GameIRV3, reached: set[ModeState3D], err: _ReportIssue) 
         err("build.mode", "mode_graph.modes", "use the starting room's top view for construction only")
     direct = {
         m.mode_id for m in graph.modes
-        if m.controls == "character" and m.camera in {"overhead", "follow", "isometric"}
+        if m.controls == "character" and m.camera in {"overhead", "follow", "isometric", "first_person"}
         and m.ui == "hud" and {"move", "interact"} <= set(m.allowed_actions)
     }
     switches = {
@@ -1002,7 +1008,7 @@ def _check_selection(
         for m in graph.modes
         if m.controls == "character"
         and "move" in m.allowed_actions
-        and m.camera in {"overhead", "follow", "isometric"}
+        and m.camera in {"overhead", "follow", "isometric", "first_person"}
         and m.ui in {"map", "hud"}
     }
     active = {state for state in reached if state.mode_id in rts}

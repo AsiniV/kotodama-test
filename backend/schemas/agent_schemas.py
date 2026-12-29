@@ -1309,6 +1309,7 @@ class GamePlan3D(_IR3Model):
     combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
     navigation: bool = False
     flight: Flight3D | None = None
+    first_person_zone: WorldId | None = None
     rts: bool = False
     build: Build3D | None = None
     progression: Progression3D | None = None
