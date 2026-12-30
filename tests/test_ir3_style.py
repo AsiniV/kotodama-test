@@ -52,6 +52,8 @@ async def test_hybrid_prompt_to_web_candidate(planner, tmp_path, web_cli, monkey
     check_candidate(project)
     monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
     output = paths.project_exports("hybrid", 1) / "release" / "game.html"
+    from backend.services.release_policy import review
+    await review(project, ir)
     export = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=output, platform="web", preset_name="Web")
     )

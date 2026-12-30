@@ -44,6 +44,8 @@ async def mobile(ownership_db, bearer_for, monkeypatch, tmp_path):
     (project.parent / "assets").mkdir()
     (project.parent / "assets/raw").write_bytes(b"\x00\xff")
 
+    from tests.conftest import fixture_review
+    fixture_review(project)
     launch = AsyncMock()
     monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
     get_fastlane_service.cache_clear()

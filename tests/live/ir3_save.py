@@ -38,19 +38,26 @@ def key(pid):
     return "kotodama.ir3." + hashlib.sha256(pid.encode()).hexdigest()
 
 
-def build(tmp_path, pid):
+def game_ir(pid):
     if pid == A:
         plan = GamePlan3D.model_validate_json((FIXTURES / "rewards_plan_v3.json").read_bytes())
         plan.ledger.recipes[0].duration_ms = 4800  # Leave time to interrupt the worker.
         ir = assemble_game_ir_v3(plan).model_dump_json()
     else:
         ir = (FIXTURES / "kiosk_ir_v3.json").read_bytes()
-    return Path(integrate_godot_project(pid, ir, workspace_path=tmp_path / pid))
+    from backend.schemas.agent_schemas import GameIRV3
+    return GameIRV3.model_validate_json(ir)
+
+
+def build(tmp_path, pid):
+    return Path(integrate_godot_project(pid, game_ir(pid), workspace_path=tmp_path / pid))
 
 
 async def export(tmp_path, pid):
     html = paths.project_exports(pid, 1) / str(uuid4()) / "index.html"
     config = ExportConfig(project_path=build(tmp_path, pid), output_path=html, platform="web", preset_name="Web")
+    from backend.services.release_policy import review
+    await review(config.project_path, game_ir(pid))
     result = await GodotExportService().export_project(config)
     assert result.success, result.error_message
     return html, result.godot_version

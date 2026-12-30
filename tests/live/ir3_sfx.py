@@ -284,6 +284,8 @@ async def test_chromium(ownership_db, bearer_for, monkeypatch, tmp_path):
     files = sorted((project / "assets/audio").glob("*.wav"))
     clips = {file.stem: read_pcm(file) for file in files}
     assert set(clips) == {"coin", "hit", "place"}
+    from backend.services.release_policy import review
+    await review(project, ir)
     async with preview(project, pid, bearer_for, monkeypatch) as (page, sink, versions, html):
         await page.locator("canvas").click()
         assert await page.evaluate("navigator.userActivation.hasBeenActive")

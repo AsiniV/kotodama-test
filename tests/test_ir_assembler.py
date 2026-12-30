@@ -313,7 +313,7 @@ def stub_agents() -> dict[str, RecordingAgent]:
 
 
 @pytest.fixture
-def orchestrator(tmp_path, stub_agents, memory_progress, offline_audio) -> orchestration.OrchestratorService:
+def orchestrator(tmp_path, stub_agents, memory_progress, offline_audio, offline_renderer) -> orchestration.OrchestratorService:
     orch = orchestration.OrchestratorService(
         workspace_manager=FakeWorkspaceManager(tmp_path / "workspaces"),
         analyzer=object(),

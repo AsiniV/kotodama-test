@@ -29,7 +29,7 @@ from urllib.parse import quote
 
 from backend.api.content import check_lore, require_standard
 from backend.api.billing import TokenType, require_available_token
-from backend.api.preview import GAME_MEDIA, current_web_build, metadata as preview_routes, require_owner
+from backend.api.preview import current_web_build, metadata as preview_routes, require_owner
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
 from backend.models.schemas import (
@@ -39,7 +39,7 @@ from backend.services import content_policy, generated_policy, generation_checkp
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
-from backend.services import godot_dispatch, media_inventory, media_policy
+from backend.services import godot_dispatch, media_inventory, release_policy
 from backend.services.audio_generator import valid_audio_id
 from backend.services.godot_v3.module_edit import (
     REGISTRY, Applied, EditInput, ExtensionConflictError, FloorEdit, FloorRequest, catalog, fingerprint, plan_edit,
@@ -332,6 +332,9 @@ async def _run_and_settle(lease: Lease) -> None:
                 await lease.fence(db)
             try:
                 await asyncio.to_thread(snapshot_source, project_id, operation_id, staging=staged_web)
+                await asyncio.to_thread(
+                    release_policy.require_source, staged_web / operation_id, result.get("release_sha256_v1"),
+                )
                 if media := result.get("media_sha256"):
                     await asyncio.to_thread(media_inventory.check, staged_web / operation_id, expected=media)
                 if signature := result.get("candidate_sha256"):
@@ -417,6 +420,7 @@ async def _run_and_settle(lease: Lease) -> None:
                 if not complete_module_bundle(entry):
                     raise ValueError("Module Web bundle changed before publication")
                 # The DB commit is the publication point. Keep the old run source and Web job intact.
+                release_policy.promote_module(entry, job.config.output_path, source_root(project_id) / operation_id)
                 generation_checkpoint.publish(staged_web / operation_id, source_root(project_id) / operation_id)
                 generation_checkpoint.publish(entry.parent, job.config.output_path.parent)
                 generation_checkpoint.publish(work, paths.project_workspace(project_id))
@@ -510,7 +514,9 @@ def _playtest_thumbnail(project_id: str) -> str | None:
     if not frames:
         return None
     data = max(frames)[2].read_bytes()
-    media_policy.image(data, "capture", {})
+    review = release_policy.require_source(paths.godot_project_path(project_id))
+    if release_policy.sha(data) != review.get("thumbnail"):
+        return None
     with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
         if image.width * image.height > 16_777_216:
             return None
@@ -720,23 +726,18 @@ async def download_project(
             checked = Path(temp) / "source"
             try:
                 await asyncio.to_thread(godot_dispatch.copy_project, source_dir, checked)
+                await asyncio.to_thread(release_policy.require_source, checked)
             except generated_policy.ContentHoldError as exc:
                 raise HTTPException(403, str(exc)) from None
             files = (p for p in checked.rglob("*") if p.name != media_inventory.PIN)
             file_path = await _archive_download(tasks, f"{safe_id}_source.zip", checked, files)
     elif html:
-        build = web.job_id
-        files = (
-            p for p in html.parent.iterdir()
-            if p.suffix in GAME_MEDIA and not p.name.startswith(".")
-            and (build not in {"legacy", "flat"} or p.name.startswith(html.stem + "."))
-        )
-        file_path = await _archive_download(tasks, f"{safe_id}_web.zip", html.parent, files)
+        file_path = await _checked_download(tasks, html, f"{safe_id}_web.zip")
     else:
-        # Legacy web builds may already be archived.
         file_path = _project_artifact(safe_id, owner_id, format)
         if file_path is None:
             _raise_artifact_or_unknown(project_id, workspace, format)
+        file_path = await _checked_download(tasks, file_path)
     filename = file_path.name
 
     if meta:
@@ -784,6 +785,28 @@ def _raise_artifact_or_unknown(project_id: str, workspace: Path, format: str) ->
             "run generation (or the export pipeline) first"
         ),
     )
+
+
+async def _checked_download(tasks: BackgroundTasks, entry: Path, archive_name: str | None = None) -> Path:
+    temporary = TemporaryDirectory()
+    tasks.add_task(temporary.cleanup)
+    destination = Path(temporary.name) / (archive_name or entry.name)
+
+    def prepare():
+        files = release_policy.verified_files(entry, everything=True)
+        if archive_name:
+            with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
+                for name, data in files.items():
+                    archive.writestr(name, data)
+        else:
+            destination.write_bytes(files[entry.name])
+
+    try:
+        await asyncio.to_thread(prepare)
+    except generated_policy.ContentHoldError as exc:
+        temporary.cleanup()
+        raise HTTPException(403, str(exc)) from None
+    return destination
 
 
 async def _archive_download(tasks: BackgroundTasks, filename: str, root: Path, files: Iterable[Path]) -> Path:

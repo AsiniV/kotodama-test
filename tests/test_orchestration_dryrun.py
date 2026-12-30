@@ -269,7 +269,7 @@ def orchestrator(
     tmp_path: Path,
     fake_wm: FakeWorkspaceManager,
     memory_progress,
-    offline_audio,
+    offline_audio, offline_renderer,
     stub_agents: dict[str, RecordingAgent],
     monkeypatch: pytest.MonkeyPatch,
 ) -> orchestration.OrchestratorService:

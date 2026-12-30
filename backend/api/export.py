@@ -21,6 +21,7 @@ from sqlalchemy import update
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, project_owner_id
 from backend.core import paths
+from backend.services import release_policy
 from backend.services.generated_policy import ContentHoldError
 from backend.models.schemas import ProjectWebBuild
 from backend.services.web_build import snapshot_source
@@ -283,6 +284,8 @@ async def upload_artifact(raw_path: str, platform: str, suffix: str, user: Curre
                directory.parent / f"{project_id}{suffix}")
     if path not in allowed or path.resolve() != path:
         raise HTTPException(404, "Export artifact not found")
+    if not await asyncio.to_thread(release_policy.approved, path):
+        raise HTTPException(403, str(ContentHoldError()))
     return path
 
 

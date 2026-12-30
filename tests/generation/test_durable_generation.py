@@ -308,6 +308,9 @@ async def test_old_success_cannot_publish_after_new_owner_finishes(
         release.set()
         await task
     assert marker.read_text() == frozen.read_text() == "winner"
+    # The stale lease did not overwrite either marker. S05 invalidates the changed frozen input.
+    assert (await status(api, pid))["web_export"]["status"] == "failed"
+    frozen.unlink()
     assert await status(api, pid) == published
     settle.assert_awaited_once()
     play.assert_awaited_once()

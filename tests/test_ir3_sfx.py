@@ -117,6 +117,8 @@ async def test_prompt_to_project(planner, tmp_path, web_cli, monkeypatch):
 
     web_cli.side_effect = verify_snapshot
     html = paths.project_exports("test", 1) / "release/index.html"
+    from backend.services.release_policy import review
+    await review(project, ir)
     export = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
     )

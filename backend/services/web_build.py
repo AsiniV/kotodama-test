@@ -1,4 +1,5 @@
 """Run-scoped Godot inputs and the publication gate shared by preview and download."""
+import asyncio
 import hashlib
 import json
 import shutil
@@ -93,7 +94,14 @@ def complete_module_bundle(html: Path) -> bool:
         return False
 
 
-async def finish_web_build(project_id: str, run_id: str, job_id: str, success: bool) -> bool:
+async def finish_web_build(
+    project_id: str, run_id: str, job_id: str, success: bool, *, entry: Path | None = None,
+) -> bool:
+    from backend.services import release_policy
+
+    if success:
+        success = (entry is not None and entry.parent.name == job_id and entry.name == f"{project_id}_web.html"
+                   and await asyncio.to_thread(release_policy.approved, entry))
     # A worker may finish after a retry, an edit or deletion, even on another API process.
     async with get_db_session() as db:
         changed = await db.execute(update(ProjectWebBuild).where(

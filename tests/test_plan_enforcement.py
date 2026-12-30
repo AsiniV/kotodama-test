@@ -183,6 +183,8 @@ async def test_built_game_included_and_sources_check_owner_then_feature(api, own
         game = paths.godot_project_path(project_id)
         game.mkdir(parents=True)
         (game / "project.godot").write_bytes(b"source")
+        from tests.conftest import fixture_review
+        fixture_review(game)
         return outcome(True)
 
     run.side_effect = generate

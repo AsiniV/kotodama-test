@@ -313,7 +313,7 @@ async def test_repair_cannot_change_policy(host, ownership_db, monkeypatch, capl
     assert await billing.get_balance(1) == before
 
 
-async def test_recheck_saved_success(prepare_generation, offline_audio):
+async def test_recheck_saved_success(prepare_generation, offline_audio, offline_renderer):
     graph = prepare_generation(AsyncMock(return_value=jobs.PASS))
     result = await graph.run_generation(WIZARD, "1", "saved")
     assert result["success"]

@@ -61,6 +61,8 @@ async def package(root, name, profile):
 
 async def export(root, name, project, ir):
     html = paths.exports_dir() / name / "game.html"
+    from backend.services.release_policy import review
+    await review(project, ir)
     result = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
     )

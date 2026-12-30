@@ -171,7 +171,7 @@ async def test_edit_candidate(case, host, ownership_db, worker_socket, monkeypat
         assert len(stages) == 2 and "repairs exhausted" in result["error_message"]
         assert len(result["result"]["repairs"]) == repair.LIMIT == 2
     elif case == "after_route":
-        assert len(stages) == 2 and "Web export failed" in result["error_message"]
+        assert len(stages) == 2 and "STANDARD_ONLY" in result["error_message"] and "пересмотр" in result["error_message"]
     elif case == "foreign":
         assert not stages and "Out-of-scope" in result["error_message"]
     else:

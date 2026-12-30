@@ -236,3 +236,26 @@ def test_recorded_delivery_matches_current_pack(inputs):
         assert saves[case] == saves["base"] and not saves[case]["stairs"]
     for name in ("upstairs.png", "rollback.png"):
         assert live.sha((root / name).read_bytes()) == report["screenshots"][name]
+
+
+async def test_pack_requires_both_reviews(inputs, offline_renderer, tmp_path, monkeypatch):
+    from backend.services import release_policy
+    from tests.conftest import fixture_export
+
+    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
+    base, candidate, edit, _ = inputs
+    host = tmp_path / "host/game.html"
+    host.parent.mkdir()
+    host.write_text("const GODOT_THREADS_ENABLED = false; engine.startGame({")
+    for ext, data in {".js": b"loader", ".pck": b"GDPC", ".wasm": b"\0asm"}.items():
+        host.with_suffix(ext).write_bytes(data)
+    monkeypatch.setattr(floor_pack, "complete_module_bundle", lambda _: True)
+    pack = floor_pack.build(*inputs)
+    fixture_export(host, base)
+    with pytest.raises(release_policy.ContentHoldError):
+        pack.launch_page(host)
+    await release_policy.review(candidate, edit.game_ir, edit=edit)
+    assert "startKotodamaFloor" in pack.launch_page(host)
+    (candidate / module_edit.LANDING).write_bytes(b"changed")
+    with pytest.raises(release_policy.ContentHoldError):
+        pack.launch_page(host)

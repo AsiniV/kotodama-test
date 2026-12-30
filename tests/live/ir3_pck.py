@@ -17,7 +17,8 @@ from backend.api.generation import _zip_files
 from backend.api.preview import GAME_MEDIA, PLAYBACK_HEADERS
 from backend.core import paths
 from backend.services.export_service import ExportConfig, GodotExportService
-from backend.services.godot_dispatch import copy_project
+from backend.services.godot_dispatch import copy_project, dispatch
+from backend.services.release_policy import ContentHoldError, review
 from backend.services.godot_integrator import integrate_godot_project
 from backend.services.godot_v3 import floor_pack, floor_route, module_edit, route
 from backend.services.ir3_planner import assemble_game_ir_v3
@@ -82,6 +83,8 @@ async def prepare(tmp_path, report):
     report["cache"] = {"host": HOST_CACHE, "no-store": PLAYBACK_HEADERS["Cache-Control"]}
     report["worker_route"] = [s.zone for s in trace.samples]
     report["save_sha256"] = sha(raw.encode())
+    await review(base, edit.game_ir)
+    await review(candidate, edit.game_ir, edit=edit)
     host, report["godot"] = await export(base, "host")
 
     start = time.perf_counter()
@@ -109,8 +112,13 @@ async def prepare(tmp_path, report):
     conflict = occupied / report["pack"]["prefix"] / floor_pack.MANIFEST
     conflict.parent.mkdir(parents=True)
     conflict.write_text("{}")
-    other, _ = await export(occupied, "conflict")
-    other.with_name("floor.html").write_text(pack.launch_page(other))
+    # Fault injection is private to this local server. No approval or API publication.
+    other = paths.exports_dir() / "conflict" / host.name
+    result = await dispatch(occupied, other.parent, 120, kind="export", name=other.name, preset="Web", debug=False)
+    assert result["status"] == "ok" and complete_module_bundle(other)
+    with pytest.raises(ContentHoldError):
+        pack.launch_page(other)
+    other.with_name("floor.html").write_bytes(page.read_bytes())
     (other.parent / pack.filename).write_bytes(pack.data)
     return pid, revision, old, raw, pack
 

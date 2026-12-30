@@ -8,7 +8,7 @@ the same trust boundary as the base Web loader. Keep the original HTML for rollb
 import hashlib
 import json
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from backend.services.godot_v3 import module_edit, module_manifest, read_file
@@ -55,6 +55,10 @@ class FloorPack:
     registry: str
     world: str
     modes: str
+    base: Path = field(repr=False)
+    candidate: Path = field(repr=False)
+    edit: module_edit.FloorEdit = field(repr=False)
+    revision: str = field(repr=False)
 
     @property
     def filename(self) -> str:
@@ -64,7 +68,14 @@ class FloorPack:
         """A sibling entry point reusing the original cache keys for JS, WASM and main PCK."""
         if not complete_module_bundle(base_html):
             raise ValueError("Incomplete Web host")
-        page = base_html.read_text(encoding="utf-8")
+        from backend.services import release_policy
+
+        host = release_policy.require_source(self.base)
+        release_policy.require_source(self.candidate)
+        if self != build(self.base, self.candidate, self.edit, self.revision):
+            raise ValueError("Changed floor pack")
+        files = release_policy.verified_files(base_html, take=base_html.name, expected=host["snapshot"])
+        page = files[base_html.name].decode("utf-8")
         start = "engine.startGame({"
         if page.count(start) != 1 or "const GODOT_THREADS_ENABLED = false;" not in page:
             raise ValueError("Unsupported Godot Web loader")
@@ -113,4 +124,7 @@ def build(base: Path, candidate: Path, edit: module_edit.FloorEdit, revision: st
     prefix = f"kotodama_floor_{registry}/"
     if any(p.name.casefold() == prefix[:-1] for p in base.iterdir()):
         raise ValueError("Occupied floor pack namespace")
-    return FloorPack(_encode(prefix, files), registry, before["data/world_3d.json"], before["data/modes_3d.json"])
+    return FloorPack(
+        _encode(prefix, files), registry, before["data/world_3d.json"], before["data/modes_3d.json"],
+        base, candidate, edit, revision,
+    )

@@ -178,8 +178,9 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 [x] S02 — Смысл запроса и контекст сцены (DONE)
 [x] S03 — Проверка сгенерированного сюжета и IR (DONE)
 [x] S04 — Проверка ассетов и аудио (DONE)
-[ ] S05 — Next candidate after owner acceptance of S04 (NEXT)
-[ ] S06–S08 — Pending in order before service opening
+[x] S05 — Проверка готовой игры до выдачи (DONE)
+[ ] S06 — Next candidate after owner acceptance of S05 (NEXT)
+[ ] S07–S08 — Pending in order before service opening
 [ ] S09–S10 — Pending in order
 ```
 
@@ -5726,4 +5727,115 @@ payment, mail or production service was used. Checks cover media inputs and
 the Web loader images. They do not classify arbitrary runtime scenes or
 unpack historical compiled games. No private games were removed. S05 is
 the next candidate only after owner acceptance of S04. External release
+remains blocked through acceptance of S08.
+
+## S05 — Проверка готовой игры до выдачи (2026-12-31)
+
+### What landed
+
+Started from origin/main at `76df208a9cbc6f39d50d01c398ab8875c8dcaab4`
+after #150 and #151. BASE's four-file Web check accepted a synthetic
+bundle without a report, even after a PCK change that kept its magic.
+
+The generation checkpoint pins the complete candidate before playtest.
+Before commit, S05 reconstructs expected 2D and v3 resources in isolation,
+including additive floor history, and checks the actual inventory. It reuses
+S03 for stories, hidden paths, actor context and shipped translations and
+S04 for media, including audio. It combines staging cues across inputs,
+metadata, runtime observations and previews. Only reproducible server
+components, a fixed signal listener and inert module declarations are
+accepted as code. Unknown scripts and changed settings require review.
+
+An additional private X11 worker pass opens the actual main scene and
+samples two rendered frames with camera, pose and active sound observations.
+The service authenticates a versioned report with SHA-256 inventories, IR
+and plan digest, component hashes, renderer identity, capture evidence and
+available route/thumbnail hashes. The key and reports live under the
+private workspace root in `.release-reviews`. All API processes must share
+that directory. Never include it in a game, public volume or support log.
+
+Web and native exports need an approved input. A second authenticated record
+pins the frozen source, destination and worker outputs. Publication, retries,
+rollback playback, preview GET/HEAD, downloads and store handoff recheck
+the relevant records and bytes. Playback returns checked buffers instead
+of a path for nginx to reopen. The optional floor loader checks its approved
+host, reviewed candidate and regenerated pack. Expiring object links cannot
+provide ongoing build verification and are held for the builds bucket.
+A hold preserves the private game. No changes to the immutable engine,
+agent contracts, ten slots, v1/v2/v3 schemas, permissions or saves.
+
+### Files touched
+
+- `backend/services/{release_policy.py,release_probe.gd,orchestration.py,web_build.py,export_service.py,minio_service.py}`,
+  `backend/services/godot_v3/floor_pack.py` and `backend/api/{generation,preview,export}.py`
+- [Offline release cases](tests/generation/test_release_policy.py),
+  [private PostgreSQL cases](tests/generation/release_policy_live.py),
+  [Web combat](tests/generation/release_live.py) and [Web controls](tests/golden/web_export.py)
+- `tests/conftest.py`, generation, ownership, orchestration, renderer, export
+  and playback fixtures under `tests/`, `tests/generation/` and `tests/live/`
+- [Selected results](tests/generation/artifacts/s05/verification.txt),
+  [safe fixture after combat](tests/generation/artifacts/s05/restored_loot.png),
+  `Makefile` and this queue and log
+
+### Verification commands
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' unshare -Urn make verify-offline`
+returned 0 with external networking disabled. The full pytest suite reported
+2,632 passed and one skip. The only skip was
+`test_live_postgres_checkpointer_roundtrip` because the offline target
+clears the PostgreSQL DSN. It passed separately. The overlapping focused
+targets are not added to the suite count. An earlier run overlapped a
+probe change and failed the export retry test. One repeat ended on
+SIGTERM. The complete rerun above used the final code.
+The existing `test-generation-integration` target includes 14 release cases.
+Ruff passed on the new Python modules and mypy on the release service.
+Sorted OpenAPI JSON matched BASE.
+
+`unshare -Ucn make test-scene-policy-live test-durable-generation-live`
+passed 14 and 26 cases on isolated PostgreSQL 16.2 with pgvector. The
+separate live checkpoint round trip passed. Cancellation during review
+blocked a competing claim. Lease expiry and retry settled exactly once.
+Missing evidence prevented export and debit. PostgreSQL cases used
+scripted renderer and provider responses.
+
+`make test-generation-integration-live` passed nine cases. After extending
+camera, pose and sound checks all nine passed again in two pytest groups
+of four and five on the final code. Provider replies were simulated.
+`make test-web-export` passed three real worker cases. Safe swatches with
+individual test labels passed separately. The combination passed S04 and
+was held before export. `make test-release-live` passed with a real
+FastAPI server, disposable SQLite, LangGraph, isolated Godot 4.3 X11,
+Web templates and Chromium 161 on loopback. The owner downloaded the
+exact approved Web files, won combat, reloaded, returned and exchanged the
+reward once. Independent changes to the PCK, JS and frozen source and
+removal of the source report each closed playback and download.
+`make test-ir3-pck-live` passed on the same renderer and browser. The
+8,768-byte floor mounted twice. Rollback, missing data, tampering and an
+occupied namespace were exercised on a local fixture server.
+
+### Adjacent bugs noticed (NOT fixed)
+
+BASE and S05 both emit the duplicate preview GET/HEAD operation ID warning.
+The existing assets presign helper still references `datetime.timedelta` on
+the imported class. The existing Google Play uploader remains a placeholder.
+
+### Remaining work
+
+Sampling at ticks 1 and 48 plus available route frames cannot witness every
+choice, late animation, camera transition, sound mix, timing or save state.
+The closed profiles check structured context and actual rendered evidence.
+They do not infer general visual meaning from pixels or classify arbitrary
+speech. Unknown content, unsupported authored modules and historical builds
+without evidence require review and a fresh trusted build. Rehashing the
+full bundle per request adds I/O and memory cost. Losing the private key
+requires new reviews. A reader racing replacement of the same signed file
+may briefly hold delivery. In a separate six-process exercise, every read
+after the writers finished succeeded, including after interrupted first
+key installation. Truncated reports stayed blocked. No games were deleted.
+
+The browser combat plan and outer page were fixtures. Next.js, live models,
+GPU hardware, the opt-in instrumented rig and style suites, real native
+signing, store uploads, MinIO, payments, mail and
+production were not exercised. No material went to an external classifier.
+S06 is the next candidate only after owner acceptance. External release
 remains blocked through acceptance of S08.

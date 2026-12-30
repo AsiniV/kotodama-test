@@ -26,7 +26,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from backend.core import paths
-from backend.services import godot_dispatch, media_inventory
+from backend.services import godot_dispatch, media_inventory, release_policy
 from backend.services.progress_service import get_progress_service
 from backend.services.stage_eta import RunTiming
 from backend.services.web_build import (
@@ -207,8 +207,10 @@ class GodotExportService:
         with TemporaryDirectory() as source, TemporaryDirectory(dir=staging) as temporary:
             project = Path(source) / "project"
             await asyncio.to_thread(godot_dispatch.copy_project, config.project_path.absolute(), project)
+            approval = await asyncio.to_thread(release_policy.require_source, project)
             preset = project / "export_presets.cfg"
-            if web and not preset.exists():  # Workspaces generated before phase 18.
+            add_preset = web and not preset.exists()
+            if add_preset:  # Workspaces generated before phase 18.
                 shutil.copyfile(paths.template_path() / preset.name, preset)
 
             build = Path(temporary) / "build"
@@ -236,6 +238,12 @@ class GodotExportService:
                     raise ValueError(f"Unexpected export artifact: {sibling.name}")
                 if web and sibling.suffix not in {".html", ".js", ".wasm", ".pck", ".json", ".webmanifest", ".css"}:
                     media_inventory.web_image(sibling)
+            if add_preset:
+                preset.unlink()
+            await asyncio.to_thread(
+                release_policy.bind_export, entry, output, project, config.project_path, config.platform,
+                engine=result["version"], expected=approval["snapshot"],
+            )
             output.parent.parent.mkdir(parents=True, exist_ok=True)
             if not output.parent.exists():
                 build.rename(output.parent)
@@ -301,6 +309,8 @@ class GodotExportService:
     async def _process_job(self, job: ExportJob) -> None:
         try:
             result = await self.export_project(job.config)
+            if result.success and not await asyncio.to_thread(release_policy.approved, job.config.output_path):
+                result = ExportResult(success=False, platform=job.config.platform, error_message="STANDARD_ONLY. Request review.")
             if job.run_id and result.success:
                 entry = job.config.output_path
                 module = (job.config.project_path / "data/extensions_3d.json").is_file()
@@ -312,7 +322,9 @@ class GodotExportService:
             result = ExportResult(success=False, platform=job.config.platform, error_message="Exporter failed")
         try:
             if job.run_id:
-                current = await finish_web_build(job.project_id, job.run_id, job.job_id, result.success)
+                current = await finish_web_build(
+                    job.project_id, job.run_id, job.job_id, result.success, entry=job.config.output_path,
+                )
                 if current and result.success and job.timing:
                     await job.timing.published(get_progress_service().clock())
         finally:
@@ -456,6 +468,7 @@ class FastlaneExportService:
                     await asyncio.gather(copy, return_exceptions=True)
                     raise
 
+                approval = await asyncio.to_thread(release_policy.require_source, project)
                 lane = project / "fastlane" / "Fastfile"
                 lane.parent.mkdir(exist_ok=True)
                 lane.unlink(missing_ok=True)
@@ -488,6 +501,10 @@ class FastlaneExportService:
                 if output.resolve() != output:
                     raise ValueError(f"Invalid {ext.upper()} export path")
                 output.parent.mkdir(parents=True, exist_ok=True)
+                await asyncio.to_thread(
+                    release_policy.bind_export, artifact, output, source, source, platform,
+                    engine="fastlane", expected=approval["snapshot"],
+                )
                 artifact.replace(output)
                 return True, f"{ext.upper()} built successfully"
         except Exception as exc:
@@ -602,6 +619,8 @@ end
         track: Literal["internal", "alpha", "beta", "production"] = "internal",
     ) -> tuple[bool, str]:
         """Upload APK to Google Play Store."""
+        if not await asyncio.to_thread(release_policy.approved, apk_path):
+            return False, str(release_policy.ContentHoldError())
         # Implementation would use Google Play Developer API
         # For now, return placeholder
         return True, f"Would upload {apk_path} to {track} track"
@@ -615,7 +634,17 @@ end
         if not self.apple_id:
             return False, "Apple ID not configured"
         
-        # Use altool or Transporter
+        # Never pass a mutable project path to the uploader.
+        try:
+            files = await asyncio.to_thread(release_policy.verified_files, ipa_path, take=ipa_path.name)
+        except release_policy.ContentHoldError as exc:
+            return False, str(exc)
+        with TemporaryDirectory() as folder:
+            checked = Path(folder) / ipa_path.name
+            await asyncio.to_thread(checked.write_bytes, files[ipa_path.name])
+            return await self._send_ipa(checked)
+
+    async def _send_ipa(self, ipa_path: Path) -> tuple[bool, str]:
         try:
             # Try using xcrun altool (deprecated but still works)
             process = await asyncio.create_subprocess_exec(

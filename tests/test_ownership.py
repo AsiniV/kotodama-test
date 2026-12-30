@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from backend.api import export, generation, marketplace
 from backend.core import paths
+from tests.conftest import fixture_export, fixture_review
 from backend.core.config import get_settings
 from backend.main import app
 from backend.models.schemas import LoreEntry, Project
@@ -49,6 +50,7 @@ async def client(ownership_db, bearer_for, tmp_path, monkeypatch):
         source = paths.godot_project_path(project_id)
         source.mkdir(parents=True)
         (source / "game.txt").write_text(user_id)
+        fixture_review(source)
         return {"success": True, "playtest_report": PlaytestReport(success=True, stability_score=100)}
 
     async def status(project_id):
@@ -86,6 +88,7 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor, monkey
         config.output_path.write_text(f"Export requested by {job.user_id}")
         for suffix, data in ((".js", b"game"), (".wasm", b"\0asm"), (".pck", b"GDPC")):
             config.output_path.with_suffix(suffix).write_bytes(data)
+        fixture_export(config.output_path, config.project_path)
         return ExportResult(success=True, platform="web", output_file=config.output_path)
 
     monkeypatch.setattr(queue, "export_project", export_project)
@@ -156,10 +159,16 @@ async def test_fastlane_uses_the_authorized_project(client, bearer_for, monkeypa
         output = paths.project_exports(pid, 2) / f"{pid}.{suffix}"
         assert response.json()[f"{suffix}_path"] == str(output)
         assert build_task.await_args.kwargs["project_path"] == paths.godot_project_path(pid)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"signed")
+        fixture_export(output, paths.godot_project_path(pid), platform)
         params = {f"{suffix}_path": str(output), store_id: "game"}
         assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(1))).status_code == 404
         assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(3))).status_code == 200
         assert upload_task.await_args.kwargs[f"{suffix}_path"] == output
+        output.write_bytes(b"replaced")
+        assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(3))).status_code == 403
+        upload_task.assert_awaited_once()
 
     await client.post(f"{EXPORT}/configure/ios", headers=bearer_for(1),
                       params={"apple_id": "alice", "apple_password": "local"})
@@ -172,6 +181,7 @@ async def test_administrator_can_recover_a_pre_auth_workspace(client, bearer_for
     game = paths.godot_project_path(pid)
     game.mkdir(parents=True)
     (game / "game.txt").write_text("pre-auth project")
+    fixture_review(game)
     url = f"{GEN}/{pid}/download?format=source"
     assert (await client.get(url, headers=bearer_for(1))).status_code == 404
     assert (await client.get(url, headers=bearer_for(2))).status_code == 404
