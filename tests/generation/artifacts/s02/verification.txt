@@ -1,0 +1,94 @@
+S02 local scene admission, 2026-12-30
+BASE 25882aced2d625003584bdba75a6c25367207d2b
+Branch codex/s02-kotodama
+Selected results only. No raw submissions, account data, database URLs, keys or game files.
+Python 3.12.16, pytest 8.3.3, Node v22.23.4. No Godot on PATH.
+All checks used temporary workspaces and isolated network namespaces.
+GPU visibility variables empty. KOTODAMA_TEST_POSTGRES_DSN unset for offline checks.
+
+BASE, before changes
+git fetch origin main
+git merge-base --is-ancestor 7b11d32cbe78fb22a6067aef3a5ab0de432d8107 origin/main
+Exit 0. S01 was merged in #148.
+unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_standard_only.py --tb=short
+48 passed, 6 warnings in 3.06s
+Exit 0. Direct decide() probes allowed UNKNOWN_INTENT, SEXUAL_VIOLENCE and romance of unspecified age.
+
+S02 local checks
+unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_scene_policy.py --tb=short
+70 passed in 0.87s
+Exit 0. Safe multilingual and exclusion cases, neutral signals, dialogue ordering,
+role and metadata handling, blocked routes, classifier faults, cancellation and retry.
+The ASGI fixture uses SQLite, real JWT checks, scripted model responses and a worker spy.
+
+Local timing sample with IP networking isolated and socket.socket.connect patched to raise
+20 passes over SAFE in test_scene_policy.py plus an unknown request, a denied label and
+a boss battle sentence repeated 260 times. Timed content_policy.decide using perf_counter.
+500 local decisions, median 0.064 ms, p95 0.104 ms, max 2.582 ms, 0 socket connects
+Exit 0. These are local observations, not service performance guarantees.
+
+Independent live checks
+Optional pgserver 0.1.4 and platformdirs 4.3.8 installed in a temporary dependency directory.
+PYTHONPATH pointed to that directory. XDG_RUNTIME_DIR and TMPDIR were private.
+PYTEST_ADDOPTS="-p no:platformdirs -rs" avoids loading the host version's pytest plugin.
+unshare -Ucn make test-scene-policy-live
+PostgreSQL 16.2 Unix sockets only
+5 held HTTP requests, max 7.2 ms
+Held: 0 jobs / 0 reservations. Safe control: one matching reservation.
+5 passed, 2 warnings in 3.54s
+Exit 0. Uvicorn used a private Unix socket, lifespan off, real classifier, app routes,
+JWT validation, PostgreSQL, pgvector, Lore, ledger and reservation checks. The worker
+dispatch hint was stubbed. Three fault cases and cancellation/retry used ASGI and
+private PostgreSQL, with injected classifier failures or a stalled classifier.
+
+With KOTODAMA_TEST_POSTGRES_DSN set only for a separate temporary pgserver instance
+in the isolated namespace
+python -m pytest tests/test_orchestration_persistence.py -k live_postgres -q -p no:libtmux
+1 passed, 17 deselected in 0.94s
+Exit 0.
+
+API and static checks
+PYTHONHASHSEED=0 unshare -Urn python -c 'from backend.main import app; import json; print(json.dumps(app.openapi(), sort_keys=True))' | sha256sum
+BASE and S02 934d10771424eb3b3406e844d0fa3d967723dca157c50c46f9a0d8ecbca64eae
+Both warned about the duplicate preview GET/HEAD operation ID.
+mypy --follow-imports=silent backend/services/{scene_policy,content_policy}.py backend/api/content.py
+Success: no issues found in 3 source files
+ruff check backend/services/{scene_policy,content_policy}.py backend/api/content.py tests/generation/{scene_policy_live,test_scene_policy}.py
+All checks passed!
+Ruff diagnostics compared with BASE by code and message in legacy APIs
+generation 9 to 9, lore 7 to 7, marketplace 23 to 23, no new diagnostics.
+
+Offline integration
+During development, stricter secondary sentence parsing held legitimate follow-up
+navigation, crafting and rendering instructions. Intermediate verify-offline runs
+exited 2. Updated the interpreter, keeping existing fixtures and thresholds unchanged.
+unshare -Urn make test-ir3-style
+53 passed, 3 warnings in 3.36s
+Exit 0.
+
+One intermediate parallel suite also reproduced the S01 lease-expiry flake.
+tests/generation/test_durable_generation.py:215 winner.coder.execute.assert_not_awaited()
+AssertionError: Expected mock to not have been awaited. Awaited 1 times.
+No recovery code, thresholds or previously recorded evidence changed.
+unshare -Ucn python -m pytest -q -s -p no:libtmux tests/generation/durable_generation_live.py::test_expired_edit_resumes_checkpoint_and_fences_old_playtest
+1 passed, 6 warnings in 1.06s
+Exit 0. Disposable PostgreSQL and real checkpoint store, scripted providers.
+
+One intermediate run returned CLASSIFIER_UNAVAILABLE on a benign admission in
+test_parallel_recovery_of_terminal_run. Exit 2. The exact stall was not isolated.
+The gate now submits work eagerly before waiting, without copying request-local
+context. The deadline is unchanged at 250 ms. Cancellation and fault checks
+remain in both suites.
+unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_reservation_recovery.py::test_parallel_recovery_of_terminal_run --tb=short
+6 passed in 1.40s
+Exit 0.
+
+Final offline run
+WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+test-prompt-start 181 passed
+11/11 agents produced validated outputs.
+42 frontend and 8 pointer checks passed, 0 skipped
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2542 passed, 1 skipped, 1213 warnings in 142.73s (0:02:22)
+Offline verification complete.
+Exit 0. No S02 test skipped. The single opt-in checkpoint test passed separately above.

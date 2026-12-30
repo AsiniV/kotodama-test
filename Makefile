@@ -11,7 +11,7 @@
         test-ir3-ledger test-ir3-ledger-live test-ir3-web test-ir3-web-live test-ir3-planner-live test-ir3-route test-ir3-route-live test-ir3-zone-change test-ir3-zone-change-live test-ir3-mode test-ir3-mode-live test-ir3-state test-ir3-state-live test-ir3-interact test-ir3-interact-live test-ir3-walk test-ir3-walk-live test-ir3-scene-live test-hybrid-baseline test-prompt-benchmark test-prompt-benchmark-live help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         test-one-prompt-ui test-one-prompt-ui-live test-wizard-lore test-wizard-lore-live test-auto-web-export test-auto-web-export-live test-stage-eta test-stage-eta-live test-durable-generation test-durable-generation-live test-reservation-recovery test-run-history test-run-history-live test-fastlane-workdir \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-scene-policy-live test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
 
 .PHONY: test-ir3-pck test-ir3-pck-live
 .PHONY: test-ir3-projectile test-ir3-projectile-live
@@ -200,6 +200,7 @@ help:
 	@echo "  test-worker-dispatch  Check both Godot routes, timeout and isolation offline"
 	@echo "  test-worker-dispatch-live  Start a Compose worker for HTTP generation, captures and Web download"
 	@echo "  test-worker-sandbox  Validate Godot worker isolation and job limits offline"
+	@echo "  test-scene-policy-live  Check input policy on private HTTP and PostgreSQL sockets (pgserver)"
 	@echo "  test-prompt-start    Check STANDARD_ONLY admission, 2D starts and 3D prompt planning offline"
 	@echo "  test-ir3-planner-live  Check three v3 plans and unsupported mechanics via KOTODAMA_IR3_PLANNER_PORT"
 	@echo "  test-one-prompt-ui   Check the single-description form and project status offline"
@@ -740,8 +741,11 @@ test-player-animation:
 test-player-animation-live:
 	python -m pytest tests/live/player_animation.py -q -s -rs -p no:libtmux
 
+test-scene-policy-live:
+	python -m pytest tests/generation/scene_policy_live.py -q -s -rs -p no:libtmux
+
 test-prompt-start:
-	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py -q -p no:libtmux
+	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py tests/generation/test_scene_policy.py -q -p no:libtmux
 
 test-ir3-planner-live:
 	python -m pytest tests/live/ir3_planner.py -q -s -rs -p no:libtmux

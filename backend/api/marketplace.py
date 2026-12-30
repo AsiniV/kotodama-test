@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from pathlib import Path
 from typing import Optional
 
+from backend.api.content import require_standard
 from backend.api.ownership import CurrentUser
 from backend.core import paths
 from backend.services.marketplace_service import (
@@ -58,6 +59,7 @@ async def submit_module(
     service: MarketplaceService = Depends(get_marketplace_service),
 ):
     """Submit a module to the marketplace."""
+    await require_standard(request.model_dump())
     # In production, module_path would come from file upload
     # For now, we simulate with a test module path under the workspace root
     module_path = paths.workspace_root() / "test_modules" / request.module_id
