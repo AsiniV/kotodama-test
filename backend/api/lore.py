@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from backend.api.auth import Database
+from backend.api.content import require_standard
 from backend.api.ownership import CurrentUser, OwnedCollection, visible_collections
 from backend.models import schemas as models
 
@@ -37,6 +38,7 @@ class LoreSearchResult(BaseModel):
 
 @router.post("/collections", response_model=dict)
 async def create_collection(collection: LoreCollectionCreate, user: CurrentUser, db: Database):
+    await require_standard(collection.model_dump())
     row = models.LoreCollection(user_id=user.id, **collection.model_dump())
     db.add(row)
     await db.flush()
@@ -63,6 +65,7 @@ async def delete_collection(collection: OwnedCollection, db: Database):
 
 @router.post("/collections/{collection_id}/entries", response_model=LoreEntry)
 async def add_entry(collection: OwnedCollection, entry: LoreEntryCreate, db: Database):
+    await require_standard(entry.model_dump())
     row = models.LoreEntry(lore_collection_id=collection.id, entry_metadata=entry.metadata,
                            **entry.model_dump(exclude={"metadata"}))
     db.add(row)
@@ -96,6 +99,7 @@ async def search_collection(collection: OwnedCollection, request: LoreSearchRequ
     
     Uses PGVector to find entries most similar to the query.
     """
+    await require_standard(request.model_dump())
     matches = await get_lore_rag_service().search_entries(collection.id, request.query, request.limit)
     return [
         LoreSearchResult(entry_id=entry.id, name=entry.name, content=entry.content,

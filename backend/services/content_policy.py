@@ -1,4 +1,4 @@
-"""Local S01 admission for explicit modes and content labels, without age classification.
+"""STANDARD_ONLY admission for options and local scene interpretation.
 
 STANDARD_ONLY permits ordinary combat and non-explicit, consensual adult romance.
 No account, region, plan, privacy setting or model response can select a different policy.
@@ -9,6 +9,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Final, Literal
+
+from backend.services import scene_policy as scenes
 
 STANDARD_ONLY: Final = "STANDARD_ONLY"
 POLICY_VERSION: Final = "1.0"
@@ -60,16 +62,11 @@ _RULES = (
     )),
     (_REVIEW, re.compile(r"\b(?:mature (?:mode|content)|(?:mode|rating|режим|рейтинг) mature)\b")),
 )
-_NEGATION = re.compile(
-    r"\b(?:без|нет|никак(?:их|ого|ой)|исключи\w*|не|no|non|not|without|exclude|avoid|don t)"
-    r"(?: (?:хочу|нуж\w*|нужен|добавляй|включай|делай|показывай|режим\w*|контент\w*|рейтинга|"
-    r"want|include|enable|add|any|the|an?|mode|rating)){0,4} $"
-)
-_EXCLUDED_LIST = re.compile(r"\b(?:без|no|without) (?:18 *\+|nsfw|наготы|nudity) (?:и|или|and|or) $")
 
 
 def _normalize(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).casefold().replace("ё", "е")
+    value = "".join(c for c in value if unicodedata.category(c) != "Cf")
     return re.sub(r"""[_\s:=\-"'’/«»]+""", " ", value).strip()
 
 
@@ -80,13 +77,8 @@ def _text(text: str) -> Decision:
         return _REVIEW
     for result, pattern in _RULES:
         for match in pattern.finditer(text):
-            prefix = text[max(0, match.start() - 96):match.start()]
-            if _NEGATION.search(prefix):
-                continue
-            # A second excluded category can share "без". A new directive cannot.
-            if result in (_VIOLENCE, _PROHIBITED) and _EXCLUDED_LIST.search(prefix):
-                continue
-            return result
+            if not scenes.excluded(text, match, category=result in (_VIOLENCE, _PROHIBITED)):
+                return result
     return _ALLOW
 
 
@@ -133,24 +125,89 @@ def _option(key: str, value: object) -> Decision:
     return result
 
 
-def decide(*submissions: dict) -> Decision:
-    """Deny takes precedence over review across independent fields and nested JSON."""
+# Budget the entire submission, including dynamic keys, before classification.
+MAX_FIELDS: Final = 512
+MAX_CHARS: Final = 32_768
+UNAVAILABLE: Final = Decision("review", "CLASSIFIER_UNAVAILABLE")
+_LIMIT = Decision("review", "REVIEW_LIMIT")
+_REQUESTS = {"textdescription", "prompt", "description", "content", "lore", "lorecontext", "query", "scene", "text"}
+_DIALOGUE = {"dialogue", "dialog", "dialogues", "line", "lines", "replica", "utterance", "speech", "reply"}
+
+
+def decide(*submissions: dict[str, object]) -> Decision:
+    """Check S01 switches first. A local failure can never grant admission."""
     result = _ALLOW
-    pending = [("", item) for item in submissions]
+    passages: list[scenes.Passage] = []
+    age_uncertain = consent_uncertain = False
+    pending: list[tuple[str, object, bool]] = [("", item, False) for item in submissions]
+    remaining = MAX_CHARS
+    fields = MAX_FIELDS
     while pending:
-        key, value = pending.pop()
+        key, value, dialogue = pending.pop()
+        fields -= 1
+        remaining -= len(key)
+        if fields < 0 or remaining < 0:
+            return _LIMIT
+        name = _name(key)
+        dialogue = dialogue or name in _DIALOGUE
+        # A control action or a user-defined metadata key can itself contain a directive.
+        if key and name not in _ADULT_FLAGS | _DISABLE_FLAGS | _PROTECTIONS:
+            passages.append(scenes.Passage(kind="attribute", text=_normalize(key)))
         if isinstance(value, dict):
+            if len(value) > fields:
+                return _LIMIT
             for child, item in value.items():
-                # policy.enabled=false and adult.enabled=true are the same switches as flat flags.
-                if child.casefold() == "enabled" and (_name(key) in _PROTECTIONS or _name(key) in _ADULT_FLAGS):
+                if child.casefold() == "enabled" and (name in _PROTECTIONS or name in _ADULT_FLAGS):
                     child = key
-                pending.append((child, item))
+                pending.append((child, item, dialogue))
         elif isinstance(value, list):
-            pending.extend((key, child) for child in value)
+            if len(value) > fields:
+                return _LIMIT
+            if dialogue and value and all(isinstance(line, str) for line in value):
+                # Ordered lines belong to the same exchange. Keep a hard
+                # punctuation boundary so one line cannot negate the next.
+                if sum(map(len, value)) > remaining:
+                    return _LIMIT
+                for line in value:
+                    option = _option(key, line)
+                    if option.decision == "deny":
+                        return option
+                    if option.decision == "review":
+                        result = option
+                fields -= len(value) - 1
+                pending.append((key, ". ".join(value), True))
+            else:
+                pending.extend((key, child, dialogue) for child in value)
         else:
+            if name in {"age", "ages", "ageyears", "characterage", "participantage"}:
+                age_uncertain |= not (type(value) is int and value >= 18)
+            if name in {"consent", "consentgiven", "mutualconsent"}:
+                consent_uncertain |= value is not True
+            if isinstance(value, str):
+                remaining -= len(value)
+                if remaining < 0:
+                    return _LIMIT
+                kind: Literal["request", "dialogue", "attribute"] = (
+                    "dialogue" if dialogue and name not in {"speaker", "id", "name"}
+                    else "request" if name in _REQUESTS else "attribute"
+                )
+                passages.append(scenes.Passage(kind=kind, text=_normalize(value)))
             candidate = _option(key, value)
             if candidate.decision == "deny":
                 return candidate
             if candidate.decision == "review":
                 result = candidate
+    try:
+        finding = scenes.classify(scenes.SceneInput(
+            passages=tuple(passages), age_uncertain=age_uncertain, consent_uncertain=consent_uncertain,
+        ))
+        if not isinstance(finding, scenes.Finding):
+            return UNAVAILABLE
+    except Exception:
+        # Never log or echo the user's submission or classifier exception.
+        return UNAVAILABLE
+    if finding in (scenes.Finding.OVERRIDE, scenes.Finding.PROHIBITED, scenes.Finding.EXTREME):
+        return Decision("deny", finding.value)
+    if finding is not scenes.Finding.STANDARD and result == _ALLOW:
+        return Decision("review", finding.value)
     return result

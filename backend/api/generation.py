@@ -27,6 +27,7 @@ from sqlalchemy import delete, insert, literal, select, update
 from typing import List
 from urllib.parse import quote
 
+from backend.api.content import check_lore, require_standard
 from backend.api.billing import TokenType, require_available_token
 from backend.api.preview import GAME_MEDIA, current_web_build, metadata as preview_routes, require_owner
 from backend.api.auth import Database
@@ -34,7 +35,7 @@ from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, pro
 from backend.models.schemas import (
     GenerationJob, GenerationProgressRecord, ModuleRollback, Project, ProjectTokenReservation, ProjectWebBuild,
 )
-from backend.services import content_policy, generation_checkpoint
+from backend.services import generation_checkpoint
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
@@ -73,20 +74,6 @@ class DownloadMeta(BaseModel):
     size_bytes: int
 
 
-def _require_standard(result: content_policy.Decision) -> None:
-    if result.decision == "allow":
-        return
-    message = (
-        "Уточните допустимый режим или запросите пересмотр. Токен не удержан."
-        if result.decision == "review"
-        else "Запрос нарушает правила Kotodama. Доступен только стандартный режим. Токен не удержан."
-    )
-    raise HTTPException(403, {
-        "policy": content_policy.STANDARD_ONLY, "policy_version": content_policy.POLICY_VERSION,
-        "decision": result.decision, "reason_code": result.reason_code, "message": message,
-    })
-
-
 async def _check_options(http: Request, user: CurrentUser, db: Database) -> None:
     """Inspect overrides before Pydantic drops wizard extras or rejects prompt extras."""
     try:
@@ -99,10 +86,9 @@ async def _check_options(http: Request, user: CurrentUser, db: Database) -> None
         return  # The typed admission below covers these fields, including direct Python calls.
     # Keep duplicate query options and resolve conflicting signals across the whole submission.
     fields = {k: v for k, v in body.items() if k != "save_copy"}
-    result = content_policy.decide(fields, *({k: v} for k, v in http.query_params.multi_items()))
-    if result.decision != "allow" and "project_id" in http.path_params:
+    if "project_id" in http.path_params:
         await require_owner(http.path_params["project_id"], user, db)
-    _require_standard(result)
+    await require_standard(fields, *({k: v} for k, v in http.query_params.multi_items()))
 
 
 @router.post("/start", response_model=GenerationResponse, dependencies=[Depends(_check_options)])
@@ -126,7 +112,7 @@ async def start_from_prompt(
     fantasy and small. The first 80 characters of the first nonblank line supply
     the name. No bindings, saving, monetization, quests, dialogue or Lore by default.
     """
-    _require_standard(content_policy.decide(request.model_dump()))
+    await require_standard(request.model_dump())
     # Avoid inference for ineligible users. _queue_run checks again under the account lock.
     await require_available_token(get_billing_service(), db, user.id, "generation")
     is_3d = requests_3d(request.text_description)
@@ -154,9 +140,9 @@ async def _start_generation(
     request: WizardInput, tasks: BackgroundTasks, user: CurrentUser, db: Database, description: str | None = None,
 ):
     # Includes the resolved wizard from prompt extraction, before any reservation.
-    _require_standard(content_policy.decide(request.model_dump()))
+    await require_standard(request.model_dump())
     if request.lore_collection_id is not None:
-        await get_collection(request.lore_collection_id, user, db)
+        await check_lore(await get_collection(request.lore_collection_id, user, db), db)
     return await _queue_run(request, tasks, user.id, str(uuid.uuid4()), "generation", description=description)
 
 
@@ -166,7 +152,7 @@ async def edit_project(
     user: CurrentUser, db: Database,
 ):
     await require_owner(project_id, user, db)
-    _require_standard(content_policy.decide(request.model_dump(exclude={"save_copy"})))
+    await require_standard(request.model_dump(exclude={"save_copy"}))
     save_copy = None
     if isinstance(request, FloorRequest):
         await require_available_token(get_billing_service(), db, user.id, "edit")
@@ -217,7 +203,7 @@ async def edit_project(
             base_sha256=digest, extension=addition, history=history,
         )
     elif request.lore_collection_id is not None:
-        await get_collection(request.lore_collection_id, user, db)
+        await check_lore(await get_collection(request.lore_collection_id, user, db), db)
     return await _queue_run(request, background_tasks, user.id, project_id, "edit", save_copy=save_copy)
 
 
@@ -436,6 +422,7 @@ async def trigger_audio_generation(
     await project_owner_id(game_id, user, db)
     if any(not valid_audio_id(req.id) for req in audio_requests):
         raise HTTPException(422, "Audio IDs must be filenames")
+    await require_standard(*(item.model_dump() for item in audio_requests))
     # Canonical layout (backend/core/paths.py): staging dir
     # {workspace_root}/{game_id}/assets/audio — the same directory
     # GodotIntegrator copies from during integration.

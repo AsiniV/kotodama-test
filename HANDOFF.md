@@ -175,8 +175,9 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 
 ```text
 [x] S01 — Обязательный запрет 18+ на сервере (DONE)
-[ ] S02 — Семантическая проверка (NEXT)
-[ ] S03–S08 — Pending in order before service opening
+[x] S02 — Смысл запроса и контекст сцены (DONE)
+[ ] S03 — Next candidate after owner acceptance of S02 (NEXT)
+[ ] S04–S08 — Pending in order before service opening
 [ ] S09–S10 — Pending in order
 ```
 
@@ -5432,3 +5433,95 @@ S02 is the next candidate for semantic checks. Explicit markers alone cannot
 classify arbitrary descriptions or generated content. No live readiness claim
 follows from these offline checks. External release remains blocked through
 acceptance of S08.
+
+## S02 — Смысл запроса и контекст сцены (2026-12-30)
+
+### What landed
+
+Started from clean `origin/main` at `25882aced2d625003584bdba75a6c25367207d2b`
+on `codex/s02-kotodama`. Merge #148 contains S01. At BASE, its 48 regressions
+passed but it allowed unknown intent, an unclassified sexual violence label and
+a romance request with explicitly unknown ages.
+
+STANDARD_ONLY now combines S01's option checks with a local, deterministic
+[scene interpreter](backend/services/scene_policy.py). A strict immutable input
+separates free text, dialogue and attributes. A closed set of findings feeds the
+existing allow/review/deny contract. Russian, Armenian and English rules resolve
+negation per predicate, separate chapter and intent boundaries and relate
+participants, reciprocal actions, refusal and the response to a line. Ordinary
+boss battles and first aid have separate readings. Age rating and account
+properties cannot establish the age of participants or override the policy.
+
+The [HTTP gate](backend/api/content.py) holds unclear requests for clarification
+or reconsideration before inference or reservation. Exceptions, invalid findings,
+a 250 ms classifier deadline and over-budget inputs (512 nodes or 32,768 input
+characters per check) also hold admission. No private text or exception is in
+the policy response. There is no remote classifier, model dependency or new
+review queue. Accepted generation still uses the configured generation providers.
+
+Coverage includes prompt starts and 3D previews, raw options, the resolved wizard,
+both edits, submitted audio descriptions and Marketplace submission metadata.
+Lore collection creation, entry writes including metadata and search are checked.
+Start and wizard edit recheck authorized selected Lore, including older entries.
+Dialogue can arrive in descriptions, nested options and Lore. WizardInput has
+a depth setting and there is no separate dialogue submission route. The gate
+does not inspect save payloads or modify existing games, ownership, billing
+transactions, agent contracts, IR schemas or the engine.
+
+### Files touched
+
+- `backend/services/{content_policy,scene_policy}.py`
+- `backend/api/{content,generation,lore,marketplace}.py`
+- [Offline regressions](tests/generation/test_scene_policy.py),
+  [private HTTP and PostgreSQL test](tests/generation/scene_policy_live.py)
+  and [selected output](tests/generation/artifacts/s02/verification.txt)
+- `Makefile` and this queue and log
+
+### Verification commands
+
+`unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_scene_policy.py --tb=short`
+passed 70 checks. Existing `test-prompt-start` includes them in `verify-offline`.
+SQLite, test JWTs and ASGI exercise the mounted APIs with scripted providers and
+worker dispatch. A separate 500-decision probe recorded no socket connects and
+a 2.582 ms maximum. Sorted OpenAPI JSON matched BASE. Ruff passed on the new
+files and the policy service. Mypy passed on both policy services and the gate.
+
+`unshare -Ucn make test-scene-policy-live` passed 5 checks with disposable
+PostgreSQL 16.2 and pgvector. Uvicorn used a private Unix socket with lifespan
+disabled. Five held generation and edit requests took at most 7.2 ms on this
+host. After the refusals and a blocked legacy Lore selection, there were zero
+jobs and reservations and the balance was unchanged. One accepted wizard made
+one reservation with worker dispatch stubbed. Injected faults, timeout, cancellation
+and retry also ran through ASGI against private PostgreSQL. No live model, GPU,
+engine, payment, mail or production service was used.
+
+One intermediate check held a benign request with `CLASSIFIER_UNAVAILABLE`.
+The precise cause was not isolated. The gate now submits to the executor
+before waiting, with the same 250 ms budget. All six parallel reservation
+recovery cases passed on a separate rerun.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+exited 0 with 2,542 Python tests passed, one skipped, 1,213 warnings,
+11/11 mocked agent contracts, 42 frontend tests and eight pointer checks.
+The only skip was `tests/test_orchestration_persistence.py:529`, the live
+checkpoint round trip without `KOTODAMA_TEST_POSTGRES_DSN`. It passed separately
+on disposable PostgreSQL. All 181 checks in `test-prompt-start` passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+One intermediate parallel run reproduced S01's intermittent lease-expiry
+failure in the full suite. The winner called the coder mock again at
+`tests/generation/test_durable_generation.py:215`. The dedicated seven-test
+target passed and the same scenario passed separately on disposable PostgreSQL.
+The cause remains unconfirmed. Both BASE and this tree report the existing
+duplicate preview GET/HEAD operation ID. The Lore vectorization route still
+returns a placeholder response.
+
+### Remaining work
+
+The local grammar has limited linguistic coverage. Unfamiliar wording and
+large collections can require clarification, and indirect formulations can be
+missed. Input checks cannot certify generated dialogue, assets or completed
+games. No change was made to downstream generation transports or the handling
+of already stored private games. S03 is the next candidate after the owner's
+decision on S02. External release remains blocked through acceptance of S08.
