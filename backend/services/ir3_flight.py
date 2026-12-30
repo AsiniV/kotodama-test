@@ -49,7 +49,8 @@ def expand(plan: GamePlan3D) -> GameIRV3:
         for pad in pads:
             edges.append(Transition3D(trigger_id=pad.entity_id, source=source, target=target, action=action))
     return GameIRV3(
-        schema_version=3, flight=profile, start_zone_id=zone, spawn_transform=pads[0].transform,
+        schema_version=3, flight=profile, material_profile=plan.material_profile,
+        start_zone_id=zone, spawn_transform=pads[0].transform,
         zones=[Zone3D(zone_id=zone, transform=_at(0, 0), room=Room3D(width=14, depth=10, height=6))],
         entities=pads,
         mode_graph=ModeGraph3D(

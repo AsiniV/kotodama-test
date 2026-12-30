@@ -476,6 +476,7 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
         schema_version=3,
         zones=zones,
         entities=entities,
+        material_profile=plan.material_profile,
         asset_recipes=sorted(plan.asset_recipes, key=lambda recipe: recipe.asset_id),
         start_zone_id=plan.start_zone_id,
         spawn_transform=spawn,
@@ -621,6 +622,14 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         " only after successful actions. Games with both peaceful and attack modes automatically crossfade"
         " between calm cafe and tense battle music. Do not supply audio, paths or scripts."
     )
+    if schema in (PlannerReply3D, ModelSetReply3D):
+        field = "models" if schema is ModelSetReply3D else "plan"
+        catalog += (
+            f'\nOnly for a requested natural surface style, set {field}.material_profile to '
+            '{"name":"natural"}. For plain static boxes use optional props mapping entity IDs to '
+            'wood, metal or stone. Models use recipe material kinds. Optional bake:true precomputes '
+            'detail. Otherwise omit material_profile to keep ink. Never supply shader code or paths.'
+        )
     client = await llm_client.get_llm_client()
     reply = await client.generate(
         prompt=text,

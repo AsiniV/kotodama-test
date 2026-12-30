@@ -1,0 +1,83 @@
+H53 on Fedora, 2026-12-30
+Initial checkout
+## h48-ir3-stabilization...origin/h48-ir3-stabilization
+af356d107498f1e54523fa078d68e8ea40f973bf
+h53-ir3-materials
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Installed RAM (GiB) 128
+MemTotal:       65450652 kB
+8060S reported VRAM (bytes) 68719476736
+CPU policy performance
+7.3.8-300.fc45.x86_64
+Playwright 1.66.1
+46118a5db03e46cd8dbeb89f84e4c859f97725dea784f6d9670590910c6f5ef0  tests/fixtures/web_budget_v3.json
+528f03c116d8a271d424b236f76ab5ecaad8d4ca8fed4b7c527d2359e243716d  tests/generation/ir3_web_budget_live.js
+9e89d92e136aa79c501edca292eda5a7e2fc1f65aa5a01cc091a3a4977916755  backend/services/godot_v3/ink.gdshader
+a6f330e2631d5a69d284f9abc8d4ee6f27110284e3bb3202d5fc4171610f9332  backend/services/godot_v3/natural.gdshader
+
+Live on local workers and Chromium, selected output
+IR3_WEB_GPU=8060S DRI_PRIME=pci-0000_c9_00_0 /usr/bin/time -v make test-ir3-style-live
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Fedora worker cgroup {'memory.max': '2147483648', 'memory.swap.max': '0', 'pids.max': '128', 'cpu.max': '200000 100000'}
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Style3D: ink
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)', 'pixels': [1182, 665]}
+ink-cafe-far {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.63, 'ribbon_floor': 8.04, 'frames': 90, 'raf_p95_ms': 16.67}
+ink-dungeon-far {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.63, 'ribbon_floor': 8.04, 'frames': 90, 'raf_p95_ms': 16.67}
+Style3D: basic
+basic-cafe-far {'zone': 'cafe', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+basic-dungeon-far {'zone': 'dungeon', 'mode': 'rts', 'player': [0, 0, 0], 'table_px': [100, 50], 'gift_px': [46, 45], 'parcel_floor': 2.81, 'ribbon_floor': 8.5, 'frames': 90, 'raf_p95_ms': 16.67}
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)', 'pixels': [1280, 720]}
+Style3D: natural procedural
+Style3D: natural baked
+3 passed, 26 warnings in 193.03s (0:03:13)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 3:14.59
+Maximum resident set size (kbytes): 448944
+Exit status: 0
+
+Untagged, v1 and golden v2 source trees, including paths and file content
+BASE
+untagged 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v1 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v2 39bd9ceb2c45f4a7224264a424105b95fad9dd7b886e89cf0d2b6e3b10880d6e
+H53
+untagged 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v1 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v2 39bd9ceb2c45f4a7224264a424105b95fad9dd7b886e89cf0d2b6e3b10880d6e
+
+unshare -Urn make test-ir3-style test-ir3-web-budget test-ir3-acceptance
+42 passed, 3 warnings in 2.33s
+16 passed, 9 warnings in 0.63s
+58 passed, 30 warnings in 3.17s
+
+MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+node --test tests/ir3_pointer_lock.test.cjs
+# pass 8
+# fail 0
+11/11 agents produced validated outputs.
+cd frontend && node --test tests/admin-client.test.mjs
+# pass 4
+# fail 0
+cd frontend && node --test tests/one-prompt-ui.test.mjs
+# pass 8
+# fail 0
+cd frontend && node --test tests/wizard-lore.test.mjs
+# pass 7
+# fail 0
+cd frontend && node --test tests/auto-web-export.test.mjs
+# pass 11
+# fail 0
+cd frontend && node --test tests/stage-eta.test.mjs
+# pass 1
+# fail 0
+cd frontend && node --test tests/run-history.test.mjs
+# pass 2
+# fail 0
+cd frontend && node --test tests/game-client.test.mjs tests/billing-ui.test.mjs
+# pass 9
+# fail 0
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2413 passed, 1 skipped, 1207 warnings in 134.69s (0:02:14)
+Offline verification complete.

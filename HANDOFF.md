@@ -301,6 +301,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H50 — Камера от первого лица (DONE)
 [x] H51 — Снаряд и выстрел (DONE)
 [x] H52 — Отдельный PCK как способ доставки (DONE)
+[x] H53 — Материалы дерева, металла и камня (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5274,3 +5275,39 @@ the normal generation, none for the dense fixture.
 Recreating the 07 scene logs `StateMachine: Invalid transition from PLAYING to PLAYING`
 in both runs. The loaded state, operation journal and active timer passed
 the independent check. Core is unchanged. No new H49–H52 issue observed.
+
+## H53 — Материалы дерева, металла и камня (2026-12-30)
+
+### What landed
+
+Started clean on `h48-ir3-stabilization` at `af356d107498f1e54523fa078d68e8ea40f973bf`.
+Worked on `h53-ir3-materials`. H33 ink stays the default. The opt-in v3
+[natural profile](tests/live/artifacts/h53/README.md) binds static props by ID
+and validated GLB parts by material kind. Three shared paints use a fixed
+shader and optional 128 × 128 noise tile. H32 geometry stays unchanged.
+
+### Files touched
+
+Makefile, HANDOFF, v3 schemas, planner, profile matching, validator,
+[builder and materials](backend/services/godot_v3/), style fixture, pixel
+checks, H53 offline and live tests and [evidence](tests/live/artifacts/h53/).
+
+### Verification commands
+
+`unshare -Urn make test-ir3-style test-ir3-web-budget test-ir3-acceptance`
+passed 42, 16 and 58 tests. Untagged, v1 and golden v2 trees matched BASE.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+[passed](tests/live/artifacts/h53/verification.txt) 2,413 Python tests, 11/11
+mocked contracts, 42 UI and eight pointer checks. Only live PostgreSQL skipped.
+
+`/usr/bin/time -v make test-ir3-style-live` passed 3/3 on Fedora 45,
+Ryzen AI Max+ 395 and Radeon 8060S with isolated Blender and Godot 4.3.
+Chromium 161 WebGL 2 [showed](tests/live/artifacts/h53/report.json) the
+palette, roughness, metallic, noise depth, scale, seed and baked detail.
+Walk, RTS and combat each held 16.67 ms frame p95 at 1280 × 720.
+ZIP growth over fresh ink was 3,334 bytes procedural and 11,362 baked.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new gameplay defect observed. Ruff reported the same 81 findings
+as BASE in the pre-existing Python files touched here.

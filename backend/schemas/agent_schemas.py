@@ -723,6 +723,7 @@ def require_2d_ir(data: Any) -> None:
     # without silently turning an untagged 3D world into an empty 2D game.
     world_fields = {
         "zones", "start_zone_id", "spawn_transform", "mode_graph", "ledger", "player_combat", "asset_recipes",
+        "material_profile",
     }
     if isinstance(data, Mapping) and world_fields.intersection(data):
         raise UnsupportedGameIRVersionError("3D world fields require schema_version 3")
@@ -862,6 +863,33 @@ class AssetRotation3D(Vector3):
     z: _Degrees
 
 
+HexColor3D = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
+_UnitInterval = Annotated[float, Field(ge=0, le=1)]
+
+
+class Surface3D(_IR3Model):
+    """Two sRGB endpoints. Noise is the modulation depth around their midpoint."""
+
+    palette: list[HexColor3D] = Field(min_length=2, max_length=2)
+    roughness: _UnitInterval
+    metallic: _UnitInterval
+    noise: _UnitInterval
+    scale: float = Field(default=1, ge=0.25, le=4)
+
+
+class NaturalMaterials3D(_IR3Model):
+    name: Literal["natural"]
+    seed: int = Field(default=53, ge=0, le=65535)
+    bake: bool = False
+    props: dict[WorldId, Literal["wood", "metal", "stone"]] = Field(default_factory=dict, max_length=MAX_IR3_ENTITIES)
+    wood: Surface3D = Surface3D(palette=["#632807", "#EFA252"], roughness=0.64, metallic=0, noise=0.93)
+    metal: Surface3D = Surface3D(palette=["#165E9B", "#DDFAFF"], roughness=0.32, metallic=0.82, noise=0.90)
+    stone: Surface3D = Surface3D(palette=["#403A40", "#C9BFB0"], roughness=0.94, metallic=0, noise=0.90)
+
+
+MaterialProfile3D = Literal["ink"] | NaturalMaterials3D
+
+
 class AssetMaterial3D(_IR3Model):
     kind: Literal["wood", "metal", "ceramic", "glass", "stone", "plastic", "rubber", "fabric"]
     color_index: int = Field(ge=0, le=7)
@@ -894,7 +922,7 @@ class AssetRecipe(_IR3Model):
     dimensions_m: AssetSize3D
     rotation_degrees: AssetRotation3D
     pivot: AssetOffset3D = Field(description="Origin in meters from the unrotated bounding box center.")
-    palette: list[Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]] = Field(min_length=1, max_length=8)
+    palette: list[HexColor3D] = Field(min_length=1, max_length=8)
     materials: list[AssetMaterial3D] = Field(min_length=1, max_length=8)
     collision: Literal["none", "box", "capsule", "convex_hull"]
     seed: int = Field(ge=0, le=2_147_483_647)
@@ -1232,6 +1260,7 @@ class GameIRV3(_IR3Model):
     zones: list[Zone3D] = Field(min_length=1, max_length=MAX_IR3_ZONES)
     entities: list[Entity3D] = Field(default_factory=list, max_length=MAX_IR3_ENTITIES)
     asset_recipes: AssetRecipes3D = Field(default_factory=list)
+    material_profile: MaterialProfile3D = "ink"
     start_zone_id: WorldId
     spawn_transform: LocalTransform3D = Field(description="Player spawn relative to start_zone_id.")
     mode_graph: ModeGraph3D | None = None
@@ -1322,6 +1351,7 @@ class GamePlan3D(_IR3Model):
     zones: list[WorldId] = Field(min_length=1, max_length=MAX_IR3_ZONES)
     entities: list[PlannedEntity3D] = Field(max_length=MAX_IR3_ENTITIES)
     asset_recipes: AssetRecipes3D = Field(default_factory=list)
+    material_profile: MaterialProfile3D = "ink"
     actions: list[PlannedAction3D] = Field(max_length=MAX_IR3_ENTITIES)
     transitions: list[PlannedDoor3D] = Field(max_length=MAX_IR3_TRANSITIONS)
     ledger: Ledger3D | None = None
@@ -1334,6 +1364,10 @@ class GamePlan3D(_IR3Model):
     rts: bool = False
     build: Build3D | None = None
     progression: Progression3D | None = None
+
+    def gameplay(self) -> "GamePlan3D":
+        """Keep exact route matching independent of paint. Validate the full IR before building."""
+        return self.model_copy(update={"material_profile": "ink"})
 
 
 class CafeLoop3D(_IR3Model):
@@ -1376,6 +1410,7 @@ class HybridLoop3D(_IR3Model):
 
 
 class ModelSet3D(_IR3Model):
+    material_profile: MaterialProfile3D = "ink"
     room: WorldId
     table: WorldId
     tool: WorldId
