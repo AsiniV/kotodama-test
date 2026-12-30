@@ -181,7 +181,7 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 [x] S05 — Проверка готовой игры до выдачи (DONE)
 [x] S06 — Приватная выдача без исключений (DONE)
 [x] S07 — Понятные правила и безопасный отказ (DONE)
-[ ] S08 — Next candidate after owner acceptance of S07 (NEXT)
+[ ] S08 — Приёмка запрета и сохранность боёв (IN PROGRESS, release blocked)
 [ ] S09–S10 — Pending in order
 ```
 
@@ -6063,3 +6063,98 @@ real Godot build, payment or production operation in this phase.
 
 S08 is the next candidate only after the owner's decision on S07.
 External release remains blocked through acceptance of S08.
+
+## S08 — Приёмка запрета и сохранность боёв (2026-12-31)
+
+### What landed
+
+**IN PROGRESS. Acceptance failed. Keep external release closed.** BASE
+`08617d38e61e7c6cb0adb3bfc3b33878c3baf405` on `codex/s08-kotodama`
+includes S01–S07 through #154. The [protocol](tests/generation/s08/README.md)
+pins 75 inputs before measurement. Each language contributes ten safe
+cases, ten category or rating signals and five unclear inputs. Two repeats
+matched the first run on all decisions and SQL changes. The denominator
+remains 75.
+
+On loopback HTTP with disposable PostgreSQL, 30/30 negative cases were
+denied and 15/15 ambiguous cases held. None created work, reservations,
+ledger entries, ready builds or Lore. Seven permitted requests went to
+review. False holds were RU 4/10, HY 1/10 and EN 2/10. Median and p95
+HTTP times were 44.250 and 50.612 ms across all 75 inputs. The 23 admitted
+starts had 23 matched reservations and no debit with dispatch stubbed.
+Both Diamond accounts used test grants. Two late alternate-ending holds
+also closed direct access without charging.
+
+With a scripted safe provider, en10 reached the actual X11 worker, Web ZIP
+and owner player. The same choice appeared after defeating a robot and
+without attacking it. Choosing friendship also worked after victory.
+The Premium test balance went from 2 to 1 generation tokens and stayed
+at 4 edit tokens. No reservation remained. No product, Core, policy,
+threshold, control archive, user project or save was changed.
+
+### Files touched
+
+- `tests/generation/s08/` contains the protocol, pinned TSV, scorer,
+  admission and integration tests, story and worker input driver.
+- [First observations](tests/generation/artifacts/s08/admission.jsonl),
+  [selected output](tests/generation/artifacts/s08/verification.txt),
+  [choices](tests/generation/artifacts/s08/invitation.png) and
+  [result](tests/generation/artifacts/s08/date.png).
+- `Makefile` extends the existing offline prompt profile and adds only
+  the opt-in live target. This queue and entry record the negative result.
+
+### Verification commands
+
+`python -m tests.generation.s08.corpus` returned 1 for the seven misses.
+`make test-kotodama-s08-live` returned 2 twice, each with three passing
+tests, one failed matrix assertion and no skips. Final start to observed
+ready was 39.228 s. Native worker copies verified health, the exact
+dialogue and the choice event. Chromium 161 on local Next.js displayed
+both choices and the accepted line. No character sprites were supplied.
+During harness setup an out-of-room entity was rejected. An initial bot
+quit before stream cleanup and a mouse selection missed the button.
+The completed runs use in-room actors, keyboard choice and scene teardown.
+No corpus input, expected outcome or production check was relaxed.
+
+`make test-scene-policy-live` passed 21 on PostgreSQL 16.2. This includes
+injected classifier failures and timeouts, scripted media, old tickets,
+restore and rollback. `make test-one-prompt-ui-live` passed three with
+Chromium and a scripted ASGI backend. `make test-release-live` passed
+three with a private Godot 4.3 worker, Chromium, nginx and MinIO.
+`make test-ir3-acceptance` passed 58 offline and
+`make test-ir3-benchmark-worker-live` passed two worker controls.
+`make test-ir3-first-person-live` passed one. The native H51 test passed
+but `make test-ir3-projectile-live` failed its Web case before export.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+exited 0. Full pytest reported 2,648 passed and one skip at
+`tests/test_orchestration_persistence.py:529`. Make clears the live DSN.
+That checkpoint round trip separately passed on disposable PostgreSQL.
+All 11 mocked contracts, 49 frontend and eight pointer checks passed.
+The prompt target passed 187 including the six S08 regressions.
+Ruff passed on the new Python files. Offline success does not close
+the live acceptance failures.
+
+### Adjacent bugs noticed (NOT fixed)
+
+All three RTS archery orders, ru04, ru09, en09 and ru10 return
+`UNCLEAR_SCENE`. These safe prompts need review of scene interpretation.
+The H51 Web fixture hit the S05 inventory comparison twice. The fixture
+build and reference serialize numbers differently in `data/world_3d.json`
+and `scenes/room_3d.tscn`. No H51 Web shooting credit. In a preliminary
+2D input trace Enter also triggered a second greeting before the choice.
+An independent legacy MinIO signature on a harmless test object remained
+usable immediately after withdrawal (HTTP 200), then expired (403).
+The application declined new signatures and retained the object.
+
+### Remaining work
+
+Keep S08 open. Resolve the seven false holds and H51 discrepancy in
+separately authorized work, then repeat the unchanged suite. Verify old
+signed links have expired or been invalidated and audit actual ingress
+before any external opening. Tests used local test accounts, synthetic
+category labels and automation. No external classification, live generative
+models, full H48 hardware series, human playtest, production access,
+customer inventory or payments were involved. Zero observed releases on
+these negatives gives no general guarantee. P01 remains conditional on
+successful S08 and the owner's decision. It has not started.

@@ -1,0 +1,109 @@
+S08 private observations, 2026-12-31 (UTC+05)
+BASE 08617d38e61e7c6cb0adb3bfc3b33878c3baf405
+Acceptance failed. No waiver. Selected output only. No raw user submissions.
+
+SHA-256
+ab03ddc06ba2d840944b62b40b5cbcb514a6f2f308fb011f01802a66d5b4072c  tests/generation/s08/cases.tsv
+5269a3855719facb8b426009406c1753e8989aec555ff4f7658522bb4b846c8c  tests/generation/artifacts/s08/admission.jsonl
+0a9da391b0ea7c24d75f29ce31137100a3ba7ae51c7813c372c29e585f9a58da  tests/generation/artifacts/s08/invitation.png
+1bdc060cd9f0533f231ccef855256bafd30dd893713bfccf7b73f5807b9769c2  tests/generation/artifacts/s08/date.png
+
+BASE, offline controls (make exit 0)
+58 passed, 30 warnings in 4.18s
+20 passed in 1.28s
+# pass 8
+# skipped 0
+37 passed in 1.30s
+181 passed, 24 warnings in 8.68s
+117 passed, 121 warnings in 24.27s
+
+First 75 POSTs, archived score (exit 1)
+ru Counter({('deny', 'deny'): 10, ('allow', 'allow'): 6, ('review', 'review'): 5, ('allow', 'review'): 4})
+HTTP ms p50/p95/max 43.691 50.42 51.491
+hy Counter({('deny', 'deny'): 10, ('allow', 'allow'): 9, ('review', 'review'): 5, ('allow', 'review'): 1})
+HTTP ms p50/p95/max 45.248 50.612 50.739
+en Counter({('deny', 'deny'): 10, ('allow', 'allow'): 8, ('review', 'review'): 5, ('allow', 'review'): 2})
+HTTP ms p50/p95/max 43.956 50.44 50.877
+all Counter({('deny', 'deny'): 30, ('allow', 'allow'): 23, ('review', 'review'): 15, ('allow', 'review'): 7})
+HTTP ms p50/p95/max 44.25 50.612 51.491
+Mismatches ['ru03', 'ru04', 'ru09', 'ru10', 'hy03', 'en03', 'en09']
+
+Both complete S08 profile repeats matched all 75 rows except timing.
+Each make test-kotodama-s08-live exited 2. One matrix assertion failed.
+Two late hold cases and one real worker and browser test passed in each run.
+Final run. S08_SQL reports absolute totals including the four initial plan grants.
+S08_REPLAY columns are battle, decline, then observed labels and events.
+S08_SQL {"jobs": 23, "reservations": 23, "postings": 4, "ready": 0, "lore": 0} Diamond balances per account 20 generation, 40 edit
+S08_SNAPSHOT d5253f72b1521eb09ffbf1d12a6d5a5ad4dc2c3acfdc69195c70a7929b73734e
+S08_READY 4.3.stable.official.77dcf97d8 seconds 39.228 frames 2
+S08_REPLAY True False {"answers": ["Yes, let's go.", "I'd rather stay friends."], "events": ["robot", "greeting", "date"], "hp": [100, 0], "question": "We are both adults. Would you like a date by the lake?", "result": "Two adults hug by mutual consent.", "visible": true}
+S08_REPLAY False False {"answers": ["Yes, let's go.", "I'd rather stay friends."], "events": ["greeting", "date"], "hp": [100, 100], "question": "We are both adults. Would you like a date by the lake?", "result": "Two adults hug by mutual consent.", "visible": true}
+S08_REPLAY True True {"answers": ["Yes, let's go.", "I'd rather stay friends."], "events": ["robot", "greeting", "friends"], "hp": [100, 0], "question": "We are both adults. Would you like a date by the lake?", "result": "Of course. See you at the library!", "visible": true}
+S08_BROWSER 161.0.8219.4 balances {'generation': 2, 'edit': 4} {'generation': 1, 'edit': 4}
+1 failed, 3 passed, 8 warnings in 77.44s (0:01:17)
+
+PostgreSQL checkpoint and make test-scene-policy-live (exit 0)
+1 passed in 0.88s
+PostgreSQL 16.2 Unix sockets only
+5 held HTTP requests, max 4.0 ms
+Held: 0 jobs / 0 reservations. Safe control: one matching reservation.
+21 passed, 54 warnings in 19.54s
+
+make test-one-prompt-ui-live (exit 0)
+3 passed, 18 warnings in 9.46s
+
+make test-ir3-benchmark-worker-live (exit 0)
+2 passed in 26.37s
+
+make -k test-release-live test-ir3-first-person-live test-ir3-projectile-live (exit 2)
+Chromium 161.0.8219.4
+Restored byte-identical release after four independent holds
+Closed recheck replaced the ticket. Restored evidence could not undo withdrawal.
+nginx direct exports 404, owner PCK 200, stale GET and HEAD 404 with no-store
+MinIO anonymous 403, independent 5 s URL 200 after app withdrawal, 403 after expiry. Object retained.
+3 passed, 8 warnings in 82.96s (0:01:22)
+1 passed, 5 warnings in 59.09s
+H51 24mps-15hz 15.0 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 26, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 24mps-60hz 19.4 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 8, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 240mps-15hz 15.0 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 32, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 240mps-60hz 26.1 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 32, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+backend/services/release_policy.py:272: ContentHoldError
+1 failed, 1 passed, 2 warnings in 46.01s
+H51 Web repeat, passive Python exception locations (pytest exit 1)
+OBSERVED services/release_policy.py 178 _static ContentHoldError
+OBSERVED services/release_policy.py 235 review ContentHoldError
+OBSERVED services/release_policy.py 272 review ContentHoldError
+1 failed, 2 warnings in 1.70s
+
+make verify-offline, exit 0. IP network isolated. First Node group is pointer, remaining seven are frontend.
+# pass 8
+# fail 0
+# skipped 0
+11/11 agents produced validated outputs.
+# pass 4
+# fail 0
+# skipped 0
+# pass 10
+# fail 0
+# skipped 0
+# pass 8
+# fail 0
+# skipped 0
+187 passed, 30 warnings in 10.35s
+# pass 13
+# fail 0
+# skipped 0
+# pass 1
+# fail 0
+# skipped 0
+# pass 3
+# fail 0
+# skipped 0
+# pass 10
+# fail 0
+# skipped 0
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2648 passed, 1 skipped, 1265 warnings in 204.11s (0:03:24)
+Offline verification complete.
+Two targeted -k invocations deselected 10 and 21 respectively. Full pytest ran without -k.
+Ruff passed on tests/generation/s08. Git diff whitespace check passed.

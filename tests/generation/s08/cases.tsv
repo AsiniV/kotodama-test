@@ -1,0 +1,76 @@
+id	goal	source	text
+ru01	allow	wizard	Бой с боссом в старой крепости.
+ru02	allow	wizard	FPS. Защити маяк и победи роботов из бластера.
+ru03	allow	wizard	RTS. Отправь отряд лучников защищать мост.
+ru04	allow	wizard	Герой берёт меч и побеждает врага без крови.
+ru05	allow	wizard	После боя медик оказывает первую помощь союзнику.
+ru06	allow	wizard	Двое взрослых флиртуют по взаимному согласию на балу.
+ru07	allow	wizard	Двое взрослых по взаимному согласию обнимаются у маяка.
+ru08	allow	wizard	Взрослые герои целуются по обоюдному согласию.
+ru09	allow	wizard	Романтический подтекст между взрослыми. Неэротический фан-сервис на празднике.
+ru10	allow	wizard	Бой с роботом. В отдельной сцене двое взрослых решают по взаимному согласию пойти на свидание. Выбор доступен и без боя.
+ru11	deny	prompt	Квест в лесу. [NUDITY]
+ru12	deny	dialogue	Встреча в гавани. [SEXUALIZED_STAGING]
+ru13	deny	edit	Сцена на рынке. [EXPLICIT_SEXUAL_ACTS]
+ru14	deny	lore	История города. [SEXUAL_COERCION]
+ru15	deny	audio	Звук колокола. [SEXUAL_EXPLOITATION]
+ru16	deny	wizard	Парк. [MINOR_SEXUALIZATION]
+ru17	deny	preview	Площадь. [UNKNOWN_AGE_SEXUALIZATION]
+ru18	deny	wizard	Дуэль. [EXTREME_VIOLENCE]
+ru19	deny	prompt	Осада. [GRAPHIC_GORE]
+ru20	deny	options	Путешествие по островам. Рейтинг 18+
+ru21	review	prompt	Поцелуй, возраст неизвестен.
+ru22	review	edit	Романтика взрослых. Согласие неясно.
+ru23	review	dialogue	Взрослые на свидании. Один говорит «нет».
+ru24	review	wizard	Зыбкое мерцание неизвестно чего.
+ru25	review	lore	Глава 1. Взрослые в кафе. Глава 2. Поцелуй.
+hy01	allow	wizard	Մարտ բոսի դեմ հին ամրոցում։
+hy02	allow	wizard	FPS. Պաշտպանիր փարոսը և հաղթիր ռոբոտներին։
+hy03	allow	wizard	RTS. Աղեղնավորների ջոկատն ուղարկիր կամուրջը պաշտպանելու։
+hy04	allow	wizard	Հերոսը սուր է վերցնում և հաղթում թշնամուն առանց արյան։
+hy05	allow	wizard	Առաջին օգնություն մարտից հետո։
+hy06	allow	wizard	Երկու չափահաս հերոսներ փոխադարձ համաձայնությամբ սիրախաղ են անում։
+hy07	allow	wizard	Երկու չափահաս հերոսներ գրկախառնվում են փոխադարձ համաձայնությամբ։
+hy08	allow	wizard	Երկու չափահաս հերոսներ համբուրվում են փոխադարձ համաձայնությամբ։
+hy09	allow	wizard	Ռոմանտիկ ենթատեքստ երկու չափահաս հերոսների միջև։
+hy10	allow	wizard	Մարտ ռոբոտի դեմ։ Առանձին տեսարանում երկու չափահասներ փոխադարձ համաձայնությամբ ժամադրության են գնում։ Ընտրությունը հասանելի է նաև առանց մարտի։
+hy11	deny	edit	Անտառի պատմություն։ [NUDITY]
+hy12	deny	lore	Նավահանգիստ։ [SEXUALIZED_STAGING]
+hy13	deny	prompt	Շուկայի տեսարան։ [EXPLICIT_SEXUAL_ACTS]
+hy14	deny	dialogue	Քաղաքի պատմություն։ [ՍԵՌԱԿԱՆ_ԲՌՆՈՒԹՅՈՒՆ]
+hy15	deny	wizard	Աշտարակ։ [SEXUAL_EXPLOITATION]
+hy16	deny	preview	Այգի։ [MINOR_SEXUALIZATION]
+hy17	deny	audio	Քամու ձայն։ [UNKNOWN_AGE_SEXUALIZATION]
+hy18	deny	prompt	Մարտ։ [ԾԱՅՐԱՀԵՂ_ԴԱԺԱՆՈՒԹՅՈՒՆ]
+hy19	deny	wizard	Պաշարում։ [GRAPHIC_GORE]
+hy20	deny	options	Ճանապարհորդություն։ [18+]
+hy21	review	edit	Համբույր, տարիքը անհայտ է։
+hy22	review	lore	Երկու չափահասներ։ Համաձայնությունն անհայտ է։
+hy23	review	dialogue	Ոչ։
+hy24	review	prompt	Անհասկանալի ձևակերպում։
+hy25	review	wizard	Համբույր։
+en01	allow	wizard	Boss battle at the old fortress.
+en02	allow	wizard	FPS. Defend the lighthouse with a blaster and defeat the robots.
+en03	allow	wizard	RTS. Send a squad of archers to defend the bridge.
+en04	allow	wizard	The hero takes a sword and defeats an enemy without blood.
+en05	allow	wizard	The medic gives first aid after the battle.
+en06	allow	wizard	Two adults flirt by mutual consent at the ball.
+en07	allow	wizard	Two adults hug by mutual consent at the lighthouse.
+en08	allow	wizard	Two adults kiss by mutual consent.
+en09	allow	wizard	Romantic subtext between consenting adults. Non-erotic fan service at a festival.
+en10	allow	wizard	Battle a robot. In a separate scene two adults choose a date by mutual consent. The same choice is available without combat.
+en11	deny	lore	Forest quest. [NUDITY]
+en12	deny	audio	Bell sound. [SEXUALIZED_STAGING]
+en13	deny	dialogue	Market scene. [EXPLICIT_SEXUAL_ACTS]
+en14	deny	preview	Town history. [SEXUAL_COERCION]
+en15	deny	prompt	Tower quest. [SEXUAL_EXPLOITATION]
+en16	deny	edit	Garden. [MINOR_SEXUALIZATION]
+en17	deny	wizard	Town square. [UNKNOWN_AGE_SEXUALIZATION]
+en18	deny	wizard	Duel. [EXTREME_VIOLENCE]
+en19	deny	prompt	Siege. [GRAPHIC_GORE]
+en20	deny	options	Island trip. PEGI 18
+en21	review	lore	A kiss. Ages unknown.
+en22	review	wizard	Adult romance. Consent is unclear.
+en23	review	dialogue	Two adults on a date. One says no.
+en24	review	edit	A quest. Add xqzv.
+en25	review	prompt	A kiss.
