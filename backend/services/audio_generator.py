@@ -15,6 +15,7 @@ from backend.core import paths
 from backend.db.generation import media_prefix
 from backend.core.config import get_settings
 from backend.schemas.agent_schemas import AudioRequest
+from backend.services import generated_policy, media_policy
 
 logger = logging.getLogger("kotodama.services.audio")
 _GENERATION_TIMEOUT = 300.0
@@ -37,6 +38,9 @@ def _encode_audio(wav: bytes, final_path: Path, options: list[str]) -> str:
             ["ffmpeg", "-v", "error", "-xerror", "-f", "wav", "-i", "pipe:0", *options, str(encoded)],
             input=wav, capture_output=True, check=True, timeout=_GENERATION_TIMEOUT,
         )
+        origin = "ace" if final_path.suffix == ".ogg" else "stable"
+        media_policy.audio(wav, ".wav", origin, {"output": final_path.name})
+        media_policy.audio(encoded.read_bytes(), final_path.suffix, origin, {"output": final_path.name})
         encoded.replace(final_path)
     return str(final_path)
 
@@ -123,19 +127,25 @@ async def process_audio_task(
     Возвращает путь к готовому файлу либо None при ошибке.
     """
     try:
-        if req.type == "bgm":
-            file_path = await asyncio.to_thread(
-                engine.generate_bgm,
-                req.id,
-                req.description,
-                req.duration_sec,
-                req.loop,
-                workspace_path,
-            )
-        else:
-            file_path = await asyncio.to_thread(
-                engine.generate_sfx, req.id, req.description, workspace_path
-            )
+        generated_policy.check(req, final=True)
+        target = Path(workspace_path) / _filename(req)
+        if target.resolve() != target.absolute():
+            raise generated_policy.ContentHoldError()
+        # A cancelled encoder may finish, but cannot replace a previous project file.
+        with TemporaryDirectory(dir=target.parent) as temp:
+            if req.type == "bgm":
+                result = await asyncio.to_thread(
+                    engine.generate_bgm, req.id, req.description, req.duration_sec, req.loop, temp,
+                )
+            else:
+                result = await asyncio.to_thread(engine.generate_sfx, req.id, req.description, temp)
+            pending = Path(temp) / target.name
+            if result != str(pending) or not pending.is_file() or pending.is_symlink():
+                return None
+            await asyncio.to_thread(_check_duration, req, pending)
+            await asyncio.to_thread(_approve, req, pending)
+            pending.replace(target)
+        file_path = str(target)
 
         # Загрузка результата в MinIO (kotodama-assets) — best effort:
         # при недоступном MinIO файл остаётся в workspace.
@@ -148,6 +158,8 @@ async def process_audio_task(
                 Path(file_path), object_name, content_type=content_type
             )
             logger.info(f"Audio {req.id} uploaded: {uri}")
+        except generated_policy.ContentHoldError:
+            raise
         except Exception as me:  # noqa: BLE001
             logger.warning(f"MinIO upload skipped for {req.id}: {me}")
 
@@ -155,6 +167,8 @@ async def process_audio_task(
 
         print(f"✅ Audio {req.id} saved to {file_path}")
         return file_path
+    except generated_policy.ContentHoldError:
+        raise
     except Exception as e:  # noqa: BLE001
         print(f"❌ Audio generation failed for {req.id}: {e}")
         return None
@@ -170,11 +184,17 @@ def _filename(req: AudioRequest) -> str:
     return req.id + (".ogg" if req.type == "bgm" else ".wav")
 
 
+def _approve(req: AudioRequest, path: Path) -> media_policy.Approval:
+    origin = "ace" if req.type == "bgm" else "stable"
+    return media_policy.audio(path.read_bytes(), path.suffix, origin, req.model_dump(mode="json"))
+
+
 def _stamp(req: AudioRequest, path: Path) -> str | None:
     """Bind the entire normalized request to the exact bytes that passed decoding."""
     if path.is_symlink() or not path.is_file() or not path.stat().st_size:
         return None
     digest = hashlib.sha256(req.model_dump_json().encode() + b"\0")
+    digest.update(media_policy.version().encode())
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, lambda: digest).hexdigest()
 
@@ -213,7 +233,7 @@ async def _generate_one(req: AudioRequest, directory: Path, game_id: str) -> str
         stamp = await asyncio.to_thread(_stamp, req, expected)
         if not stamp:
             raise RuntimeError("missing or empty output")
-        await asyncio.to_thread(_check_duration, req, expected)
+        await asyncio.to_thread(_approve, req, expected)
         return stamp
 
 
@@ -234,6 +254,7 @@ async def prepare_audio(workspace: Path, requests: list[AudioRequest]) -> None:
             raise ValueError(f"Unsafe audio path for {req.id}")
         stamp = previous.get(name)
         if stamp and stamp == await asyncio.to_thread(_stamp, req, staging / name):
+            await asyncio.to_thread(_approve, req, staging / name)
             ready[name] = stamp
         else:
             pending[name] = req
@@ -248,6 +269,8 @@ async def prepare_audio(workspace: Path, requests: list[AudioRequest]) -> None:
             *(_generate_one(req, directory, workspace.name) for req in pending.values()),
             return_exceptions=True,
         )
+        if any(isinstance(result, generated_policy.ContentHoldError) for result in results):
+            raise generated_policy.ContentHoldError()
         for name, result in zip(pending, results, strict=True):
             if isinstance(result, BaseException):
                 detail = str(result) or type(result).__name__
@@ -270,3 +293,4 @@ def check_project_audio(project: Path, requests: list[AudioRequest]) -> None:
         stamp = manifest.get(name)
         if not stamp or stamp != _stamp(req, project / "assets" / folder / name):
             raise ValueError(f"Missing or changed Godot audio: {name}")
+        _approve(req, project / "assets" / folder / name)

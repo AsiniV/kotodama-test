@@ -403,6 +403,8 @@ class GeneratedAsset(_AnimatedSprite):
     prompt_used: str
     provider: Literal["local", "fal", "replicate"]
     generated_at: datetime
+    # Integrity only, never an authorization. Pre-S04 inputs have no expected digests.
+    media_sha256_v1: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def check_player_sprite(self):

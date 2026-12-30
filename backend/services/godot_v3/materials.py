@@ -1,12 +1,13 @@
 """One periodic noise field per project. Rocks use a precoloured version for both quality levels."""
 
+import io
 import json
 from pathlib import Path
 
 from backend.schemas.agent_schemas import GameIRV3, NaturalMaterials3D
 
 
-def _bake(root: Path, profile: NaturalMaterials3D) -> None:
+def tiles(profile: NaturalMaterials3D) -> dict[str, bytes]:
     import numpy as np
     from PIL import Image, ImageColor
 
@@ -24,14 +25,22 @@ def _bake(root: Path, profile: NaturalMaterials3D) -> None:
         t = t * t * (3 - 2 * t)
         rows = grid[:, i] * (1 - t) + grid[:, j] * t
         tile += weight * (rows[i] * (1 - t[:, None]) + rows[j] * t[:, None])
+    result = {}
+
+    def add(name: str, pixels: np.ndarray) -> None:
+        buffer = io.BytesIO()
+        Image.fromarray(np.rint(pixels).astype("uint8")).save(buffer, "PNG")
+        result[name] = buffer.getvalue()
+
     if profile.bake:
-        Image.fromarray(np.rint(tile * 255).astype("uint8")).save(root / "grain.png")
+        add("grain.png", tile * 255)
     if profile.rocks:
         low, high = np.array([ImageColor.getrgb(color) for color in profile.stone.palette])
         # Bake contrast into the rock tile so even StandardMaterial3D needs just one sample.
         blend = 0.5 + profile.stone.noise * np.clip(2 * (tile - 0.5), -0.5, 0.5)
         rgb = low + (high - low) * blend[:, :, None]
-        Image.fromarray(np.rint(rgb).astype("uint8")).save(root / "rock.png")
+        add("rock.png", rgb)
+    return result
 
 
 def stage(project: Path, ir: GameIRV3) -> None:
@@ -45,4 +54,5 @@ def stage(project: Path, ir: GameIRV3) -> None:
     root = project / "data"
     (root / "materials_3d.json").write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
     if profile.bake or profile.rocks:
-        _bake(root, profile)
+        for name, data in tiles(profile).items():
+            (root / name).write_bytes(data)

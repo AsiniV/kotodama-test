@@ -26,7 +26,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from backend.core import paths
-from backend.services import godot_dispatch
+from backend.services import godot_dispatch, media_inventory
 from backend.services.progress_service import get_progress_service
 from backend.services.stage_eta import RunTiming
 from backend.services.web_build import (
@@ -234,6 +234,8 @@ class GodotExportService:
             for sibling in build.iterdir():
                 if sibling != entry and not sibling.name.startswith(entry.stem + "."):
                     raise ValueError(f"Unexpected export artifact: {sibling.name}")
+                if web and sibling.suffix not in {".html", ".js", ".wasm", ".pck", ".json", ".webmanifest", ".css"}:
+                    media_inventory.web_image(sibling)
             output.parent.parent.mkdir(parents=True, exist_ok=True)
             if not output.parent.exists():
                 build.rename(output.parent)

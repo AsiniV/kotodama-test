@@ -14,6 +14,7 @@ from pathlib import Path
 
 from backend.core import paths
 from backend.services import blender_protocol as protocol
+from backend.services import generated_policy
 from backend.services.blender_dispatch import check_profile
 from backend.services.godot_v3.geometry import Model
 
@@ -91,6 +92,7 @@ def read_bundle(folder: Path, model: Model, version: str | None = None) -> tuple
     model.check_glb(data)
     if version is not None and report.keys() - expected.keys() != {"source_sha256"}:
         raise ValueError("Unexpected cached metadata")
+    generated_policy.check(report, final=True)
     return report, data
 
 
@@ -132,6 +134,8 @@ class ModelCache:
             if target.is_symlink() or target.exists():
                 try:
                     report, data = read_bundle(target, model, self.version)
+                except generated_policy.ContentHoldError:
+                    raise  # A policy hold is not cache corruption. Never evict or rerender around it.
                 except (ValueError, OSError, RuntimeError):
                     # Evict only this key, without following a bad link.
                     with tempfile.TemporaryDirectory(dir=self.directory) as temp:

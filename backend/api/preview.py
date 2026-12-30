@@ -19,6 +19,7 @@ from backend.core import paths
 from backend.core.config import get_settings
 from backend.models.schemas import GenerationJob, ModuleRollback, ProjectWebBuild, User
 from backend.schemas.api_schemas import WebExportStatus
+from backend.services import generated_policy, media_inventory
 from backend.services.billing_service import get_billing_service
 from backend.services.web_build import complete_bundle, complete_module_bundle, save_key, web_entry
 
@@ -261,6 +262,12 @@ async def game_file(
     if build in {"flat", "legacy"} and not any(filename.startswith(e.stem + ".") for e in entries):
         raise HTTPException(404, "Game file not found")
 
+    if path.suffix in {".png", ".ico", ".svg"}:
+        try:
+            checked = media_inventory.web_image(path)
+        except generated_policy.ContentHoldError as exc:
+            raise HTTPException(403, str(exc)) from None
+        return Response(checked, media_type=GAME_MEDIA[path.suffix], headers=PLAYBACK_HEADERS)
     if path.suffix == ".html":
         if path not in entries:
             raise HTTPException(404, "Game file not found")

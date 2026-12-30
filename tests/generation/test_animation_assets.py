@@ -17,6 +17,13 @@ from backend.services.ir_validator import validate_game_ir
 
 @pytest.fixture
 def renderer(monkeypatch):
+    # The scripted renderer is a stand-in for both local inference and review.
+    # Recognize only the exact neutral tiles it returns to this fixture.
+    from backend.services import media_policy
+
+    tiles = set()
+    original = media_policy._frame_allowed
+    monkeypatch.setattr(media_policy, "_frame_allowed", lambda frame: frame.tobytes() in tiles or original(frame))
     graphs = {}
     uploads = []
     failures = {}
@@ -61,6 +68,8 @@ def renderer(monkeypatch):
                 first = image.crop((0, 0, 48, 48))
                 image.paste(image.crop((48, 0, 96, 48)), (0, 0))
                 image.paste(first, (48, 0))
+        for x in range(0, image.width, 48):
+            tiles.add(image.crop((x, 0, x + 48, 48)).convert("RGBA").tobytes())
         data = io.BytesIO()
         image.save(data, format="PNG")
         return httpx.Response(200, content=data.getvalue())

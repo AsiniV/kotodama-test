@@ -477,6 +477,8 @@ async def produce_glb(
         report, data = await render_box(model.box_recipe() if model else recipe, timeout=timeout)
         if model:
             data = model.compose(data)
+            if not cache:
+                model.check_glb(data)
             report.update(source_sha256=report["sha256"], sha256=hashlib.sha256(data).hexdigest(),
                           size=len(data), dimensions_m=model.size, pivot_m=model.pivot, collision_owner="room")
         check_candidate()

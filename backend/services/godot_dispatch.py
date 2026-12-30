@@ -3,18 +3,25 @@ import asyncio
 import shutil
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from backend.core.config import get_settings
 from backend.services import godot_protocol as wire
+from backend.services import media_inventory
 
 
 def copy_project(source: Path, destination: Path) -> None:
     if source.resolve() != source or not source.is_dir():
         raise ValueError("Invalid Godot project")
-    shutil.copytree(source, destination, symlinks=True,
-                    ignore=shutil.ignore_patterns(".git", ".godot", "__pycache__"))
-    if any(path.is_symlink() for path in destination.rglob("*")):
-        raise ValueError("Symlink in Godot project")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as temp:
+        private = Path(temp) / "checked"
+        shutil.copytree(source, private, symlinks=True,
+                        ignore=shutil.ignore_patterns(".git", ".godot", "__pycache__"))
+        if any(path.is_symlink() for path in private.rglob("*")):
+            raise ValueError("Symlink in Godot project")
+        media_inventory.check(private)
+        private.rename(destination)
 
 
 async def dispatch(project: Path, output: Path, timeout: int, **job) -> dict:
@@ -25,6 +32,7 @@ async def dispatch(project: Path, output: Path, timeout: int, **job) -> dict:
         from backend.services.godot_v3 import check_module_snapshot
 
         await asyncio.to_thread(check_module_snapshot, project)
+    await asyncio.to_thread(media_inventory.check, project)
     deadline = time.time() + budget
     try:
         # The worker stops the process at the deadline. Allow its final diagnostics to arrive.

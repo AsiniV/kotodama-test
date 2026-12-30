@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional, Literal
 import httpx
 from backend.core.config import get_settings
+from backend.services import generated_policy, media_policy
 from backend.schemas.agent_schemas import AssetPrompt, GeneratedAsset
 from datetime import datetime
 
@@ -59,6 +60,7 @@ class ImageGenerationService:
             Tuple of (saved_file_path, metadata_dict)
         """
         provider = provider or self.default_provider
+        generated_policy.check({"prompt": prompt, "negative_prompt": negative_prompt})
         
         try:
             if provider == "local":
@@ -70,6 +72,8 @@ class ImageGenerationService:
             else:
                 raise ValueError(f"Unknown provider: {provider}")
                 
+        except generated_policy.ContentHoldError:
+            raise
         except Exception as e:
             # Try fallback providers if primary fails
             logger.warning(f"Primary provider {provider} failed: {e}. Trying fallback...")
@@ -77,12 +81,16 @@ class ImageGenerationService:
             if provider != "local":
                 try:
                     return await self._generate_local(prompt, negative_prompt, width, height, steps, cfg_scale, seed)
+                except generated_policy.ContentHoldError:
+                    raise
                 except Exception as local_err:
                     logger.error(f"Local fallback also failed: {local_err}")
             
             if provider not in ["fal", "local"]:
                 try:
                     return await self._generate_fal(prompt, negative_prompt, width, height)
+                except generated_policy.ContentHoldError:
+                    raise
                 except Exception as fal_err:
                     logger.error(f"Fal fallback also failed: {fal_err}")
             
@@ -135,6 +143,7 @@ class ImageGenerationService:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = output_dir / f"generated_{timestamp}.png"
             
+            media_policy.image(image_data, "local", {"prompt": prompt, "negative_prompt": negative_prompt})
             with open(output_path, "wb") as f:
                 f.write(image_data)
             
@@ -201,6 +210,7 @@ class ImageGenerationService:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = output_dir / f"generated_{timestamp}.png"
             
+            media_policy.image(img_response.content, "fal", {"prompt": prompt, "negative_prompt": negative_prompt})
             with open(output_path, "wb") as f:
                 f.write(img_response.content)
             
@@ -282,6 +292,7 @@ class ImageGenerationService:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = output_dir / f"generated_{timestamp}.png"
             
+            media_policy.image(img_response.content, "replicate", {"prompt": prompt, "negative_prompt": negative_prompt})
             with open(output_path, "wb") as f:
                 f.write(img_response.content)
             
@@ -339,6 +350,8 @@ class ImageGenerationService:
                 
                 generated_assets.append(asset)
                 
+            except generated_policy.ContentHoldError:
+                raise
             except Exception as e:
                 logger.error(f"Failed to generate asset for slot {prompt_config.style}: {e}")
                 # Continue with other assets even if one fails

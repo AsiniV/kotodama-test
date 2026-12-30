@@ -154,6 +154,16 @@ def offline_audio(monkeypatch, audio_http):
         header = b"OggS" if output.suffix == ".ogg" else b"RIFF"
         output.write_bytes(header + kwargs["input"][:64] + str(args[1:-1]).encode())
 
+    # The mock encoder above emits a header and arguments, no real audio packets.
+    # Simulate the independent media decoder for these exact synthetic outputs.
+    decode = audio.media_policy._decode_audio
+
+    def decode_fixture(data, suffix):
+        if data.startswith((b"OggSRIFF", b"RIFFRIFF")) and b"pipe:0" in data:
+            return bytes(16000), 8000
+        return decode(data, suffix)
+
+    monkeypatch.setattr(audio.media_policy, "_decode_audio", decode_fixture)
     run = Mock(side_effect=ffmpeg)
     monkeypatch.setattr(audio, "subprocess", SimpleNamespace(run=run))
     return run

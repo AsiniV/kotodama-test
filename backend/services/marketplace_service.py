@@ -13,6 +13,8 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from backend.core import paths
+from backend.services import generated_policy, media_inventory
+from backend.services.generated_policy import ContentHoldError
 
 
 class ModuleMetadata(BaseModel):
@@ -313,6 +315,7 @@ class MarketplaceService:
         self.minio_service = minio_service
         self.scanner = GDScriptSecurityScanner()
         self.modules: dict[str, MarketplaceModule] = {}
+        self._media: dict[str, str] = {}
     
     async def submit_module(
         self,
@@ -333,6 +336,12 @@ class MarketplaceService:
         if not (module_path / "module.gd").exists():
             return False, "Module must contain module.gd entry point"
         
+        try:
+            generated_policy.check(metadata, final=True)
+            fingerprint = media_inventory.check(module_path, upload=True)
+        except ContentHoldError as exc:
+            return False, str(exc)
+
         # Run security scan
         scan_result = self.scanner.scan_module(module_path, metadata.module_id)
         
@@ -377,11 +386,17 @@ class MarketplaceService:
             else:
                 shutil.copy2(item, dest)
         
+        try:
+            media_inventory.check(module_storage_path, upload=True, expected=fingerprint)
+        except ContentHoldError as exc:
+            return False, str(exc)
+
         # Upload to MinIO if available
         if self.minio_service:
             await self._upload_to_minio(module_storage_path, metadata.module_id)
         
         self.modules[metadata.module_id] = module_entry
+        self._media[metadata.module_id] = fingerprint
         
         return True, f"Module '{metadata.name}' submitted successfully"
     
@@ -478,6 +493,12 @@ class MarketplaceService:
         
         return results
     
+    def _check_media(self, module_id: str) -> None:
+        if module_id not in self._media:
+            raise ContentHoldError()
+        generated_policy.check(self.modules[module_id].metadata, final=True)
+        media_inventory.check(self.storage_path / module_id, upload=True, expected=self._media[module_id])
+
     async def download_module(self, module_id: str, user_id: str) -> tuple[bool, str]:
         """Download a module (simulated)."""
         module = self.modules.get(module_id)
@@ -488,6 +509,10 @@ class MarketplaceService:
         if not module.metadata.is_published:
             return False, "Module is not published"
         
+        try:
+            self._check_media(module_id)
+        except ContentHoldError as exc:
+            return False, str(exc)
         # Update download count
         module.metadata.downloads += 1
         
@@ -510,6 +535,10 @@ class MarketplaceService:
         if not module.security_scan.passed:
             return False, "Module must pass security scan before publishing"
         
+        try:
+            self._check_media(module_id)
+        except ContentHoldError as exc:
+            return False, str(exc)
         module.metadata.is_published = True
         module.metadata.updated_at = datetime.utcnow()
         
