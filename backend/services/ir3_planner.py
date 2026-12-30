@@ -630,6 +630,12 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
             'wood, metal or stone. Models use recipe material kinds. Optional bake:true precomputes '
             'detail. Otherwise omit material_profile to keep ink. Never supply shader code or paths.'
         )
+        if schema is PlannerReply3D:
+            catalog += (
+                '\nFor a requested static rock without a model use a props value {"kind":"rock",'
+                '"quality":"simple"} or quality "triplanar" for world projection. The stone surface '
+                'scale sets tile repeats per metre (0.25 to 4, default 1).'
+            )
     client = await llm_client.get_llm_client()
     reply = await client.generate(
         prompt=text,

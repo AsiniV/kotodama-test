@@ -302,6 +302,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H51 — Снаряд и выстрел (DONE)
 [x] H52 — Отдельный PCK как способ доставки (DONE)
 [x] H53 — Материалы дерева, металла и камня (DONE)
+[x] H54 — Трипланарный материал для скал (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5311,3 +5312,38 @@ ZIP growth over fresh ink was 3,334 bytes procedural and 11,362 baked.
 
 No new gameplay defect observed. Ruff reported the same 81 findings
 as BASE in the pre-existing Python files touched here.
+
+## H54 — Трипланарный материал для скал (2026-12-30)
+
+### What landed
+
+Started clean on `h53-ir3-materials` at `b3e636b5836905ce70d7f610b554307e2bac4e92`.
+Worked on `h54-ir3-triplanar`. Static rock IDs opt into world projection
+through H53. Both qualities share one bevelled mesh and tile. Simple UV is
+the default and the fallback. The same Web ZIP accepts `?rock_quality=simple`.
+
+### Files touched
+
+Makefile, HANDOFF, v3 schema, planner, [builder and shaders](backend/services/godot_v3/),
+style fixture, material probe, pixel checks, `tests/test_ir3_triplanar.py`
+and [H54 evidence](tests/live/artifacts/h54/README.md).
+
+### Verification commands
+
+`unshare -Urn make test-ir3-style test-ir3-web-budget test-ir3-acceptance`
+passed 53, 16 and 58 checks. Untagged, v1 and golden v2 trees matched BASE.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+[passed](tests/live/artifacts/h54/verification.txt) 2,424 Python tests, 11/11
+mocked contracts, 42 UI and eight pointer checks. Only live PostgreSQL skipped.
+
+`/usr/bin/time -v make test-ir3-style-live` passed 4/4 on Fedora 45 with
+isolated Godot 4.3 and Chromium 161 on Radeon 8060S. Across three sizes,
+yaw and non-uniform scaling on two slopes, [tile correlation](tests/live/artifacts/h54/report.json)
+was at least 0.9913 at one and two repeats/m. Mean seam step fell from
+24.86 to 7.77/255, though the 35° row rose from 4.70 to 7.80.
+Both qualities had 16.67 ms frame p95. Removing the shader reproduced simple.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No new gameplay defect observed. Ruff reported the same 71 pre-existing
+findings in the schema, v3 builder and planner as at BASE.

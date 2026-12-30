@@ -117,6 +117,7 @@ class _Scene:
         *,
         visible: bool = True,
         feet: bool = False,
+        rock: bool = False,
     ) -> None:
         # A single physical root owns the IR transform. Both children use the same local origin and dimensions.
         if size:
@@ -141,7 +142,8 @@ class _Scene:
         offset = [f"position = Vector3(0, {center}, 0)"] if feet else []
         self.node("Collision", "CollisionShape3D", parent, *offset, f'shape = SubResource("Shape3D{index}")')
         if visible:
-            self.node("Visual", "MeshInstance3D", parent, *offset, f'mesh = SubResource("Mesh{index}")')
+            self.node("Visual", "MeshInstance3D", parent, *offset, f'mesh = SubResource("Mesh{index}")',
+                      *(['script = ExtResource("Rock")'] if rock else []))
 
     def room(
         self, parent: str, room: Room3D, scale: Vector3, yaw_degrees: int = OVERHEAD_YAW, *, islands: bool = False,
@@ -227,7 +229,7 @@ class _Scene:
 
     def entity(
         self, entity: Entity3D, body: str, parent: str, *, player: bool = False, action: str = "",
-        model: Model | None = None,
+        model: Model | None = None, rock: bool = False,
     ) -> str:
         kind = {"actor": "CharacterBody3D", "static": "StaticBody3D", "rigid": "RigidBody3D",
                 "trigger": "Area3D", "entry": "Marker3D"}
@@ -274,6 +276,7 @@ class _Scene:
                 None if body == "actor" else (1, 1, 1),
                 feet=True,
                 visible=entity.components.visible,
+                rock=rock,
             )
         if combat:
             self.node(
@@ -669,7 +672,7 @@ def _scene(
     # Main owns the session views. A door loads only the target zone, even on the way back.
     main = zone_id is None
     zone = next(z for z in ir.zones if z.zone_id == (zone_id or ir.start_zone_id))
-    zone_scripts = {"Interactable", "Combat", "Model", "Pickup"}
+    zone_scripts = {"Interactable", "Combat", "Model", "Pickup", "Rock"}
     if any(e.zone_id == zone.zone_id and e.components.brain for e in ir.entities):
         zone_scripts.update(("Walk", "Brain", "Rig", "ClipControl"))
     workshop = bool(ir.build and ir.build.requires_defeat)
@@ -718,11 +721,12 @@ def _scene(
     actions = {rule.entity_id: "exchange" for rule in ir.ledger.exchanges} if ir.ledger else {}
     if ir.ledger and (order := ir.ledger.order):
         actions.update({order.station_id: "cook", order.customer_id: "serve"})
+    rocks = ir.material_profile.rocks if ir.material_profile != "ink" else {}
     for entity in ir.entities:
         if entity.zone_id == zone.zone_id:
             body = entity.components.body or inferred.get(entity.entity_id, "static")
             path = scene.entity(entity, body, parent, action=actions.get(entity.entity_id, ""),
-                                model=models.get(entity.entity_id))
+                                model=models.get(entity.entity_id), rock=entity.entity_id in rocks)
             if ir.flight:
                 # The trigger origin is the top of its solid island. No continuous floor spans the gap.
                 point = entity.transform.position
@@ -899,6 +903,10 @@ def _build_candidate(
     bases = []
     if ir.material_profile != "ink":
         bases.extend(("natural_3d.gd", "natural.gdshader"))
+        if rocks := ir.material_profile.rocks:
+            scripts["Rock"] = "rock_3d.gd"
+            if any(rock.quality == "triplanar" for rock in rocks.values()):
+                bases.append("rock.gdshader")
     if ir.flight:
         bases.extend((scripts["Walk"], scripts["GameModeManager"]))
         scripts.update(Walk="flight_3d.gd", GameModeManager="flight_mode_3d.gd")

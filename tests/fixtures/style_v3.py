@@ -1,4 +1,6 @@
-"""A metric comparison room in two zones. Reuse H31 recipes and H21 controls."""
+"""Metric comparison rooms. Reuse H31 recipes and H21 controls."""
+
+import math
 
 from backend.schemas.agent_schemas import GameIRV3, ModelSet3D
 from backend.services import model_set
@@ -131,3 +133,41 @@ def natural(**options):
         "props": {f"dungeon_{kind}": kind for kind in ("wood", "metal", "stone")},
         **options,
     }
+
+
+def rock_room(quality="triplanar", density=1) -> GameIRV3:
+    """Nine copies. Top face centres differ by whole tiles on each of three slopes."""
+    data = rooms().model_dump()
+    data["zones"] = [dict(data["zones"][0], room={"width": 14, "depth": 11, "height": 3})]
+    data["asset_recipes"] = []
+    data["player_combat"]["melee"] = None
+    graph = data["mode_graph"]
+    graph["modes"] = [m for m in graph["modes"] if m["mode_id"] != "combat"]
+    graph["transitions"] = [e for e in graph["transitions"] if e["trigger_id"] == "map_cafe"]
+    entities = data["entities"] = [e for e in data["entities"] if e["entity_id"] in ("map_cafe", "ally_cafe")]
+    data["spawn_transform"]["position"]["x"] = 6
+    for entity in entities:
+        entity["transform"]["position"]["x"] = 6
+    bindings = {}
+    for i, (x, size, yaw) in enumerate(((-4, 1.4, 0), (0, 2.0, 25), (4, 2.4, -17))):
+        for z, pitch, roll in ((-3, 35, 0), (0, 0, 0), (3, 0, -50)):
+            key = f"rock_{i}_{z}"
+            bindings[key] = {"kind": "rock", "quality": quality}
+            height, depth = (0.65 * size, 0.9 * size) if z else (size, size)
+            # Tilt about the top centre, keeping it at (x, 1, z) on both sloped rows.
+            position = {
+                "x": x + height * math.sin(math.radians(roll)),
+                "y": 1 - height * math.cos(math.radians(pitch or roll)) if z else 0,
+                "z": z - height * math.sin(math.radians(pitch)),
+            }
+            transform = {
+                "position": position, "scale": {"x": size, "y": height, "z": depth},
+                "rotation_degrees": {"x": pitch, "y": 0 if z else yaw, "z": roll},
+            }
+            entities.append({
+                "zone_id": "cafe", "entity_id": key, "transform": transform, "components": {"body": "static"},
+            })
+    data["material_profile"] = natural(props=bindings)
+    ir = GameIRV3.model_validate(data)
+    ir.material_profile.stone.scale = density
+    return ir

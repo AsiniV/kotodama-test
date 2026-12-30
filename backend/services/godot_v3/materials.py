@@ -1,19 +1,19 @@
-"""H53. One fixed-size noise tile per project, shared across every natural surface."""
+"""One periodic noise field per project. Rocks use a precoloured version for both quality levels."""
 
 import json
 from pathlib import Path
 
-from backend.schemas.agent_schemas import GameIRV3
+from backend.schemas.agent_schemas import GameIRV3, NaturalMaterials3D
 
 
-def _bake(path: Path, seed: int) -> None:
+def _bake(root: Path, profile: NaturalMaterials3D) -> None:
     import numpy as np
-    from PIL import Image
+    from PIL import Image, ImageColor
 
     # Periodic value noise. Sample at texel centres and wrap the last cell into
     # the first, so repeated material coordinates never cross a hard seam.
     size = 128
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(profile.seed)
     tile = np.zeros((size, size))
     for cells, weight in ((8, 0.50), (16, 0.26), (32, 0.16), (64, 0.08)):
         grid = rng.random((cells, cells))
@@ -24,7 +24,14 @@ def _bake(path: Path, seed: int) -> None:
         t = t * t * (3 - 2 * t)
         rows = grid[:, i] * (1 - t) + grid[:, j] * t
         tile += weight * (rows[i] * (1 - t[:, None]) + rows[j] * t[:, None])
-    Image.fromarray(np.rint(tile * 255).astype("uint8")).save(path)
+    if profile.bake:
+        Image.fromarray(np.rint(tile * 255).astype("uint8")).save(root / "grain.png")
+    if profile.rocks:
+        low, high = np.array([ImageColor.getrgb(color) for color in profile.stone.palette])
+        # Bake contrast into the rock tile so even StandardMaterial3D needs just one sample.
+        blend = 0.5 + profile.stone.noise * np.clip(2 * (tile - 0.5), -0.5, 0.5)
+        rgb = low + (high - low) * blend[:, :, None]
+        Image.fromarray(np.rint(rgb).astype("uint8")).save(root / "rock.png")
 
 
 def stage(project: Path, ir: GameIRV3) -> None:
@@ -37,5 +44,5 @@ def stage(project: Path, ir: GameIRV3) -> None:
     data["models"] = {r.owner_id: [m.kind for m in r.materials] for r in ir.asset_recipes}
     root = project / "data"
     (root / "materials_3d.json").write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
-    if profile.bake:
-        _bake(root / "grain.png", profile.seed)
+    if profile.bake or profile.rocks:
+        _bake(root, profile)
