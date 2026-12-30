@@ -21,6 +21,10 @@ func _ready() -> void:
 	var model := get_node_or_null("Model") as Node3D
 	if model == null:
 		return # H30 rejected the imported GLB.
+	_attach_rig(model)
+
+
+func _attach_rig(model: Node3D) -> void:
 	var skeleton := Skeleton3D.new()
 	skeleton.name = "Skeleton3D"
 	model.add_child(skeleton)
@@ -41,7 +45,7 @@ func _ready() -> void:
 		player.add_animation_library(&"", clips)
 	var error := _rig_error(skeleton, player)
 	if not error.is_empty():
-		push_error("Rejected rig at %s (%s): %s" % [get_path(), source.resource_path, error])
+		push_error("Rejected rig at %s (%s): %s" % [get_path(), source.resource_path if source else "built-in", error])
 		model.free()
 		return
 	for i in range(1, BONES.size()):

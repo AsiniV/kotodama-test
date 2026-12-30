@@ -1,0 +1,25 @@
+2026-12-30 17:28:55,147 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-01 won  38.253
+2026-12-30 17:29:29,451 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-02 won  39.1
+2026-12-30 17:30:09,848 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-03 won  43.5
+2026-12-30 17:30:54,504 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-04 won  112.366
+2026-12-30 17:32:44,112 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-05 won  43.321
+2026-12-30 17:33:27,315 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-06 won  29.689
+2026-12-30 17:33:57,285 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-07 won  28.297
+2026-12-30 17:34:25,510 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-08 won  60.743
+2026-12-30 17:35:26,455 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-09 won  43.048
+2026-12-30 17:36:12,401 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-10 won  126.211
+1 passed, 62 warnings in 565.19s (0:09:25)
+	Exit status: 0

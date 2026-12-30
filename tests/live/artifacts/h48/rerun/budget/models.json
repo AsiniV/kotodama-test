@@ -1,0 +1,63 @@
+{
+  "project_id": "7a202e3b-d35e-44ba-9304-a633e5ae8bd9",
+  "bundles": [
+    {
+      "file": "res://models/hero/model.glb",
+      "bindings": [
+        "player"
+      ],
+      "resource_id": "e2d3c8cda00fa9fefcb4f6586f8cdbf5d93916b78ad436ddf1f670c55db896bd",
+      "version": "Blender 4.5.18 LTS",
+      "cache_key": "270690b1368581a39c2be0f890349ef1494f1869179e7fa973179f6dd9431883",
+      "cache_hit": false,
+      "generator": 1,
+      "sha256": "8fbf0192d19553478c40f0d1d66f5f7a084e64465596dff6cb7d38123e96c06b",
+      "size": 2804
+    },
+    {
+      "file": "res://models/rig_Mira/model.glb",
+      "bindings": [
+        "Mira",
+        "worker_a",
+        "worker_b"
+      ],
+      "resource_id": "dccd13d8b2e4a8ab76df0fd83d49ebd2cdd7206b038339fc41df81ed53adc6e5",
+      "version": "Blender 4.5.18 LTS",
+      "cache_key": "16f1c40807b78b0236c4f0953804027b7f1102f48f1bd57efaf5ea1c7ae7a14a",
+      "cache_hit": false,
+      "generator": 1,
+      "sha256": "8fbf0192d19553478c40f0d1d66f5f7a084e64465596dff6cb7d38123e96c06b",
+      "size": 2804
+    },
+    {
+      "file": "res://models/table_10/model.glb",
+      "bindings": [
+        "table_10",
+        "table_11",
+        "table_12",
+        "table_13",
+        "table_14",
+        "table_15",
+        "table_16",
+        "table_17",
+        "table_18",
+        "table_19",
+        "table_20",
+        "table_21",
+        "table_4",
+        "table_5",
+        "table_6",
+        "table_7",
+        "table_8",
+        "table_9"
+      ],
+      "resource_id": "13145c9e99633a0674c7a516443333214ca28d866f550eb38498df2dd28e12dc",
+      "version": "Blender 4.5.18 LTS",
+      "cache_key": "e84e8271159fcb7373c32ea681a66c90c36ad8f49f6635fe6510a36905fa1e73",
+      "cache_hit": false,
+      "generator": 1,
+      "sha256": "9240723c6f7778251020ece3c03a89b7160836a674528107dafc6c95f9b64640",
+      "size": 2408
+    }
+  ]
+}

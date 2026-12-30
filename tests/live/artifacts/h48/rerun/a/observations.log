@@ -1,0 +1,25 @@
+2026-12-30 17:19:24,183 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-01 won  39.432
+2026-12-30 17:19:59,300 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-02 won  39.398
+2026-12-30 17:20:40,104 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-03 won  43.8
+2026-12-30 17:21:24,939 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-04 won  112.461
+2026-12-30 17:23:14,650 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-05 won  43.328
+2026-12-30 17:23:57,890 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-06 won  29.593
+2026-12-30 17:24:27,750 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-07 won  28.798
+2026-12-30 17:24:56,486 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-08 won  60.391
+2026-12-30 17:25:57,079 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+hyb-09 won  42.799
+2026-12-30 17:26:42,843 - httpx - INFO - HTTP Request: POST http://localhost:8000/api/v1/generation/start-prompt "HTTP/1.1 200 OK"
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)', 'pixels': [1280, 720]}
+hyb-10 won  126.546
+1 passed, 62 warnings in 567.23s (0:09:27)
+	Exit status: 0

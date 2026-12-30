@@ -266,6 +266,9 @@ def validate_game_ir(
                 err("combat.missing_melee", "player_combat.melee", "player combat requires a melee attack")
             if not attack:
                 err("combat.missing_mode", "mode_graph", "player combat requires a character mode allowing attack")
+        if model.player_clips and (model.asset_recipes or model.flight or not model.player_combat
+                                   or not model.player_combat.melee or model.player_combat.projectile):
+            err("clips.binding", "player_clips", "built-in clips require the melee player without external models")
         order = model.ledger.order if model.ledger else None
         station = model.entities[entity_ids[order.station_id]] if order and order.station_id in entity_ids else None
         workers = {e.entity_id for e in model.entities if e.components.brain == "worker"}
@@ -379,6 +382,17 @@ def validate_game_ir(
                 if order.recipe_id not in recipes:
                     err("order.unknown_recipe", "ledger.order.recipe_id", f"unknown recipe {order.recipe_id!r}")
                 check_resource(order.payment.resource_id, "ledger.order.payment.resource_id", "currency")
+                if order.follow_up and (order.follow_up.order_id == order.order_id or order.after_visit
+                                        or ledger.rewards or model.progression):
+                    err("order.follow_up", "ledger.order.follow_up", "use a distinct order ID without reward chains")
+                if order.after_visit and (
+                    not model.build or order.after_visit not in zone_ids or order.after_visit == model.start_zone_id
+                    or not station or station.zone_id != model.start_zone_id or not graph
+                    or not any(edge.target.zone_id == order.after_visit
+                               and isinstance(edge.condition, RuntimeFlag3D)
+                               and edge.condition.flag == model.build.object_id for edge in graph.transitions)
+                ):
+                    err("order.after_visit", "ledger.order.after_visit", "expected a build-gated trip from the cafe")
                 for field, body in (("station_id", "static"), ("customer_id", "actor")):
                     key = getattr(order, field)
                     entity = owners.get(key)

@@ -10,6 +10,8 @@ var scales := []
 var selected := PackedStringArray()
 var group_status := ""
 var models := {}
+var _clip_start := {}
+var _advanced := PackedStringArray()
 
 
 func _initialize() -> void:
@@ -111,6 +113,12 @@ func _observe(action: String, ticks: int) -> Dictionary:
 			var label := current_scene.get_node(path) as Label
 			if label.is_visible_in_tree():
 				sample.hud += label.text + "\n"
+	if current_scene.has_node("HUD/GroupOrder") and not state.has("build"):
+		var positions := {}
+		for body in zone.get_children():
+			if body is CharacterBody3D and body.has_meta("entity_id"):
+				positions[body.get_meta("entity_id")] = [body.position.x, body.position.z]
+		sample.formation = {"selected": Array(selected), "group": group_status, "bodies": positions}
 	if state.has("build") and state.has("order") and state.order.has("worker_id"):
 		var bus := root.get_node("SignalBus")
 		var session := {}
@@ -125,6 +133,10 @@ func _observe(action: String, ticks: int) -> Dictionary:
 			"mode": session.mode, "cook": state.order.worker_id, "working": work.get("working", false),
 			"selected": Array(selected), "group": group_status, "benches": benches,
 		}
+	if not _advanced.is_empty():
+		sample.advanced = Array(_advanced)
+	_clip_start.clear()
+	_advanced.clear()
 	events = []
 	return sample
 
@@ -139,6 +151,16 @@ func _capture(frame: int) -> void:
 func _record_scale() -> void:
 	if not scales.has(Engine.time_scale):
 		scales.append(Engine.time_scale)
+	if not is_instance_valid(player) or not player.has_node("ActionClips"):
+		return
+	var playback := player.get_node_or_null("Visual/Model/AnimationPlayer") as AnimationPlayer
+	if playback == null or not playback.is_playing() or not player.get_node("Visual").is_visible_in_tree():
+		return
+	var clip := playback.current_animation
+	if not _clip_start.has(clip):
+		_clip_start[clip] = playback.current_animation_position
+	elif playback.current_animation_position > _clip_start[clip] and not _advanced.has(clip):
+		_advanced.append(clip)
 
 
 # Read only the private worker input. Replay into a detached WorldState so
@@ -198,7 +220,7 @@ func _run() -> void:
 		return
 	bus.connect(&"module_zone_finished_3d", func(source, target, reason):
 		events.append(["zone", source, target, reason]))
-	if current_scene.has_node("HUD/Construction"):
+	if current_scene.has_node("HUD/Construction") or current_scene.has_node("HUD/GroupOrder"):
 		bus.connect(&"module_selection_changed_3d", func(ids): selected = ids)
 		bus.connect(&"module_group_order_changed_3d", func(order): group_status = order.status)
 	if current_scene.has_node("HUD/Order"):

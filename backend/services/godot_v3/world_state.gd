@@ -109,6 +109,9 @@ func _enter_tree() -> void:
 		if not _decode_amounts(order.ingredients) or not _decode_amounts(order.payment):
 			push_error("Invalid order terms")
 			return
+		if order.has("follow_up") and not _decode_amounts(order.follow_up.payment):
+			push_error("Invalid follow-up payment")
+			return
 		order.status = "requested"
 		order.remaining_ms = order.duration_ms
 
@@ -316,6 +319,8 @@ func _replay(journal: Dictionary) -> bool:
 					return false
 				var order: Dictionary = _state.order
 				var next := {"requested": "cooking", "cooking": "ready", "ready": "served"}
+				if order.has("follow_up"):
+					next.served = "cooking"
 				if next.get(order.status) != record.action:
 					return false
 				var expected: String = order.customer_id if record.action == "served" else order.station_id
@@ -346,6 +351,10 @@ func _decode_amounts(bundle: Dictionary) -> bool:
 
 
 func _check_flag(flag: String, result: Dictionary) -> void:
+	# A physical build gate follows the current placement, including after H19 replay.
+	if _state.get("order", {}).has("after_visit") and flag == _state.build.object_id:
+		result.value = not _state.placements.is_empty()
+		return
 	result.value = _state.flags.get(flag, false)
 
 
@@ -845,7 +854,7 @@ func apply_order(order_id: String, owner_id: String, actor_id: String, product_i
 	var order: Dictionary = _state.get("order", {})
 	if order.is_empty() or order.order_id != order_id or actor_id != _state.player_id:
 		return false
-	if owner_id not in [order.station_id, order.customer_id] or order.status == "served":
+	if owner_id not in [order.station_id, order.customer_id]:
 		return false
 	var position := _interaction_position(owner_id, actor_id)
 	if not position.is_finite() or _state.entities[owner_id].zone_id != _state.zone_snapshot.zone_id:
@@ -855,7 +864,10 @@ func apply_order(order_id: String, owner_id: String, actor_id: String, product_i
 		return false
 	var staged: Dictionary = _state.entities[actor_id].inventory.duplicate()
 	var next: String
-	if owner_id == order.station_id and order.status == "requested":
+	if owner_id == order.station_id and (order.status == "requested" or (order.status == "served" and order.has("follow_up"))):
+		if order.has("after_visit") and not _state.inactive_zones.has(order.after_visit):
+			_publish_order("Return from " + order.after_visit + " first")
+			return false
 		next = "cooking"
 	elif owner_id == order.customer_id and order.status == "ready":
 		next = "served"
@@ -932,6 +944,13 @@ func _record_order(status: String, owner_id: String, staged: Dictionary) -> Stri
 	# Each forward-only transition owns one journal entry. Publish only after all writes.
 	var order: Dictionary = _state.order
 	var actor: String = _state.player_id
+	# Keep the served ticket intact during refusals. Only the successful debit
+	# advances the queue. The identical transition is used during journal replay.
+	if status == "cooking" and order.status == "served":
+		order.order_id = order.follow_up.order_id
+		order.payment = order.follow_up.payment
+		order.remaining_ms = order.duration_ms
+		order.erase("follow_up")
 	var operation := "order:%s:%s" % [order.order_id, status]
 	_state.entities[actor].inventory = staged
 	order.status = status

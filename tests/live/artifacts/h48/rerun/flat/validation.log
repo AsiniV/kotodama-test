@@ -1,0 +1,15 @@
+2026-12-30 17:49:36,198 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 17:51:48,880 - kotodama.services.progress - WARNING - ProgressService: Redis unavailable (Error 111 connecting to 127.0.0.1:6379. Connection refused.); using in-memory store
+2026-12-30 17:52:17,660 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 17:55:06,166 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 17:55:07,299 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-30 17:57:46,068 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 18:00:20,677 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 18:02:49,566 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 18:05:43,181 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-30 18:05:44,331 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-30 18:08:16,741 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 2 validation errors for PromptPreferences
+2026-12-30 18:08:30,247 - kotodama.llm - WARNING - LLM output failed validation (DialogueTreeList, attempt 1/4): Dialogue validation failed: Dialogue 'welcome' has orphan nodes. Every node after the first must have an incoming choices[].next link from a reachable node. For a greeting return exactly one node with choices: [].
+2026-12-30 18:10:57,195 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences
+2026-12-30 18:10:58,199 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 2/4): 1 validation error for PromptPreferences
+2026-12-30 18:13:37,576 - kotodama.llm - WARNING - LLM output failed validation (PromptPreferences, attempt 1/4): 1 validation error for PromptPreferences

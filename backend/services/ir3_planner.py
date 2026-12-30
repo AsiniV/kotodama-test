@@ -31,7 +31,7 @@ from backend.schemas.agent_schemas import (
     Zone3D,
 )
 from backend.schemas.api_schemas import PlannedGame3D, PromptStartRequest
-from backend.services import hybrid_plan, ir3_flight, llm_client, model_set
+from backend.services import hybrid_plan, ir3_flight, llm_client, local_profiles, model_set
 from backend.services.cafe_plan import cafe_terms, expand_cafe
 from backend.services.godot_v3 import OVERHEAD_YAW, build_route, module_api
 from backend.services.godot_v3.geometry import models_for
@@ -244,7 +244,7 @@ def is_web_plan(plan: GamePlan3D) -> bool:
         return model_set.bindings(plan) is not None
     return (
         _token_trip(plan) or cafe_terms(plan) is not None or hybrid_plan.hybrid_terms(plan) is not None
-        or build_route.tour(plan) is not None
+        or build_route.tour(plan) is not None or local_profiles.identify(plan) is not None
     )
 
 
@@ -338,7 +338,11 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
     web = _token_trip(plan)
     cafe = cafe_terms(plan)
     hybrid = hybrid_plan.hybrid_terms(plan)
-    layout = hybrid_plan.layout(hybrid) if hybrid else {}
+    local = local_profiles.identify(plan)
+    layout = hybrid_plan.layout(hybrid) if hybrid else local_profiles.layout(local)
+    tour = build_route.tour(plan)
+    if plan.ledger and (order := plan.ledger.order) and (order.follow_up or order.after_visit) and not local:
+        raise ValueError("Follow-up and gated service require a complete service profile")
     models = model_set.bindings(plan)
     if models:
         layout = {models["table"]: (0, -2.35), models["tool"]: (-2.4, 0), models["reward"]: (2.4, 0)}
@@ -365,6 +369,9 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
             raise ValueError(f"Door {door.trigger_id} must have one condition")
         if owner and (owner not in grants or (not plan.progression and owners[owner] != source)):
             raise ValueError(f"Door {door.trigger_id} requires a local grant_token owner, got {owner}")
+        condition = RuntimeFlag3D(flag=owner) if owner else door.requires_resource or True
+        if isinstance(local, local_profiles.Visit) and door.target_zone_id == local.dungeon:
+            condition = RuntimeFlag3D(flag=plan.build.object_id)
         edges.append(
             Transition3D(
                 trigger_id=door.trigger_id,
@@ -372,7 +379,7 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
                 action=door.action,
                 source=ModeState3D(zone_id=source, mode_id=modes[source].mode_id),
                 target=ModeState3D(zone_id=door.target_zone_id, mode_id=modes[door.target_zone_id].mode_id),
-                condition=RuntimeFlag3D(flag=owner) if owner else door.requires_resource or True,
+                condition=condition,
             )
         )
 
@@ -387,10 +394,14 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
         if not layout and occupied[zone] >= len(_SLOTS):
             raise ValueError(f"At most {len(_SLOTS)} objects and doors fit in zone {zone}")
         x, z = layout[entity_id] if layout else _SLOTS[occupied[zone]]
-        if cafe or models:
+        if tour and tour.right_exit and zone == tour.home:
+            x = -x
+        if cafe or models or isinstance(local, local_profiles.Drink):
             yaw = radians(OVERHEAD_YAW)
             x, z = x * cos(yaw) + z * sin(yaw), z * cos(yaw) - x * sin(yaw)
         transform = _position(x, z)
+        if isinstance(local, local_profiles.Passage) and entity_id in ("north", "south"):
+            transform.scale = Vector3(x=0.5, y=2, z=6.3 if entity_id == "north" else 2.3)
         if web:
             offset = side * (2 if components.interactable else -2)
             transform = _position(offset, -offset) if zone == plan.start_zone_id else _position(side * 2.4)
@@ -444,13 +455,15 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
         Zone3D(zone_id=zone, transform=_position(-12 * side if web and zone != plan.start_zone_id else 0))
         for zone in sorted(plan.zones)
     ]
+    if isinstance(local, local_profiles.Passage):
+        zones[0].room = Room3D(width=16, depth=10)
     if models:
         zones[0].room = Room3D(width=8, depth=7)
     if hybrid:
         next(z for z in zones if z.zone_id == plan.start_zone_id).room = Room3D(width=18, depth=10)
     # Graphless rooms already have H05 movement and H06 interactions. H03 graphs need an exit.
     graph = None
-    if edges or len(zones) > 1 or combat_zones or plan.progression or plan.first_person_zone:
+    if edges or len(zones) > 1 or combat_zones or plan.progression or plan.first_person_zone or local:
         start = ModeState3D(zone_id=plan.start_zone_id, mode_id=modes[plan.start_zone_id].mode_id)
         graph = ModeGraph3D(
             start_mode_id=start.mode_id,
@@ -472,6 +485,7 @@ def _compile_plan(plan: GamePlan3D) -> tuple[GameIRV3, ProgressionCheck3D | None
         build=plan.build,
         player_combat=plan.player_combat,
         navigation=plan.navigation or plan.build is not None,
+        player_clips=plan.player_clips,
     )
     report = validate_game_ir(ir)
     if not report.ok:
@@ -491,7 +505,7 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         and re.search(r"\b(?:подземел\w*|dungeon)\b", text, re.IGNORECASE)
     )
 
-    def compile_reply(reply: PlannerReply3D | HybridReply3D | ModelSetReply3D) -> None:
+    def compile_reply(reply: PlannerReply3D | HybridReply3D | ModelSetReply3D | local_profiles.Reply) -> None:
         nonlocal result
         if reply.unsupported:
             raise UnsupportedMechanicError(reply.unsupported)
@@ -502,10 +516,13 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
             plan = model_set.expand(reply.models)
         elif isinstance(reply, HybridReply3D):
             plan = hybrid_plan.expand_hybrid(reply.hybrid_loop) if reply.hybrid_loop else None
+        elif isinstance(reply, local_profiles.Reply):
+            plan = local_profiles.expand(reply.terms) if reply.terms else None
         elif reply.cafe_loop:
             if reply.plan is not None:
                 raise ValueError("Provide cafe_loop or plan, never both")
             plan = expand_cafe(reply.cafe_loop)
+            plan.player_clips = bool(re.search(r"\b(?:анимаци\w*|animat\w*)", text, re.I))
         else:
             plan = reply.plan
         if plan is None:
@@ -517,6 +534,13 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
                 f"Declare {plan.build.price.resource_id} in plan.ledger.resources and set plan.ledger.initial "
                 "to the player's starting funds. A build price alone supplies no currency."
             )
+        # A stray second wallet may validate but makes an ordinary token trip preview-only.
+        if (plan.ledger and plan.ledger.initial
+                and not (plan.ledger.exchanges or plan.ledger.order or plan.ledger.recipes)
+                and _token_trip(plan.model_copy(update={"ledger": None}))
+                and re.search(r"\b(?:жетон\w*|tokens?)\b", text, re.I)
+                and not re.search(r"кошел|баланс|монет|wallet|balance|coins?", text, re.I)):
+            raise ValueError("For token travel omit ledger and initial items. The grant supplies the only token.")
         if goal := plan.progression:
             for step in [*goal.quests, goal.final]:
                 if step.phrase not in text:
@@ -576,10 +600,16 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
         )
     catalog = catalog.replace("Omit combat fields for non-combat games.", "\n".join(hints))
     schema = PlannerReply3D
+    local = local_profiles.request(
+        text, construction=bool(_BUILD.search(text)), selection=bool(_SELECTION.search(text))
+    )
     if workshop:
         catalog, schema = hybrid_plan.HINT, HybridReply3D
     elif model_set.requested(text):
         catalog, schema = model_set.HINT, ModelSetReply3D
+    elif local and not _GOAL.search(text):
+        schema, hint = local
+        catalog = local_profiles.HINT + hint
     else:
         catalog += "\nPlayer actions map to these plan fields. Never output runtime commands or signals.\n"
         catalog += module_api.API.planner_view()

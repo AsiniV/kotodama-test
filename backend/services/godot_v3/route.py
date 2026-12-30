@@ -67,6 +67,12 @@ class ModelView(_Record):
     solid: bool
 
 
+class Formation(_Record):
+    selected: list[str]
+    group: str
+    bodies: dict[str, tuple[float, float]]
+
+
 class Sample(_Record):
     action: str
     ticks: int
@@ -83,6 +89,8 @@ class Sample(_Record):
     hud: str = ""
     economy: Economy | None = None
     workshop: Workshop | None = None
+    formation: Formation | None = None
+    advanced: list[str] = Field(default_factory=list)
     models: dict[str, ModelView] = Field(default_factory=dict)
     flags: dict[str, bool] = Field(default_factory=dict)
 

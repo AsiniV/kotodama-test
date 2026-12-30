@@ -1,0 +1,57 @@
+2026-12-30T17:07:22+05:00
+## h48-ir3-stabilization
+b3f6561e2c3671060f01aa3b890a07af66337b5b
+Fedora release 45 (Forty Five)
+7.3.8-300.fc45.x86_64
+model name	: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+MemTotal:       65450652 kB
+68719476736
+Python 3.12.16
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+Available devices:
+  Vulkan0: AMD Radeon 8060S Graphics (RADV STRIX_HALO) (129452 MiB, 129278 MiB free)
+  Vulkan1: AMD Radeon RX 9070 XT (RADV GFX1201) (16304 MiB, 15398 MiB free)
+Google Chrome for Testing 161.0.8219.4
+7abee22043ace2409d3f3e582fbcf90cf7b7b55d2a51e0e4ae60ea42dc50b92b  tests/generation/ir3_benchmark/cases.json
+170e896436dbc8a9eb2ef472527edcee895352e2ce46a8ca50675b9c5350987e  tests/generation/prompt_benchmark/adventure.json
+46118a5db03e46cd8dbeb89f84e4c859f97725dea784f6d9670590910c6f5ef0  tests/fixtures/web_budget_v3.json
+godot: OK
+templates/4.3.stable/web_nothreads_release.zip: OK
+qwen.gguf: OK
+ComfyUI/models/checkpoints/sd_xl_base_1.0.safetensors: OK
+Qwen3-Embedding-0.6B/model.safetensors: OK
+acestep-v15-turbo/model.safetensors: OK
+vae/diffusion_pytorch_model.safetensors: OK
+05ca3857881c94a2b84026b1111c537d78f5f9f0/model.safetensors: OK
+05ca3857881c94a2b84026b1111c537d78f5f9f0/t5gemma-b-b-ul2/model.safetensors: OK
+blender: OK
+2026-12-30T17:07:38+05:00
+Same local weights as tests/live/artifacts/h48/preflight.txt. Candidate delta against BASE follows.
+3a8638716d8ab17dfcac72926cfed60b18a4135037c4f5cbb4c07e4692ae8ea0  backend/schemas/agent_schemas.py
+336b7655e9f680c579b4bf848f54c435586b8921702757daf91efebf03c26de2  backend/services/cafe_plan.py
+f2ce82f453aaf1ba61e6c2f3c4d9a7c3f55cf613579daf52248578a337336ae2  backend/services/godot_v3/__init__.py
+5f7bdc57b98150e88a8a2b7ba934a3eb297527cc3e2980d47206e52c8e9fd59e  backend/services/godot_v3/build_route.py
+8d9fd560fcaf5f8918a85c093dae4bf41ffa3b13ed4d4445485f593cbf3dd82a  backend/services/godot_v3/builtin_hero_3d.gd
+3fa00f5f2ec4d622975459d5558ebb496a22858805d601a6075fa89448d54bfe  backend/services/godot_v3/clip_control_3d.gd
+4e9ad1d4eb7aa78776df8a917fa6dcabc7eb8fcdc704ab4ee2f16e260a6f14b4  backend/services/godot_v3/feedback_3d.gd
+75c15ca4fd8ff0f0767402a42e9b537c956a9f3bd3089aa78a57f868b0cd2ca6  backend/services/godot_v3/local_route.py
+33d0d5c44b5ab91641688fea19f5fee7d7050209d4a749f996ea01e0070312ce  backend/services/godot_v3/order_hud.gd
+abbe6a00774f731e0b08f8ea8a2bec04e1ed1be0862c992537170554ba969e7a  backend/services/godot_v3/rig_3d.gd
+6a06cf4047c344bd7be850889e093502487ebe881eb303ca4f65806490d2beae  backend/services/godot_v3/round_trip.py
+15173d38742e6f00ef1b57635ebf467ae71de99571086c7bec4c411d5c5b4a9e  backend/services/godot_v3/route.gd
+2f61ebf62a3e95b035c99520c4336efbd04299199653208507de8d898fdb2c52  backend/services/godot_v3/route.py
+94e911b771d36b45148d8058b49a83e67acd7ff44e3e7144935bb0d4f7c0fc60  backend/services/godot_v3/world_state.gd
+93f854dd13a9bad03471a733c7e8f8c85566b03d4a7cdbb15bc77ffe458d9a43  backend/services/ir3_planner.py
+f40a44111cfb3e39200544b67574ba2e74e9d884888ef8a3d081a78c875b3481  backend/services/ir_validator.py
+1de7c1bd2595a8c25de0f4fd1ae5200f4eef4aa56c548115a991bd1bfc862e51  backend/services/local_profiles.py
+4d76aed0985e269e1942a079647cbfa60c6628d464195cecfeaea3138a1bdc60  tests/generation/ir3_benchmark/score.py
+a739e0ad94890e2b51f9fe5ef85e71d34af320772b0e9ebfcd60c9e0bb097f1e  tests/generation/ir3_benchmark/probe.gd
+a7cfcabe6217e7c4a12d440e4cb4cb3a6cf54dc3a0e58d6e0187c5811653e297  tests/generation/ir3_benchmark/browser.py
+f2c70619b95c71dc0ce228df46e57111bea4352b121be30b69378f1047d2eb36  tests/generation/prompt_benchmark/runner.py
+f403c023c100da387c4f3d0e545b113d532454aa260d1e3a76bd6c732d10fced  tests/generation/prompt_benchmark/live.py
+9012afbabdc75a0c1ee268435a7cc8f06f8515c8ea052493ec6f4d6009302474  tests/generation/prompt_benchmark/score.py
+893bfe2734cc5f30fb357af6a0f284fbfd6dc76f7446dbf97c2aa8678605966e  tests/generation/prompt_benchmark/route.gd
+d8bee1d9d933964ee9075a4e194502a7685eb93965a899ccb4bdccb200d0f671  docker/godot_worker.py
+996599335fa1ea68cbe36e46f358034836484fb9f08f0ef7a42d24542366ef8c  docker/worker_runtime.py

@@ -351,7 +351,7 @@ verify-offline test-offline test-ir3-targeted-repair test-ir3-targeted-repair-li
 test-ir3-acceptance test-ir3-novel-inputs test-ir3-novel-inputs-live: export IR3_SFX_PROVIDER := cpu
 
 test-ir3-acceptance:
-	python -m pytest tests/generation/ir3_acceptance/test_acceptance.py \
+	python -m pytest tests/generation/ir3_acceptance/ \
 		tests/generation/ir3_benchmark/test_benchmark.py::test_http_series \
 		tests/generation/prompt_benchmark/test_prompt_benchmark.py::test_start_prompt_through_web_and_worker -q -p no:libtmux
 

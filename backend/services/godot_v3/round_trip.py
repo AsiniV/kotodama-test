@@ -8,9 +8,17 @@ from PIL import Image
 from pydantic import BaseModel
 
 from backend.schemas.agent_schemas import GamePlan3D
-from backend.services import model_set
+from backend.services import local_profiles, model_set
 from backend.services.cafe_plan import cafe_terms
-from backend.services.godot_v3 import MAIN_SCENE, build_route, cafe_loop, floor_route, hybrid_loop, model_route
+from backend.services.godot_v3 import (
+    MAIN_SCENE,
+    build_route,
+    cafe_loop,
+    floor_route,
+    hybrid_loop,
+    local_route,
+    model_route,
+)
 from backend.services.godot_v3.route import RoutePlan, Step, Trace, play_route
 from backend.services.hybrid_plan import hybrid_terms
 
@@ -55,6 +63,13 @@ def verify(plan: GamePlan3D, trace: Trace) -> None:
         return
     if terms := cafe_terms(plan):
         cafe_loop.verify(terms, trace)
+        if plan.player_clips and (
+            "walk" not in trace.samples[1].advanced or "attack" not in trace.samples[11].advanced
+        ):
+            raise ValueError("Missing visible walk or attack playback")
+        return
+    if local := local_profiles.identify(plan):
+        local_route.verify(local, trace)
         return
     if tour := build_route.tour(plan):
         tour.verify(trace)
@@ -128,6 +143,8 @@ async def play_round_trip(
         route = hybrid_loop.inputs()
     elif cafe_terms(plan):
         route = cafe_loop.inputs()
+    elif local := local_profiles.identify(plan):
+        route = local_route.inputs(local)
     elif tour := build_route.tour(plan):
         route = tour.inputs()
     else:

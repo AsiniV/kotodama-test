@@ -1,0 +1,9 @@
+Source sfx_action_0.wav f8504b5918bfb81a063379710f1fbe1f5bf67d7a2fcd9c426a05032b06c70d24
+Music lag (samples, seconds) 22698 1.418625
+Original best match for first 2 s of action WAV in captured track at 4.8106875 s, normalized correlation 0.6024
+Residual after subtracting aligned music best match for first 2 s of action WAV in captured track at 4.8106875 s, normalized correlation 0.9437
+Residual at 2.8106875 s, RMS (1s) -79.38 dBFS
+Residual at 4.8106875 s, RMS (1s) -28.46 dBFS
+Residual at 5.8106875 s, RMS (1s) -38.25 dBFS
+E at start max residual NCC for onsets in 1.047 to 2.497 s: 0.0048
+E near bell max residual NCC for onsets in 4.0440000000000005 to 5.494000000000001 s: 0.9437

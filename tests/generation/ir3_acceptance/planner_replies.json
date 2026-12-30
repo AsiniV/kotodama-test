@@ -1,0 +1,773 @@
+{
+  "hyb-01": {
+    "previous": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "quay",
+        "zones": [
+          "quay",
+          "deck"
+        ],
+        "entities": [
+          {
+            "entity_id": "booth",
+            "zone_id": "quay",
+            "body": "static"
+          },
+          {
+            "entity_id": "gate",
+            "zone_id": "quay",
+            "body": "trigger"
+          },
+          {
+            "entity_id": "ramp",
+            "zone_id": "deck",
+            "body": "trigger"
+          }
+        ],
+        "actions": [
+          {
+            "action": "grant_token",
+            "entity_id": "booth",
+            "token_id": "brass"
+          }
+        ],
+        "transitions": [
+          {
+            "trigger_id": "gate",
+            "target_zone_id": "deck",
+            "action": "interact"
+          },
+          {
+            "trigger_id": "ramp",
+            "target_zone_id": "quay",
+            "action": "interact"
+          }
+        ],
+        "ledger": {
+          "resources": [
+            {
+              "resource_id": "brass_token",
+              "kind": "item"
+            }
+          ],
+          "initial": [
+            {
+              "owner_id": "player",
+              "items": [
+                {
+                  "resource_id": "brass_token",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "exchanges": []
+        },
+        "navigation": false
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "quay",
+        "zones": [
+          "quay",
+          "deck"
+        ],
+        "entities": [
+          {
+            "entity_id": "booth",
+            "zone_id": "quay",
+            "body": "static"
+          },
+          {
+            "entity_id": "gate",
+            "zone_id": "quay",
+            "body": "trigger"
+          },
+          {
+            "entity_id": "ramp",
+            "zone_id": "deck",
+            "body": "trigger"
+          }
+        ],
+        "actions": [
+          {
+            "action": "grant_token",
+            "entity_id": "booth",
+            "token_id": "brass"
+          }
+        ],
+        "transitions": [
+          {
+            "trigger_id": "gate",
+            "target_zone_id": "deck",
+            "action": "interact",
+            "requires_entity_id": "booth"
+          },
+          {
+            "trigger_id": "ramp",
+            "target_zone_id": "quay",
+            "action": "interact"
+          }
+        ],
+        "counter_side": "left"
+      }
+    }
+  },
+  "hyb-02": {
+    "previous": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "cafe",
+        "zones": [
+          "cafe"
+        ],
+        "entities": [
+          {
+            "entity_id": "kettle",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "table1",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "guest1",
+            "zone_id": "cafe",
+            "body": "actor"
+          },
+          {
+            "entity_id": "guest2",
+            "zone_id": "cafe",
+            "body": "actor"
+          }
+        ],
+        "actions": [
+          {
+            "action": "grant_token",
+            "entity_id": "kettle",
+            "token_id": "pass"
+          }
+        ],
+        "transitions": [],
+        "ledger": {
+          "resources": [
+            {
+              "resource_id": "leaves",
+              "kind": "item"
+            },
+            {
+              "resource_id": "tea",
+              "kind": "item"
+            },
+            {
+              "resource_id": "coins",
+              "kind": "currency"
+            }
+          ],
+          "initial": [
+            {
+              "owner_id": "player",
+              "items": [
+                {
+                  "resource_id": "leaves",
+                  "quantity": 1
+                },
+                {
+                  "resource_id": "coins",
+                  "quantity": 3
+                }
+              ]
+            }
+          ],
+          "recipes": [
+            {
+              "recipe_id": "brew",
+              "ingredients": [
+                {
+                  "resource_id": "leaves",
+                  "quantity": 2
+                }
+              ],
+              "product_id": "tea",
+              "duration_ms": 1000
+            }
+          ],
+          "order": {
+            "order_id": "table1",
+            "recipe_id": "brew",
+            "station_id": "kettle",
+            "customer_id": "guest1",
+            "payment": {
+              "resource_id": "coins",
+              "quantity": 3
+            }
+          },
+          "rewards": [
+            {
+              "rule_id": "buy_leaves",
+              "when": {
+                "event": "exchanged",
+                "source_id": "kettle"
+              },
+              "then": {
+                "command": "equip",
+                "item_id": "leaves",
+                "damage_bonus": 1
+              }
+            },
+            {
+              "rule_id": "serve_second",
+              "when": {
+                "event": "granted",
+                "source_id": "guest1"
+              },
+              "then": {
+                "command": "unlock",
+                "exchange_id": "buy_leaves"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "terms": {
+        "room": "cafe",
+        "ingredient": "leaves",
+        "drink": "tea",
+        "seconds": 1,
+        "payment": 3,
+        "refill_price": 3,
+        "second_payment": 5
+      }
+    }
+  },
+  "hyb-05": {
+    "previous": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "cafe",
+        "zones": [
+          "cafe"
+        ],
+        "entities": [
+          {
+            "entity_id": "ada",
+            "zone_id": "cafe",
+            "body": "actor",
+            "brain": "worker"
+          },
+          {
+            "entity_id": "ben",
+            "zone_id": "cafe",
+            "body": "actor",
+            "brain": "worker"
+          },
+          {
+            "entity_id": "cam",
+            "zone_id": "cafe",
+            "body": "actor",
+            "brain": "worker"
+          },
+          {
+            "entity_id": "barista",
+            "zone_id": "cafe",
+            "body": "actor",
+            "brain": "worker"
+          },
+          {
+            "entity_id": "partition",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "passage_left",
+            "zone_id": "cafe",
+            "body": "trigger"
+          }
+        ],
+        "actions": [],
+        "transitions": [
+          {
+            "trigger_id": "passage_left",
+            "target_zone_id": "cafe",
+            "action": "interact",
+            "requires_entity_id": "partition"
+          }
+        ],
+        "navigation": true,
+        "rts": true
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "terms": {
+        "room": "cafe",
+        "workers": [
+          "ada",
+          "ben",
+          "cam"
+        ],
+        "attendant": "barista"
+      }
+    }
+  },
+  "hyb-06": {
+    "previous": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "workshop",
+        "zones": [
+          "workshop"
+        ],
+        "entities": [],
+        "actions": [],
+        "transitions": [],
+        "ledger": {
+          "resources": [
+            {
+              "resource_id": "coins",
+              "kind": "currency"
+            }
+          ],
+          "initial": [
+            {
+              "owner_id": "player",
+              "items": [
+                {
+                  "resource_id": "coins",
+                  "quantity": 10
+                }
+              ]
+            }
+          ]
+        },
+        "build": {
+          "object_id": "workbench",
+          "price": {
+            "resource_id": "coins",
+            "quantity": 5
+          }
+        }
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "terms": {
+        "room": "workshop",
+        "yard": "yard",
+        "balance": 10,
+        "cost": 5
+      }
+    }
+  },
+  "hyb-07": {
+    "previous": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "cafe",
+        "zones": [
+          "cafe"
+        ],
+        "entities": [
+          {
+            "entity_id": "workbench",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "kettle",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "guest",
+            "zone_id": "cafe",
+            "body": "actor"
+          }
+        ],
+        "actions": [],
+        "transitions": [],
+        "ledger": {
+          "resources": [
+            {
+              "resource_id": "coins",
+              "kind": "currency"
+            },
+            {
+              "resource_id": "leaves",
+              "kind": "item"
+            },
+            {
+              "resource_id": "tea",
+              "kind": "item"
+            }
+          ],
+          "initial": [
+            {
+              "owner_id": "player",
+              "items": [
+                {
+                  "resource_id": "coins",
+                  "quantity": 6
+                },
+                {
+                  "resource_id": "leaves",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "exchanges": [
+            {
+              "entity_id": "workbench",
+              "source_id": "player",
+              "recipient_id": "player",
+              "price": [
+                {
+                  "resource_id": "coins",
+                  "quantity": 2
+                }
+              ],
+              "grant": [
+                {
+                  "resource_id": "coins",
+                  "quantity": 2
+                }
+              ]
+            }
+          ],
+          "recipes": [
+            {
+              "recipe_id": "brew",
+              "ingredients": [
+                {
+                  "resource_id": "leaves",
+                  "quantity": 1
+                }
+              ],
+              "product_id": "tea",
+              "duration_ms": 20000
+            }
+          ],
+          "order": {
+            "order_id": "table1",
+            "recipe_id": "brew",
+            "station_id": "kettle",
+            "customer_id": "guest",
+            "payment": {
+              "resource_id": "coins",
+              "quantity": 5
+            }
+          }
+        },
+        "build": {
+          "object_id": "workbench",
+          "price": {
+            "resource_id": "coins",
+            "quantity": 5
+          }
+        }
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "terms": {
+        "room": "cafe",
+        "ingredient": "leaves",
+        "drink": "tea",
+        "seconds": 20,
+        "payment": 1,
+        "balance": 6,
+        "cost": 2
+      }
+    },
+    "base": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "cafe",
+        "zones": [
+          "cafe"
+        ],
+        "entities": [
+          {
+            "entity_id": "workbench",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "kettle",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "guest",
+            "zone_id": "cafe",
+            "body": "actor"
+          }
+        ],
+        "actions": [],
+        "transitions": [],
+        "ledger": {
+          "resources": [
+            {
+              "resource_id": "coins",
+              "kind": "currency"
+            },
+            {
+              "resource_id": "leaves",
+              "kind": "item"
+            },
+            {
+              "resource_id": "tea",
+              "kind": "item"
+            }
+          ],
+          "initial": [
+            {
+              "owner_id": "player",
+              "items": [
+                {
+                  "resource_id": "coins",
+                  "quantity": 6
+                },
+                {
+                  "resource_id": "leaves",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "exchanges": [
+            {
+              "entity_id": "workbench",
+              "source_id": "player",
+              "recipient_id": "player",
+              "price": [
+                {
+                  "resource_id": "coins",
+                  "quantity": 2
+                }
+              ],
+              "grant": [
+                {
+                  "resource_id": "workbench",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "recipes": [
+            {
+              "recipe_id": "brew",
+              "ingredients": [
+                {
+                  "resource_id": "leaves",
+                  "quantity": 1
+                }
+              ],
+              "product_id": "tea",
+              "duration_ms": 20000
+            }
+          ],
+          "order": {
+            "order_id": "table1",
+            "recipe_id": "brew",
+            "station_id": "kettle",
+            "customer_id": "guest",
+            "payment": {
+              "resource_id": "coins",
+              "quantity": 5
+            }
+          }
+        }
+      }
+    }
+  },
+  "hyb-08": {
+    "previous": {
+      "unsupported": [],
+      "cafe_loop": {
+        "cafe": "cafe",
+        "dungeon": "dungeon",
+        "ingredient": "mint",
+        "drink": "tea",
+        "payment": 7,
+        "weapon": "spear",
+        "price": 4,
+        "enemy": "wolf",
+        "loot": "claw",
+        "recipe": "tonic"
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "cafe_loop": {
+        "cafe": "cafe",
+        "dungeon": "dungeon",
+        "ingredient": "mint",
+        "drink": "tea",
+        "payment": 7,
+        "weapon": "spear",
+        "price": 4,
+        "enemy": "wolf",
+        "loot": "claw",
+        "recipe": "tonic"
+      }
+    }
+  },
+  "hyb-09": {
+    "previous": {
+      "unsupported": [],
+      "plan": {
+        "start_zone_id": "cafe",
+        "zones": [
+          "cafe",
+          "basement"
+        ],
+        "entities": [
+          {
+            "entity_id": "workbench",
+            "zone_id": "cafe",
+            "body": "static"
+          },
+          {
+            "entity_id": "trapdoor",
+            "zone_id": "cafe",
+            "body": "trigger"
+          },
+          {
+            "entity_id": "ladder",
+            "zone_id": "basement",
+            "body": "trigger"
+          }
+        ],
+        "actions": [
+          {
+            "action": "grant_token",
+            "entity_id": "trapdoor",
+            "token_id": "key"
+          }
+        ],
+        "transitions": [
+          {
+            "trigger_id": "trapdoor",
+            "target_zone_id": "basement",
+            "action": "interact",
+            "requires_entity_id": "workbench"
+          },
+          {
+            "trigger_id": "ladder",
+            "target_zone_id": "cafe",
+            "action": "interact"
+          }
+        ],
+        "ledger": {
+          "resources": [
+            {
+              "resource_id": "boards",
+              "kind": "item"
+            },
+            {
+              "resource_id": "coins",
+              "kind": "currency"
+            },
+            {
+              "resource_id": "beans",
+              "kind": "item"
+            }
+          ],
+          "initial": [
+            {
+              "owner_id": "player",
+              "items": [
+                {
+                  "resource_id": "boards",
+                  "quantity": 2
+                },
+                {
+                  "resource_id": "beans",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "exchanges": [
+            {
+              "entity_id": "workbench",
+              "source_id": "player",
+              "recipient_id": "player",
+              "price": [
+                {
+                  "resource_id": "boards",
+                  "quantity": 2
+                }
+              ],
+              "grant": [
+                {
+                  "resource_id": "workbench",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "recipes": [
+            {
+              "recipe_id": "brew",
+              "ingredients": [
+                {
+                  "resource_id": "beans",
+                  "quantity": 1
+                }
+              ],
+              "product_id": "coffee",
+              "duration_ms": 1000
+            }
+          ],
+          "order": {
+            "order_id": "table1",
+            "recipe_id": "brew",
+            "station_id": "kettle",
+            "customer_id": "guest",
+            "payment": {
+              "resource_id": "coins",
+              "quantity": 6
+            }
+          },
+          "rewards": [
+            {
+              "rule_id": "improve",
+              "when": {
+                "event": "granted",
+                "source_id": "coffee"
+              },
+              "then": {
+                "command": "unlock",
+                "exchange_id": "kettle"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "current": {
+      "unsupported": [],
+      "terms": {
+        "room": "cafe",
+        "ingredient": "beans",
+        "drink": "coffee",
+        "seconds": 1,
+        "payment": 6,
+        "dungeon": "dungeon",
+        "material": "wood",
+        "cost": 2
+      }
+    }
+  }
+}
