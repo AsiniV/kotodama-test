@@ -9,6 +9,7 @@ from functools import cached_property
 from itertools import product
 
 from backend.schemas.agent_schemas import AssetOffset3D, AssetRecipe, AssetRotation3D, GameIRV3
+from backend.services import media_policy
 from backend.services.blender_dispatch import read_mesh
 
 # Local X/Y/Z extents in meters. These profiles assume upright props and a human-scale room.
@@ -153,6 +154,7 @@ class Model:
         doc = read_mesh(data, list(self.size))
         if any(doc[key] != value for key, value in self._scene().items()):
             raise ValueError("Wrong model parts or materials")
+        media_policy.model(data, {"recipe": self.recipe.model_dump(mode="json"), "asset": doc["asset"]})
 
     def compose(self, source: bytes) -> bytes:
         """Instance the checked Blender mesh. Retain its vertex data, normals and indices."""

@@ -1,0 +1,99 @@
+S04 media decisions, 2026-12-30
+BASE 51ea22dd00dd73ca455903b1de7cee1a109b8e55
+Branch codex/s04-kotodama
+Selected results only. Temporary workspaces. No raw submissions or private game files.
+Python 3.12.16, pytest 8.3.3, Node v22.23.4, FFmpeg 9.0.3.
+
+Starting point
+git fetch origin main
+git merge-base --is-ancestor 5788328938b6bfcbfed14ac1b03ba48468b6ca7e origin/main
+Exit 0. S03 was merged in #150.
+At BASE, web_build.snapshot_source accepted both a 4x4 blue PNG with a synthetic
+[TEST_REVIEW] comment and assets/new.unknown containing inert fixture bytes.
+S04 refuses each before installing the snapshot. No prohibited media used.
+
+Offline
+unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_media_policy.py --tb=short
+33 passed, 15 warnings. Exit 0. No skips.
+- Immutable reference identity, embedded labels, all atlas tiles, missing checker, timeout.
+- Speech requires a line and a local decision. Text and optional transcript checked independently.
+  The positive speech decision is mocked. The stock speech path holds.
+- Unknown or mislabeled media, unresolved texture, legacy inventory and private copy staging.
+- Neutral replacement, removal, new file, changed metadata and expired policy all held.
+  A fresh review under the new version permits reuse of unchanged neutral bytes.
+- Exact storage bytes, changed local and remote restores, MIME and fallback checks with mock MinIO.
+- Warm audio source with a forged readiness stamp, clip library, procedural texture and CPU SFX.
+- All six GLB directions revisited on policy change. A mocked denial on the last view
+  held the cache hit without eviction. A subsequent successful review used no new render.
+- Nested marketplace files on submission, publication and download. Render held before upload.
+- Protected source download, unsupported speech field, Web ZIP icon substitution.
+- Generation holds before audio upload and after playtest. Lease interruption and retry.
+Early focused runs exposed cache eviction on a review exception and rejection of the
+FFmpeg test waveform. The cache now propagates holds and the lossy profile checks the
+repeating waveform over the whole clip, including fades. No fixture thresholds changed.
+
+ruff check backend/services/media_*.py tests/generation/{test_media_policy,media_policy_live}.py
+mypy --follow-imports=silent backend/services/media_{policy,inventory}.py
+Both passed. Sorted OpenAPI JSON SHA-256 on BASE and S04
+5307593f672970f921694eb1ecac66631a0f9c5106f89ecf0764e8a9ea02c106
+
+Profile checks outside verify-offline
+unshare -Urn python -m pytest -q -p no:libtmux tests/test_audio_backends.py tests/generation/test_audio.py tests/generation/audio_live.py::test_ffmpeg_with_mock_http tests/test_art_comfyui.py tests/generation/test_animation_assets.py --tb=short
+54 passed, 114 warnings. Exit 0. No skips.
+Real FFmpeg and ffprobe for the explicit codec test. Mock local generation HTTP and storage.
+The ordinary offline fixtures simulate encoder packets and their decoder.
+
+Temporary pgserver 0.1.4 with pgvector. PYTEST_ADDOPTS="-p no:platformdirs" avoids a host plugin conflict.
+unshare -Ucn make test-scene-policy-live
+12 passed, 20 warnings. Exit 0. No skips. Private PostgreSQL 16.2 on Unix sockets.
+Real ASGI, LangGraph checkpointing, job leases, workspace Git, reservations and ledger.
+Scripted provider, storage, playtest and Web CLI. Three additional S04 cases
+- Missing audio decision stopped before upload, playtest, export or debit.
+- Changed project and removed local pin after playtest stopped before export or debit.
+- Cancellation during upload. A concurrent worker could not claim the run. After lease
+  expiry a new worker completed it once. A repeated claim failed. Exactly one debit.
+With KOTODAMA_TEST_POSTGRES_DSN set only for a separate disposable server under unshare -Ucn
+python -m pytest -q -rs -p no:libtmux tests/test_orchestration_persistence.py::test_live_postgres_checkpointer_roundtrip
+1 passed. Exit 0. No skips.
+
+make test-ir3-model-cache-live test-ir3-blender-worker-live
+1 + 1 passed. Exit 0. No skips. Isolated Blender 4.5.18 LTS and Godot 4.3.
+Cold build 487.67 ms, 1 Blender job, 1 GLB (2572 bytes). Warm build 62.54 ms, 0 jobs.
+Godot imported one seat mesh and 20 instances on both runs. Two simultaneous requests
+for the changed material used one Blender job. Assimp imported 24 vertices and 12 faces.
+SIGKILL exited -9 with no partial publication. First bundle unchanged. Fresh retry succeeded.
+
+unshare -Urn make test-web-export
+2 passed, 9 warnings. Exit 0. No skips. Godot 4.3.stable.official.77dcf97d8 with the
+repository worker in a network-isolated sandbox, Xvfb, llvmpipe and Web templates.
+Replacing a sealed Forest Lantern sprite with a neutral swatch blocked export before any
+HTML appeared. Restoring it allowed a real export. The exact splash and two icons passed.
+Replacing each with a neutral PNG caused a hold.
+A separate temporary ASGI probe copied the real Godot output into an owner fixture
+using SQLite and the production image catalogue. For each of the three loader images,
+original GET returned 200, a neutral swap gave 403 on GET, HEAD and Web ZIP, then
+restored GET and ZIP returned 200. 1 passed. Exit 0.
+
+Full regression without network, GPU, Godot, inference or live services
+WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS='-rs --tb=short' unshare -Urn make verify-offline
+2617 passed, 1 skipped, 1253 warnings in 177.10s for the full Python suite.
+The generation integration target passed 93 including all 33 S04 cases.
+11/11 agent contracts, 42 frontend and 8 pointer tests passed. Exit 0.
+Only skip in both the intermediate (2613 passed) and final runs
+tests/test_orchestration_persistence.py:529 without KOTODAMA_TEST_POSTGRES_DSN.
+That live test passed on private PostgreSQL as recorded above.
+
+Additional private PostgreSQL regression
+unshare -Ucn make test-durable-generation-live
+26 passed, 110 warnings. Exit 0. No skips. Private pgserver as above.
+
+Full engine integration
+unshare -Urn make test-generation-integration-live
+9 passed, 54 warnings in 359.46s (0:05:59)
+Exit 0. No skips. All nine cases passed on the intermediate and final code.
+Isolated Godot 4.3 import, bot playtests and Web export. Scripted generation providers.
+First pass, localization and parse repair, built-in controls, story, quest and switch routes.
+
+Limits
+No real inference, voice classifier, MinIO deployment, GPU, external payments, mail or production services.
+Only neutral fixtures, inert labels and mocked decisions were used for negative paths.

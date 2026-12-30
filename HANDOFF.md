@@ -177,8 +177,9 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 [x] S01 — Обязательный запрет 18+ на сервере (DONE)
 [x] S02 — Смысл запроса и контекст сцены (DONE)
 [x] S03 — Проверка сгенерированного сюжета и IR (DONE)
-[ ] S04 — Next candidate after owner acceptance of S03 (NEXT)
-[ ] S05–S08 — Pending in order before service opening
+[x] S04 — Проверка ассетов и аудио (DONE)
+[ ] S05 — Next candidate after owner acceptance of S04 (NEXT)
+[ ] S06–S08 — Pending in order before service opening
 [ ] S09–S10 — Pending in order
 ```
 
@@ -5616,3 +5617,113 @@ cases can be held. The check does not inspect rendered media or certify
 completed games. No live model, GPU, external payment, mail or production
 service was used. S04 is the next candidate after owner acceptance of S03.
 External release remains blocked through acceptance of S08.
+
+## S04 — Проверка ассетов и аудио (2026-12-30)
+
+### What landed
+
+Started from clean `origin/main` at `51ea22dd00dd73ca455903b1de7cee1a109b8e55`
+on `codex/s04-kotodama`. Merge #150 includes S03. At BASE, a private Web
+snapshot accepted a neutral PNG with a synthetic review marker and an unknown
+file type. Both cases now stop before the snapshot becomes available.
+
+[Local media decisions](backend/services/media_policy.py) use STANDARD_ONLY
+for every account and project. A reviewed reference needs the exact role
+and digest. Other inputs require a supported origin, checked metadata and
+a positive local decision on the contents. Only positive results are cached,
+in memory, by SHA-256, policy and media revisions, kind, origin and context
+digest. The cache stores no prompts, transcripts or media. Missing evidence,
+a failed check or an unsupported type holds delivery and invites review.
+
+The automatic profiles are deliberately narrow. PNGs outside the catalogue
+must have uniform frames. Baked textures must match a fresh deterministic
+render. The validated Blender profile checks the closed mesh from all six
+axis directions, the recipe, parts, materials and report, including on warm
+cache hits. The canonical player clip library binds every track. A refusal
+on a cache hit stops the build without evicting or regenerating around it.
+Unlisted mono WAV and Vorbis need a complete decode and a stationary tone
+or silence. A voice needs a checked line, any available transcript and
+independent audio approval. No voice analyser is enabled, so speech stays held.
+
+[Project checks](backend/services/media_inventory.py) cover assembled media,
+reused sources and private worker copies. The versioned inventory and the
+checkpoint digest detect changes after playtest. Disk metadata alone cannot
+authorize a file. Legacy sources receive a fresh inspection. Source ZIPs
+use checked private copies. The Web exporter and delivery routes check the
+three loader images. The same rules cover pose references, renderer output,
+local and MinIO restores, marketplace modules, thumbnails and staged audio.
+GeneratedAsset has an optional versioned digest map. No engine, slot, IR,
+save, billing or access contract changed. A hold preserves existing games.
+
+### Files touched
+
+- `backend/services/{media_policy,media_inventory,art_pipeline,image_generation,audio_generator}.py`
+- `backend/services/{blender_dispatch,godot_dispatch,export_service,marketplace_service,minio_service,orchestration}.py`
+- `backend/services/godot_v3/{__init__,geometry,materials,model_cache,rig}.py`
+- `backend/api/{generation,export,preview}.py` and `backend/schemas/agent_schemas.py`
+- [Offline cases](tests/generation/test_media_policy.py), [PostgreSQL cases](tests/generation/media_policy_live.py)
+  and [Godot export cases](tests/golden/web_export.py)
+- `tests/{conftest,test_preview_serving,test_web_export_config}.py`,
+  `tests/generation/test_animation_assets.py`, [selected results](tests/generation/artifacts/s04/verification.txt),
+  `Makefile` and this queue and log
+
+### Verification commands
+
+`unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_media_policy.py`
+passed 33. These also run in the existing generation integration target.
+Ruff passed on the new modules and cases. Mypy passed on the two policy
+modules. Sorted OpenAPI JSON matched BASE.
+
+`unshare -Ucn make test-scene-policy-live` passed 12 on disposable PostgreSQL
+16.2 with pgvector. Three S04 cases covered a hold before upload, a changed
+file and deleted pin after playtest, and cancellation during audio upload
+with a competing worker, lease expiry and one successful retry. Held jobs
+released their reservations without a debit. The recovered job settled once.
+The separate PostgreSQL checkpoint round trip also passed. Provider replies,
+storage, playtests and Web CLI were scripted in the PostgreSQL suite.
+
+`make test-ir3-model-cache-live test-ir3-blender-worker-live` passed both
+cases on isolated Blender 4.5.18 LTS and Godot 4.3. Cold and warm builds
+used one and zero Blender jobs. Two concurrent requests shared one job.
+Killing Blender mid-job preserved the prior bundle. A fresh retry succeeded.
+
+`unshare -Urn make test-web-export` passed two cases including a blocked
+sprite replacement, restored export and three rejected loader image swaps.
+An additional temporary ASGI probe used the exported files and SQLite.
+Each changed image returned 403 on GET, HEAD and Web ZIP. Restoration
+returned 200. The audio and art group with
+`tests/generation/audio_live.py::test_ffmpeg_with_mock_http` passed 54,
+including real FFmpeg and ffprobe with simulated local model responses.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS='-rs --tb=short' unshare -Urn make verify-offline`
+exited 0 with 2,617 Python tests passed, one skipped, 1,253 warnings,
+11/11 mocked agent contracts, 42 frontend tests and eight pointer checks.
+The only skip was `tests/test_orchestration_persistence.py:529` without
+`KOTODAMA_TEST_POSTGRES_DSN`. It passed separately as noted above.
+
+`unshare -Ucn make test-durable-generation-live` passed 26 additional job,
+history and settlement tests on private PostgreSQL.
+
+`unshare -Urn make test-generation-integration-live` passed all nine cases
+on the final code with the isolated Godot 4.3 worker, Xvfb and software
+rendering. HTTP generation providers were simulated. Import diagnostics,
+retries, playtests and Web export used the actual engine.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Both OpenAPI builds warn about the duplicate preview GET/HEAD operation ID.
+The existing MinIO presigned URL helper calls `datetime.timedelta` on the
+imported class. The marketplace's optional object-store integration expects
+`upload_file`, which the existing MinIO service does not expose.
+
+### Remaining work
+
+These narrow local profiles can hold benign complex media. General imagery,
+arbitrary animated meshes, speech and non-stationary generated audio need
+validated local review before those types can be released. ComfyUI, audio
+inference and MinIO were simulated. No live model, GPU, external classifier,
+payment, mail or production service was used. Checks cover media inputs and
+the Web loader images. They do not classify arbitrary runtime scenes or
+unpack historical compiled games. No private games were removed. S05 is
+the next candidate only after owner acceptance of S04. External release
+remains blocked through acceptance of S08.

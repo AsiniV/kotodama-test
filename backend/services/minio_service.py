@@ -2,13 +2,17 @@
 MinIO Service - Handles asset storage and retrieval from MinIO bucket.
 """
 
+import io
 import logging
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from datetime import datetime
 from typing import Optional
 from minio import Minio
 from minio.error import S3Error
 from backend.core.config import get_settings
+from backend.services import media_policy
+from backend.services.generated_policy import ContentHoldError
 
 settings = get_settings()
 logger = logging.getLogger("kotodama.services.minio")
@@ -64,6 +68,26 @@ class MinIOService:
             logger.error(f"Failed to initialize buckets: {e}")
             raise
     
+    _MIME = {".png": "image/png", ".wav": "audio/wav", ".ogg": "audio/ogg"}
+
+    @classmethod
+    def _review_asset(cls, file_path: Path, object_name: str, content_type: str) -> bytes:
+        # Pin the exact bytes handed to the storage client, including direct service calls.
+        if (file_path.resolve() != file_path.absolute() or not file_path.is_file()
+                or file_path.stat().st_size > media_policy.MAX_BYTES):
+            raise ContentHoldError()
+        data = file_path.read_bytes()
+        suffix = Path(object_name).suffix
+        if suffix not in cls._MIME or cls._MIME[suffix] != content_type or file_path.suffix != suffix:
+            raise ContentHoldError()
+        metadata = {"key": object_name, "mime": content_type}
+        if suffix == ".png":
+            frames = 4 if file_path.stem in {"player_idle", "player_walk", "player_attack"} else 1
+            media_policy.image(data, "storage", metadata, frames)
+        else:
+            media_policy.audio(data, suffix, "storage", metadata)
+        return data
+
     async def upload_asset(self, file_path: Path, object_name: str, content_type: str = "image/png") -> str:
         """
         Upload an asset file to MinIO.
@@ -76,6 +100,7 @@ class MinIOService:
         Returns:
             URL/path to the uploaded asset, or local path if MinIO unavailable
         """
+        data = self._review_asset(file_path, object_name, content_type)
         if not self._ensure_initialized():
             # Fallback: return local path instead of MinIO URL
             logger.warning(f"MinIO unavailable, using local path for {object_name}")
@@ -83,10 +108,11 @@ class MinIOService:
         
         try:
             # Upload file to assets bucket
-            self.client.fput_object(
+            self.client.put_object(
                 bucket_name=self.assets_bucket,
                 object_name=object_name,
-                file_path=str(file_path),
+                data=io.BytesIO(data),
+                length=len(data),
                 content_type=content_type
             )
             
@@ -109,31 +135,27 @@ class MinIOService:
         Returns:
             Path to the downloaded file, or destination_path if MinIO unavailable
         """
-        if not self._ensure_initialized():
-            # Fallback: assume file already exists locally
-            logger.warning(f"MinIO unavailable, assuming local file for {object_name}")
-            destination_path.parent.mkdir(parents=True, exist_ok=True)
-            return destination_path
-        
-        try:
-            # Ensure destination directory exists
-            destination_path.parent.mkdir(parents=True, exist_ok=True)
-            
-            # Download file
-            self.client.fget_object(
-                bucket_name=self.assets_bucket,
-                object_name=object_name,
-                file_path=str(destination_path)
-            )
-            
-            logger.info(f"Downloaded asset: {object_name} -> {destination_path}")
-            return destination_path
-            
-        except S3Error as e:
-            logger.error(f"Failed to download asset {object_name}: {e}")
-            # Return destination anyway (may already exist)
-            return destination_path
-    
+        if destination_path.resolve() != destination_path.absolute():
+            raise ContentHoldError()
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        if self._ensure_initialized():
+            with TemporaryDirectory(dir=destination_path.parent) as temp:
+                pending = Path(temp) / destination_path.name
+                try:
+                    result = self.client.fget_object(
+                        bucket_name=self.assets_bucket, object_name=object_name, file_path=str(pending)
+                    )
+                except S3Error:
+                    logger.warning("Asset download unavailable")
+                else:
+                    self._review_asset(pending, object_name, result.content_type)
+                    pending.replace(destination_path)
+                    return destination_path
+        # A local fallback needs the same independent decision.
+        suffix = destination_path.suffix
+        self._review_asset(destination_path, object_name, self._MIME.get(suffix, ""))
+        return destination_path
+
     async def upload_build(self, file_path: Path, project_id: str, build_type: str = "web") -> str:
         """
         Upload a game build to MinIO.

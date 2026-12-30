@@ -12,6 +12,7 @@ from backend.core.config import get_settings
 from backend.schemas.agent_schemas import AssetRecipe
 from backend.services import blender_protocol as protocol
 from backend.services import godot_protocol as wire
+from backend.services import media_policy
 
 
 def read_mesh(data: bytes, dimensions: list[float]) -> dict:
@@ -162,4 +163,6 @@ async def render_box(recipe: AssetRecipe, *, timeout: float) -> tuple[dict, byte
     except (EOFError, OSError, asyncio.LimitOverrunError, RecursionError) as exc:
         raise ValueError("Incomplete or unavailable Blender worker") from exc
     _check_glb(data, dimensions, box["color"])
+    media_policy.model(data, {"recipe": recipe.model_dump(mode="json"), "version": report["version"],
+                              "asset": read_mesh(data, dimensions)["asset"]})
     return report, data

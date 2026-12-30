@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from backend.core import paths
+from backend.services import media_policy
 from backend.services.export_service import ExportConfig, GodotExportService
 
 
@@ -26,6 +27,8 @@ def test_template_web_preset():
 @pytest.fixture
 def export_config(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
+    # The scripted Godot CLI emits this exact placeholder for its loader splash.
+    monkeypatch.setitem(media_policy.CATALOG, "web/.png", media_policy.sha(b"exported"))
     project = paths.godot_project_path("forest")
     project.mkdir(parents=True)
     (project / "project.godot").write_text("[application]\n")

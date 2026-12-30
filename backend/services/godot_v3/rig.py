@@ -3,6 +3,7 @@
 import math
 from pathlib import Path
 
+from backend.services import media_policy
 from backend.services.godot_v3.model_cache import read_file
 
 LIBRARY = "models/player_clips.tres"
@@ -71,3 +72,4 @@ def check_library(project: Path, owner: str) -> None:
             if _animation(name).encode() not in actual:
                 raise ValueError(f"Invalid tracks for clip {name} in {label}")
         raise ValueError(f"Unexpected animation data in {label}")
+    media_policy.catalog(LIBRARY, actual)

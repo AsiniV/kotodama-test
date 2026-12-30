@@ -21,6 +21,7 @@ from sqlalchemy import update
 from backend.api.auth import Database
 from backend.api.ownership import CurrentUser, ProjectOwner, project_owner_id
 from backend.core import paths
+from backend.services.generated_policy import ContentHoldError
 from backend.models.schemas import ProjectWebBuild
 from backend.services.web_build import snapshot_source
 from backend.services.export_service import (
@@ -107,6 +108,8 @@ async def request_export(
                 # A failed initial copy left no job. The row update excludes an edit until commit.
                 try:
                     await asyncio.to_thread(snapshot_source, request.project_id, run_id)
+                except ContentHoldError as exc:
+                    raise HTTPException(403, str(exc)) from None
                 except (OSError, ValueError) as exc:
                     raise HTTPException(503, "Web export source unavailable") from exc
             await db.commit()

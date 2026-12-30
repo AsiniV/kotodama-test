@@ -10,6 +10,7 @@ from backend.core import paths
 from backend.core.config import get_settings
 from backend.main import app
 from backend.models.schemas import Project, Subscription
+from backend.services import media_policy
 from backend.services.billing_service import BillingService
 
 
@@ -19,6 +20,8 @@ async def player(ownership_db, bearer_for, monkeypatch, tmp_path):
     monkeypatch.setenv("PREVIEW_ORIGIN", "http://player.test:8084")
     monkeypatch.setenv("PREVIEW_CHECKOUT_URL", "https://checkout.example.org/upgrade")
     get_settings.cache_clear()
+    # Only the scripted loader's exact icon is approved in this preview fixture.
+    monkeypatch.setitem(media_policy.CATALOG, "web/.icon.png", media_policy.sha(b"index.icon.png"))
     project = str(uuid4())
     async with ownership_db.begin() as db:
         db.add(Project(id=project, name="Forest Lantern", user_id=1))

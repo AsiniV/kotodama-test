@@ -29,3 +29,32 @@ async def test_golden_web_export(golden_game, monkeypatch):
             assert artifact.read(4) == magic
     assert not (project / ".godot").exists()
     print(f"Godot {result.godot_version} Web export: {output}")
+
+
+@pytest.mark.skipif(not Path(get_settings().godot_worker_socket).is_socket(),
+                    reason="Set GODOT_WORKER_SOCKET to a running Compose worker")
+async def test_media_recheck_before_and_after_web_export(golden_game):
+    from PIL import Image
+
+    from backend.services import media_inventory
+    from backend.services.generated_policy import ContentHoldError
+
+    _, project, _ = golden_game
+    media_inventory.check(project, seal=True)
+    file = project / "assets/sprites/player.png"
+    before = file.read_bytes()
+    output = paths.project_exports(project.parent.name, None) / str(uuid4()) / "index.html"
+    config = ExportConfig(project_path=project, output_path=output, preset_name="Web", platform="web")
+    service = GodotExportService()
+    Image.new("RGB", (16, 16), "blue").save(file)
+    held = await service.export_project(config)
+    assert not held.success and "STANDARD_ONLY" in held.error_message and not output.exists()
+    file.write_bytes(before)
+    result = await service.export_project(config)
+    assert result.success, result.error_message
+    for suffix in (".png", ".icon.png", ".apple-touch-icon.png"):
+        image = output.with_suffix(suffix)
+        assert media_inventory.web_image(image) == image.read_bytes()
+        Image.new("RGB", (16, 16), "blue").save(image)
+        with pytest.raises(ContentHoldError):
+            media_inventory.web_image(image)

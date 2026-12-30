@@ -62,7 +62,7 @@ from backend.core import paths
 from backend.db.generation import LeaseLost, current_lease
 from backend.db.session import get_db_session
 from backend.models.schemas import ModuleRollback
-from backend.services import generated_policy, generation_checkpoint as recovery
+from backend.services import generated_policy, generation_checkpoint as recovery, media_inventory
 from backend.services.audio_generator import check_project_audio, prepare_audio
 from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
 from backend.services.ir_assembler import (
@@ -173,6 +173,7 @@ class GenerationState(TypedDict):
     v3_repairs: list[str]
     v3_recheck: bool
     candidate_sha256: str | None
+    media_sha256: str | None
     #: Phase 11: agent node the last validation failure was attributed to.
     ir_repair_target: str | None
     coder_output: CoderOutput | None
@@ -774,6 +775,9 @@ class OrchestratorService:
             try:
                 if node_name in {"generate_audio", "integrate_godot", "playtest", "commit"}:
                     generated_policy.check(state.get("game_ir"), final=True, plan=state.get("architecture_plan"))
+                if node_name == "commit":
+                    await asyncio.to_thread(media_inventory.check, Path(state["godot_project_path"]),
+                                            expected=state.get("media_sha256"))
                 update = await inner(state)
                 # Catch replaced agents too, before progress, checkpoint or repair.
                 generated_policy.check_state(update)
@@ -1618,6 +1622,8 @@ class OrchestratorService:
             ir = GameIR.model_validate(state["game_ir"])
             await prepare_audio(Path(state["workspace_path"]), ir.audio_requests)
             return {"messages": [f"✓ Audio ready: {len(ir.audio_requests)} files"]}
+        except generated_policy.ContentHoldError:
+            raise
         except Exception as e:
             logger.exception("Audio generation failed")
             return {"error_message": f"Audio generation failed: {e}"}
@@ -1659,10 +1665,13 @@ class OrchestratorService:
             main_scene = MAIN_SCENE_3D if is_3d else MAIN_SCENE_PATH
             if not (project / "project.godot").is_file() or not (project / main_scene).is_file():
                 raise ValueError(f"Incomplete Godot project: {project}")
+            media = None
             if isinstance(ir, GameIR):
                 await asyncio.to_thread(check_project_audio, project, ir.audio_requests)
+                await asyncio.to_thread(media_inventory.check_art, project, state.get("generated_assets", []))
+                media = await asyncio.to_thread(media_inventory.check, project, seal=True)
             return {
-                "godot_project_path": str(project), **repairs.update(),
+                "godot_project_path": str(project), "media_sha256": media, **repairs.update(),
                 "messages": [*repairs.history, "✓ Godot project assembled"],
             }
         except generated_policy.ContentHoldError:
@@ -1699,6 +1708,7 @@ class OrchestratorService:
                     if not pin or pin.edit_id != revision:
                         raise LeaseLost(revision)
                 options.update(extension=planned.extension.module_id, save_copy=pin.save_copy or "")
+            media = await asyncio.to_thread(media_inventory.check, project, seal=True)
             signature = await asyncio.to_thread(targeted_repair.digest, project)
             try:
                 report = await play_round_trip(project, planned.plan, attempt=attempt, **options)
@@ -1719,6 +1729,7 @@ class OrchestratorService:
                 outcome = "stairs verified in both directions"
             return {
                 "v3_recheck": False, "candidate_sha256": signature, "playtest_report": report,
+                "media_sha256": media,
                 "messages": [f"✓ 3D round trip passed, {outcome}"],
             }
         except (LeaseLost, generated_policy.ContentHoldError):
@@ -1731,6 +1742,9 @@ class OrchestratorService:
         """Run AI Playtester agent (Godot headless; deterministic failure offline)."""
         if isinstance(planned := state.get("wizard_input"), PlannedGame3D):
             return await self._playtest_v3(state, planned)
+        media = await asyncio.to_thread(
+            media_inventory.check, Path(state["godot_project_path"]), expected=state.get("media_sha256"),
+        )
         try:
             config = PlaytestConfig(
                 workspace_path=str(Path(state["godot_project_path"]).parent),
@@ -1738,7 +1752,8 @@ class OrchestratorService:
                 timeout_seconds=60,
             )
             report = await self.playtester.execute(config)
-            return {"playtest_report": report, "messages": [f"✓ Playtest: Score {report.stability_score}/100"]}
+            return {"playtest_report": report, "media_sha256": media,
+                    "messages": [f"✓ Playtest: Score {report.stability_score}/100"]}
         except Exception as e:
             logger.exception("Playtest failed")
             return {"error_message": f"Playtest failed: {e}"}

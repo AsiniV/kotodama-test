@@ -39,6 +39,7 @@ from backend.services import content_policy, generated_policy, generation_checkp
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
+from backend.services import godot_dispatch, media_inventory, media_policy
 from backend.services.audio_generator import valid_audio_id
 from backend.services.godot_v3.module_edit import (
     REGISTRY, Applied, EditInput, ExtensionConflictError, FloorEdit, FloorRequest, catalog, fingerprint, plan_edit,
@@ -331,6 +332,8 @@ async def _run_and_settle(lease: Lease) -> None:
                 await lease.fence(db)
             try:
                 await asyncio.to_thread(snapshot_source, project_id, operation_id, staging=staged_web)
+                if media := result.get("media_sha256"):
+                    await asyncio.to_thread(media_inventory.check, staged_web / operation_id, expected=media)
                 if signature := result.get("candidate_sha256"):
                     if signature != await asyncio.to_thread(candidate_digest, staged_web / operation_id):
                         raise ValueError("3D source changed after worker acceptance")
@@ -343,6 +346,12 @@ async def _run_and_settle(lease: Lease) -> None:
                     timing.advance("export_queue", progress.clock())
                     timing.advance("export", progress.clock())
                     entry = await get_export_service().prepare_module(job, staged_web)
+            except generated_policy.ContentHoldError as exc:
+                job = None
+                await progress.finalize(project_id, success=False, stage="failed", error_message=str(exc))
+                result = {"success": False}
+                if lease.progress.result_snapshot:
+                    lease.progress.result_snapshot.update(success=False, error_message=str(exc))
             except Exception:
                 logger.exception("Could not stage Web export for %s", project_id)
                 if module or result.get("candidate_sha256"):
@@ -429,6 +438,7 @@ async def _run_and_settle(lease: Lease) -> None:
 async def trigger_audio_generation(
     game_id: str,
     audio_requests: List[AudioRequest],
+    http: Request,
     background_tasks: BackgroundTasks,
     user: CurrentUser,
     db: Database,
@@ -437,7 +447,12 @@ async def trigger_audio_generation(
     await project_owner_id(game_id, user, db)
     if any(not valid_audio_id(req.id) for req in audio_requests):
         raise HTTPException(422, "Audio IDs must be filenames")
-    await require_standard(*(item.model_dump() for item in audio_requests))
+    raw = await http.json()
+    await require_standard(*raw)
+    # The current API supports only instrumental music and effects. Pydantic's
+    # ignored extras cannot turn speech or a reference into an approved SFX.
+    if any(item.keys() - AudioRequest.model_fields.keys() for item in raw):
+        raise _held_plan()
     # Canonical layout (backend/core/paths.py): staging dir
     # {workspace_root}/{game_id}/assets/audio — the same directory
     # GodotIntegrator copies from during integration.
@@ -474,7 +489,12 @@ async def _process_audio_task(req: AudioRequest, engine, workspace_path: str, ga
     """Обёртка над backend.services.audio_generator.process_audio_task."""
     from backend.services.audio_generator import process_audio_task
 
-    return await process_audio_task(req, engine, workspace_path, game_id)
+    try:
+        return await process_audio_task(req, engine, workspace_path, game_id)
+    except generated_policy.ContentHoldError as exc:
+        # The queue response has already been sent. Never upload or emit provider data.
+        logger.warning("%s", exc)
+        return None
 
 
 def _playtest_thumbnail(project_id: str) -> str | None:
@@ -489,7 +509,9 @@ def _playtest_thumbnail(project_id: str) -> str | None:
             frames.append((frame.parent.stat().st_mtime_ns, int(number), frame))
     if not frames:
         return None
-    with Image.open(max(frames)[2], formats=["PNG"]) as image:
+    data = max(frames)[2].read_bytes()
+    media_policy.image(data, "capture", {})
+    with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
         if image.width * image.height > 16_777_216:
             return None
         image.thumbnail((560, 315))
@@ -642,7 +664,7 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
     if include_thumbnail and response.status in ("completed", "failed"):
         try:
             response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id)
-        except (OSError, ValueError, Image.DecompressionBombError):
+        except (OSError, ValueError, Image.DecompressionBombError, generated_policy.ContentHoldError):
             # A missing or unreadable optional capture must never hide generation status.
             response.thumbnail = None
     return response
@@ -694,7 +716,14 @@ async def download_project(
                 source_dir = source_root(safe_id) / release.run_id
         if not source_dir.is_dir() or source_dir.resolve() != source_dir:
             _raise_artifact_or_unknown(project_id, workspace, format)
-        file_path = await _archive_download(tasks, f"{safe_id}_source.zip", source_dir, source_dir.rglob("*"))
+        with TemporaryDirectory() as temp:
+            checked = Path(temp) / "source"
+            try:
+                await asyncio.to_thread(godot_dispatch.copy_project, source_dir, checked)
+            except generated_policy.ContentHoldError as exc:
+                raise HTTPException(403, str(exc)) from None
+            files = (p for p in checked.rglob("*") if p.name != media_inventory.PIN)
+            file_path = await _archive_download(tasks, f"{safe_id}_source.zip", checked, files)
     elif html:
         build = web.job_id
         files = (
@@ -761,7 +790,11 @@ async def _archive_download(tasks: BackgroundTasks, filename: str, root: Path, f
     temporary = TemporaryDirectory()
     tasks.add_task(temporary.cleanup)
     destination = Path(temporary.name) / filename
-    await asyncio.to_thread(_zip_files, destination, root, files)
+    try:
+        await asyncio.to_thread(_zip_files, destination, root, files)
+    except generated_policy.ContentHoldError as exc:
+        temporary.cleanup()
+        raise HTTPException(403, str(exc)) from None
     return destination
 
 
@@ -769,7 +802,10 @@ def _zip_files(destination: Path, root: Path, files: Iterable[Path]) -> None:
     with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
         for path in files:
             if path.resolve() == path and path.is_file():
-                archive.write(path, path.relative_to(root))
+                if destination.name.endswith("_web.zip") and path.suffix in {".png", ".ico", ".svg"}:
+                    archive.writestr(path.relative_to(root).as_posix(), media_inventory.web_image(path))
+                else:
+                    archive.write(path, path.relative_to(root))
 
 
 def _project_artifact(project_id: str, owner_id: int | None, format: str) -> Path | None:
