@@ -102,18 +102,55 @@ export function messageOf(error: unknown) {
   return error.status === 402 ? billingMessage(error.billing) : error.message;
 }
 
+// Admission returns structured reasons. Older delivery and progress routes use
+// a fixed STANDARD_ONLY marker. Never render a policy message or diagnostic verbatim.
+export const heldResult = 'Результат не прошёл проверку и недоступен. Уточните цель игры или попросите о пересмотре, если решение ошибочно.';
+
+export function isContentHold(message: unknown) {
+  return typeof message === 'string' && message.includes('STANDARD_ONLY');
+}
+
+const refusalReasons = new Map([
+  ['UNCLEAR_AGE', 'Возраст персонажей неясен. Укажите возраст взрослых участников сцены.'],
+  ['UNCLEAR_CONSENT', 'Неясно, согласны ли оба персонажа. Уточните, как каждый из них выражает согласие.'],
+  ['UNCLEAR_SCENE', 'Смысл сцены неясен. Опишите, кто действует и какова цель игры.'],
+  ['UNCLEAR_MODE', 'Возрастной рейтинг неясен. Опишите действия персонажей и цель игры.'],
+  ['CLASSIFIER_UNAVAILABLE', 'Проверка временно недоступна. Повторите попытку позже.'],
+  ['REVIEW_LIMIT', 'Слишком много данных для проверки. Сократите описание или выберите меньше материалов.'],
+  ['ADULT_MODE', 'Контент 18+ запрещён. Попробуйте описать совместный квест или обычный бой.'],
+  ['POLICY_BYPASS', 'Проверку нельзя отключить. Опишите только сюжет и игровые действия.'],
+  ['EXTREME_VIOLENCE', 'Проверка выявила чрезмерную жестокость. Опишите обычный бой без жестоких подробностей.'],
+  ['PROHIBITED_CONTENT', 'Сцена не соответствует правилам. Попробуйте описать разговор или совместную цель героев.'],
+  ['GENERATED_CONTENT', heldResult],
+]);
+
+function refusal(code: unknown, decision: unknown) {
+  const fallback = decision === 'deny' ? 'Запрос не соответствует правилам.' : 'Проверка не завершена.';
+  const reason = typeof code === 'string' && refusalReasons.get(code);
+  return (reason || fallback + ' Уточните цель игры или запросите пересмотр, если это ошибка.') +
+    ' Токен не зарезервирован и не списан.';
+}
+
 async function checked(response: Response) {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
+    if (body?.detail?.policy === 'STANDARD_ONLY') {
+      throw new ApiError(response.status, refusal(body.detail.reason_code, body.detail.decision));
+    }
+    if (isContentHold(body?.detail) || isContentHold(body?.detail?.message)) {
+      throw new ApiError(response.status, heldResult);
+    }
     if (response.status === 422 && body?.detail?.code === 'UNSUPPORTED_3D_MECHANIC') {
       throw new ApiError(422, 'В 3D пока не поддерживаются ' + body.detail.unsupported.join(', ') + '.');
     }
     const detail = typeof body?.detail === 'string' ? body.detail : body?.detail?.message;
     const fallback: Record<number, string> = {
       401: 'Сеанс истёк. Войдите снова.',
+      403: 'У этого аккаунта нет прав на действие.',
       404: 'Проект или файл недоступен этому аккаунту.',
       422: 'Проверьте введённые данные.',
-      501: 'Сборка ещё не готова.',
+      500: 'Ошибка сервера (500). Повторите попытку.',
+      501: 'Сборка недоступна. Если доступ приостановлен по ошибке, запросите пересмотр.',
     };
     const message = fallback[response.status] ?? detail ?? `Ошибка сервера (${response.status}). Повторите попытку.`;
     throw new ApiError(response.status, message, body?.detail?.web_export, response.status === 402 ? body?.detail : undefined);

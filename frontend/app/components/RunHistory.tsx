@@ -2,10 +2,11 @@
 
 import { useCallback, useState } from 'react';
 import { ArrowLeft, ChevronRight, History } from 'lucide-react';
-import { GameClient, RunSummary } from '@/lib/api';
+import { GameClient, heldResult, isContentHold, RunSummary } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
 import { Feedback } from '@/admin/Feedback';
 import { Modal } from './GameActions';
+import { Notice } from './Notice';
 import { Button } from './ui/button';
 
 type Source = { client: Pick<GameClient, 'runs' | 'run'>; id: string };
@@ -35,6 +36,10 @@ function Details({ client, id, runId }: Source & { runId: string }) {
   const read = useCallback((signal: AbortSignal) => client.run(id, runId, signal), [client, id, runId]);
   const { data: run, error, retry } = usePolling(read, active);
   if (!run || error) return <Feedback error={error} retry={retry} />;
+  if (isContentHold(run.error_message) || run.events.some(event =>
+    isContentHold(event.message) || isContentHold(event.error_message))) {
+    return <div className="grid gap-3 text-sm"><Summary run={run} detail /><Notice message={heldResult} /></div>;
+  }
   return <div className="grid min-w-0 gap-3 break-words text-sm">
     <Summary run={run} detail />
     {run.run_id !== 'legacy' && <code className="break-all text-xs">{run.run_id}</code>}

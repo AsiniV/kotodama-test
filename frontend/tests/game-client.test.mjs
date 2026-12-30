@@ -66,3 +66,10 @@ test('unbuilt export is recoverable, expired session signals sign-in', async t =
   await assert.rejects(session.status('p'), { status: 401 });
   assert.equal(expired, 1);
 });
+
+test('download holds and missing rights never relay server text or promise an exception', async t => {
+  transport(t, ...['STANDARD_ONLY. PRIVATE_MARKER', 'PRIVATE_MARKER'].map(detail =>
+    Response.json({ detail }, { status: 403 })));
+  await assert.rejects(client.download('p'), { status: 403, message: /^Результат не прошёл проверку.*ошибочно\.$/ });
+  await assert.rejects(client.download('p', 'source'), { status: 403, message: /^У этого аккаунта нет прав на действие\.$/ });
+});

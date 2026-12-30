@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Book, Plus } from 'lucide-react';
 import { AccountGate } from '@/components/AccountGate';
+import { ContentRules } from '@/components/ContentRules';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { GameClient, LoreCollection, messageOf } from '@/lib/api';
@@ -71,13 +73,14 @@ function Collections({ client, onSelect }: LibraryProps & { client: GameClient }
     </section>
     <form className="grid gap-4 border-t pt-5" onSubmit={create}>
       <h3 className="font-semibold">New collection</h3>
+      <ContentRules />
       <label className="field">Collection name
-        <input required maxLength={255} readOnly={busy} value={name} onChange={event => setName(event.target.value)} />
+        <input required maxLength={255} readOnly={busy} value={name} onChange={event => { setName(event.target.value); setCreateError(''); }} />
       </label>
       <label className="field">Description (optional)
-        <Textarea readOnly={busy} value={description} onChange={event => setDescription(event.target.value)} />
+        <Textarea readOnly={busy} value={description} onChange={event => { setDescription(event.target.value); setCreateError(''); }} />
       </label>
-      {createError && <p className="error" role="alert">{createError}</p>}
+      {createError && <Notice message={createError} focus />}
       <Button type="submit" disabled={busy || !name.trim()}>
         <Plus />{busy ? 'Creating…' : onSelect ? 'Create and select' : 'Create collection'}
       </Button>

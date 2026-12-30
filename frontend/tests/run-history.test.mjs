@@ -66,3 +66,24 @@ for (const admin of [false, true]) {
     assert.deepEqual(calls.filter(url => url.startsWith(base + '/')), [base + '/new', base + '/legacy']);
   });
 }
+
+test('a held history item suppresses even earlier event text and result details', async t => {
+  const { RunHistory } = load('../app/components/RunHistory.tsx');
+  const held = { run_id: 'held', status: 'failed', progress: 90, attempt_number: 1 };
+  const client = {
+    runs: async () => ({ rows: [held] }),
+    run: async () => ({ ...held, error_message: 'STANDARD_ONLY. PRIVATE_MARKER',
+      events: [{ stage: 'commit', message: 'PRIVATE_MARKER' }], result: { rooms_visited: ['PRIVATE_MARKER'] } }),
+  };
+  let page;
+  await act(async () => {
+    page = create(createElement(RunHistory, { client, id: 'game', name: 'Forest' }), {
+      createNodeMock: element => element.type === 'dialog' ? { showModal() {}, close() {} } : null,
+    });
+  });
+  t.after(() => act(() => page.unmount()));
+  await act(async () => page.root.findByType('button').props.onClick());
+  await act(async () => page.root.findByType('ol').findByType('button').props.onClick());
+  assert.doesNotMatch(JSON.stringify(page.toJSON()), /PRIVATE_MARKER/);
+  assert.match(page.root.findByProps({ role: 'alert' }).children[0], /пересмотр/);
+});

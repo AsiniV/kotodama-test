@@ -758,7 +758,7 @@ test-one-prompt-ui: type-check-frontend
 	cd frontend && node --test tests/one-prompt-ui.test.mjs
 
 test-one-prompt-ui-live:
-	python -m pytest tests/generation/one_prompt_ui.py -q -s -rs -p no:libtmux
+	python -m pytest tests/generation/one_prompt_ui.py tests/generation/safety_ui_live.py -q -s -rs -p no:libtmux
 
 test-wizard-lore: type-check-frontend
 	cd frontend && node --test tests/wizard-lore.test.mjs

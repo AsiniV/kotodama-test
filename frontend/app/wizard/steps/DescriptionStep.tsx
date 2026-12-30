@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentRules } from '@/components/ContentRules';
 import { useWizardStore } from '@/store/wizardStore';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,9 +20,10 @@ export function DescriptionStep() {
       
       <CardContent className="space-y-4">
         <div className="space-y-2">
+          <ContentRules />
           <Label htmlFor="description">Game Description</Label>
           <Textarea
-            id="description"
+            id="description" autoFocus
             placeholder="Describe your game idea in detail. Include specific mechanics, story elements, or unique features you want to see..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}

@@ -123,6 +123,23 @@ async def test_one_prompt_in_chromium(ownership_db, install_fake_llm, prepare_ge
                 await page.screenshot(path=Path(artifacts) / "confirmation.png", full_page=True)
             await page.get_by_role("button", name="Next", exact=True).click()
             await page.get_by_label("Название игры").fill("Маяк")
+            # S02 holds an empty scene before billing. Exercise the S07 correction
+            # path before repeating the original exhausted-token check.
+            async with page.expect_response("**/api/v1/generation/start") as held:
+                await submit.click()
+            refusal = await held.value
+            assert refusal.status == 403 and (await refusal.json())["detail"]["reason_code"] == "UNCLEAR_SCENE"
+            await pw.expect(error).to_contain_text("Смысл сцены неясен")
+            await pw.expect(error).to_be_focused()
+            count = len(starts)
+            await page.get_by_role("button", name="Уточнить описание").click()
+            description = page.get_by_label("Game Description")
+            await pw.expect(description).to_have_value("")
+            await description.fill("Квест у маяка")
+            for _ in range(2):
+                await page.get_by_role("button", name="Next", exact=True).click()
+            assert len(starts) == count
+            await pw.expect(page.get_by_label("Название игры")).to_have_value("Маяк")
             async with page.expect_response("**/api/v1/generation/start") as denied:
                 await submit.click()
             response = await denied.value

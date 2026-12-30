@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Play, SlidersHorizontal } from 'lucide-react';
 import { AccountGate } from '@/components/AccountGate';
+import { ContentRules } from '@/components/ContentRules';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { GameClient, messageOf } from '@/lib/api';
@@ -43,11 +45,11 @@ function PromptForm({ client }: { client: GameClient }) {
     <label className="field">Описание игры
       <Textarea name="text_description" required maxLength={4000} rows={6} readOnly={busy}
         className="resize-y p-4 text-base font-normal" value={text}
-        onChange={event => { setText(event.target.value); setPlan(null); }}
+        onChange={event => { setText(event.target.value); setPlan(null); setError(''); }}
         placeholder="Например, лисёнок собирает светлячков в ночном лесу, чтобы зажечь маяк до рассвета." />
     </label>
     <p className="text-sm text-muted-foreground">Для 3D-прототипа опишите две комнаты с жетоном или кафе с подземельем. Укажите цену напитка и оружия, противника и добычу для нового рецепта. Для комнаты с моделями опишите стол, переносимый молоток и награду. Можно указать ширину стола в метрах. Другие 3D-планы можно посмотреть без сборки.</p>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <Notice message={error} focus />}
     {plan && <details className="min-w-0 text-sm">
       <summary className="cursor-pointer">План 3D готов. Сборка игры не запускалась, токен сохранён.</summary>
       <pre className="mt-2 overflow-auto">{JSON.stringify(plan, null, 2)}</pre>
@@ -69,6 +71,7 @@ export default function Home() {
         <SlidersHorizontal size={16} />Расширенный режим
       </Link>
     </div>
+    <div className="mb-5"><ContentRules /></div>
     <AccountGate signInHint="Войдите, чтобы создать игру по описанию.">
       {client => <PromptForm client={client} />}
     </AccountGate>

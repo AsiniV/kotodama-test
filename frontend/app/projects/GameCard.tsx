@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Gamepad2, ImageOff, Play, Trash2 } from 'lucide-react';
-import { Game, GameClient, GenerationStatus, messageOf } from '@/lib/api';
+import { Game, GameClient, GenerationStatus, heldResult, isContentHold, messageOf } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
 import { DownloadButton, Modal, WebBuildAction } from '@/components/GameActions';
+import { ContentRules } from '@/components/ContentRules';
+import { Notice } from '@/components/Notice';
 import { RunHistory } from '@/components/RunHistory';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -53,19 +55,35 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
   const { data: status, error, retry } = usePolling(read, active);
   const [description, setDescription] = useState('');
   const [editError, setEditError] = useState('');
+  const [submittedRun, setSubmittedRun] = useState<string>();
   const [editing, setEditing] = useState(false);
   const submitting = useRef(false);
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const generating = status && generatingGame(status);
-  const web = status?.status === 'completed' && !error ? status.web_export : null;
+  const held = isContentHold(status?.error_message);
+  const blocked = held || status?.status === 'failed' || status?.web_export?.status === 'blocked';
+  const web = status?.status === 'completed' && !blocked && !error ? status.web_export : null;
   const current = web?.status === 'ready';
-  const playable = !error && status?.playable?.status === 'ready' ? status.playable : null;
+  // Only a separately approved release may survive a rejected edit.
+  const prior = status?.playable;
+  const previous = prior?.run_id && prior.job_id && (status?.run_id || status?.web_export?.run_id)
+    && prior.run_id !== status?.run_id && prior.run_id !== status?.web_export?.run_id;
+  const playable = !error && prior?.status === 'ready' && (!blocked || previous) ? prior : null;
   const ready = current || !!playable;
   const exporting = web?.status === 'exporting';
-  const badge = current ? 'Готова к игре' : exporting ? 'Идёт веб-экспорт' : web?.status === 'failed' ? 'Сбой экспорта' : null;
+  const badge = held ? 'Проверка не пройдена' : current ? 'Готова к игре'
+    : exporting ? 'Идёт веб-экспорт' : web?.status === 'failed' ? 'Сбой экспорта' : null;
   const color = current ? 'completed' : web?.status === 'failed' ? 'failed' : web ? 'running' : status?.status;
+  // Admission alone does not mean that the revision passed review.
+  useEffect(() => {
+    if (submittedRun && current && web.run_id === submittedRun) {
+      setDescription('');
+      setSubmittedRun(undefined);
+    }
+  }, [submittedRun, current, web?.run_id]);
+
   async function edit(event: React.FormEvent) {
     event.preventDefault();
     if (submitting.current || !description.trim()) return;
@@ -74,8 +92,8 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
     setEditError('');
     try {
       const save = playable && await client.saveCopy(game.id);
-      await client.edit(game.id, { text_description: description, save_copy: save ?? undefined });
-      setDescription('');
+      const run = await client.edit(game.id, { text_description: description, save_copy: save ?? undefined });
+      setSubmittedRun(run.run_id);
       retry();
     } catch (reason) {
       setEditError(messageOf(reason));
@@ -93,9 +111,9 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
 
   return <article className="game-card">
     <div className="game-cover dot-grid">
-      {status?.thumbnail
+      {current && status?.thumbnail
         ? <Image fill unoptimized sizes="(max-width: 640px) 100vw, 400px" className="object-cover" src={status.thumbnail} alt={`Кадр из игры «${game.name}»`} />
-        : <div className="grid justify-items-center gap-2 text-sm"><Gamepad2 size={40} strokeWidth={1.4} /><span>{status ? 'Кадр playtest отсутствует' : 'Превью игры'}</span></div>}
+        : <div className="grid justify-items-center gap-2 text-sm"><Gamepad2 size={40} strokeWidth={1.4} /><span>{status ? 'Нет доступного кадра' : 'Превью игры'}</span></div>}
       {status && !error && <span role="status" className={'status-pill ' + color}><i />{badge ?? labels[status.status]}</span>}
     </div>
     <div className="flex flex-1 flex-col gap-4 p-5">
@@ -110,19 +128,21 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
         <p className="text-sm font-medium tabular-nums">{remainingTime(status.estimated_time_seconds)}</p>}
       {playable && !current && <p className="text-sm">Доступна предыдущая версия игры с её сохранением.</p>}
       {web && <WebBuildAction id={game.id} client={client} web={web} refresh={retry} />}
-      {status?.status === 'failed' && <p className="error">{status.error_message || 'Генерация завершилась с ошибкой.'}</p>}
+      {held ? <Notice message={heldResult} /> : blocked &&
+        <Notice message="Не удалось подготовить эту версию. Если отказ кажется ошибочным, запросите пересмотр." />}
       {Boolean(error) && <div role="alert" className="text-sm"><p className="flex items-center gap-2"><ImageOff size={16} />Статус недоступен.</p>
         <p className="text-muted-foreground">{messageOf(error)}</p><Button variant="link" className="px-0" onClick={retry}>Обновить статус</Button></div>}
       {ready && status?.is_3d && !active(status) && ((playable?.run_id ?? status.run_id) === game.id || status.next_extension) && <form onSubmit={edit} className="grid gap-2">
+        <ContentRules />
         <label className="grid gap-2 text-sm font-medium">Описание изменения
           <Textarea required maxLength={4000} value={description} disabled={editing} rows={3}
             placeholder={status.next_extension === 'recipe' ? 'Опишите рецепт кулона из заготовки на прессе'
               : status.next_extension === 'workshop' ? 'Опишите мастерскую с прессом на втором этаже'
               : 'Опишите второй этаж и лестницу'}
-            onChange={event => setDescription(event.target.value)} />
+            onChange={event => { setDescription(event.target.value); setEditError(''); }} />
         </label>
-        {editError && <p role="alert" className="error">{editError}</p>}
-        <Button type="submit" variant="outline" disabled={editing || !description.trim()}>
+        {editError && <Notice message={editError} focus />}
+        <Button type="submit" className="h-auto whitespace-normal" variant="outline" disabled={editing || !description.trim()}>
           {editing ? 'Планируем изменение…' : 'Изменить игру · 1 токен редактирования'}
         </Button>
       </form>}
@@ -130,7 +150,7 @@ export function GameCard({ game, client, removed }: { game: Game; client: GameCl
       <div className="flex flex-wrap items-center gap-2 border-t pt-4">
         {!ready ? <Button disabled><Play />Играть</Button> :
           <Button asChild><a href={'/preview/' + encodeURIComponent(game.id)}><Play />Играть</a></Button>}
-        <DownloadButton id={game.id} client={client} disabled={!!status?.web_export?.run_id && !ready} />
+        <DownloadButton id={game.id} client={client} disabled={!ready} />
         <Button size="icon" variant="ghost" className="ml-auto" title="Удалить" aria-label={`Удалить «${game.name}»`}
           disabled={editing || (!!status && active(status))} onClick={() => { setDeleteError(''); setConfirm(true); }}><Trash2 /></Button>
       </div>
