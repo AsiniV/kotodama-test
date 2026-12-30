@@ -200,7 +200,7 @@ help:
 	@echo "  test-worker-dispatch  Check both Godot routes, timeout and isolation offline"
 	@echo "  test-worker-dispatch-live  Start a Compose worker for HTTP generation, captures and Web download"
 	@echo "  test-worker-sandbox  Validate Godot worker isolation and job limits offline"
-	@echo "  test-prompt-start    Check 2D starts and explicit 3D prompt planning offline"
+	@echo "  test-prompt-start    Check STANDARD_ONLY admission, 2D starts and 3D prompt planning offline"
 	@echo "  test-ir3-planner-live  Check three v3 plans and unsupported mechanics via KOTODAMA_IR3_PLANNER_PORT"
 	@echo "  test-one-prompt-ui   Check the single-description form and project status offline"
 	@echo "  test-one-prompt-ui-live  Exercise the form in Chromium (KOTODAMA_PROMPT_UI_URL)"
@@ -741,7 +741,7 @@ test-player-animation-live:
 	python -m pytest tests/live/player_animation.py -q -s -rs -p no:libtmux
 
 test-prompt-start:
-	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py -q -p no:libtmux
+	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py -q -p no:libtmux
 
 test-ir3-planner-live:
 	python -m pytest tests/live/ir3_planner.py -q -s -rs -p no:libtmux
