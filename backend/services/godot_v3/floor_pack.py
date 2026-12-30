@@ -64,17 +64,21 @@ class FloorPack:
     def filename(self) -> str:
         return f"floor-{_sha(self.data)}.pck"
 
-    def launch_page(self, base_html: Path) -> str:
+    def launch_page(self, base_html: Path, *, owner: int) -> str:
         """A sibling entry point reusing the original cache keys for JS, WASM and main PCK."""
+        from backend.services import delivery
+
+        project = self.edit.base_run_id
+        host = delivery.require(project, owner, project)
+        floor = delivery.require(project, owner, self.revision)
+        host.source(self.base)
+        floor.source(self.candidate)
+        files = host.files(base_html, "web", take=base_html.name)
         if not complete_module_bundle(base_html):
             raise ValueError("Incomplete Web host")
-        from backend.services import release_policy
-
-        host = release_policy.require_source(self.base)
-        release_policy.require_source(self.candidate)
         if self != build(self.base, self.candidate, self.edit, self.revision):
             raise ValueError("Changed floor pack")
-        files = release_policy.verified_files(base_html, take=base_html.name, expected=host["snapshot"])
+        floor.check()
         page = files[base_html.name].decode("utf-8")
         start = "engine.startGame({"
         if page.count(start) != 1 or "const GODOT_THREADS_ENABLED = false;" not in page:

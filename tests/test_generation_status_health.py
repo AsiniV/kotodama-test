@@ -410,6 +410,8 @@ def test_download_streams_real_zip(client: TestClient, tmp_path: Path, project_i
 
     from tests.conftest import fixture_review
     fixture_review(src)
+    from backend.services import delivery
+    delivery.admit(pid, 1, pid, src)
     resp = client.get(f"/api/v1/generation/{pid}/download?format=source")
     assert resp.status_code == 200
     assert resp.content[:2] == b"PK"  # genuine zip bytes, not a canned payload

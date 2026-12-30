@@ -19,9 +19,10 @@ from pydantic import BaseModel
 from sqlalchemy import update
 
 from backend.api.auth import Database
-from backend.api.ownership import CurrentUser, ProjectOwner, project_owner_id
+from backend.api.ownership import CurrentUser, confirm_delivery, project_owner_id, require_grant
+from backend.api.preview import require_owner
 from backend.core import paths
-from backend.services import release_policy
+from backend.services import delivery
 from backend.services.generated_policy import ContentHoldError
 from backend.models.schemas import ProjectWebBuild
 from backend.services.web_build import snapshot_source
@@ -79,6 +80,16 @@ class ExportStatusResponse(BaseModel):
     completed_at: datetime | None = None
 
 
+async def export_grant(project_id: str, user: CurrentUser, db: Database) -> delivery.Grant:
+    owner = await require_owner(project_id, user, db)
+    build = await db.get(ProjectWebBuild, project_id)
+    if build and build.status in {"blocked", "waiting"}:
+        raise HTTPException(409, "No completed run available for export")
+    grant = require_grant(project_id, owner, build.run_id if build else None)
+    await confirm_delivery(db, grant)
+    return grant
+
+
 @router.post("/request", response_model=ExportResponse)
 async def request_export(
     request: ExportRequest,
@@ -88,7 +99,8 @@ async def request_export(
     service: GodotExportService = Depends(export_queue),
 ):
     """Request a game export."""
-    owner_id = await project_owner_id(request.project_id, user, db)
+    grant = await export_grant(request.project_id, user, db)
+    owner_id = grant.owner
     if request.platform == "web":
         current = await db.get(ProjectWebBuild, request.project_id)
         run_id = current.run_id if current else None
@@ -96,6 +108,7 @@ async def request_export(
             raise HTTPException(409, "The project has a newer run")
         job = web_job(request.project_id, owner_id, user.id, run_id, preset_name=request.preset_name,
                       debug=request.debug, timeout_seconds=request.timeout_seconds)
+        job.config.grant = grant
         if current:
             needs_snapshot = current.job_id is None
             # Compare both IDs so concurrent retries and delayed requests cannot take over.
@@ -108,6 +121,7 @@ async def request_export(
             if needs_snapshot:
                 # A failed initial copy left no job. The row update excludes an edit until commit.
                 try:
+                    await asyncio.to_thread(grant.source, paths.godot_project_path(request.project_id))
                     await asyncio.to_thread(snapshot_source, request.project_id, run_id)
                 except ContentHoldError as exc:
                     raise HTTPException(403, str(exc)) from None
@@ -139,7 +153,7 @@ async def request_export(
     
     # Create export config
     config = ExportConfig(
-        project_path=paths.godot_project_path(request.project_id),
+        project_path=paths.godot_project_path(request.project_id), grant=grant,
         output_path=output_file,
         preset_name=request.preset_name,
         platform=request.platform,  # type: ignore
@@ -182,18 +196,25 @@ async def get_export_status(
         raise HTTPException(status_code=404, detail="Export job not found")
     
     try:
-        await project_owner_id(job.project_id, user, db)
+        owner = await project_owner_id(job.project_id, user, db)
     except HTTPException as exc:
         if exc.status_code == 404:
             raise HTTPException(404, "Export job not found") from None
         raise
 
     result_dict = None
-    if job.result:
+    if job.result and owner == user.id:
+        if job.result.success:
+            grant = await export_grant(job.project_id, user, db)
+            await confirm_delivery(db, grant, job.job_id if job.config.platform == "web" else None)
+            try:
+                await asyncio.to_thread(grant.files, job.config.output_path, job.config.platform)
+            except ContentHoldError as exc:
+                raise HTTPException(403, str(exc)) from None
         result_dict = {
             "success": job.result.success,
             "platform": job.result.platform,
-            "output_file": str(job.result.output_file) if job.result.output_file else None,
+            "output_file": job.config.output_path.name if job.result.success else None,
             "file_size_bytes": job.result.file_size_bytes,
             "duration_seconds": job.result.duration_seconds,
             "godot_version": job.result.godot_version,
@@ -216,7 +237,7 @@ async def get_export_status(
         status=job.status,  # type: ignore
         progress_percent=progress,
         result=result_dict,
-        error_message=job.result.error_message if job.result and not job.result.success else None,
+        error_message="Export failed" if job.result and not job.result.success else None,
         created_at=job.created_at,
         completed_at=job.completed_at,
     )
@@ -225,18 +246,18 @@ async def get_export_status(
 @router.post("/android/build")
 async def build_android_apk(
     project_id: str,
-    owner_id: ProjectOwner,
+    grant: delivery.Grant = Depends(export_grant),
     version_code: int = 1,
     version_name: str = "1.0.0",
     service: FastlaneExportService = Depends(signing_service),
 ):
     """Build signed Android APK using Fastlane."""
     project_path = paths.godot_project_path(project_id)
-    output_path = paths.project_exports(project_id, owner_id) / f"{project_id}.apk"
+    output_path = paths.project_exports(project_id, grant.owner) / f"{project_id}.apk"
     
     success, message = await service.build_android_apk(
         project_path=project_path,
-        output_path=output_path,
+        output_path=output_path, grant=grant,
         version_code=version_code,
         version_name=version_name,
     )
@@ -250,20 +271,20 @@ async def build_android_apk(
 @router.post("/ios/build")
 async def build_ios_ipa(
     project_id: str,
-    owner_id: ProjectOwner,
+    grant: delivery.Grant = Depends(export_grant),
     scheme: str = "Game",
     workspace: Optional[str] = None,
     service: FastlaneExportService = Depends(signing_service),
 ):
     """Build signed iOS IPA using Fastlane."""
     project_path = paths.godot_project_path(project_id)
-    output_path = paths.project_exports(project_id, owner_id) / f"{project_id}.ipa"
+    output_path = paths.project_exports(project_id, grant.owner) / f"{project_id}.ipa"
     
     if workspace is not None and not (project_path / workspace).resolve().is_relative_to(project_path):
         raise HTTPException(404, "Workspace not found")
     success, message = await service.build_ios_ipa(
         project_path=project_path,
-        output_path=output_path,
+        output_path=output_path, grant=grant,
         scheme=scheme,
         workspace=workspace,
     )
@@ -274,19 +295,24 @@ async def build_ios_ipa(
     return {"success": True, "message": message, "ipa_path": str(output_path)}
 
 
-async def upload_artifact(raw_path: str, platform: str, suffix: str, user: CurrentUser, db: Database) -> Path:
+async def upload_artifact(
+    raw_path: str, platform: str, suffix: str, user: CurrentUser, db: Database,
+) -> tuple[Path, delivery.Grant]:
     path = Path(raw_path)
     project_id = path.stem.removesuffix(f"_{platform}")
-    owner_id = await project_owner_id(project_id, user, db)
-    directory = paths.project_exports(project_id, owner_id)
+    grant = await export_grant(project_id, user, db)
+    directory = paths.project_exports(project_id, grant.owner)
     # Accept build and queue output names, plus the earlier Fastlane layout.
     allowed = (directory / f"{project_id}{suffix}", directory / f"{project_id}_{platform}{suffix}",
                directory.parent / f"{project_id}{suffix}")
     if path not in allowed or path.resolve() != path:
         raise HTTPException(404, "Export artifact not found")
-    if not await asyncio.to_thread(release_policy.approved, path):
-        raise HTTPException(403, str(ContentHoldError()))
-    return path
+    try:
+        await asyncio.to_thread(grant.files, path, platform)
+    except ContentHoldError as exc:
+        raise HTTPException(403, str(exc)) from None
+    await confirm_delivery(db, grant)
+    return path, grant
 
 
 @router.post("/android/upload")
@@ -299,8 +325,9 @@ async def upload_to_play_store(
     service: FastlaneExportService = Depends(signing_service),
 ):
     """Upload APK to Google Play Store."""
+    path, grant = await upload_artifact(apk_path, "android", ".apk", user, db)
     success, message = await service.upload_to_play_store(
-        apk_path=await upload_artifact(apk_path, "android", ".apk", user, db),
+        apk_path=path, grant=grant,
         package_name=package_name,
         track=track,
     )
@@ -320,8 +347,9 @@ async def upload_to_app_store(
     service: FastlaneExportService = Depends(signing_service),
 ):
     """Upload IPA to Apple App Store."""
+    path, grant = await upload_artifact(ipa_path, "ios", ".ipa", user, db)
     success, message = await service.upload_to_app_store(
-        ipa_path=await upload_artifact(ipa_path, "ios", ".ipa", user, db),
+        ipa_path=path, grant=grant,
         bundle_id=bundle_id,
     )
     

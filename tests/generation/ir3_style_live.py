@@ -101,6 +101,8 @@ async def test_style_player(studio, ownership_db, worker, missing):
     project = await build_model_candidate(pid, rooms(), workspace_path=paths.project_workspace(pid), account_id=1)
     from backend.services.release_policy import review
     await review(project, rooms())
+    from backend.services import delivery
+    delivery.admit(pid, 1, None, project)
     if missing:
         # Fault injection in this private candidate only. No high-contrast preference on this run.
         (project / "scripts/modules/ink.gdshader").unlink()

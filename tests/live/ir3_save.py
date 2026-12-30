@@ -58,6 +58,8 @@ async def export(tmp_path, pid):
     config = ExportConfig(project_path=build(tmp_path, pid), output_path=html, platform="web", preset_name="Web")
     from backend.services.release_policy import review
     await review(config.project_path, game_ir(pid))
+    from backend.services import delivery
+    delivery.admit(pid, 1, None, config.project_path)
     result = await GodotExportService().export_project(config)
     assert result.success, result.error_message
     return html, result.godot_version

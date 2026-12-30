@@ -39,10 +39,14 @@ def publish(directory: Path, threads=False):
     for name in ("index.js", "index.wasm", "index.pck", "index.audio.worklet.js", "index.icon.png"):
         (directory / name).write_bytes(fixture_bytes(name))
     from tests.conftest import fixture_export
-    source = paths.godot_project_path("fixture")
+    from backend.services import delivery
+    parts = directory.relative_to(paths.exports_dir()).parts
+    owner, project = (int(parts[0]), parts[1]) if len(parts) > 1 else (1, parts[0])
+    source = paths.godot_project_path(project)
     source.mkdir(parents=True, exist_ok=True)
     (source / "project.godot").write_bytes(b"fixture")
     fixture_export(directory / "index.html", source)
+    delivery.admit(project, owner, None, source)
     return directory / "index.html"
 
 
@@ -128,7 +132,8 @@ async def test_picks_newest_complete_build_and_pins_its_url(player, bearer_for):
     (partial.parent / "export.zip").write_bytes(b"zip")
     current = (await http.post(meta, headers=bearer_for(1))).json()["preview_url"]
     assert str(complete.parent.name) in current and old.parent.name in first
-    assert (await http.get(first)).status_code == 200
+    assert (await http.get(first)).status_code == 404
+    assert (await http.get(current)).status_code == 200
     assert (await http.get(current.replace(complete.parent.name, partial.parent.name))).status_code == 404
 
 
@@ -187,6 +192,10 @@ async def test_download_without_bundle(player, ownership_db, bearer_for, paid):
     url = f"/api/v1/generation/{project}/preview?download_only=true"
     assert (await http.post(url, headers=bearer_for(2))).status_code == 404
     response = await http.post(url, headers=bearer_for(1))
+    assert response.status_code == 501 and "download_action" not in response.json()
+    assert "set-cookie" not in response.headers
+    publish(paths.project_exports(project, 1) / str(uuid4()))
+    response = await http.post(url, headers=bearer_for(1))
     action = response.json()["download_action"]
     assert action == {"type": "download", "url": f"/api/v1/generation/{project}/download?format=web"}
     assert ("source_download_action" in response.json()) == paid
@@ -211,6 +220,8 @@ async def test_thumbnail_uses_final_frame_only_for_authorized_completed_status(p
     source.mkdir()
     (source / "project.godot").write_bytes(b"fixture")
     fixture_review(source, media_policy.sha((run / "frame-120.png").read_bytes()))
+    from backend.services import delivery
+    delivery.admit(project, 1, None, source)
     view = dict(status="running", progress=75, current_stage="qa", attempt_number=1, logs=[])
     monkeypatch.setattr(generation, "get_orchestrator", lambda: Mock(get_status=AsyncMock(return_value=view)))
     url = f"/api/v1/generation/status/{project}"

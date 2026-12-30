@@ -100,6 +100,8 @@ async def generate(api, ownership_db, folder):
     )
     from backend.services.release_policy import review
     await review(project, budget.dense_scene(ir))
+    from backend.services import delivery
+    delivery.admit(dense_id, 1, None, project)
     export = await GodotExportService().export_project(config)
     assert export.success, export.error_message
     timing.update(dense_export_s=round(time.perf_counter() - start, 3), godot=export.godot_version)

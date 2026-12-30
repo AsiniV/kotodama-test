@@ -94,6 +94,10 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor, monkey
     monkeypatch.setattr(queue, "export_project", export_project)
     response = await client.post(f"{EXPORT}/request", json={"project_id": pid, "platform": "web", "user_id": "1"},
                                  headers=headers)
+    if actor == 3:
+        assert response.status_code == 404
+        response = await client.post(f"{EXPORT}/request", json={"project_id": pid, "platform": "web"},
+                                     headers=bearer_for(2))
     assert response.status_code == 200, response.text
     job = response.json()["job_id"]
     assert (paths.project_exports(pid, 2) / job / f"{pid}_web.html").is_file()
@@ -103,7 +107,7 @@ async def test_project_lifecycle(client, bearer_for, ownership_db, actor, monkey
         download = await client.get(f"{GEN}/{pid}/download?format=web&user_id=1", headers=bearer_for(reader))
         if reader == 2:
             with ZipFile(BytesIO(download.content)) as bundle:
-                assert bundle.read(f"{pid}_web.html").decode() == f"Export requested by {actor}"
+                assert bundle.read(f"{pid}_web.html").decode() == "Export requested by 2"
         else:
             assert download.status_code == 404
     assert (await client.post(f"{GEN}/{pid}/preview", headers=headers)).status_code == (200 if actor == 2 else 404)
@@ -145,7 +149,7 @@ async def test_foreign_project_matches_unknown_before_side_effects(client, beare
 
 async def test_fastlane_uses_the_authorized_project(client, bearer_for, monkeypatch):
     pid = await new_project(client, bearer_for, 2)
-    service = get_fastlane_service(3)
+    service = get_fastlane_service(2)
     for platform, suffix, build, upload, store_id in (
         ("android", "apk", "build_android_apk", "upload_to_play_store", "package_name"),
         ("ios", "ipa", "build_ios_ipa", "upload_to_app_store", "bundle_id"),
@@ -157,6 +161,9 @@ async def test_fastlane_uses_the_authorized_project(client, bearer_for, monkeypa
         response = await client.post(f"{EXPORT}/{platform}/build", headers=bearer_for(3),
                                      params={"project_id": pid, "user_id": "1"})
         output = paths.project_exports(pid, 2) / f"{pid}.{suffix}"
+        assert response.status_code == 404
+        build_task.assert_not_awaited()
+        response = await client.post(f"{EXPORT}/{platform}/build", headers=bearer_for(2), params={"project_id": pid})
         assert response.json()[f"{suffix}_path"] == str(output)
         assert build_task.await_args.kwargs["project_path"] == paths.godot_project_path(pid)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -164,10 +171,12 @@ async def test_fastlane_uses_the_authorized_project(client, bearer_for, monkeypa
         fixture_export(output, paths.godot_project_path(pid), platform)
         params = {f"{suffix}_path": str(output), store_id: "game"}
         assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(1))).status_code == 404
-        assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(3))).status_code == 200
+        assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(3))).status_code == 404
+        upload_task.assert_not_awaited()
+        assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(2))).status_code == 200
         assert upload_task.await_args.kwargs[f"{suffix}_path"] == output
         output.write_bytes(b"replaced")
-        assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(3))).status_code == 403
+        assert (await client.post(f"{EXPORT}/{platform}/upload", params=params, headers=bearer_for(2))).status_code == 403
         upload_task.assert_awaited_once()
 
     await client.post(f"{EXPORT}/configure/ios", headers=bearer_for(1),
@@ -176,7 +185,7 @@ async def test_fastlane_uses_the_authorized_project(client, bearer_for, monkeypa
     assert get_fastlane_service(2).apple_id is None
 
 
-async def test_administrator_can_recover_a_pre_auth_workspace(client, bearer_for):
+async def test_administrator_cannot_download_a_pre_auth_workspace(client, bearer_for):
     pid = str(uuid4())
     game = paths.godot_project_path(pid)
     game.mkdir(parents=True)
@@ -185,7 +194,8 @@ async def test_administrator_can_recover_a_pre_auth_workspace(client, bearer_for
     url = f"{GEN}/{pid}/download?format=source"
     assert (await client.get(url, headers=bearer_for(1))).status_code == 404
     assert (await client.get(url, headers=bearer_for(2))).status_code == 404
-    assert (await client.get(url, headers=bearer_for(3))).content[:2] == b"PK"
+    assert (await client.get(url, headers=bearer_for(3))).status_code == 404
+    assert (game / "game.txt").is_file()
     assert (await client.delete(f"{GEN}/{pid}", headers=bearer_for(3))).status_code == 200
     assert (await client.get(url, headers=bearer_for(3))).status_code == 404
 
@@ -202,7 +212,7 @@ async def test_pending_export_visibility(client, bearer_for, monkeypatch):
 
 
 async def test_admin_build_keeps_signing_credentials_out_of_owner_download(client, bearer_for, monkeypatch):
-    pid = await new_project(client, bearer_for, 2)
+    pid = await new_project(client, bearer_for, 3)
     secret = "test-admin-credential"
     settings = dict(keystore_path="/keys/test", keystore_password=secret, key_alias="game", key_password=secret)
     assert (await client.post(f"{EXPORT}/configure/android", headers=bearer_for(3), params=settings)).status_code == 200
@@ -217,10 +227,10 @@ async def test_admin_build_keeps_signing_credentials_out_of_owner_download(clien
     result = await client.post(f"{EXPORT}/android/build", headers=bearer_for(3), params={"project_id": pid})
     assert result.status_code == 200, result.text
     assert launch.await_args.kwargs["env"]["KOTODAMA_KEY_PASSWORD"] == secret
-    result = await client.get(f"{GEN}/{pid}/download?format=source", headers=bearer_for(2))
+    result = await client.get(f"{GEN}/{pid}/download?format=source", headers=bearer_for(3))
     with ZipFile(BytesIO(result.content)) as source:
         assert "fastlane/Fastfile" not in source.namelist()
-        assert source.read("game.txt") == b"2"
+        assert source.read("game.txt") == b"3"
         assert all(secret.encode() not in source.read(name) for name in source.namelist())
 
 

@@ -5,6 +5,8 @@ FastAPI application factory and main entry point.
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from contextlib import asynccontextmanager
 import asyncio
 import logging
@@ -59,6 +61,26 @@ async def lifespan(app: FastAPI):
     logger.info("Database connections closed")
 
 
+class PrivateResponses:
+    """Apply even to rejected requests, range responses and redirects without buffering ZIPs."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async def private(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["Cache-Control"] = "private, no-store"
+                headers.add_vary_header("Authorization, Cookie")
+            await send(message)
+
+        protected = ("/games/", "/api/v1/generation/", "/api/v1/admin/generations",
+                     "/api/v1/export/", "/api/v1/marketplace/")
+        use = scope["type"] == "http" and scope["path"].startswith(protected)
+        await self.app(scope, receive, private if use else send)
+
+
 def create_app() -> FastAPI:
     """Create and configure FastAPI application."""
     
@@ -78,6 +100,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     
+    app.add_middleware(PrivateResponses)
+
     # Exception handlers
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception):

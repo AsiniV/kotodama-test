@@ -236,6 +236,7 @@ class Settings(BaseSettings):
         default="/app/workspace",
         validation_alias=AliasChoices("workspace_root", "WORKSPACE_ROOT"),
     )
+    delivery_state_root: Path | None = None  # Independent, persistent withdrawal and grant volume.
     max_workspace_size_mb: int = 500
     preview_origin: HttpUrl = HttpUrl("http://localhost:8084")
     preview_checkout_url: HttpUrl | None = None

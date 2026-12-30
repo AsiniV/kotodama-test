@@ -1,0 +1,68 @@
+S06 private delivery, 2026-12-31
+Branch codex/s06-kotodama
+BASE d85c5369b65fc2f972d0b612e78ea1f93fb68ff4 includes S05 via #152.
+Only safe fixtures. No credentials, full links, customer material or database dumps included.
+
+HTTP comparison
+A disposable ASGI probe created two projects with the same SQL owner, sent the
+first project's cookie for the second PCK, seeded a dummy download_url in a
+cached status result, and downloaded the first Web ZIP as owner.
+
+                                              BASE                 S06
+First ticket at second project                200                  404
+Old URL returned in admin status              yes                  no
+Admin status Cache-Control                    absent               private, no-store
+Owner Web ZIP                                 200                  200
+ZIP Cache-Control                             absent               private, no-store
+
+Permanent controls in tests/generation/test_delivery.py cover the scope, expiry,
+replacement at the same address, signed but mismatched sources, transfer during
+ZIP preparation, history, legacy review, modules, old links, rollback and restores.
+Synthetic image controls, inert APK and rendered-frame doubles are used offline.
+
+WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' unshare -Urn make verify-offline
+Exit 0. Full pytest suite 2641 passed, 1 skipped. Only skip
+tests/test_orchestration_persistence.py:529 test_live_postgres_checkpointer_roundtrip
+because make clears KOTODAMA_TEST_POSTGRES_DSN. Ran separately on a disposable
+PostgreSQL cluster with its own DSN, 1 passed, exit 0.
+Agent smoke 11/11. All eight Node groups passed (8, 4, 8, 7, 11, 1, 2, 9).
+Overlapping focused targets are excluded from the pytest total.
+
+unshare -Ucn make test-scene-policy-live test-durable-generation-live
+PostgreSQL 16.2, pgvector, Unix sockets only. 21 and 26 passed, exit 0.
+Seven delivery cases include pg_dump -Fc and pg_restore -e to a separate DB.
+After restoring a pre-withdrawal database with an existing project, the ticket
+endpoint and Web download returned 501. The previously valid game URL returned
+404. Separate file restore covered the workspace, exports and review evidence.
+The independent grants and withdrawals were kept current in both experiments.
+A concurrent recheck lost the lock, cancellation left a hold and retry succeeded.
+Changing the SQL owner while preparing the ZIP stopped the original response.
+Recovery and late delivery after interrupted module edit ran with scripted workers.
+
+make test-release-live
+Private network namespace, loopback only, isolated X11 software renderer, temporary
+SQLite, FastAPI over HTTP and LangGraph. 3 passed, exit 0, no skips.
+Godot 4.3.stable.official.77dcf97d8, Chromium 161.0.8219.4
+Safe source SHA-256 6cdba91d826b983f0b657d2e74e6a7f0f81b690af9818900d36f52cbb2abc01f
+Web PCK SHA-256     a91f23a07b20380ffe63a2b7450872d00cecfd5b54a55216b7fb1b837fe4f742
+The game loaded from the owner API, completed combat and restored the reward.
+The Web ZIP matched the verified files. A second user and admin received 404.
+Mutating PCK, loader or frozen source, or removing source evidence stopped delivery.
+A real local recheck restored owner playback only with a fresh ticket.
+Restoring the old report after withdrawal left GET/HEAD at 404. Files remained.
+Plan and Studio shell were fixtures.
+
+nginx 1.30.5 with docker/nginx/preview.conf and a small safe test bundle
+Only upstream and listen addresses were substituted in the server block.
+Direct exports 404, PCK 200, then conditional/range GET and HEAD 404 with no-store.
+
+MinIO RELEASE.2025-10-15T17-29-55Z, fresh private buckets and random credentials
+Two uploads used distinct object keys. Anonymous GET 403. The application refused
+new signatures. A separate SDK client issued a five-second capability on loopback.
+It returned 200 immediately after application withdrawal and 403 after six seconds.
+The object still existed. No production bucket policy or prior links were assumed.
+
+make test-ir3-pck-live
+1 passed, exit 0. Real Godot and Chromium on a local fixture server, including
+repeat mount, rollback, missing or modified data, namespace collision and no-store.
+No public floor route was added. This server does not model production caching.

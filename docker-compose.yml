@@ -43,9 +43,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
     command: server /data --console-address ":9001"
-    ports:
-      - "9000:9000"  # API
-      - "9001:9001"  # Console
+    # Private storage, including historical signed URLs. No host API or console ports.
     volumes:
       - minio_data:/data
     networks:
@@ -167,6 +165,7 @@ services:
       BLENDER_WORKER_SOCKET: /run/kotodama-blender/blender.sock
       GODOT_WORKER_SOCKET: /run/kotodama/godot.sock
       WORKSPACE_ROOT: ${WORKSPACE_ROOT:-/app/workspace}
+      DELIVERY_STATE_ROOT: /app/delivery-state
       GODOT_CORE_PATH: /app/godot_core
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-Kotodama Bot}
       GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-kotodama@localhost}
@@ -181,6 +180,7 @@ services:
       - blender_ipc:/run/kotodama-blender:ro
       - ${GODOT_IPC_BIND:-godot_ipc}:/run/kotodama:ro
       - ${WORKSPACE_BIND:-./workspace}:/app/workspace
+      - delivery_state:/app/delivery-state
       - ./godot_core:/app/godot_core:ro
       - ./configs:/app/configs:ro
     depends_on:
@@ -289,7 +289,6 @@ services:
       - "8084:8084"
     volumes:
       - ./docker/nginx/preview.conf:/etc/nginx/conf.d/default.conf:ro
-      - ${WORKSPACE_BIND:-./workspace}/exports:/srv/exports:ro
     depends_on:
       - backend
     networks:
@@ -320,6 +319,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  delivery_state:
     driver: local
   minio_data:
     driver: local

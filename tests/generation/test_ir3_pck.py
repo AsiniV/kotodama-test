@@ -159,8 +159,9 @@ def test_legacy_host_requires_full_export(inputs):
 
 def test_no_aliases_or_legacy_shell(inputs, tmp_path):
     pack = floor_pack.build(*inputs)
-    with pytest.raises(ValueError, match="Incomplete"):
-        pack.launch_page(tmp_path / "game.html")
+    from backend.services.generated_policy import ContentHoldError
+    with pytest.raises(ContentHoldError):
+        pack.launch_page(tmp_path / "game.html", owner=1)
     landing = inputs[1] / module_edit.LANDING
     target = tmp_path / "landing.tscn"
     landing.rename(target)
@@ -185,6 +186,7 @@ def test_web_transport_before_start(inputs, tmp_path):
             const calls = [];
             global.fetch = async (url, opts) => {
                 calls.push(url);
+                assert.equal(opts.cache, 'no-store');
                 assert.equal(opts.mode, 'same-origin');
                 assert.equal(opts.redirect, 'error');
                 if (test === 'timeout') throw Error('timeout');
@@ -251,11 +253,17 @@ async def test_pack_requires_both_reviews(inputs, offline_renderer, tmp_path, mo
         host.with_suffix(ext).write_bytes(data)
     monkeypatch.setattr(floor_pack, "complete_module_bundle", lambda _: True)
     pack = floor_pack.build(*inputs)
+    from backend.services import delivery
     fixture_export(host, base)
+    pid = edit.base_run_id
+    delivery.admit(pid, 1, pid, base)
     with pytest.raises(release_policy.ContentHoldError):
-        pack.launch_page(host)
+        pack.launch_page(host, owner=1)
     await release_policy.review(candidate, edit.game_ir, edit=edit)
-    assert "startKotodamaFloor" in pack.launch_page(host)
+    delivery.admit(pid, 1, pack.revision, candidate)
+    with pytest.raises(release_policy.ContentHoldError):
+        pack.launch_page(host, owner=2)
+    assert "startKotodamaFloor" in pack.launch_page(host, owner=1)
     (candidate / module_edit.LANDING).write_bytes(b"changed")
     with pytest.raises(release_policy.ContentHoldError):
-        pack.launch_page(host)
+        pack.launch_page(host, owner=1)

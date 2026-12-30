@@ -85,6 +85,9 @@ async def prepare(tmp_path, report):
     report["save_sha256"] = sha(raw.encode())
     await review(base, edit.game_ir)
     await review(candidate, edit.game_ir, edit=edit)
+    from backend.services import delivery
+    delivery.admit(pid, 1, pid, base)
+    delivery.admit(pid, 1, revision, candidate)
     host, report["godot"] = await export(base, "host")
 
     start = time.perf_counter()
@@ -98,7 +101,7 @@ async def prepare(tmp_path, report):
     pack = floor_pack.build(base, candidate, edit, revision)
     (host.parent / pack.filename).write_bytes(pack.data)
     page = host.with_name("floor.html")
-    page.write_text(pack.launch_page(host))
+    page.write_text(pack.launch_page(host, owner=1))
     report["pack"] = {
         "build_ms": elapsed(start), "bytes": len(pack.data), "sha256": sha(pack.data),
         "html_bytes": page.stat().st_size, "prefix": f"kotodama_floor_{pack.registry}/",
@@ -117,7 +120,7 @@ async def prepare(tmp_path, report):
     result = await dispatch(occupied, other.parent, 120, kind="export", name=other.name, preset="Web", debug=False)
     assert result["status"] == "ok" and complete_module_bundle(other)
     with pytest.raises(ContentHoldError):
-        pack.launch_page(other)
+        pack.launch_page(other, owner=1)
     other.with_name("floor.html").write_bytes(page.read_bytes())
     (other.parent / pack.filename).write_bytes(pack.data)
     return pid, revision, old, raw, pack

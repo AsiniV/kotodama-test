@@ -18,6 +18,7 @@ from typing import Any
 from PIL import Image
 
 from backend.core import paths
+from backend.core.config import get_settings
 from backend.schemas.agent_schemas import GameIR, GameIRV3
 from backend.services import generated_policy, godot_dispatch, godot_v3, media_inventory, media_policy
 from backend.services.generated_policy import ContentHoldError
@@ -65,9 +66,9 @@ def _sign(root: Path, value: bytes) -> bytes:
     return hmac.digest(path.read_bytes(), value, "sha256")
 
 
-def _write(name: str, record: dict[str, Any]) -> None:
+def _write(name: str, record: dict[str, Any], *, root: Path | None = None) -> None:
     """Atomic across API processes, including interrupted first use of a shared volume."""
-    root = _private()
+    root = root or _private()
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     key = root / ".key"
     with TemporaryDirectory(dir=root) as tmp:
@@ -83,8 +84,8 @@ def _write(name: str, record: dict[str, Any]) -> None:
         pending.replace(root / name)
 
 
-def _read(name: str) -> dict[str, Any]:
-    root = _private()
+def _read(name: str, *, root: Path | None = None) -> dict[str, Any]:
+    root = root or _private()
     data = read_file(root / name, 8 * 1024 * 1024)
     if not hmac.compare_digest(data[:32], _sign(root, data[32:])):
         raise ContentHoldError()
@@ -235,6 +236,7 @@ async def review(
             digest = sha(_encode(report["files"]))
             if expected is not None and digest != expected:
                 raise ContentHoldError()
+            check_revocation(digest)
             engine, observations, captures = await _capture(private)
         scene = godot_v3.MAIN_SCENE if isinstance(ir, GameIRV3) else MAIN_SCENE_PATH
         if not engine.startswith("4.") or len(captures) != 2 or [s["tick"] for s in observations] != [1, 48]:
@@ -270,11 +272,40 @@ async def review(
         raise ContentHoldError() from None
 
 
+def delivery_root() -> Path:
+    # Separate persistent volume. Never restore this from a game or review backup.
+    root = get_settings().delivery_state_root or paths.workspace_root() / ".delivery-state"
+    if root.resolve() != root or root.is_relative_to(paths.exports_dir()):
+        raise ContentHoldError()
+    return root
+
+
+def check_revocation(digest: str) -> None:
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ContentHoldError()
+    try:
+        (delivery_root() / ("revoked-" + digest)).lstat()
+    except FileNotFoundError:
+        return
+    except OSError:
+        pass
+    raise ContentHoldError()
+
+
 def require_source(project: Path, expected: str | None = None) -> dict[str, Any]:
     try:
         digest = snapshot(project)
         if expected is not None and expected != digest:
             raise ContentHoldError()
+        return require_report(digest)
+    except Exception:
+        raise ContentHoldError() from None
+
+
+def require_report(digest: str) -> dict[str, Any]:
+    """Check current signed evidence before opening a bound project or export."""
+    try:
+        check_revocation(digest)
         record = _read(digest)
         if (record["snapshot"] != digest or sha(_encode(record["files"])) != digest
                 or record["decision"] != "allow" or len(record["frames"]) != 2 or not record["components"]):
@@ -324,11 +355,13 @@ def bind_export(entry: Path, destination: Path, project: Path, source: Path, pla
 
 
 def verified_files(entry: Path, *, take: str | None = None, everything: bool = False,
-                   expected: str | None = None) -> dict[str, bytes]:
+                   expected: str | None = None, proof_sha: str | None = None) -> dict[str, bytes]:
     """Recheck the entire build. Return only checked buffers, never a path for a second open."""
     try:
         key = _artifact_key(entry)
         proof = _read(key)
+        if proof_sha and sha(_encode(proof)) != proof_sha:
+            raise ContentHoldError()
         if (proof["target"] != key or entry.name not in proof["files"]
                 or (take and take not in proof["files"])):
             raise ContentHoldError()
@@ -347,6 +380,7 @@ def verified_files(entry: Path, *, take: str | None = None, everything: bool = F
                 raise ContentHoldError()
             if everything or name == take:
                 result[name] = data
+        check_revocation(proof["snapshot"])
         return result
     except Exception:
         raise ContentHoldError() from None

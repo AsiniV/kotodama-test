@@ -12,6 +12,7 @@ import io
 import json
 import logging
 import os
+import re
 import shutil
 import uuid
 from collections.abc import Iterable
@@ -31,7 +32,7 @@ from backend.api.content import check_lore, require_standard
 from backend.api.billing import TokenType, require_available_token
 from backend.api.preview import current_web_build, metadata as preview_routes, require_owner
 from backend.api.auth import Database
-from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, project_owner_id
+from backend.api.ownership import CurrentUser, ProjectOwner, confirm_delivery, get_collection, project_owner_id, require_grant
 from backend.models.schemas import (
     GenerationJob, GenerationProgressRecord, ModuleRollback, Project, ProjectTokenReservation, ProjectWebBuild,
 )
@@ -39,7 +40,7 @@ from backend.services import content_policy, generated_policy, generation_checkp
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
-from backend.services import godot_dispatch, media_inventory, release_policy
+from backend.services import delivery, godot_dispatch, media_inventory, release_policy
 from backend.services.audio_generator import valid_audio_id
 from backend.services.godot_v3.module_edit import (
     REGISTRY, Applied, EditInput, ExtensionConflictError, FloorEdit, FloorRequest, catalog, fingerprint, plan_edit,
@@ -396,7 +397,17 @@ async def _run_and_settle(lease: Lease) -> None:
                               lease_id=None, lease_until=None, checkpoint=None)
             if not module and (charged or token == "generation"):
                 generation_checkpoint.publish(work, paths.project_workspace(project_id))
-            if not charged:
+            if charged and (job or result.get("release_sha256_v1")):
+                # The locked DB row selects the run only at commit. A crashed writer cannot
+                # publish a candidate through a stale job, a legacy lookup or a failed run.
+                approved = staged_web / operation_id
+                if not approved.is_dir():
+                    approved = paths.godot_project_path(project_id)
+                await asyncio.to_thread(delivery.admit, project_id, user_id, operation_id, approved,
+                                        result.get("release_sha256_v1"))
+                if job:
+                    job.config.grant = delivery.require(project_id, user_id, operation_id)
+            else:
                 job = None
             if job and not module:
                 try:
@@ -501,8 +512,11 @@ async def _process_audio_task(req: AudioRequest, engine, workspace_path: str, ga
         return None
 
 
-def _playtest_thumbnail(project_id: str) -> str | None:
+def _playtest_thumbnail(project_id: str, grant: delivery.Grant) -> str | None:
     """Return a bounded thumbnail from the latest captured playtest inside this workspace."""
+    if not grant.thumbnail:
+        return None
+    grant.source(paths.godot_project_path(project_id))
     evidence = paths.project_workspace(project_id) / "playtests"
     if evidence.resolve() != evidence:
         return None
@@ -513,9 +527,8 @@ def _playtest_thumbnail(project_id: str) -> str | None:
             frames.append((frame.parent.stat().st_mtime_ns, int(number), frame))
     if not frames:
         return None
-    data = max(frames)[2].read_bytes()
-    review = release_policy.require_source(paths.godot_project_path(project_id))
-    if release_policy.sha(data) != review.get("thumbnail"):
+    data = release_policy.read_file(max(frames)[2], 4 * 1024 * 1024)
+    if release_policy.sha(data) != grant.thumbnail:
         return None
     with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
         if image.width * image.height > 16_777_216:
@@ -541,6 +554,43 @@ def _remaining_seconds(web: WebExportStatus, view: dict | None) -> int | None:
     return timing.remaining(get_progress_service().clock())
 
 
+def _diagnostic(value: str | None) -> str | None:
+    # Old Redis/SQL snapshots may contain signed paths or inline previews in messages.
+    if value and "validation error" in value and "input_value=" in value:
+        # Keep the failing field name without echoing Pydantic input or documentation URLs.
+        value = value.split("\n  ", 1)[0]
+    if value and (len(value) > 1024 or re.search(
+            r"(?i)//|(?:data|blob):|[?&](?:token|signature|x-amz-)|/(?:api/|games/|exports/|workspace/)"
+            r"|(?:^|\s)/|[\\<]|[a-z0-9+/]{96}", value)):
+        return "Private diagnostic withheld"
+    return value
+
+
+def _metrics(result: dict | None) -> dict | None:
+    """Progress is not a delivery channel. Project only known metric shapes, even on cache hits."""
+    if result is None:
+        return None
+    safe = {k: v for k, v in result.items() if k in {
+        "success", "attempt_number", "stability_score", "playtest_timed_out", "level_seed",
+        "qa_passed", "generated_files",
+    } and (v is None or isinstance(v, (int, float)))}
+    if "error_message" in result and isinstance(result["error_message"], (str, type(None))):
+        safe["error_message"] = _diagnostic(result["error_message"])
+    if isinstance(values := result.get("stage_seconds"), dict):
+        safe["stage_seconds"] = {
+            k: v for k, v in values.items() if re.fullmatch(r"[\w-]{1,64}", k)
+            and isinstance(v, list) and all(isinstance(n, (int, float)) for n in v)
+        }
+    if isinstance(values := result.get("art_seeds"), dict):
+        safe["art_seeds"] = {k: v for k, v in values.items() if re.fullmatch(r"[\w-]{1,64}", k)
+                             and isinstance(v, str) and re.fullmatch(r"-?\d{1,24}", v)}
+    for key in ("rooms_visited", "requested_slots", "repairs"):
+        if isinstance(items := result.get(key), list):
+            pattern = r"[\w.-]+ [\w.-]+ -> \w+ [a-f0-9]{64}" if key == "repairs" else r"[\w.-]{1,80}"
+            safe[key] = [v for v in items if isinstance(v, str) and re.fullmatch(pattern, v)]
+    return safe
+
+
 class RunSummary(BaseModel):
     project_id: str
     run_id: str
@@ -558,7 +608,7 @@ class RunSummary(BaseModel):
     def from_progress(cls, p: GenerationProgress):
         return cls(
             project_id=p.project_id, run_id=p.history_id, operation=p.operation, legacy=p.operation is None,
-            status=p.status, progress=p.progress_pct, current_agent=p.current_stage,
+            status=p.status, progress=p.progress_pct, current_agent=_diagnostic(p.current_stage),
             attempt_number=p.attempt_number, started_at=p.started_at, updated_at=p.updated_at, finished_at=p.finished_at,
         )
 
@@ -587,13 +637,19 @@ async def get_run(project_id: str, run_id: str, owner_id: ProjectOwner, db: Data
         raise HTTPException(404, "Run not found")
     run = runs[0]
     return RunDetail(
-        **RunSummary.from_progress(run).model_dump(), events=run.events,
-        error_message=run.error_message, result=run.result_snapshot,
+        **RunSummary.from_progress(run).model_dump(),
+        events=[event.model_copy(update={
+            key: _diagnostic(getattr(event, key))
+            for key in ("run_id", "stage", "message", "status", "timestamp", "error_message")
+        }) for event in run.events],
+        error_message=_diagnostic(run.error_message), result=_metrics(run.result_snapshot),
     )
 
 
 @router.get("/status/{project_id}", response_model=ProjectStatusResponse, response_model_exclude_unset=True)
-async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Database, include_thumbnail: bool = False):
+async def get_generation_status(
+    project_id: str, owner_id: ProjectOwner, db: Database, user: CurrentUser, include_thumbnail: bool = False,
+):
     """
     Real generation status for a project (Phase 7 — no mocks).
 
@@ -634,7 +690,13 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
                 "timing": progress.timing,
             }
 
-    web_export, _ = await current_web_build(project_id, owner_id, db, fallback=False)
+    if user.id == owner_id:
+        web_export, _ = await current_web_build(project_id, owner_id, db, fallback=False)
+    else:
+        # Administrators retain operational metadata without opening private files.
+        build = await db.get(ProjectWebBuild, project_id)
+        web_export = (WebExportStatus(status=build.status, run_id=build.run_id, job_id=build.job_id)
+                      if build else WebExportStatus(status="missing"))
     eta = _remaining_seconds(web_export, view)
     if view is None:
         # A published bundle can outlive the progress store, including on legacy projects.
@@ -648,13 +710,13 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
         run_id=view.get("run_id"),
         status=view["status"],
         progress=int(view["progress"]),
-        current_agent=view["current_stage"],
-        logs=list(view["logs"]),
+        current_agent=_diagnostic(view["current_stage"]),
+        logs=[_diagnostic(line) for line in view["logs"]],
         attempt_number=int(view["attempt_number"]),
-        error_message=view.get("error_message"),
-        result=view.get("result"),
+        error_message=_diagnostic(view.get("error_message")),
+        result=_metrics(view.get("result")),
     )
-    if view.get("timing") and view["timing"].is_3d:
+    if user.id == owner_id and view.get("timing") and view["timing"].is_3d:
         response.is_3d = True
         playable, html = await current_web_build(project_id, owner_id, db)
         if html:
@@ -667,9 +729,13 @@ async def get_generation_status(project_id: str, owner_id: ProjectOwner, db: Dat
                     index = len(edit.history) + 1
                     if index < len(entries):
                         response.next_extension = entries[index].module_id
-    if include_thumbnail and response.status in ("completed", "failed"):
+    if user.id == owner_id and include_thumbnail and response.status == "completed":
         try:
-            response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id)
+            if web_export.status in {"blocked", "waiting"} or view.get("run_id") not in {None, "legacy", web_export.run_id}:
+                raise generated_policy.ContentHoldError()
+            grant = delivery.require(project_id, owner_id, web_export.run_id)
+            response.thumbnail = await asyncio.to_thread(_playtest_thumbnail, project_id, grant)
+            await confirm_delivery(db, grant)
         except (OSError, ValueError, Image.DecompressionBombError, generated_policy.ContentHoldError):
             # A missing or unreadable optional capture must never hide generation status.
             response.thumbnail = None
@@ -698,8 +764,7 @@ async def download_project(
     and its size (used by the frontend before triggering a big download).
     Unknown project → 404; known project whose artifact was never built → 501.
     """
-    # Phase 6 permits administrators to recover unassigned pre-auth workspaces.
-    if owner_id is not None and owner_id != user.id:
+    if owner_id != user.id:
         raise HTTPException(404, "Project not found")
     if format == "source":
         features = await get_billing_service().get_user_features(user.id, db)
@@ -709,35 +774,41 @@ async def download_project(
     safe_id = _validate_project_id(project_id, ws_root)
     workspace = ws_root / safe_id
 
-    html = None
     if format == "web":
         web, html = await current_web_build(safe_id, owner_id, db)
-        if web.run_id and html is None:
+        if html is None:
             _raise_artifact_or_unknown(project_id, workspace, format)
-    if format == "source":
+        grant = require_grant(safe_id, owner_id, web.run_id)
+        file_path = await _checked_download(tasks, grant, html, f"{safe_id}_web.zip")
+    else:
+        build = await db.get(ProjectWebBuild, safe_id)
+        run = build.run_id if build else None
         source_dir = workspace / paths.GODOT_PROJECT_DIR_NAME
         if await db.get(ModuleRollback, safe_id):
             release, _ = await current_web_build(safe_id, owner_id, db)
-            if release.status == "ready":
-                source_dir = source_root(safe_id) / release.run_id
-        if not source_dir.is_dir() or source_dir.resolve() != source_dir:
-            _raise_artifact_or_unknown(project_id, workspace, format)
-        with TemporaryDirectory() as temp:
-            checked = Path(temp) / "source"
-            try:
-                await asyncio.to_thread(godot_dispatch.copy_project, source_dir, checked)
-                await asyncio.to_thread(release_policy.require_source, checked)
-            except generated_policy.ContentHoldError as exc:
-                raise HTTPException(403, str(exc)) from None
-            files = (p for p in checked.rglob("*") if p.name != media_inventory.PIN)
-            file_path = await _archive_download(tasks, f"{safe_id}_source.zip", checked, files)
-    elif html:
-        file_path = await _checked_download(tasks, html, f"{safe_id}_web.zip")
-    else:
-        file_path = _project_artifact(safe_id, owner_id, format)
-        if file_path is None:
-            _raise_artifact_or_unknown(project_id, workspace, format)
-        file_path = await _checked_download(tasks, file_path)
+            if release.status != "ready" or not release.run_id:
+                raise HTTPException(403, str(generated_policy.ContentHoldError()))
+            run = release.run_id
+            source_dir = source_root(safe_id) / run
+        elif build and build.status in {"waiting", "blocked"}:
+            raise HTTPException(403, str(generated_policy.ContentHoldError()))
+        grant = require_grant(safe_id, owner_id, run)
+        if format == "source":
+            with TemporaryDirectory() as temp:
+                checked = Path(temp) / "source"
+                try:
+                    await asyncio.to_thread(godot_dispatch.copy_project, source_dir, checked)
+                    await asyncio.to_thread(grant.source, checked)
+                except (OSError, ValueError, generated_policy.ContentHoldError):
+                    raise HTTPException(403, str(generated_policy.ContentHoldError())) from None
+                files = (p for p in checked.rglob("*") if p.name != media_inventory.PIN)
+                file_path = await _archive_download(tasks, f"{safe_id}_source.zip", checked, files)
+        else:
+            apk = _project_apk(safe_id, owner_id)
+            if apk is None:
+                _raise_artifact_or_unknown(project_id, workspace, format)
+            file_path = await _checked_download(tasks, grant, apk)
+    await confirm_delivery(db, grant, web.job_id if format == "web" else None)
     filename = file_path.name
 
     if meta:
@@ -787,13 +858,15 @@ def _raise_artifact_or_unknown(project_id: str, workspace: Path, format: str) ->
     )
 
 
-async def _checked_download(tasks: BackgroundTasks, entry: Path, archive_name: str | None = None) -> Path:
+async def _checked_download(
+    tasks: BackgroundTasks, grant: delivery.Grant, entry: Path, archive_name: str | None = None,
+) -> Path:
     temporary = TemporaryDirectory()
     tasks.add_task(temporary.cleanup)
     destination = Path(temporary.name) / (archive_name or entry.name)
 
     def prepare():
-        files = release_policy.verified_files(entry, everything=True)
+        files = grant.files(entry, "web" if archive_name else "android", everything=True)
         if archive_name:
             with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
                 for name, data in files.items():
@@ -831,21 +904,13 @@ def _zip_files(destination: Path, root: Path, files: Iterable[Path]) -> None:
                     archive.write(path, path.relative_to(root))
 
 
-def _project_artifact(project_id: str, owner_id: int | None, format: str) -> Path | None:
-    scoped = paths.project_exports(project_id, owner_id)
+def _project_apk(project_id: str, owner_id: int) -> Path | None:
     # Earlier builds used a flat, project-specific directory.
-    return _pick_export_artifact(scoped, format) or _pick_export_artifact(paths.exports_dir() / project_id, format)
-
-
-def _pick_export_artifact(export_dir: Path, format: str) -> Path | None:
-    """Find the newest exported build matching the requested format."""
-    patterns = {"web": ("*.zip",), "apk": ("*.apk",)}[format]
-    candidates: list[Path] = []
-    for pattern in patterns:
-        candidates.extend(p for p in export_dir.rglob(pattern) if p.resolve() == p and p.is_file())
-    if not candidates:
-        return None
-    return max(candidates, key=lambda p: p.stat().st_mtime)
+    for directory in (paths.project_exports(project_id, owner_id), paths.exports_dir() / project_id):
+        candidates = [p for p in directory.rglob("*.apk") if p.resolve() == p and p.is_file()]
+        if candidates:
+            return max(candidates, key=lambda p: p.stat().st_mtime)
+    return None
 
 
 @router.delete("/{project_id}")
