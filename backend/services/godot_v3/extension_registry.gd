@@ -1,13 +1,58 @@
 extends RefCounted
 ## Only the trusted builder can install a registry. No paths or scripts in extension data.
 const Style := preload("res://scripts/modules/style_3d.gd")
-const REGISTRY := "res://data/extensions_3d.json"
+const REGISTRY := "data/extensions_3d.json"
+const PACK := "/kotodama-floor.pck"
+const FILES := [REGISTRY, "data/modules/floor/manifest.json",
+	"scenes/floor_landing.tscn", "scenes/zone_upper_hall.tscn"]
+static var _root := ""
+
+
+static func _select_root() -> String:
+	# Select once per engine session, before WorldState reads the save. The
+	# trusted release page supplies pins independently of the downloaded file.
+	if not OS.has_feature("web") or not FileAccess.file_exists(PACK):
+		return "res://"
+	var pins := JavaScriptBridge.get_interface("KotodamaFloor")
+	if pins == null:
+		return "res://"
+	var version := Engine.get_version_info()
+	if version.major != 4 or version.minor != 3 or FileAccess.get_sha256(PACK) != pins.sha \
+			or FileAccess.get_sha256("res://data/world_3d.json") != pins.world \
+			or FileAccess.get_sha256("res://data/modes_3d.json") != pins.modes:
+		print("Floor pack rejected: incompatible host or bytes")
+		return "res://"
+	# The whole-archive pin binds the four exact paths and all subresources.
+	# Reserve the entire directory, including names already cached as resources.
+	var root := "res://kotodama_floor_" + String(pins.registry)
+	if DirAccess.dir_exists_absolute(root) or FileAccess.file_exists(root) \
+			or FileAccess.file_exists("res://" + REGISTRY):
+		print("Floor pack rejected: occupied namespace")
+		return "res://"
+	root += "/"
+	for file: String in FILES:
+		if FileAccess.file_exists(root + file) or ResourceLoader.has_cached(root + file) \
+				or ResourceLoader.exists(root + file):
+			print("Floor pack rejected: occupied path")
+			return "res://"
+	if not ProjectSettings.load_resource_pack(PACK, false) or FileAccess.get_sha256(root + REGISTRY) != pins.registry:
+		print("Floor pack rejected: mount failed")
+		return "res://"
+	print("Floor pack mounted: ", pins.sha)
+	return root
+
+
+static func zone_path(zone: String) -> String:
+	var root := _root if zone == "upper_hall" and not _root.is_empty() else "res://"
+	return root + "scenes/zone_%s.tscn" % zone
 
 
 static func _read() -> Dictionary:
-	if not FileAccess.file_exists(REGISTRY):
+	if _root.is_empty():
+		_root = _select_root()
+	if not FileAccess.file_exists(_root + REGISTRY):
 		return {}
-	return JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
+	return JSON.parse_string(FileAccess.get_file_as_string(_root + REGISTRY))
 
 
 static func seed(state: Dictionary) -> void:
@@ -58,7 +103,7 @@ static func attach(zone: Node3D) -> void:
 		return
 	var id: String = zone.get_meta("zone_id")
 	if id == registry.host:
-		var landing := (load("res://scenes/floor_landing.tscn") as PackedScene).instantiate()
+		var landing := (load(_root + "scenes/floor_landing.tscn") as PackedScene).instantiate()
 		for child in landing.get_children():
 			landing.remove_child(child)
 			child.owner = null

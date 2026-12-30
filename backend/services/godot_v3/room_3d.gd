@@ -12,7 +12,7 @@ func _enter_tree() -> void:
 	var player := get_node(player_path) as CharacterBody3D
 	var zone := player.get_parent()
 	if session.zone != zone.get_meta("zone_id"):
-		var scene := load("res://scenes/zone_%s.tscn" % session.zone) as PackedScene
+		var scene := load(Extensions.zone_path(session.zone)) as PackedScene
 		zone.remove_child(player)
 		zone.free()
 		zone = scene.instantiate()

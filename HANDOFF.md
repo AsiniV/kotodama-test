@@ -300,6 +300,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H49 — Полёт между островами (DONE)
 [x] H50 — Камера от первого лица (DONE)
 [x] H51 — Снаряд и выстрел (DONE)
+[x] H52 — Отдельный PCK как способ доставки (DONE)
 ```
 
 Project developers may add trusted 3D modules and a versioned builder while
@@ -5166,3 +5167,44 @@ confirmed [shooting](tests/live/artifacts/h51/shoot.png) and melee in the owner 
 ### Adjacent bugs noticed (NOT fixed)
 
 H48 remains IN PROGRESS. Ruff reported the same 81 findings in the existing Python files as at BASE.
+
+## H52 — Отдельный PCK как способ доставки (2026-12-30)
+
+### What landed
+
+Started clean on `h51-ir3-projectile` at `63481516ee73a94b0a3d0158f00bcdf93338cb94`.
+The opt-in Godot 4.3 pack contains only the reviewed H40 floor manifest,
+two pinned scenes and the regenerated H41 registry. The trusted page checks
+SHA-256 before MEMFS preload. Godot checks the host, pack and vacant namespace
+before mounting with replacement disabled. Activation and rollback require
+fresh Web sessions. The default export and owner preview stay unchanged.
+
+### Files touched
+
+Makefile, HANDOFF, v3 `floor_pack.{py,js}`, extension registry, room, zone and
+save adapters, [offline tests](tests/generation/test_ir3_pck.py),
+[live test](tests/live/ir3_pck.py) and [evidence](tests/live/artifacts/h52/README.md).
+
+### Verification commands
+
+`unshare -Urn make test-ir3-pck` passed 25 checks. H39, H40, H41 and H48
+offline targets passed 55, 28, 14 and 24. Untagged, v1 and golden v2 trees
+matched BASE byte for byte.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+passed 2,349 Python tests, 11/11 mocked contracts, 42 UI and 8 pointer tests.
+Only live PostgreSQL skipped without a DSN.
+
+On Fedora 45, `/usr/bin/time -v make test-ir3-pck-live` passed with the isolated
+worker and Chromium 161 on Radeon 8060S. [Full ZIP vs PCK](tests/live/artifacts/h52/report.json)
+measured 9,324,267 vs 8,768 bytes and 6,371.240 vs 12.567 ms to prepare.
+The warm page fetched 16,249 bytes including HTML. Preview's no-store headers
+required 37,186,976 bytes on loopback. Both paths restored the same old save.
+The test covered both stairs, repeat startup, upstairs reload, rollback, HTTP 404,
+tampering and a real path collision. `make test-ir3-zone-change-live test-ir3-save-live`
+passed 6/6 and 2/2.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H48 remains IN PROGRESS after both H46 series missed the release gate.
+The existing preview disallows alternate HTML and disables cache reuse.
+FastAPI still warns about the duplicate `game_file` operation ID.
