@@ -19,7 +19,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image
 from pydantic import BaseModel, ValidationError
@@ -34,7 +34,7 @@ from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, pro
 from backend.models.schemas import (
     GenerationJob, GenerationProgressRecord, ModuleRollback, Project, ProjectTokenReservation, ProjectWebBuild,
 )
-from backend.services import generation_checkpoint
+from backend.services import content_policy, generation_checkpoint
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
@@ -73,7 +73,39 @@ class DownloadMeta(BaseModel):
     size_bytes: int
 
 
-@router.post("/start", response_model=GenerationResponse)
+def _require_standard(result: content_policy.Decision) -> None:
+    if result.decision == "allow":
+        return
+    message = (
+        "Уточните допустимый режим или запросите пересмотр. Токен не удержан."
+        if result.decision == "review"
+        else "Запрос нарушает правила Kotodama. Доступен только стандартный режим. Токен не удержан."
+    )
+    raise HTTPException(403, {
+        "policy": content_policy.STANDARD_ONLY, "policy_version": content_policy.POLICY_VERSION,
+        "decision": result.decision, "reason_code": result.reason_code, "message": message,
+    })
+
+
+async def _check_options(http: Request, user: CurrentUser, db: Database) -> None:
+    """Inspect overrides before Pydantic drops wizard extras or rejects prompt extras."""
+    try:
+        body = await http.json()
+    except ValueError:
+        return  # FastAPI handles missing or invalid JSON.
+    if not isinstance(body, dict):
+        return
+    if not http.query_params and body.keys() <= WizardInput.model_fields.keys() | {"save_copy"}:
+        return  # The typed admission below covers these fields, including direct Python calls.
+    # Keep duplicate query options and resolve conflicting signals across the whole submission.
+    fields = {k: v for k, v in body.items() if k != "save_copy"}
+    result = content_policy.decide(fields, *({k: v} for k, v in http.query_params.multi_items()))
+    if result.decision != "allow" and "project_id" in http.path_params:
+        await require_owner(http.path_params["project_id"], user, db)
+    _require_standard(result)
+
+
+@router.post("/start", response_model=GenerationResponse, dependencies=[Depends(_check_options)])
 async def start_generation(
     request: WizardInput,
     background_tasks: BackgroundTasks,
@@ -83,7 +115,7 @@ async def start_generation(
     return await _start_generation(request, background_tasks, user, db)
 
 
-@router.post("/start-prompt", response_model=GenerationResponse | PlannedGame3D)
+@router.post("/start-prompt", response_model=GenerationResponse | PlannedGame3D, dependencies=[Depends(_check_options)])
 async def start_from_prompt(
     request: PromptStartRequest, background_tasks: BackgroundTasks, user: CurrentUser, db: Database,
     plan_only: bool = False,
@@ -94,6 +126,7 @@ async def start_from_prompt(
     fantasy and small. The first 80 characters of the first nonblank line supply
     the name. No bindings, saving, monetization, quests, dialogue or Lore by default.
     """
+    _require_standard(content_policy.decide(request.model_dump()))
     # Avoid inference for ineligible users. _queue_run checks again under the account lock.
     await require_available_token(get_billing_service(), db, user.id, "generation")
     is_3d = requests_3d(request.text_description)
@@ -120,17 +153,20 @@ async def start_from_prompt(
 async def _start_generation(
     request: WizardInput, tasks: BackgroundTasks, user: CurrentUser, db: Database, description: str | None = None,
 ):
+    # Includes the resolved wizard from prompt extraction, before any reservation.
+    _require_standard(content_policy.decide(request.model_dump()))
     if request.lore_collection_id is not None:
         await get_collection(request.lore_collection_id, user, db)
     return await _queue_run(request, tasks, user.id, str(uuid.uuid4()), "generation", description=description)
 
 
-@router.post("/{project_id}/edit", response_model=GenerationResponse)
+@router.post("/{project_id}/edit", response_model=GenerationResponse, dependencies=[Depends(_check_options)])
 async def edit_project(
     project_id: str, request: WizardInput | FloorRequest, background_tasks: BackgroundTasks,
     user: CurrentUser, db: Database,
 ):
     await require_owner(project_id, user, db)
+    _require_standard(content_policy.decide(request.model_dump(exclude={"save_copy"})))
     save_copy = None
     if isinstance(request, FloorRequest):
         await require_available_token(get_billing_service(), db, user.id, "edit")

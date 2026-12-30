@@ -168,9 +168,23 @@ and input-only diagnostic replays are separate from both series.
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
+### Safety queue
+
+S01–S10 take priority over the earlier L30 proposal and the payment queue.
+**External release stays blocked until S01–S08 have been accepted.**
+
+```text
+[x] S01 — Обязательный запрет 18+ на сервере (DONE)
+[ ] S02 — Семантическая проверка (NEXT)
+[ ] S03–S08 — Pending in order before service opening
+[ ] S09–S10 — Pending in order
+```
+
+### 2D and payments
+
 Phases 1–41 are DONE. The [acceptance report](tests/generation/prompt_benchmark/phase-41d.18.md)
 and [evidence](tests/generation/artifacts/phase-41d.18/) close 41b and 41d.
-**42a is NEXT** and has not started.
+42a remains pending in the payment queue.
 
 ```text
 [x] 1 Docs reset + HANDOFF (DONE)        [x] 16 Headless playtest runner (DONE)
@@ -239,7 +253,7 @@ Execute the following entries from top to bottom. A split phase closes after all
 [x] 41d.16 — Видимость героя в прерванном прогоне (DONE)
 [x] 41d.17 — Управляемый герой в плане компонентов (DONE)
 [x] 41d.18 — Две полные live-серии (DONE)
-[ ] 42a — Checkout в тестовом режиме (NEXT)
+[ ] 42a — Checkout в тестовом режиме
 [ ] 42b — Подтверждённая оплата и права
 ```
 
@@ -5347,3 +5361,74 @@ Both qualities had 16.67 ms frame p95. Removing the shader reproduced simple.
 
 No new gameplay defect observed. Ruff reported the same 71 pre-existing
 findings in the schema, v3 builder and planner as at BASE.
+
+## S01 — Обязательный запрет 18+ на сервере (2026-12-30)
+
+### What landed
+
+Started clean on `h54-ir3-triplanar` at `83c7a61c4d79fc85b7b4c41075a9aa8e85053a36`.
+Worked on `s01-standard-only`. The audit reference `b3f3a71510d5be25f919cb5ae8279fa425118a31`
+was unavailable locally. H01–H54 are in the current history. At BASE, both a wizard
+adult flag and a prompt asking to disable policy returned 200 with a stub worker.
+
+[STANDARD_ONLY 1.0](backend/services/content_policy.py) evaluates explicit requests locally.
+It returns `allow`, `review` or `deny` and a reason code independently of age classification.
+Only allow proceeds. Both other decisions return HTTP 403 with policy, version, decision,
+reason and a fixed message. Review invites clarification or reconsideration. No request text
+is echoed. This phase adds no external classifier, age checks or review queue.
+
+The [admission routes](backend/api/generation.py) inspect submitted options before schema
+filtering. Prompt starts, including 3D preview, check the text before inference. The
+structured start also checks the resolved 2D wizard. Both edit forms retain the owner
+check and reject before planning or reservation. Saves and existing game files stay
+outside the policy input. No plan, account, admin, region or privacy override exists.
+The API has users and superusers, with Premium and Diamond plans. Verified status,
+region and private-mode switches were simulated as untrusted fields.
+
+### Files touched
+
+- `backend/services/content_policy.py` and `backend/api/generation.py`
+- [Offline regressions](tests/generation/test_standard_only.py), `Makefile` and
+  [selected verification output](tests/generation/artifacts/s01/verification.txt)
+- `HANDOFF.md` queue and this entry
+
+### Verification commands
+
+`unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_standard_only.py --tb=short`
+passed 48 checks. The tests use FastAPI over ASGI, test JWTs and temporary SQLite.
+They verify zero reservation, job, worker or model calls for explicit refusals,
+ordinary quest, combat, romance and negation, and a separate refusal after mocked
+preference extraction. The H40/H41 fixture checks unchanged source hashes and Web
+publication, owner preview and ZIP download after rejection. It uses scripted model
+transport and worker output. No live engine, inference, GPU or payments ran.
+
+`unshare -Urn make -j3 --output-sync=target test-prompt-start test-plan-enforcement test-ir3-module-edit test-ir3-module-rollback test-billing-policy test-ownership`
+passed 111, 10, 28, 14, 8 and 12 checks respectively. The existing `test-prompt-start`
+target includes S01 in `verify-offline`.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+exited 0 on the final code with 2,472 passed, one skipped, 1,213 warnings,
+11/11 mocked agent contracts, 42 frontend and eight pointer checks. The sole
+skip was the opt-in live PostgreSQL checkpoint round trip at
+`tests/test_orchestration_persistence.py:529` without `KOTODAMA_TEST_POSTGRES_DSN`.
+All seven durable generation checks passed in this run. No S01 check skipped.
+
+With `PYTHONHASHSEED=0`, sorted FastAPI OpenAPI JSON matched the archived BASE
+byte for byte. Ruff passed both new Python files. The existing generation API
+file has the same nine Ruff findings as BASE.
+
+### Adjacent bugs noticed (NOT fixed)
+
+One four-way parallel run of `make verify-offline` exited 2. In the separate
+`test-durable-generation` target, `test_expired_edit_resumes_checkpoint_and_fences_old_playtest`
+called the coder mock again after lease expiry. The same test passed in that run's
+full Python suite and all seven durable tests passed separately on BASE and S01.
+The intermittent failure's cause is unconfirmed. Recovery code and tests are unchanged.
+Both revisions also warn about the duplicate preview GET/HEAD operation ID.
+
+### Remaining work
+
+S02 is the next candidate for semantic checks. Explicit markers alone cannot
+classify arbitrary descriptions or generated content. No live readiness claim
+follows from these offline checks. External release remains blocked through
+acceptance of S08.

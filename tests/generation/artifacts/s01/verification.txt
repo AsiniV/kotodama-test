@@ -1,0 +1,109 @@
+S01 offline admission checks, 2026-12-30
+BASE 83c7a61c4d79fc85b7b4c41075a9aa8e85053a36
+Branch s01-standard-only
+Selected output only. No submitted text, auth data, game files or raw test logs.
+Python 3.12.16
+pytest 8.3.3
+v22.23.4
+No Godot on PATH. The project virtual environment and local frontend dependencies were available.
+export KOTODAMA_TEST_POSTGRES_DSN= CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTEST_ADDOPTS=-rs
+
+BASE reproduction with the first three S01 cases, before implementation
+Wizard adult flag, prompt extra policy flag, prompt disable directive, respectively
+E   assert 200 == 403
+E   assert 422 == 403
+E   assert 200 == 403
+3 failed, 6 deselected in 0.28s
+Exit status 1 (expected before the change)
+
+unshare -Urn python -m pytest -q -p no:libtmux tests/generation/test_standard_only.py --tb=short
+48 passed, 6 warnings in 2.92s
+Exit status 0
+
+unshare -Urn make -j3 --output-sync=target test-prompt-start test-plan-enforcement test-ir3-module-edit test-ir3-module-rollback test-billing-policy test-ownership
+python -m pytest tests/test_plan_enforcement.py -q -p no:libtmux
+10 passed, 6 warnings in 2.66s
+python -m pytest tests/generation/test_ir3_module_edit.py -q -p no:libtmux
+28 passed, 48 warnings in 3.37s
+python -m pytest tests/test_billing_policy.py -q -p no:libtmux
+8 passed in 1.73s
+python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py -q -p no:libtmux
+111 passed, 24 warnings in 8.04s
+python -m pytest tests/test_ownership.py tests/test_orchestration_dryrun.py::test_concurrent_projects_keep_separate_progress -q -p no:libtmux
+12 passed, 59 warnings in 2.72s
+python -m pytest tests/generation/test_ir3_module_rollback.py -q -p no:libtmux
+14 passed, 208 warnings in 11.81s
+Exit status 0
+
+OpenAPI comparison in the archived BASE tree and in the S01 tree
+PYTHONHASHSEED=0 unshare -Urn python -c 'from backend.main import app; import json; print(json.dumps(app.openapi(), sort_keys=True))' | sha256sum
+BASE 934d10771424eb3b3406e844d0fa3d967723dca157c50c46f9a0d8ecbca64eae
+S01  934d10771424eb3b3406e844d0fa3d967723dca157c50c46f9a0d8ecbca64eae
+Both emitted the existing duplicate GET/HEAD preview operation ID warning.
+
+First full run, before the final seven S01 cases
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2465 passed, 1 skipped, 1213 warnings in 136.00s (0:02:15)
+Offline verification complete.
+Exit status 0
+
+Second full run, final code, intermittent failure in the separate durable target
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+_________ test_expired_edit_resumes_checkpoint_and_fences_old_playtest _________
+E           AssertionError: Expected mock to not have been awaited. Awaited 1 times.
+1 failed, 6 passed, 32 warnings in 3.83s
+make: *** [Makefile:777: test-durable-generation] Error 1
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2472 passed, 1 skipped, 1213 warnings in 141.85s (0:02:21)
+Exit status 2
+
+Isolated reruns in the archived BASE tree and in the S01 tree
+WORKSPACE_ROOT=$(mktemp -d) unshare -Urn make test-durable-generation
+BASE 7 passed, 38 warnings in 3.76s
+S01  7 passed, 38 warnings in 3.72s
+Both exit statuses 0
+
+Final full run with all S01 cases
+WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+node --test tests/ir3_pointer_lock.test.cjs
+# pass 8
+# fail 0
+# skipped 0
+11/11 agents produced validated outputs.
+cd frontend && node --test tests/admin-client.test.mjs
+# pass 4
+# fail 0
+# skipped 0
+cd frontend && node --test tests/one-prompt-ui.test.mjs
+# pass 8
+# fail 0
+# skipped 0
+cd frontend && node --test tests/wizard-lore.test.mjs
+# pass 7
+# fail 0
+# skipped 0
+python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py -q -p no:libtmux
+111 passed, 24 warnings in 7.26s
+cd frontend && node --test tests/auto-web-export.test.mjs
+# pass 11
+# fail 0
+# skipped 0
+cd frontend && node --test tests/stage-eta.test.mjs
+# pass 1
+# fail 0
+# skipped 0
+python -m pytest tests/generation/test_durable_generation.py -q -p no:libtmux
+7 passed, 38 warnings in 3.82s
+cd frontend && node --test tests/run-history.test.mjs
+# pass 2
+# fail 0
+# skipped 0
+cd frontend && node --test tests/game-client.test.mjs tests/billing-ui.test.mjs
+# pass 9
+# fail 0
+# skipped 0
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2472 passed, 1 skipped, 1213 warnings in 136.98s (0:02:16)
+Offline verification complete.
+Exit status 0
