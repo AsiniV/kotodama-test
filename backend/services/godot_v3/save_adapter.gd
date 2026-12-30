@@ -1,6 +1,8 @@
 extends RefCounted
 ## Only mutable values cross the save boundary. Rules, node paths and resource
 ## bindings always come from the trusted candidate. The journal keeps commit order.
+const Extensions := preload("res://scripts/modules/extension_registry.gd")
+
 
 static func capture(state: Dictionary, mode: String, paused: bool, cooldowns: Dictionary, goals: Dictionary) -> Dictionary:
 	var health := {}
@@ -63,7 +65,7 @@ static func _positions(data: Dictionary, state: Dictionary, plan: Dictionary) ->
 			for edge: Dictionary in plan.routes[source][mode].values():
 				if edge.get("zone", source) == zone and edge.target == data.mode_id and not is_same(edge.condition, false):
 					valid = true
-	if not valid or (zone != start and not ResourceLoader.exists("res://scenes/zone_%s.tscn" % zone, "PackedScene")):
+	if not valid or (zone != start and not ResourceLoader.exists(Extensions.zone_path(zone), "PackedScene")):
 		return false
 	var zones: Dictionary = data.inactive_zones.duplicate()
 	zones[zone] = active.positions

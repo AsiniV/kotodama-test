@@ -1,0 +1,477 @@
+{
+  "cache": {
+    "host": "private, max-age=3600, immutable",
+    "no-store": "private, no-store"
+  },
+  "worker_route": [
+    "cafe",
+    "cafe",
+    "cafe",
+    "upper_hall",
+    "upper_hall",
+    "cafe"
+  ],
+  "save_sha256": "913af42b1cd8443a44ee65cbc18030c6fec83a079d820f0088cc8acba7bde3f1",
+  "godot": "4.3.stable.official.77dcf97d8",
+  "zip": {
+    "build_ms": 6371.24,
+    "bytes": 9324267,
+    "sha256": "22f84687cb5ed6039ae653396d361e7bbde3e93465d7719ef4aa583221fbde82",
+    "fetch_ms": 5
+  },
+  "pack": {
+    "build_ms": 12.567,
+    "bytes": 8768,
+    "sha256": "f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9",
+    "html_bytes": 7481,
+    "prefix": "kotodama_floor_8b6050d12738413a188a8a1de6aa12ecb05f523af3aafa80406d2ea455fb1d9f/",
+    "fetch_ms": 1
+  },
+  "files": {
+    "data/extensions_3d.json": "8b6050d12738413a188a8a1de6aa12ecb05f523af3aafa80406d2ea455fb1d9f",
+    "data/modules/floor/manifest.json": "e42775a4919e6022c5c43d2cb967bd89ee0cbc6c2ecfdf5bd9354e66324e1746",
+    "scenes/floor_landing.tscn": "ac654c0bc84b9ae9796245e4d51f8b4086554703cd7c134f706549298fffe19e",
+    "scenes/zone_upper_hall.tscn": "79c8773119337b61caa05c4884dc52b64c4df279371871c095382f76bf43090d"
+  },
+  "chromium": "161.0.8219.4",
+  "sessions": {
+    "full": {
+      "http_body_bytes": 37185515,
+      "to_loaded_ms": 537.28,
+      "http": [
+        [
+          "/full/game.html",
+          200
+        ],
+        [
+          "/full/game.png",
+          200
+        ],
+        [
+          "/full/game.js",
+          200
+        ],
+        [
+          "/full/game.wasm",
+          200
+        ],
+        [
+          "/full/game.pck",
+          200
+        ],
+        [
+          "/full/game.icon.png",
+          200
+        ],
+        [
+          "/full/game.audio.worklet.js",
+          200
+        ]
+      ],
+      "floor": [],
+      "save": "Local save: loaded"
+    },
+    "base": {
+      "http_body_bytes": 37176411,
+      "to_loaded_ms": 287.751,
+      "http": [
+        [
+          "/host/game.html",
+          200
+        ],
+        [
+          "/host/game.png",
+          200
+        ],
+        [
+          "/host/game.js",
+          200
+        ],
+        [
+          "/host/game.wasm",
+          200
+        ],
+        [
+          "/host/game.pck",
+          200
+        ],
+        [
+          "/host/game.icon.png",
+          200
+        ],
+        [
+          "/host/game.audio.worklet.js",
+          200
+        ]
+      ],
+      "floor": [],
+      "save": "Local save: loaded"
+    },
+    "delta": {
+      "http_body_bytes": 16249,
+      "to_loaded_ms": 278.513,
+      "http": [
+        [
+          "/host/floor.html",
+          200
+        ],
+        [
+          "/host/floor-f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9.pck",
+          200
+        ]
+      ],
+      "floor": [
+        "Floor pack mounted: f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9"
+      ],
+      "save": "Local save: loaded"
+    },
+    "repeat": {
+      "http_body_bytes": 16249,
+      "to_loaded_ms": 324.363,
+      "http": [
+        [
+          "/host/floor.html",
+          200
+        ],
+        [
+          "/host/floor-f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9.pck",
+          200
+        ]
+      ],
+      "floor": [
+        "Floor pack mounted: f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9"
+      ],
+      "save": "Local save: loaded"
+    },
+    "rollback": {
+      "http_body_bytes": 5684,
+      "to_loaded_ms": 297.336,
+      "http": [
+        [
+          "/host/game.html",
+          200
+        ]
+      ],
+      "floor": [],
+      "save": "Local save: loaded"
+    },
+    "no_store_base": {
+      "http_body_bytes": 37176411,
+      "to_loaded_ms": 570.428,
+      "http": [
+        [
+          "/no-store/game.html",
+          200
+        ],
+        [
+          "/no-store/game.png",
+          200
+        ],
+        [
+          "/no-store/game.js",
+          200
+        ],
+        [
+          "/no-store/game.wasm",
+          200
+        ],
+        [
+          "/no-store/game.pck",
+          200
+        ],
+        [
+          "/no-store/game.icon.png",
+          200
+        ],
+        [
+          "/no-store/game.audio.worklet.js",
+          200
+        ]
+      ],
+      "floor": [],
+      "save": "Local save: loaded"
+    },
+    "no_store_delta": {
+      "http_body_bytes": 37186976,
+      "to_loaded_ms": 561.852,
+      "http": [
+        [
+          "/no-store/floor.html",
+          200
+        ],
+        [
+          "/no-store/game.png",
+          200
+        ],
+        [
+          "/no-store/game.js",
+          200
+        ],
+        [
+          "/no-store/floor-f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9.pck",
+          200
+        ],
+        [
+          "/no-store/game.wasm",
+          200
+        ],
+        [
+          "/no-store/game.pck",
+          200
+        ],
+        [
+          "/no-store/game.icon.png",
+          200
+        ],
+        [
+          "/no-store/game.audio.worklet.js",
+          200
+        ]
+      ],
+      "floor": [
+        "Floor pack mounted: f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9"
+      ],
+      "save": "Local save: loaded"
+    },
+    "missing": {
+      "http_body_bytes": 7481,
+      "to_loaded_ms": 476.286,
+      "http": [
+        [
+          "/host/floor.html",
+          200
+        ],
+        [
+          "/host/floor-f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9.pck",
+          404
+        ]
+      ],
+      "floor": [
+        "Floor pack skipped unavailable"
+      ],
+      "save": "Local save: loaded"
+    },
+    "tampered": {
+      "http_body_bytes": 16249,
+      "to_loaded_ms": 282.455,
+      "http": [
+        [
+          "/host/floor.html",
+          200
+        ],
+        [
+          "/host/floor-f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9.pck",
+          200
+        ]
+      ],
+      "floor": [
+        "Floor pack skipped integrity"
+      ],
+      "save": "Local save: loaded"
+    },
+    "conflict": {
+      "http_body_bytes": 37187168,
+      "to_loaded_ms": 295.77,
+      "http": [
+        [
+          "/conflict/floor.html",
+          200
+        ],
+        [
+          "/conflict/game.png",
+          200
+        ],
+        [
+          "/conflict/game.js",
+          200
+        ],
+        [
+          "/conflict/floor-f74f9b92ef5685fab8cfffb3aa5a4795ac7f05b4dffe3040c83efc7d064307b9.pck",
+          200
+        ],
+        [
+          "/conflict/game.icon.png",
+          200
+        ],
+        [
+          "/conflict/game.pck",
+          200
+        ],
+        [
+          "/conflict/game.wasm",
+          200
+        ],
+        [
+          "/conflict/game.audio.worklet.js",
+          200
+        ]
+      ],
+      "floor": [
+        "Floor pack rejected: occupied namespace"
+      ],
+      "save": "Local save: loaded"
+    }
+  },
+  "checkpoints": {
+    "full": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": true,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "base": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": false,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "delta": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": true,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "upstairs": {
+      "zone": "upper_hall",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": true,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "reopened": {
+      "zone": "upper_hall",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": true,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "returned": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": true,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "rollback": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": false,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "no_store_delta": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": true,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "missing": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": false,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "tampered": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": false,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    },
+    "conflict": {
+      "zone": "cafe",
+      "inventory": {
+        "coffee": 0,
+        "water": 0,
+        "drink": 0,
+        "coins": 2,
+        "blade": 1,
+        "crystal": 1
+      },
+      "stairs": false,
+      "operations_sha256": "8c54b4dd8a02eed10523305b50139f6b862d9aa44d806de99bae139cd9863744"
+    }
+  },
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+    "pixels": [
+      960,
+      540
+    ]
+  },
+  "repeat_in_document": {
+    "starts": 1,
+    "mounts": 1,
+    "pack_gets": 1
+  },
+  "screenshots": {
+    "upstairs.png": "081750d4fe7b18464b3f063b97ad4d8740fab6f06bf30f127e4929351dc7b1d5",
+    "rollback.png": "1958cc5114f386761919e76ba05b7a544fea3f5b0264ce40f4e63f981c773110"
+  }
+}

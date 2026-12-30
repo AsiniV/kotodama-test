@@ -9,7 +9,7 @@ var spawn: Transform3D
 
 func prepare(room: Node, player: CharacterBody3D, edge: Dictionary) -> String:
 	# WorldId is validated by v3. A route can never supply a resource path.
-	var path := "res://scenes/zone_%s.tscn" % edge.zone
+	var path := Extensions.zone_path(edge.zone)
 	if not ResourceLoader.exists(path, "PackedScene"):
 		return "resource"
 	var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
