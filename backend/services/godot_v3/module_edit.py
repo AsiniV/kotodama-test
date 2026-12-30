@@ -24,7 +24,7 @@ from backend.schemas.agent_schemas import (
     Zone3D,
 )
 from backend.schemas.api_schemas import PlannedGame3D, PromptStartRequest
-from backend.services import llm_client
+from backend.services import generated_policy, llm_client
 from backend.services.godot_v3 import (
     OVERHEAD_YAW,
     _mode_data,
@@ -240,6 +240,7 @@ def compose_chain(host: GameIRV3, additions: list[Addition]) -> tuple[GameIRV3, 
         report = validate_game_ir(ir)
         if not report.ok:
             raise ValueError(report.render())
+    generated_policy.check(ir, final=True)
     return ir, modules
 
 
@@ -281,6 +282,7 @@ For unrelated requests, changes to existing content, code or unsupported mechani
 Never supply paths or code."""
 
     def check(reply: FloorReply):
+        generated_policy.check(reply)
         if reply.addition:
             if reply.addition.module_id != entries[len(installed)].module_id:
                 raise ExtensionConflictError(

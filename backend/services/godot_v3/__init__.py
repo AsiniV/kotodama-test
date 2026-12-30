@@ -21,6 +21,7 @@ from backend.schemas.agent_schemas import (
     Room3D,
     Vector3,
 )
+from backend.services import generated_policy
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
 from backend.services.godot_v3 import materials, module_api, module_manifest, music, rig, sfx
@@ -890,6 +891,7 @@ def _build_candidate(
     extensions = []
     if modules_root is not None:
         ir, extensions = module_manifest.compose(ir, modules_root)
+    generated_policy.check(ir, final=True)
     report = validate_game_ir(ir)
     if not report.ok:
         raise ValueError(report.render())

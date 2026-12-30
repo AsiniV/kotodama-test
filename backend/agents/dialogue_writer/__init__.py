@@ -120,15 +120,13 @@ None means pending. An empty list means no such IDs."""
 
             if not validation_result.passed:
                 error_msg = f"Dialogue validation failed: {'; '.join(validation_result.errors)}"
-                logger.error(error_msg)
                 raise ValueError(error_msg)
 
             if validation_result.warnings:
-                for warning in validation_result.warnings:
-                    logger.warning(f"Dialogue warning: {warning}")
+                logger.warning("Dialogue validation warnings: %d", len(validation_result.warnings))
 
         result = await self._call_llm(prompt, DialogueTreeList, validate_output=validate)
-        logger.info(f"Generated and validated {len(result.dialogues)} dialogue trees for {gdd.title}")
+        logger.info(f"Generated and validated {len(result.dialogues)} dialogue trees")
         return result
 
     def _build_prompt(self, gdd: GameDesignDocument, quest_graphs: list[QuestGraph], lore_context: str | None) -> str:

@@ -30,6 +30,7 @@ from pydantic import BaseModel
 
 from backend.core.config import Settings, get_settings
 from backend.schemas.agent_schemas import decode_model_json
+from backend.services import generated_policy
 
 logger = logging.getLogger("kotodama.llm")
 
@@ -216,8 +217,12 @@ class LLMClient:
                     {"role": "user", "content": prompt},
                 ]
                 continue
+            data = None
             try:
                 data = decode_model_json(_strip_code_fences(raw))
+                # Inspect extras before Pydantic drops them. A hold is terminal
+                # even if this same reply would also fail schema validation.
+                generated_policy.check(data)
                 output = response_model.model_validate(data)
                 if validate_output is not None:
                     validate_output(output)
@@ -225,12 +230,17 @@ class LLMClient:
             except ValueError as e:
                 last_error = e
                 logger.warning(
-                    "LLM output failed validation (%s, attempt %d/%d): %s",
-                    response_model.__name__, attempt, attempts, str(e)[:500],
+                    "LLM output failed validation (%s, attempt %d/%d)",
+                    response_model.__name__, attempt, attempts,
                 )
+                if data is None:
+                    # Do not echo undecodable material to a repair request.
+                    generated_policy.check(raw)
                 if attempt < attempts:
+                    if data is not None:
+                        checked = json.dumps(data, ensure_ascii=False)
+                        messages = messages + [{"role": "assistant", "content": _truncate(checked)}]
                     messages = messages + [
-                        {"role": "assistant", "content": _truncate(raw)},
                         {
                             "role": "user",
                             "content": (
@@ -243,7 +253,7 @@ class LLMClient:
                     ]
 
         raise LLMSchemaValidationError(
-            f"LLM output failed {response_model.__name__} validation after {attempts} attempt(s): {last_error}",
+            f"LLM output failed {response_model.__name__} validation after {attempts} attempt(s)",
             last_error=last_error,
         )
 
@@ -356,8 +366,8 @@ class LLMClient:
 
         try:
             return str(data["choices"][0]["message"]["content"])
-        except (KeyError, IndexError, TypeError) as e:
-            raise LLMError(f"Malformed OpenAI-compatible response: {data}") from e
+        except (KeyError, IndexError, TypeError):
+            raise LLMError("Malformed OpenAI-compatible response") from None
 
 
 # ---------------------------------------------------------------------- #

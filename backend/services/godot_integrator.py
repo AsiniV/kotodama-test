@@ -31,6 +31,7 @@ from backend.core import paths
 from backend.schemas.agent_schemas import (
     AssetManifestEntry, EntityRequest, GameIR, GameIRV3, Room, parse_game_ir, require_2d_ir,
 )
+from backend.services import generated_policy
 from backend.services.animation_assets import check_atlas
 from backend.services.godot_v3 import build_candidate
 from backend.services.locale_output import check_runtime_table, write_runtime_table
@@ -153,6 +154,7 @@ class GodotIntegrator:
 
         Возвращает путь к готовому проекту Godot.
         """
+        generated_policy.check(self.ir, final=True)
         print(f"🔧 Starting Godot integration for game: {self.game_id}")
         check_runtime_table(self.output_path, self.ir.localization_table)
         self._create_directory_structure()

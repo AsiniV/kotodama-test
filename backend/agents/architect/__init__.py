@@ -99,7 +99,7 @@ Output MUST be valid JSON matching the ArchitecturePlan schema."""
             for slot in ["player", *(target.slot for target in gdd.interaction_targets)]:
                 if slot not in result.asset_slots_needed:
                     result.asset_slots_needed.append(slot)
-        logger.info(f"Generated Architecture Plan for: {gdd.title}")
+        logger.info("Generated architecture plan")
         return result
 
     def _build_prompt(self, gdd: GameDesignDocument) -> str:

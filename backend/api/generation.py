@@ -35,7 +35,7 @@ from backend.api.ownership import CurrentUser, ProjectOwner, get_collection, pro
 from backend.models.schemas import (
     GenerationJob, GenerationProgressRecord, ModuleRollback, Project, ProjectTokenReservation, ProjectWebBuild,
 )
-from backend.services import generation_checkpoint
+from backend.services import content_policy, generated_policy, generation_checkpoint
 from backend.services.generation_worker import GenerationWorker
 from backend.services.export_service import get_export_service, web_job
 from backend.services.web_build import complete_module_bundle, save_key, snapshot_source, source_root
@@ -120,6 +120,10 @@ async def start_from_prompt(
         raise HTTPException(422, "Plan preview requires an explicit 3D request")
     try:
         payload = await plan_from_prompt(request) if is_3d else await wizard_from_prompt(request)
+        if isinstance(payload, PlannedGame3D):
+            generated_policy.check(payload.plan, payload.game_ir, final=True)
+    except generated_policy.ContentHoldError:
+        raise _held_plan() from None
     except UnsupportedMechanicError as exc:
         raise HTTPException(422, {"code": "UNSUPPORTED_3D_MECHANIC", "unsupported": exc.names}) from exc
     except (LLMSchemaValidationError, ValidationError, json.JSONDecodeError) as exc:
@@ -134,6 +138,13 @@ async def start_from_prompt(
             payload, background_tasks, user.id, str(uuid.uuid4()), "generation", description=request.text_description,
         )
     return await _start_generation(payload, background_tasks, user, db, request.text_description)
+
+
+def _held_plan() -> HTTPException:
+    return HTTPException(403, {
+        "policy": content_policy.STANDARD_ONLY, "policy_version": content_policy.POLICY_VERSION,
+        "decision": "review", "reason_code": "GENERATED_CONTENT", "message": str(generated_policy.ContentHoldError()),
+    })
 
 
 async def _start_generation(
@@ -186,9 +197,13 @@ async def edit_project(
         except (OSError, KeyError, ValueError) as exc:
             raise HTTPException(409, "Invalid 3D project source") from exc
         try:
+            generated_policy.check(base.plan, base.game_ir, history, final=True)
             addition = await plan_edit(EditInput(
                 text_description=request.text_description, host=base.game_ir, history=history,
             ))
+            generated_policy.check(addition, final=True)
+        except generated_policy.ContentHoldError:
+            raise _held_plan() from None
         except ExtensionConflictError as exc:
             raise HTTPException(409, str(exc)) from exc
         except (LLMSchemaValidationError, ValueError) as exc:

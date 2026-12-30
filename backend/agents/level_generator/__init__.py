@@ -31,6 +31,7 @@ from backend.schemas.agent_schemas import (
     LevelLayout,
 )
 from backend.schemas.levelgen_schemas import LevelGenerationProposal
+from backend.services.generated_policy import ContentHoldError
 from backend.services.levelgen import generate_layout
 from backend.validators import create_level_validator, ValidationResult
 
@@ -160,12 +161,10 @@ Output MUST be valid JSON matching the given parameter schema. No extra keys."""
         try:
             prompt = self._build_prompt(plan_params)
             return await self._call_llm(prompt, LevelGenerationProposal)
-        except Exception as exc:  # noqa: BLE001 - any LLM failure -> fallback
-            logger.warning(
-                "LevelGeneratorAgent: LLM parameter proposal failed (%s); "
-                "using deterministic fallback from level_parameters",
-                exc,
-            )
+        except ContentHoldError:
+            raise
+        except Exception:  # noqa: BLE001 - transport failure -> fallback
+            logger.warning("LevelGeneratorAgent: using deterministic fallback from level_parameters")
             return self._fallback_proposal(plan_params)
 
     @staticmethod

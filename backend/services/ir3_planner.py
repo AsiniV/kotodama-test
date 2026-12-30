@@ -31,7 +31,7 @@ from backend.schemas.agent_schemas import (
     Zone3D,
 )
 from backend.schemas.api_schemas import PlannedGame3D, PromptStartRequest
-from backend.services import hybrid_plan, ir3_flight, llm_client, local_profiles, model_set
+from backend.services import generated_policy, hybrid_plan, ir3_flight, llm_client, local_profiles, model_set
 from backend.services.cafe_plan import cafe_terms, expand_cafe
 from backend.services.godot_v3 import OVERHEAD_YAW, build_route, module_api
 from backend.services.godot_v3.geometry import models_for
@@ -508,6 +508,7 @@ async def plan_from_prompt(request: PromptStartRequest) -> PlannedGame3D:
 
     def compile_reply(reply: PlannerReply3D | HybridReply3D | ModelSetReply3D | local_profiles.Reply) -> None:
         nonlocal result
+        generated_policy.check(reply)
         if reply.unsupported:
             raise UnsupportedMechanicError(reply.unsupported)
         if isinstance(reply, ModelSetReply3D):

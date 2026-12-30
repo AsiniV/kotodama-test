@@ -62,7 +62,7 @@ from backend.core import paths
 from backend.db.generation import LeaseLost, current_lease
 from backend.db.session import get_db_session
 from backend.models.schemas import ModuleRollback
-from backend.services import generation_checkpoint as recovery
+from backend.services import generated_policy, generation_checkpoint as recovery
 from backend.services.audio_generator import check_project_audio, prepare_audio
 from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
 from backend.services.ir_assembler import (
@@ -771,7 +771,15 @@ class OrchestratorService:
                 state = {**state, "workspace_path": str(work)}
                 if state.get("godot_project_path"):
                     state["godot_project_path"] = str(work / paths.GODOT_PROJECT_DIR_NAME)
-            update = await inner(state)
+            try:
+                if node_name in {"generate_audio", "integrate_godot", "playtest", "commit"}:
+                    generated_policy.check(state.get("game_ir"), final=True, plan=state.get("architecture_plan"))
+                update = await inner(state)
+                # Catch replaced agents too, before progress, checkpoint or repair.
+                generated_policy.check_state(update)
+            except generated_policy.ContentHoldError as exc:
+                update = {"success": False, "ir_repair_target": None, "error_message": str(exc),
+                          "messages": [str(exc)]}
             if lease and update.get("godot_project_path"):
                 update["godot_project_path"] = str(paths.godot_project_path(project_id))
             if lease and (report := update.get("playtest_report")):
@@ -862,6 +870,8 @@ class OrchestratorService:
         guarded = recovery.GenerationSaver(await self.ensure_checkpointer(), lease)
         config["configurable"][CONFIG_KEY_CHECKPOINTER] = guarded
         planned = wizard_input if isinstance(wizard_input, PlannedGame3D) else None
+        if planned:
+            generated_policy.check(planned, final=True)
         if planned and (not is_web_plan(planned.plan) or assemble_game_ir_v3(planned.plan) != planned.game_ir):
             raise ValueError("Invalid 3D round trip")
         snapshot = None
@@ -1084,6 +1094,13 @@ class OrchestratorService:
         snapshot = await self.graph.aget_state(config)
         if not snapshot.values:
             return None
+        # A pre-policy checkpoint may already be past localization or at END.
+        try:
+            generated_policy.check_state(snapshot.values, final=not snapshot.next or bool(
+                set(snapshot.next) & {"generate_audio", "integrate_godot", "playtest", "commit"}
+            ))
+        except generated_policy.ContentHoldError as exc:
+            return cast(GenerationState, {"success": False, "error_message": str(exc)})
         return cast(GenerationState, await self.graph.ainvoke(None, config))
 
     # ------------------------------------------------------------------
@@ -1100,12 +1117,14 @@ class OrchestratorService:
             gdd = await self.designer.execute(designer_input)
             return {
                 "gdd": gdd,
-                "messages": [f"✓ GDD created: {gdd.title}"],
+                "messages": ["✓ GDD created"],
                 **self._repair_consumed_update(state),
             }
-        except Exception as e:
-            logger.exception("Designer failed")
-            return {"error_message": f"Designer failed: {e}"}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.error("Designer failed")
+            return {"error_message": "Designer failed"}
 
     async def _run_architect(self, state: GenerationState) -> dict:
         """Run Architect agent."""
@@ -1115,9 +1134,11 @@ class OrchestratorService:
                 "architecture_plan": plan,
                 "messages": [f"✓ Architecture planned: {len(_module_names(plan))} modules"],
             }
-        except Exception as e:
-            logger.exception("Architect failed")
-            return {"error_message": f"Architect failed: {e}"}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.error("Architect failed")
+            return {"error_message": "Architect failed"}
 
     async def _run_quest_designer(self, state: GenerationState) -> dict:
         """Run Quest Designer agent (skipped when complexity == none)."""
@@ -1141,9 +1162,11 @@ class OrchestratorService:
                 "messages": [f"✓ Generated {len(quest_graphs)} quests"],
                 **self._repair_consumed_update(state),
             }
-        except Exception as e:
-            logger.exception("Quest Designer failed")
-            return {"error_message": f"Quest Designer failed: {e}"}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.error("Quest Designer failed")
+            return {"error_message": "Quest Designer failed"}
 
     async def _run_dialogue_writer(self, state: GenerationState) -> dict:
         """Run Dialogue Writer agent (skipped when depth == none)."""
@@ -1167,9 +1190,11 @@ class OrchestratorService:
                 "messages": [f"✓ Generated {len(dialogue_trees)} dialogue trees"],
                 **self._repair_consumed_update(state),
             }
-        except Exception as e:
-            logger.exception("Dialogue Writer failed")
-            return {"error_message": f"Dialogue Writer failed: {e}"}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.error("Dialogue Writer failed")
+            return {"error_message": "Dialogue Writer failed"}
 
     async def _run_level_generator(self, state: GenerationState) -> dict:
         """Run Level Generator agent (only when the plan declares level_parameters)."""
@@ -1186,47 +1211,57 @@ class OrchestratorService:
                 "messages": [f"✓ Level layout: {layout.algorithm} {layout.width}x{layout.height}"],
                 **self._repair_consumed_update(state),
             }
-        except Exception as e:
-            logger.exception("Level Generator failed")
-            return {"error_message": f"Level Generator failed: {e}"}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.error("Level Generator failed")
+            return {"error_message": "Level Generator failed"}
 
     async def _run_art_director(self, state: GenerationState) -> dict:
-        """Run Art Director + image pipeline. Non-blocking: failures yield no assets."""
-        if "art_director" in (state.get("skip_agents") or []):
-            return {
-                "asset_prompts": [],
-                "generated_assets": [],
-                "asset_paths": [],
-                "messages": ["⏳ Art Director: Skipped (skip_agents)"],
-            }
+        """Plan paths for the coder. No media can be generated until localization passes."""
+        prompts = []
+        if ("art_director" not in (state.get("skip_agents") or [])
+                and hasattr(type(self.art_pipeline), "plan_project_assets")):
+            try:
+                prompts = await self.art_pipeline.plan_project_assets(
+                    architecture_plan=state["architecture_plan"], art_style=state["wizard_input"].art_style,
+                )
+            except generated_policy.ContentHoldError:
+                raise
+            except Exception:
+                logger.warning("Art planning unavailable")
+        return {
+            "asset_prompts": prompts, "generated_assets": [],
+            "asset_paths": [f"assets/{prompt.slot}.png" for prompt in prompts],
+            "messages": [f"✓ Art: {len(prompts)} prompts"],
+            **self._repair_consumed_update(state),
+        }
+
+    async def _render_art(self, state: GenerationState) -> dict:
+        if state.get("generated_assets") or "art_director" in (state.get("skip_agents") or []):
+            return {}
         try:
+            options = {}
+            if hasattr(type(self.art_pipeline), "plan_project_assets"):
+                options["prompts"] = state.get("asset_prompts", [])
             output = await self.art_pipeline.generate_project_assets(
                 architecture_plan=state["architecture_plan"],
                 art_style=state["wizard_input"].art_style,
                 project_id=Path(state["workspace_path"]).name,
                 workspace_path=Path(state["workspace_path"]),
+                **options,
             )
-            prompts = list(output.prompts)
-            assets = list(output.assets)
+            generated_policy.check(output)
             asset_paths = []
-            for asset in assets:
+            for asset in output.assets:
                 asset_paths.append(asset.project_path)
                 asset_paths.extend(clip.atlas.removeprefix("res://") for clip in asset.clips.values())
-            return {
-                "asset_prompts": prompts,
-                "generated_assets": assets,
-                "asset_paths": asset_paths,
-                "messages": [f"✓ Art: {len(prompts)} prompts, {len(assets)} assets"],
-                **self._repair_consumed_update(state),
-            }
-        except Exception as e:
-            logger.warning("Art pipeline failed; continuing without assets: %s", e)
-            return {
-                "asset_prompts": [],
-                "generated_assets": [],
-                "asset_paths": [],
-                "messages": [f"⚠ Art generation skipped: {e}"],
-            }
+            return {"asset_prompts": output.prompts, "generated_assets": output.assets, "asset_paths": asset_paths}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.warning("Art rendering unavailable")
+            return {}
 
     async def _run_coder(self, state: GenerationState) -> dict:
         """Run Coder agent; increments the attempt counter (two-attempt rule)."""
@@ -1256,6 +1291,7 @@ class OrchestratorService:
                     _coder_repair_context(state),
                 )
             )
+            generated_policy.check(coder_output)
             files = list(coder_output.files)
 
             if attempt > 1 and workspace_path:
@@ -1263,7 +1299,11 @@ class OrchestratorService:
                 if preserved:
                     await self.workspace_manager.restore_assets(workspace, preserved)
                     await self.workspace_manager.clear_preserved(workspace)
-                self._discard_attempt_files(state, workspace)
+                try:
+                    self._discard_attempt_files(state, workspace)
+                except (ValueError, OSError) as exc:
+                    # Only the local cleanup failure belongs in status, never a provider response.
+                    return {"error_message": f"Coder failed: {exc}"}
 
             return {
                 "coder_output": coder_output,
@@ -1278,9 +1318,11 @@ class OrchestratorService:
                 "messages": [f"✓ Generated {len(files)} files (Attempt {attempt})"],
                 **self._repair_consumed_update(state),
             }
-        except Exception as e:
-            logger.exception("Coder failed")
-            return {"error_message": f"Coder failed: {e}"}
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.error("Coder failed")
+            return {"error_message": "Coder failed"}
 
     @staticmethod
     def _discard_attempt_files(state: GenerationState, workspace: Path) -> None:
@@ -1498,11 +1540,14 @@ class OrchestratorService:
                 missing_keys=missing,
                 extra_context=_ir_repair_context(state) if repairing else None,
             ))
-        except Exception as e:
-            logger.warning("Localization agent failed: %s", e)
-            messages.append(f"⚠ Localization skipped: {e}")
+        except generated_policy.ContentHoldError:
+            raise
+        except Exception:
+            logger.warning("Localization agent failed")
+            messages.append("⚠ Localization skipped")
             loc_output = None
 
+        generated_policy.check(loc_output)
         previous = state.get("localization_output")
         result = finalize_localization(ir, loc_output, previous)
         # Check the merged table, including translations from a saved checkpoint.
@@ -1523,8 +1568,24 @@ class OrchestratorService:
                         for locale, strings in result.ir.localization_table.entries.items()
                     ],
                 })
+        generated_policy.check(result.ir, final=True, plan=state.get("architecture_plan"))
+        art = {}
+        if result.ok:
+            art = await self._render_art(state)
+            if art.get("generated_assets"):
+                # Rebind actual successful assets and validate again. Preserve
+                # the checked translations, including partial repair batches.
+                assembled = _build_game_ir({**state, **art})
+                if assembled.ir is None or assembled.report.error_codes - {"l10n.missing_key"}:
+                    return {"error_message": "Invalid IR after asset binding", "ir_repair_target": None}
+                bound = result.ir.model_copy(update={
+                    "entities": assembled.ir.entities, "asset_manifest": assembled.ir.asset_manifest,
+                })
+                result = finalize_localization(bound, loc_output, previous)
+                generated_policy.check(result.ir, final=True, plan=state.get("architecture_plan"))
         payload = self._ir_payload(result, state)
         update = {
+            **art,
             "localization_output": loc_output,
             "game_ir": payload,
             "game_ir_validation": payload["validation"],
@@ -1604,6 +1665,8 @@ class OrchestratorService:
                 "godot_project_path": str(project), **repairs.update(),
                 "messages": [*repairs.history, "✓ Godot project assembled"],
             }
+        except generated_policy.ContentHoldError:
+            raise
         except Exception as e:
             logger.exception("Godot integration failed")
             return {**repairs.update(), "error_message": f"Godot integration failed: {e}"}
@@ -1658,7 +1721,7 @@ class OrchestratorService:
                 "v3_recheck": False, "candidate_sha256": signature, "playtest_report": report,
                 "messages": [f"✓ 3D round trip passed, {outcome}"],
             }
-        except LeaseLost:
+        except (LeaseLost, generated_policy.ContentHoldError):
             raise
         except Exception as exc:
             logger.exception("3D playtest failed")

@@ -1,0 +1,83 @@
+S03 generated story and IR checks, 2026-12-30
+BASE 24e3ca8132ebb6bd89ebc76871abb3c5a8911198
+Branch codex/s03-kotodama
+Selected results. No raw submissions, logs containing drafts, private files or credentials.
+Python 3.12.16, pytest 8.3.3, Node v22.23.4. Temporary workspaces.
+Offline tests ran in network namespaces without Godot on PATH, inference, GPU or payment services.
+
+Before implementation
+git fetch origin main
+git merge-base --is-ancestor c56986972d766f5091f37c77ccdb8d6747d86277 origin/main
+Exit 0. S02 was merged in #149.
+unshare -Urn make test-prompt-start test-generation-integration test-orchestration-ir
+Exit 0. 181, 18 and 4 passed respectively.
+The new test_hidden_translation_never_renders failed on BASE.
+Observed completed, expected failed. A flag-guarded non-default translation contained a synthetic signal.
+
+Offline
+unshare -Urn make test-orchestration test-generation-integration
+Exit 0. 35 and 60 passed. The latter includes 42 S03 checks.
+unshare -Urn make test-generation-integration test-prompt-start
+Exit 0. 60 and 181 passed.
+unshare -Urn python -m pytest -q -rs -p no:libtmux tests/generation/test_generated_policy.py tests/generation/test_ir3_targeted_repair.py --tb=short
+Exit 0. 57 passed, 113 warnings. No skips.
+Tests cover the FastAPI status response, a log canary, sidecars, renderer and audio call counts,
+a choice cycle and a flag dependency, plan state linked to a speaker, 3D preview and module edits,
+a proposed policy change during targeted repair, a legacy END checkpoint and IR v1/v2/v3 rebuilds.
+The direct rebuild checks assert rejection before the first workspace write.
+
+Separate local probe under unshare -Urn with socket.socket.connect patched to raise
+Alternated the branch fixture with and without a refusal in a partial Armenian translation.
+500 local decisions, 250 held, 250 allowed, 0 connects, median 0.785 ms, p95 0.811 ms
+Exit 0. Timings are local observations.
+
+Live checks outside verify-offline
+Temporary Python path with pgserver 0.1.4 and platformdirs 4.3.8.
+PYTEST_ADDOPTS="-p no:platformdirs --tb=short" avoids the host platformdirs pytest plugin.
+unshare -Ucn make test-scene-policy-live
+PostgreSQL 16.2 Unix sockets only
+9 passed, 14 warnings in 7.69s
+Exit 0. Five prior input checks and four S03 cases. No skips.
+S03 used ASGI, test JWTs, PostgreSQL and pgvector, real checkpoints, job execution, workspace Git
+and settlement. Inference, media responses, playtest scores and the export CLI were scripted.
+- Held hidden translation. No render, audio, playtest, export, outstanding hold or debit.
+- Ordinary enemy combat and adult romance. Completed once with a single matching debit.
+- Rejected translation after a playtest retry during edit. Original file and balance unchanged.
+- Cancellation during translation. Concurrent claim refused. Expired claim resumed once,
+  then failed with no debit. Repeated dispatch found no claimable job.
+With KOTODAMA_TEST_POSTGRES_DSN set only for a new disposable PostgreSQL cluster under unshare -Ucn
+python -m pytest -q -rs -p no:libtmux tests/test_orchestration_persistence.py::test_live_postgres_checkpointer_roundtrip
+1 passed in 0.94s
+Exit 0.
+
+Additional engine regression on the intermediate S03 tree
+unshare -Urn make test-generation-integration-live
+9 passed, 54 warnings in 354.81s
+Exit 0. No skips. Godot 4.3.stable.official.77dcf97d8 ran through docker/godot_worker.py
+as PID 1 in a private Bubblewrap namespace with Xvfb, software rendering and a private Unix socket.
+Real imports, bot playtests and route checks. Scripted LLM and audio HTTP replies, local SQLite.
+The integration suite exercised normal quests and dialogue. No held example was sent to Godot.
+
+Compatibility
+PYTHONHASHSEED=0, sorted FastAPI OpenAPI JSON compared byte for byte with archived BASE
+Both SHA-256 values were 934d10771424eb3b3406e844d0fa3d967723dca157c50c46f9a0d8ecbca64eae.
+ruff check backend/services/{generated_policy,scene_policy}.py tests/generation/{test_generated_policy,generated_policy_live}.py
+mypy --follow-imports=silent backend/services/{generated_policy,scene_policy}.py
+Both exited 0. Ruff reported the same 101 findings by file, code and message on the 16
+pre-existing Python modules as on BASE.
+
+Intermediate failures
+An earlier Python run included one S02 CLASSIFIER_UNAVAILABLE on a benign edit.
+The affected tests passed in the 313-test rerun. Technical unknown values now retain their
+schema and reference errors. A later verify-offline exited 2 after progress redaction changed
+the localization fallback label. The original safe label was restored without exception text.
+The local cleanup error remains visible on a retry through an unsafe localization path.
+
+Final offline check
+WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS='-rs --tb=short' unshare -Urn make verify-offline
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2584 passed, 1 skipped, 1239 warnings in 162.37s (0:02:42)
+11/11 agents produced validated outputs.
+42 frontend tests and 8 pointer checks passed with zero skips.
+Offline verification complete.
+Exit 0. The only skip passed separately on disposable PostgreSQL.
