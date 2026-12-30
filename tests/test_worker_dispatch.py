@@ -41,6 +41,8 @@ def project_configs(name, timeout=5, platform="web"):
         project_path=source, output_path=paths.project_exports(name, 1) / "job" / "game.html",
         platform=platform, preset_name="Web", timeout_seconds=timeout,
     )
+    from tests.conftest import fixture_review
+    fixture_review(source)
     return play, export
 
 
@@ -79,7 +81,7 @@ async def test_two_projects_get_disjoint_inputs_imports_and_outputs(worker_socke
             assert "--export-release" in command and command[-2] == "Web"
             assert (project / "export_presets.cfg").is_file()
             for ext in (".html", ".js", ".wasm", ".pck"):
-                Path(command[-1]).with_suffix(ext).write_text(owner)
+                Path(command[-1]).with_suffix(ext).write_text({".pck": "GDPC", ".wasm": "\0asm"}.get(ext, "") + owner)
         return 0
 
     worker_socket.side_effect = simulate

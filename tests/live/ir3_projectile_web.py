@@ -26,6 +26,8 @@ async def test_owner_player(studio, ownership_db):
         db.add(Project(id=pid, user_id=1, name="Range", status="ready"))
     project = Path(integrate_godot_project(pid, arena(24), workspace_path=paths.project_workspace(pid)))
     html = paths.project_exports(pid, 1) / job / f"{pid}_web.html"
+    from backend.services.release_policy import review
+    await review(project, arena(24))
     result = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
     )

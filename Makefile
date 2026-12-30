@@ -11,7 +11,7 @@
         test-ir3-ledger test-ir3-ledger-live test-ir3-web test-ir3-web-live test-ir3-planner-live test-ir3-route test-ir3-route-live test-ir3-zone-change test-ir3-zone-change-live test-ir3-mode test-ir3-mode-live test-ir3-state test-ir3-state-live test-ir3-interact test-ir3-interact-live test-ir3-walk test-ir3-walk-live test-ir3-scene-live test-hybrid-baseline test-prompt-benchmark test-prompt-benchmark-live help setup dev dev-backend dev-frontend test build deploy backup clean lint migrate \
         test-one-prompt-ui test-one-prompt-ui-live test-wizard-lore test-wizard-lore-live test-auto-web-export test-auto-web-export-live test-stage-eta test-stage-eta-live test-durable-generation test-durable-generation-live test-reservation-recovery test-run-history test-run-history-live test-fastlane-workdir \
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
-        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-scene-policy-live test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
+        test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-release-live test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-scene-policy-live test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
 
 .PHONY: test-ir3-pck test-ir3-pck-live
 .PHONY: test-ir3-projectile test-ir3-projectile-live
@@ -182,6 +182,7 @@ help:
 	@echo "  golden-games         Measure the golden IR playtest pass rate and save viewport PNGs"
 	@echo "  test-web-export-config Check the Web preset and artifact contract offline"
 	@echo "  test-web-export      Export the golden game with Godot and its Web templates"
+	@echo "  test-release-live    Check release, private Web combat and tampering with an isolated Godot worker and Chromium"
 	@echo "  test-preview-serving Check private Web bundles, headers and plan presentation offline"
 	@echo "  type-check-frontend  Check Next.js and TypeScript types offline"
 	@echo "  test-web-ui          Type-check the studio and verify browser/API contracts offline"
@@ -660,7 +661,7 @@ test-locale-output:
 	python -m pytest tests/test_orchestration_dryrun.py::TestLocaleOutput tests/test_integrator_data.py::TestLocaleOutput -q -p no:libtmux
 
 test-generation-integration:
-	python -m pytest tests/generation/test_integration.py tests/generation/test_generated_policy.py tests/generation/test_media_policy.py -q -p no:libtmux
+	python -m pytest tests/generation/test_integration.py tests/generation/test_generated_policy.py tests/generation/test_media_policy.py tests/generation/test_release_policy.py -q -p no:libtmux
 
 test-generation-audio:
 	python -m pytest tests/generation/test_audio.py tests/test_ir_assembler.py::test_explicit_empty_audio -q -p no:libtmux
@@ -694,6 +695,9 @@ golden-games:
 
 test-web-export-config:
 	python -m pytest tests/test_web_export_config.py -q -p no:libtmux
+
+test-release-live:
+	python -m pytest tests/generation/release_live.py -q -s -rs -p no:libtmux
 
 test-web-export:
 	python -m pytest tests/golden/web_export.py -q -s -rs -p no:libtmux
@@ -742,7 +746,7 @@ test-player-animation-live:
 	python -m pytest tests/live/player_animation.py -q -s -rs -p no:libtmux
 
 test-scene-policy-live:
-	python -m pytest tests/generation/scene_policy_live.py tests/generation/generated_policy_live.py tests/generation/media_policy_live.py -q -s -rs -p no:libtmux
+	python -m pytest tests/generation/scene_policy_live.py tests/generation/generated_policy_live.py tests/generation/media_policy_live.py tests/generation/release_policy_live.py -q -s -rs -p no:libtmux
 
 test-prompt-start:
 	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py tests/generation/test_scene_policy.py -q -p no:libtmux

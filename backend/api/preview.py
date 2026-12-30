@@ -1,4 +1,5 @@
 """Browser playback of published Godot Web bundles."""
+import asyncio
 import json
 import secrets
 from collections.abc import Iterator
@@ -8,7 +9,7 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from jose import jwt
 from sqlalchemy.orm import defer
@@ -19,7 +20,7 @@ from backend.core import paths
 from backend.core.config import get_settings
 from backend.models.schemas import GenerationJob, ModuleRollback, ProjectWebBuild, User
 from backend.schemas.api_schemas import WebExportStatus
-from backend.services import generated_policy, media_inventory
+from backend.services import generated_policy, release_policy
 from backend.services.billing_service import get_billing_service
 from backend.services.web_build import complete_bundle, complete_module_bundle, save_key, web_entry
 
@@ -78,7 +79,7 @@ def published_entries(directory: Path) -> Iterator[Path]:
     if directory.resolve() != directory:
         return
     for html in directory.glob("*.html"):
-        if complete_bundle(html):
+        if complete_bundle(html) and release_policy.approved(html):
             yield html
 
 
@@ -98,6 +99,8 @@ def legacy_build(project_id: str, owner: int | None) -> tuple[str, Path] | None:
 
 
 async def verified_entry(build: ProjectWebBuild, html: Path, db: Database) -> bool:
+    if not await asyncio.to_thread(release_policy.approved, html):
+        return False
     if build.run_id != build.project_id:
         pin = await db.get(ModuleRollback, build.project_id, options=[defer(ModuleRollback.save_copy)])
         if pin and pin.edit_id == build.run_id:
@@ -112,11 +115,11 @@ async def previous_release(
     if pin and pin.save_version == 2 and pin.data_key == save_key(project_id):
         if pin.active_job_id and requested in {None, pin.active_job_id}:
             entry = web_entry(project_id, owner, pin.active_job_id)
-            if complete_module_bundle(entry):
+            if complete_module_bundle(entry) and await asyncio.to_thread(release_policy.approved, entry):
                 return WebExportStatus(status="ready", run_id=pin.edit_id, job_id=pin.active_job_id), entry
         entry = web_entry(project_id, owner, pin.job_id)
         valid = complete_bundle(entry, check_magic=True) if pin.run_id == project_id else complete_module_bundle(entry)
-        if valid:
+        if valid and await asyncio.to_thread(release_policy.approved, entry):
             return WebExportStatus(status="ready", run_id=pin.run_id, job_id=pin.job_id), entry
     return None
 
@@ -262,21 +265,21 @@ async def game_file(
     if build in {"flat", "legacy"} and not any(filename.startswith(e.stem + ".") for e in entries):
         raise HTTPException(404, "Game file not found")
 
-    if path.suffix in {".png", ".ico", ".svg"}:
-        try:
-            checked = media_inventory.web_image(path)
-        except generated_policy.ContentHoldError as exc:
-            raise HTTPException(403, str(exc)) from None
-        return Response(checked, media_type=GAME_MEDIA[path.suffix], headers=PLAYBACK_HEADERS)
+    entry = next((e for e in entries if filename.startswith(e.stem + ".")), None)
+    if entry is None:
+        raise HTTPException(404, "Game file not found")
+    try:
+        checked = await asyncio.to_thread(release_policy.verified_files, entry, take=filename)
+    except generated_policy.ContentHoldError as exc:
+        raise HTTPException(403, str(exc)) from None
+    data = checked[filename]
     if path.suffix == ".html":
         if path not in entries:
             raise HTTPException(404, "Game file not found")
         if (await get_billing_service().get_user_features(owner, db))["watermark"]:
-            html = path.read_text(encoding="utf-8")
+            html = data.decode("utf-8")
             end = html.lower().rfind("</body>")
             html = html[:end] + WATERMARK + html[end:] if end >= 0 else html + WATERMARK
             return HTMLResponse(html, headers=PLAYBACK_HEADERS)
-    if x_preview_offload == "nginx":
-        relative = quote(path.relative_to(paths.exports_dir()).as_posix())
-        return Response(headers={"X-Accel-Redirect": f"/_exports/{relative}"})
-    return FileResponse(path, media_type=GAME_MEDIA[path.suffix], headers=PLAYBACK_HEADERS)
+    # Offloading by path would let nginx reopen different bytes after verification.
+    return Response(data, media_type=GAME_MEDIA[path.suffix], headers=PLAYBACK_HEADERS)

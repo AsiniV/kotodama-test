@@ -98,6 +98,8 @@ async def generate(api, ownership_db, folder):
     config = ExportConfig(
         project_path=project, output_path=web_entry(dense_id, 1, dense_job), platform="web", preset_name="Web"
     )
+    from backend.services.release_policy import review
+    await review(project, budget.dense_scene(ir))
     export = await GodotExportService().export_project(config)
     assert export.success, export.error_message
     timing.update(dense_export_s=round(time.perf_counter() - start, 3), godot=export.godot_version)

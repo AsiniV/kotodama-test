@@ -32,6 +32,8 @@ def export_config(tmp_path, monkeypatch):
     project = paths.godot_project_path("forest")
     project.mkdir(parents=True)
     (project / "project.godot").write_text("[application]\n")
+    from tests.conftest import fixture_review
+    fixture_review(project)
     return ExportConfig(project_path=project, platform="web", preset_name="Web",
                         output_path=paths.project_exports("forest", 17) / "job-1" / "forest_web.html")
 
@@ -67,7 +69,7 @@ async def test_worker_publishes_only_complete_builds(export_config, outcome, wor
             for suffix in (".html", ".js", ".pck", ".wasm", ".png"):
                 if suffix == ".wasm" and outcome == "missing-wasm":
                     continue
-                data = b"" if suffix == ".pck" and outcome == "empty-pck" else b"exported"
+                data = b"" if suffix == ".pck" and outcome == "empty-pck" else {".pck": b"GDPC", ".wasm": b"\0asm"}.get(suffix, b"exported")
                 html.with_suffix(suffix).write_bytes(data)
             if outcome == "failed-cli":
                 log.write_bytes(b"template missing")

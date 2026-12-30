@@ -244,7 +244,44 @@ async def worker_socket(monkeypatch, tmp_path):
 
 
 @pytest.fixture
-def web_cli(monkeypatch, worker_socket):
+def offline_renderer(monkeypatch):
+    """Script the two X11 observations only. Keep the static review and signed manifests."""
+    from backend.services import release_policy as policy
+
+    async def capture(project):
+        v3 = (project / policy.godot_v3.MAIN_SCENE).exists()
+        scene = policy.godot_v3.MAIN_SCENE if v3 else policy.MAIN_SCENE_PATH
+        state = {
+            "scene": "res://" + scene, "camera": "Camera3D" if v3 else "Camera2D",
+            "view": "fixture", "framing": [75, 0.05, 4000] if v3 else [1, 1], "poses": [], "audio": [],
+        }
+        frame = policy.paths.REPO_ROOT / "tests/live/artifacts/h10/loop/frame-1.png"
+        return "4.3.stable", [dict(state, tick=t) for t in (1, 48)], [frame.read_bytes()] * 2
+
+    monkeypatch.setattr(policy, "_capture", capture)
+    return capture
+
+
+def fixture_review(project, thumbnail=None):
+    """Seed private approval for intentionally incomplete CLI/ownership test doubles."""
+    from backend.services import release_policy as policy
+
+    files = policy.module_edit.file_hashes(project)
+    digest = policy.snapshot(project)
+    policy._write(digest, dict(snapshot=digest, files=files, decision="allow", frames=[{}, {}],
+                               components=files, thumbnail=thumbnail, policy=policy.version(), engine="4.3.stable"))
+    return digest
+
+
+def fixture_export(entry, project, platform="web"):
+    from backend.services import release_policy as policy
+
+    policy.bind_export(entry, entry, project, project, platform, engine="4.3.stable" if platform == "web" else "fastlane",
+                       expected=fixture_review(project))
+
+
+@pytest.fixture
+def web_cli(monkeypatch, worker_socket, offline_renderer):
     """HTTP tests use real dispatch, with only the worker CLI scripted."""
     from backend.services import export_service
 

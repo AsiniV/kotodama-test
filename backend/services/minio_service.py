@@ -171,11 +171,22 @@ class MinIOService:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         object_name = f"builds/{project_id}/{build_type}_{timestamp}.zip"
         
+        from zipfile import ZipFile
+
+        from backend.services import release_policy
+
+        files = release_policy.verified_files(file_path, everything=True)
+        archive = io.BytesIO()
+        with ZipFile(archive, "w") as bundle:
+            for name, data in files.items():
+                bundle.writestr(name, data)
+        archive.seek(0)
         try:
-            self.client.fput_object(
+            self.client.put_object(
                 bucket_name=self.builds_bucket,
                 object_name=object_name,
-                file_path=str(file_path),
+                data=archive,
+                length=len(archive.getbuffer()),
                 content_type="application/zip"
             )
             
@@ -199,6 +210,9 @@ class MinIOService:
             Presigned URL string
         """
         bucket_name = bucket or self.assets_bucket
+        if bucket_name == self.builds_bucket:
+            # A mutable object URL could outlive both the review and the policy.
+            raise ContentHoldError()
         
         try:
             url = self.client.presigned_get_object(

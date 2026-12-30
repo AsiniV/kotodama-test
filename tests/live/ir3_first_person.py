@@ -38,6 +38,8 @@ async def test_player(studio, ownership_db):
     ir = assemble_game_ir_v3(GamePlan3D.model_validate(plan()))
     project = Path(integrate_godot_project(pid, ir, workspace_path=paths.project_workspace(pid)))
     html = paths.project_exports(pid, 1) / job / f"{pid}_web.html"
+    from backend.services.release_policy import review
+    await review(project, ir)
     result = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
     )

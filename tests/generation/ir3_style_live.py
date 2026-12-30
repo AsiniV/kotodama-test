@@ -99,6 +99,8 @@ async def test_style_player(studio, ownership_db, worker, missing):
     async with ownership_db.begin() as db:
         db.add(Project(id=pid, user_id=1, name="Style", status="ready"))
     project = await build_model_candidate(pid, rooms(), workspace_path=paths.project_workspace(pid), account_id=1)
+    from backend.services.release_policy import review
+    await review(project, rooms())
     if missing:
         # Fault injection in this private candidate only. No high-contrast preference on this run.
         (project / "scripts/modules/ink.gdshader").unlink()
@@ -106,6 +108,9 @@ async def test_style_player(studio, ownership_db, worker, missing):
     result = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
     )
+    if missing:
+        assert not result.success and "STANDARD_ONLY" in result.error_message and not html.exists()
+        return
     assert result.success and result.godot_version.startswith("4.3."), result
     preset = (project / "export_presets.cfg").read_text()
     assert 'name="Web"' in preset and "variant/thread_support=false" in preset

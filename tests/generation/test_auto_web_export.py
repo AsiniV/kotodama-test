@@ -63,7 +63,9 @@ async def test_worker_dispatch_through_start_and_manual_export(api, prepare_gene
                 "has_end_point": True, "has_line_of_sight": True, "has_items": False,
                 "has_dialogues": False, "has_quests": False,
             }
-            (Path(command[-1]) / "frame-1.png").write_bytes(b"first frame")
+            frame = paths.REPO_ROOT / "tests/live/artifacts/h10/loop/frame-1.png"
+            for tick in (1, scenario["max_frames"]):
+                (Path(command[-1]) / f"frame-{tick}.png").write_bytes(frame.read_bytes())
             log.write_text("BotPlayer:report " + json.dumps(observation))
             return 0
         stages.append(command[4])
@@ -75,7 +77,8 @@ async def test_worker_dispatch_through_start_and_manual_export(api, prepare_gene
     state = await graph.get_checkpoint_state("1", pid)
     report = state["playtest_report"]
     assert report.success and "BotPlayer:report " in Path(report.log_paths[-1]).read_text()
-    assert Path(report.screenshots[0]).read_bytes() == b"first frame"
+    expected = paths.REPO_ROOT / "tests/live/artifacts/h10/loop/frame-1.png"
+    assert Path(report.screenshots[0]).read_bytes() == expected.read_bytes()
     automatic = (await status(api, pid))["web_export"]
     assert automatic["status"] == "ready"
     response = await api.post(EXPORT + "/request", json={"project_id": pid, "platform": "web", "debug": True})
@@ -236,7 +239,8 @@ async def test_late_job_cannot_replace_edit(api, prepare_generation, web_cli, ow
         assert (await task).status_code == 200
     assert (await api.post(EXPORT + "/request", json=request)).status_code == 409
     assert (await status(api, pid))["web_export"] == new
-    assert (paths.project_exports(pid, 1) / old["job_id"] / f"{pid}_web.pck").read_bytes() == b"GDPC-old"
+    # The edit retired the frozen source while its older worker was still exporting.
+    assert not (paths.project_exports(pid, 1) / old["job_id"]).exists()
     assert (await api.get(f"/games/{pid}/{old['job_id']}/{pid}_web.html")).status_code == 404
     url = (await api.post(f"{GEN}/{pid}/preview")).json()["preview_url"]
     assert f"/{new['job_id']}/" in url

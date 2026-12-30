@@ -142,6 +142,8 @@ async def test_chromium(ownership_db, bearer_for, monkeypatch, tmp_path):
     monkeypatch.setattr(music, "render", measure)
     music.synthesize.cache_clear()
     project = Path(integrate_godot_project(pid, ir, workspace_path=tmp_path / pid))
+    from backend.services.release_policy import review
+    await review(project, ir)
     print("Cold render + WAV writes (ms)", timings, flush=True)
     async with (
         ir3_sfx.preview(project, pid, bearer_for, monkeypatch) as (page, sink, versions, html),

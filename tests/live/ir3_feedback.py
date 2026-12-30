@@ -190,6 +190,8 @@ async def test_chromium(ownership_db, bearer_for, monkeypatch, tmp_path):
         db.add(Project(id=pid, name="Action feedback", user_id=1))
     root = project(tmp_path / pid)
     ART.mkdir(parents=True, exist_ok=True)
+    from backend.services.release_policy import review
+    await review(root, assemble_game_ir_v3(GamePlan3D.model_validate_json(PLAN.read_bytes())))
     async with ir3_sfx.preview(root, pid, bearer_for, monkeypatch) as (page, sink, versions, html):
         await page.locator("canvas").click()
         await page.keyboard.press("m")

@@ -29,11 +29,20 @@ async def player(ownership_db, bearer_for, monkeypatch, tmp_path):
         yield http, project
 
 
+def fixture_bytes(name):
+    return {"index.pck": b"GDPC", "index.wasm": b"\0asm"}.get(name, b"") + name.encode()
+
+
 def publish(directory: Path, threads=False):
     directory.mkdir(parents=True)
     (directory / "index.html").write_text(f"<body><script>const GODOT_THREADS_ENABLED = {str(threads).lower()};</script></body>")
     for name in ("index.js", "index.wasm", "index.pck", "index.audio.worklet.js", "index.icon.png"):
-        (directory / name).write_bytes(name.encode())
+        (directory / name).write_bytes(fixture_bytes(name))
+    from tests.conftest import fixture_export
+    source = paths.godot_project_path("fixture")
+    source.mkdir(parents=True, exist_ok=True)
+    (source / "project.godot").write_bytes(b"fixture")
+    fixture_export(directory / "index.html", source)
     return directory / "index.html"
 
 
@@ -62,7 +71,7 @@ async def test_real_bundle_and_free_player(player, bearer_for, threads):
         assert response.headers["cross-origin-embedder-policy"] == "require-corp"
         assert "no-store" in response.headers["cache-control"]
         if name != "index.html":
-            assert response.content == name.encode()
+            assert response.content == fixture_bytes(name)
 
     playback_as_bearer = {"Authorization": f"Bearer {http.cookies['kotodama_preview']}"}
     assert (await http.get("/api/v1/auth/me", headers=playback_as_bearer)).status_code == 401
@@ -132,7 +141,7 @@ async def test_existing_flat_web_bundles(player, bearer_for, layout):
     data = (await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))).json()
     url = httpx.URL(data["preview_url"])
     assert url.path.endswith(f"/{layout}/index.html")
-    assert (await http.get(url.join("index.wasm"))).content == b"index.wasm"
+    assert (await http.get(url.join("index.wasm"))).content == fixture_bytes("index.wasm")
     assert (await http.get(url.join("mobile.zip"))).status_code == 404
 
 
@@ -151,7 +160,7 @@ async def test_only_owned_regular_files_are_served(player, bearer_for):
     assert (await http.get(url.join("missing.js"))).status_code == 404
 
 
-async def test_nginx_receives_only_authorized_internal_paths(player, bearer_for):
+async def test_nginx_receives_only_authorized_checked_bytes(player, bearer_for):
     http, project = player
     job = str(uuid4())
     html = publish(paths.project_exports(project, 1) / job)
@@ -164,9 +173,8 @@ async def test_nginx_receives_only_authorized_internal_paths(player, bearer_for)
         assert "x-accel-redirect" not in result.headers
     await http.post(f"/api/v1/generation/{project}/preview", headers=bearer_for(1))
     result = await http.get(f"{prefix}/index.wasm", headers=headers)
-    relative = result.headers["x-accel-redirect"].removeprefix("/_exports/")
-    assert paths.exports_dir() / relative == html.with_suffix(".wasm")
-    assert result.content == b""
+    assert "x-accel-redirect" not in result.headers
+    assert result.content == html.with_suffix(".wasm").read_bytes()
     document = await http.get(f"{prefix}/index.html", headers=headers)
     assert "x-accel-redirect" not in document.headers and "Free preview" in document.text
 
@@ -198,6 +206,11 @@ async def test_thumbnail_uses_final_frame_only_for_authorized_completed_status(p
     run.mkdir(parents=True)
     for frame, color in [(1, "red"), (120, "blue")]:
         Image.new("RGB", (960, 540), color).save(run / f"frame-{frame}.png")
+    from tests.conftest import fixture_review
+    source = paths.godot_project_path(project)
+    source.mkdir()
+    (source / "project.godot").write_bytes(b"fixture")
+    fixture_review(source, media_policy.sha((run / "frame-120.png").read_bytes()))
     view = dict(status="running", progress=75, current_stage="qa", attempt_number=1, logs=[])
     monkeypatch.setattr(generation, "get_orchestrator", lambda: Mock(get_status=AsyncMock(return_value=view)))
     url = f"/api/v1/generation/status/{project}"

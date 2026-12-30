@@ -62,7 +62,7 @@ from backend.core import paths
 from backend.db.generation import LeaseLost, current_lease
 from backend.db.session import get_db_session
 from backend.models.schemas import ModuleRollback
-from backend.services import generated_policy, generation_checkpoint as recovery, media_inventory
+from backend.services import generated_policy, generation_checkpoint as recovery, media_inventory, release_policy
 from backend.services.audio_generator import check_project_audio, prepare_audio
 from backend.services.godot_integrator import MAIN_SCENE_PATH, integrate_godot_project
 from backend.services.ir_assembler import (
@@ -174,6 +174,7 @@ class GenerationState(TypedDict):
     v3_recheck: bool
     candidate_sha256: str | None
     media_sha256: str | None
+    release_sha256_v1: str | None
     #: Phase 11: agent node the last validation failure was attributed to.
     ir_repair_target: str | None
     coder_output: CoderOutput | None
@@ -778,6 +779,19 @@ class OrchestratorService:
                 if node_name == "commit":
                     await asyncio.to_thread(media_inventory.check, Path(state["godot_project_path"]),
                                             expected=state.get("media_sha256"))
+                    project = Path(state["godot_project_path"])
+                    planned = state.get("wizard_input")
+                    ir_type = GameIRV3 if isinstance(planned, PlannedGame3D) else GameIR
+                    if not state.get("release_sha256_v1"):
+                        raise generated_policy.ContentHoldError()
+                    captures = [Path(p) for p in state["playtest_report"].screenshots]
+                    if lease:
+                        captures = [work / p.relative_to(paths.project_workspace(project_id)) for p in captures]
+                    await release_policy.review(
+                        project, ir_type.model_validate(state["game_ir"]), screenshots=captures,
+                        plan=planned.plan if isinstance(planned, PlannedGame3D) else state.get("architecture_plan"),
+                        edit=planned if isinstance(planned, FloorEdit) else None, expected=state["release_sha256_v1"],
+                    )
                 update = await inner(state)
                 # Catch replaced agents too, before progress, checkpoint or repair.
                 generated_policy.check_state(update)
@@ -916,6 +930,7 @@ class OrchestratorService:
             "v3_repairs": [],
             "v3_recheck": False,
             "candidate_sha256": None,
+            "release_sha256_v1": None,
             "ir_repair_target": None,
             "coder_output": None,
             "generated_files": [],
@@ -1710,6 +1725,7 @@ class OrchestratorService:
                 options.update(extension=planned.extension.module_id, save_copy=pin.save_copy or "")
             media = await asyncio.to_thread(media_inventory.check, project, seal=True)
             signature = await asyncio.to_thread(targeted_repair.digest, project)
+            release = await asyncio.to_thread(release_policy.snapshot, project)
             try:
                 report = await play_round_trip(project, planned.plan, attempt=attempt, **options)
             except BlockedEntryError as exc:
@@ -1728,7 +1744,7 @@ class OrchestratorService:
             if edit:
                 outcome = "stairs verified in both directions"
             return {
-                "v3_recheck": False, "candidate_sha256": signature, "playtest_report": report,
+                "v3_recheck": False, "candidate_sha256": signature, "release_sha256_v1": release, "playtest_report": report,
                 "media_sha256": media,
                 "messages": [f"✓ 3D round trip passed, {outcome}"],
             }
@@ -1751,8 +1767,9 @@ class OrchestratorService:
                 max_frames=900,
                 timeout_seconds=60,
             )
+            release = await asyncio.to_thread(release_policy.snapshot, Path(state["godot_project_path"]))
             report = await self.playtester.execute(config)
-            return {"playtest_report": report, "media_sha256": media,
+            return {"playtest_report": report, "media_sha256": media, "release_sha256_v1": release,
                     "messages": [f"✓ Playtest: Score {report.stability_score}/100"]}
         except Exception as e:
             logger.exception("Playtest failed")
