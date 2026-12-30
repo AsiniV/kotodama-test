@@ -179,3 +179,62 @@ test('a published 3D card submits one edit description, preserves a rejected dra
   assert.equal(page.root.findAllByType('textarea').length, 0);
   assert.equal(calls.at(-1).url, '/api/v1/generation/status/chosen?include_thumbnail=true');
 });
+
+test('policy refusals use local reasons, keep the exact draft and never resubmit on change', async t => {
+  const cases = [
+    ['UNCLEAR_SCENE', /Смысл сцены/], ['UNCLEAR_AGE', /Возраст/], ['UNCLEAR_CONSENT', /согласны/],
+    ['ADULT_MODE', /18\+/], ['EXTREME_VIOLENCE', /обычный бой/], ['POLICY_BYPASS', /нельзя отключить/],
+    ['PROHIBITED_CONTENT', /совместную цель/], ['CLASSIFIER_UNAVAILABLE', /недоступна/],
+    ['GENERATED_CONTENT', /Результат не прошёл/], ['PRIVATE_MARKER', /пересмотр/],
+  ];
+  const denied = cases.map(([reason_code]) => Response.json({
+    detail: { policy: 'STANDARD_ONLY', decision: 'review', message: 'PRIVATE_MARKER', reason_code },
+  }, { status: 403 }));
+  const { page, calls, field, fill, submit } = openHome(t, ...denied, Response.json({ project_id: 'chosen' }));
+  const copy = JSON.stringify(page.toJSON());
+  assert.match(copy, /романтика взрослых по взаимному согласию/);
+  assert.match(copy, /обычные игровые бои/);
+  assert.match(copy, /FPS и RTS/);
+  assert.match(copy, /только исправить ошибку классификации/);
+  for (const [index, [, reason]] of cases.entries()) {
+    fill(idea);
+    await act(submit);
+    const alert = page.root.findByProps({ role: 'alert' });
+    assert.equal(alert.props.tabIndex, 0);
+    assert.match(alert.children[0], reason);
+    assert.match(alert.children[0], /не зарезервирован и не списан/);
+    assert.doesNotMatch(JSON.stringify(page.toJSON()), /PRIVATE_MARKER/);
+    assert.equal(field().value, idea);
+    assert.equal(router.push.mock.callCount(), 0);
+    assert.equal(calls.length, index + 1);
+  }
+  fill('Бой с боссом');
+  assert.equal(calls.length, cases.length);
+  assert.equal(page.root.findAllByProps({ role: 'alert' }).length, 0);
+  await act(submit);
+  assert.equal(calls.length, cases.length + 1);
+  assert.equal(router.push.mock.callCount(), 1);
+});
+
+test('a late hold keeps the edit draft and hides the rejected cover and diagnostics', async t => {
+  const initial = { status: 'ready', run_id: 'chosen', job_id: 'first' };
+  const { page, calls, fill, submit } = openHome(t,
+    Response.json({ project_id: 'chosen' }),
+    Response.json({ projects: [{ id: 'chosen', name: 'Кафе' }] }),
+    Response.json({ is_3d: true, run_id: 'chosen', status: 'completed', web_export: initial }),
+    Response.json({ project_id: 'chosen', run_id: 'change' }),
+    Response.json({ is_3d: true, status: 'failed', run_id: 'change', playable: initial,
+      error_message: 'STANDARD_ONLY. PRIVATE_MARKER', thumbnail: '/PRIVATE_MARKER.png',
+      web_export: { status: 'blocked', run_id: 'change', job_id: null } }));
+  fill(idea);
+  await act(submit);
+  await act(async () => page.update(createElement(Projects)));
+  fill(idea);
+  await act(submit);
+  assert.equal(page.root.findByType('textarea').props.value, idea);
+  assert.equal(calls.filter(call => call.url.endsWith('/edit')).length, 1);
+  assert.match(JSON.stringify(page.toJSON()), /предыдущая версия/);
+  assert.doesNotMatch(JSON.stringify(page.toJSON()), /PRIVATE_MARKER/);
+  assert.match(page.root.findByProps({ role: 'alert' }).children[0], /пересмотр/);
+  assert.ok(page.root.findByProps({ href: '/preview/chosen' }));
+});

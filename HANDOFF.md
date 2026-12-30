@@ -180,8 +180,8 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 [x] S04 — Проверка ассетов и аудио (DONE)
 [x] S05 — Проверка готовой игры до выдачи (DONE)
 [x] S06 — Приватная выдача без исключений (DONE)
-[ ] S07 — Next candidate after owner acceptance of S06 (NEXT)
-[ ] S08 — Pending before service opening
+[x] S07 — Понятные правила и безопасный отказ (DONE)
+[ ] S08 — Next candidate after owner acceptance of S07 (NEXT)
 [ ] S09–S10 — Pending in order
 ```
 
@@ -5971,3 +5971,95 @@ external classifier, live model, physical GPU, real mobile signing,
 store upload, payment, mail or production access was used. S07 is the
 next candidate after owner acceptance. External release remains blocked
 through acceptance of S08.
+
+## S07 — Понятные правила и безопасный отказ (2026-12-31)
+
+### What landed
+
+BASE `f017a9bd62ba38ebd917f250a194f13191e25fbf` on `codex/s07-kotodama`
+includes S02 (#149) and S06 (#153). No unlock control, age-document
+request or paid exception was present in the Studio at BASE. A client
+probe showed that it displayed an arbitrary 403 message. The card also
+trusted any supplied thumbnail and cleared the edit draft at admission.
+
+Studio now explains consensual, non-explicit adult romance and ordinary
+combat, including FPS and RTS. Expandable rules cover excessive violence
+and other exclusions, including all 18+ content in private projects and
+for paid, verified and staff accounts. A reconsideration can only correct
+a classification mistake under the same rules.
+
+Admission feedback maps policy codes to local reasons and neutral editing
+suggestions. Submitted forms focus a keyboard-readable alert. Background
+events announce the hold without moving focus. The wizard can return to
+the original description. A new submission requires an explicit action.
+A late hold keeps the current edit draft, withholds the cover and event
+diagnostics and leaves only a distinct approved prior release playable
+and downloadable. The API, classifiers, billing, saves and engine are
+unchanged. No private games were accessed or removed.
+
+### Files touched
+
+- `frontend/app/{page.tsx,lib/api.ts,lore/LoreLibrary.tsx,projects/GameCard.tsx,preview/[projectId]/page.tsx}`
+- `frontend/app/components/{ContentRules,Notice,BillingTerms,GameActions,RunHistory}.tsx`
+  and `frontend/app/wizard/steps/{DescriptionStep,PreviewWarningStep}.tsx`
+- `frontend/tests/{one-prompt-ui,wizard-lore,auto-web-export,run-history,game-client}.test.mjs`
+- `tests/generation/{test_delivery,one_prompt_ui,safety_ui_live}.py`, `Makefile`,
+  [selected evidence](tests/generation/artifacts/s07/verification.txt),
+  [mobile refusal](tests/generation/artifacts/s07/s07-390-review.png),
+  [desktop rules](tests/generation/artifacts/s07/s07-1280-rules.png) and this log
+
+### Verification commands
+
+At BASE, `make test-prompt-start test-one-prompt-ui test-generation-integration`
+passed 181 admission, eight UI and 116 integration checks. Existing offline
+targets cover the added regressions. Only `test-one-prompt-ui-live` runs
+the new opt-in browser file.
+
+`cd frontend && npm run build` completed all nine static pages. With the
+standalone server on loopback, Chromium on PATH and Playwright installed,
+`KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:39707 make test-one-prompt-ui-live`
+passed all three cases. The earlier billing scenario hit S02 review on
+its empty description. It now checks that 403, explicitly edits the draft
+and repeats the original 402 check with the same balance and quote assertions.
+
+`KOTODAMA_UI_HEADED=1 python -m pytest -q -s -p no:libtmux tests/generation/safety_ui_live.py`
+with the same URL passed twice, once per viewport. Orca 51.2 ran in an
+isolated Wayland session. Its Russian output reached Speech Dispatcher
+with a null audio sink. At 390×844 and 1280×900 keyboard checks covered
+a network failure, manual retry, wizard correction, Lore, profile, edit,
+history, the previous Web ZIP and preview, and another owner's denial.
+The browser used mounted FastAPI routes, temporary SQLite, test sessions
+and ASGI cookie handling. The provider, Godot process and renderer were
+scripted. The late review failure and lost request were injected.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+exited 0 with 2,642 Python tests passed, one skip, 11/11 mocked contracts,
+49 frontend tests and eight pointer checks. The only skip was
+`tests/test_orchestration_persistence.py:529`. Make clears the live DSN.
+An intermediate repeat ended on SIGTERM (exit 143). Both the initial run and
+the final rerun completed successfully.
+
+The separate checkpoint round trip passed against disposable PostgreSQL
+16.2. Five tests in `tests/generation/scene_policy_live.py` also passed on
+private PostgreSQL. Five held HTTP requests left zero jobs or reservations.
+One safe control created a single matching reservation. Ruff passed on the
+three touched Python files.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The initial wizard can still reach confirmation with an empty description.
+S02 then requests clarification. The existing project title generator can
+cut a long name mid-word. Neither behavior was changed here.
+
+### Remaining work
+
+The UI supports manual correction and explains the limits of reconsideration.
+It creates no appeals queue and sends no material for external review. Drafts
+remain in memory during the form session. In one mobile run Orca dispatched
+a focused alert twice in quick succession. Only one policy response occurred.
+The reader and keyboard tests used Chromium mobile emulation and a desktop
+viewport. There was no physical phone, acoustic listening test, live model,
+real Godot build, payment or production operation in this phase.
+
+S08 is the next candidate only after the owner's decision on S07.
+External release remains blocked through acceptance of S08.

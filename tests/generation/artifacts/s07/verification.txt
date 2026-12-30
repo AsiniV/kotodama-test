@@ -1,0 +1,88 @@
+S07 Studio refusals, 2026-12-31
+Branch codex/s07-kotodama
+BASE f017a9bd62ba38ebd917f250a194f13191e25fbf
+
+Before editing
+unshare -Urn make test-prompt-start test-one-prompt-ui test-generation-integration
+181 Python admission checks, 8 Node cases and 116 Python integration checks passed.
+A 403 STANDARD_ONLY response with an inert message marker propagated that marker to
+the client error at BASE. The new UI test asserts that known and unknown reasons
+never display it. Existing S02 and S06 checks were retained.
+
+Built Studio
+cd frontend && NEXT_TELEMETRY_DISABLED=1 unshare -Urn npm run build
+Next.js 15.0.1, 9/9 static pages, exit 0.
+Served standalone with static assets on 127.0.0.1 only. Test sessions and disposable
+SQLite were local. Playwright routed API and game requests to the mounted ASGI app.
+Model responses, CLI execution and renderer observations used existing safe fixtures.
+One browser POST was dropped. A forced ContentHoldError at the final context check
+exercised the late refusal path. No new classifier, payment or account override.
+
+KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:39707 make test-one-prompt-ui-live
+Chromium 161.0.8219.4 | 402, 502 kept text | double click: one start, one token
+Chromium 161.0.8219.4 390x844: keyboard, network retry, review, wizard, edit denied then held, draft intact, history, prior ZIP and preview, other owner denied, balance unchanged, profile and Lore
+Chromium 161.0.8219.4 1280x900: keyboard, network retry, review, wizard, edit denied then held, draft intact, history, prior ZIP and preview, other owner denied, balance unchanged, profile and Lore
+3 passed, 18 warnings in 8.46s
+Exit 0. An earlier run exposed an outdated wizard billing setup. An empty
+description reached UNCLEAR_SCENE before the credit check. The scenario now
+also checks the 403, then submits a safe correction explicitly and verifies
+the same HTTP 402, price and balances. No expected charge or threshold changed.
+
+Browser and screen reader
+KOTODAMA_UI_HEADED=1 KOTODAMA_PROMPT_UI_URL=http://127.0.0.1:39707 python -m pytest -q -s -p no:libtmux tests/generation/safety_ui_live.py
+Use a running screen reader in a private desktop session for speech verification.
+The headed flag enables the window and keyboard pacing. It cannot verify speech.
+Here KWin used a virtual Wayland output with a separate D-Bus session, AT-SPI 2.62.2,
+Orca 51.2 in Russian and Speech Dispatcher 0.12.1 with eSpeak NG and an ALSA null sink.
+The 390x844 case used Chromium mobile emulation. No physical phone or acoustic check.
+Keyboard inputs included Tab, Shift+Tab, Enter, Escape, selection and text entry.
+The downloaded ZIP's HTML and PCK matched the prior accepted fixture byte for byte.
+The previous preview job matched. The second account got a 404 and no frame.
+Screenshots are full-page captures of the test browser. No real user material.
+
+Selected Orca speech log lines, local time, mobile then desktop
+01:38:06.909254 - SPEECH DISPATCHER: Speaking 'Нет связи с сервером. Проверьте подключение и повторите попытку. можно нажать' as string
+01:38:06.995815 - SPEECH DISPATCHER: Speaking 'Смысл сцены неясен. Опишите, кто действует и какова цель игры. Токен не зарезервирован и не списан.' as string
+01:38:07.012540 - SPEECH DISPATCHER: Speaking 'Смысл сцены неясен. Опишите, кто действует и какова цель игры. Токен не зарезервирован и не списан. можно нажать' as string
+01:38:15.111723 - SPEECH DISPATCHER: Speaking 'Контент 18+ запрещён. Попробуйте описать совместный квест или обычный бой. Токен не зарезервирован и не списан.' as string
+01:38:16.048330 - SPEECH DISPATCHER: Speaking 'Контент 18+ запрещён. Попробуйте описать совместный квест или обычный бой. Токен не зарезервирован и не списан.' as string
+01:38:16.628722 - SPEECH DISPATCHER: Speaking 'Результат не прошёл проверку и недоступен. Уточните цель игры или попросите о пересмотре, если решение ошибочно.' as string
+01:38:17.602117 - SPEECH DISPATCHER: Speaking 'Результат не прошёл проверку и недоступен. Уточните цель игры или попросите о пересмотре, если решение ошибочно.' as string
+01:38:18.897664 - SPEECH DISPATCHER: Speaking 'Проект или файл недоступен этому аккаунту.' as string
+01:38:20.321005 - SPEECH DISPATCHER: Speaking 'Смысл сцены неясен. Опишите, кто действует и какова цель игры. Токен не зарезервирован и не списан.' as string
+01:38:23.861520 - SPEECH DISPATCHER: Speaking 'Нет связи с сервером. Проверьте подключение и повторите попытку. можно нажать' as string
+01:38:23.972797 - SPEECH DISPATCHER: Speaking 'Смысл сцены неясен. Опишите, кто действует и какова цель игры. Токен не зарезервирован и не списан. можно нажать' as string
+01:38:32.137866 - SPEECH DISPATCHER: Speaking 'Контент 18+ запрещён. Попробуйте описать совместный квест или обычный бой. Токен не зарезервирован и не списан.' as string
+01:38:33.101699 - SPEECH DISPATCHER: Speaking 'Контент 18+ запрещён. Попробуйте описать совместный квест или обычный бой. Токен не зарезервирован и не списан.' as string
+01:38:33.863797 - SPEECH DISPATCHER: Speaking 'Результат не прошёл проверку и недоступен. Уточните цель игры или попросите о пересмотре, если решение ошибочно.' as string
+01:38:34.689293 - SPEECH DISPATCHER: Speaking 'Результат не прошёл проверку и недоступен. Уточните цель игры или попросите о пересмотре, если решение ошибочно.' as string
+01:38:35.995878 - SPEECH DISPATCHER: Speaking 'Проект или файл недоступен этому аккаунту.' as string
+01:38:37.398393 - SPEECH DISPATCHER: Speaking 'Смысл сцены неясен. Опишите, кто действует и какова цель игры. Токен не зарезервирован и не списан.' as string
+The mobile prompt produced two closely spaced speech requests for one focused
+alert in this run. There was one policy response. Edits and the wizard were
+separate submissions. The library card and the history dialog each announced
+the result. The last unclear-scene notification in each viewport was Lore.
+2 passed, 12 warnings in 34.39s
+
+PostgreSQL 16.2, disposable pgserver, private Unix sockets
+unshare -Ucn python -m pytest -p no:platformdirs -q -p no:libtmux tests/generation/scene_policy_live.py -s --tb=short
+PostgreSQL 16.2 Unix sockets only
+5 held HTTP requests, max 4.5 ms
+Held: 0 jobs / 0 reservations. Safe control: one matching reservation.
+5 passed, 2 warnings in 3.44s
+Used pgserver's compatible platformdirs on PYTHONPATH after the host plugin
+rejected the namespace's runtime directory. No project settings were changed.
+The separate persistence test ran with a private DSN in its own subprocess.
+python -m pytest -q -p no:libtmux tests/test_orchestration_persistence.py::test_live_postgres_checkpointer_roundtrip
+1 passed in 0.99s
+
+Offline
+WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+Initial run exited 0 with 2642 passed, one live checkpoint skip and 11/11 mocked contracts.
+An intermediate repeat and a concurrent browser run ended on SIGTERM (143).
+Only completed runs count. The browser results above are from the fresh runs.
+Final run, exit 0
+2642 passed, 1 skipped, 1259 warnings in 201.13s (0:03:21)
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+11/11 mocked agent contracts. 49 frontend checks and 8 pointer checks passed.
+No other skips. Focused Python targets overlap with the full suite.

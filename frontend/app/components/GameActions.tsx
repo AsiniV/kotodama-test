@@ -4,6 +4,7 @@ import { ReactNode, useCallback, useEffect, useId, useRef, useState } from 'reac
 import { Download, X } from 'lucide-react';
 import { ApiError, GameClient, messageOf, WebExport } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
+import { Notice } from './Notice';
 import { Button } from './ui/button';
 
 export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
@@ -43,7 +44,7 @@ export function DownloadButton({ client, id, format = 'web', disabled }: {
   }
   return <>
     <Button variant="outline" disabled={disabled || busy} onClick={download}><Download />{busy ? 'Готовим…' : format === 'source' ? 'Исходники' : 'Скачать игру'}</Button>
-    {error && <Modal title="Не удалось скачать игру" close={() => setError('')}><p role="alert">{error}</p></Modal>}
+    {error && <Modal title="Не удалось скачать игру" close={() => setError('')}><Notice message={error} /></Modal>}
   </>;
 }
 
@@ -55,7 +56,7 @@ function LegacyExport({ client, job, refresh }: { client: GameClient; job: strin
   const read = useCallback((signal: AbortSignal) => client.exportStatus(job, signal), [client, job]);
   const { data, error, retry } = usePolling(read, inQueue);
   useEffect(() => { if (data?.status === 'completed') refresh(); }, [data, refresh]);
-  if (error) return <Button onClick={retry}>Проверить сборку</Button>;
+  if (error) return <><Notice message={messageOf(error)} /><Button onClick={retry}>Проверить сборку</Button></>;
   if (data?.status === 'failed') return <><p role="alert">Ошибка веб-экспорта.</p>
     <Button onClick={refresh}>Вернуться к проекту</Button></>;
   return <p role="status">Идёт веб-экспорт…</p>;
@@ -83,7 +84,7 @@ export function WebBuildAction({ client, id, web, refresh }: {
   if (web.status !== 'failed' && web.status !== 'missing') return null;
   return <div className="grid gap-2 text-sm">
     {web.status === 'failed' && <p role="alert">Не удалось собрать игру для браузера. Повторный экспорт не расходует токены.</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <Notice message={error} focus />}
     <Button variant="outline" disabled={busy} onClick={build}>
       {busy ? 'Запускаем…' : web.status === 'failed' ? 'Повторить экспорт' : 'Собрать веб-версию'}
     </Button>

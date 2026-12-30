@@ -122,3 +122,28 @@ test('published module edits offer the next attachment until the recipe is insta
     });
   }
 });
+
+test('a blocked run cannot be its own fallback or a source for a cover', async t => {
+  const ui = await open(t, Projects, list(), Response.json({
+    status: 'failed', run_id: 'edit', playable: web('ready'), web_export: web('blocked'),
+    thumbnail: '/PRIVATE_MARKER.png', error_message: 'PRIVATE_MARKER',
+  }));
+  assert.equal(ui.page.root.findAllByType('img').length, 0);
+  assert.doesNotMatch(JSON.stringify(ui.page.toJSON()), /PRIVATE_MARKER/);
+  assert.equal(ui.play().length, 0);
+  assert.ok(ui.button('Скачать игру').props.disabled);
+  assert.equal(ui.timers.length, 0);
+});
+
+test('a blocked preview waits for a new action without creating a job', async t => {
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { delete globalThis.document; });
+  const denied = () => Response.json({ detail: { web_export: web('blocked') } }, { status: 501 });
+  const ui = await open(t, Preview, denied(), denied());
+  assert.equal(ui.page.root.findAllByType('iframe').length, 0);
+  assert.ok(ui.button('Скачать игру').props.disabled);
+  assert.equal(ui.timers.length, 0);
+  assert.equal(ui.calls.length, 1);
+  await act(async () => ui.button('Проверить снова').props.onClick());
+  assert.deepEqual(ui.calls.map(call => call.url), Array(2).fill('/api/v1/generation/game/preview'));
+});

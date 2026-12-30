@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Expand, Gamepad2, Keyboard, LoaderCircle, Minimize, RotateCw } from 'lucide-react';
 import { AccountGate } from '@/components/AccountGate';
 import { DownloadButton, Modal, WebBuildAction } from '@/components/GameActions';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { ApiError, GameClient, messageOf, Preview, WebExport } from '@/lib/api';
 import { usePolling } from '@/lib/usePolling';
@@ -48,7 +49,7 @@ function Player({ id, client }: { id: string; client: GameClient }) {
     }
   }, [client, id]);
   const { data, error, retry } = usePolling(read, waiting);
-  const preview = data && 'preview_url' in data ? data : null;
+  const preview = data && !('status' in data) && data.preview_url ? data : null;
 
   useEffect(() => {
     function changed() { setFullscreen(document.fullscreenElement === root.current); }
@@ -74,11 +75,13 @@ function Player({ id, client }: { id: string; client: GameClient }) {
     <div className="player-screen">
       {error ? <div className="player-overlay">
         <Gamepad2 size={36} /><h2>Не удалось открыть игру</h2>
-        <p role="alert">{messageOf(error)}</p>
+        <Notice message={messageOf(error)} />
         <Button variant="secondary" onClick={reopen}>Проверить снова</Button>
       </div> : preview ? <GameFrame key={attempt} url={preview.preview_url} />
         : data && 'status' in data && !waiting(data) ? <div className="player-overlay">
-          <h2>{data.status === 'blocked' ? 'Генерация завершилась с ошибкой' : 'Веб-версия недоступна'}</h2>
+          <Notice message={data.status === 'blocked'
+            ? 'Эта версия недоступна. Если решение ошибочно, запросите пересмотр по действующим правилам.'
+            : 'Веб-версия недоступна. Если доступ приостановлен по ошибке, запросите пересмотр.'} />
           <WebBuildAction client={client} id={id} web={data} refresh={reopen} />
           <Button variant="secondary" onClick={reopen}>Проверить снова</Button>
         </div> : <div role="status" className="player-overlay"><LoaderCircle className="motion-safe:animate-spin" />
@@ -89,7 +92,7 @@ function Player({ id, client }: { id: string; client: GameClient }) {
     <div className="player-bar justify-start">
       <Button variant="ghost" onClick={() => setControls(true)}><Keyboard />Управление</Button>
       <Button variant="ghost" onClick={reopen}><RotateCw />Перезапустить</Button>
-      <DownloadButton client={client} id={id} disabled={!!data && 'status' in data && !!data.run_id} />
+      <DownloadButton client={client} id={id} disabled={!preview} />
       {preview?.source_download_action && <DownloadButton client={client} id={id} format="source" />}
       <Button variant="outline" className="sm:ml-auto" onClick={toggleFull}>
         {fullscreen || expanded ? <><Minimize />Свернуть</> : <><Expand />На весь экран</>}

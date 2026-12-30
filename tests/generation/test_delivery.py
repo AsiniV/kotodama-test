@@ -286,3 +286,29 @@ async def test_same_address_different_version(player, bearer_for):
     fixture_export(entry, source)
     assert (await http.post(issue, headers=headers)).status_code == 501
     assert (await http.get(url)).status_code == 404
+
+
+async def test_rejected_edit_has_no_cover_and_keeps_only_the_previous_release(host, monkeypatch):
+    """S07. Hold the result after playtest, with real status, history and delivery reads."""
+    api, pid, billing, _, requests, raw = host
+    path = f"{GEN}/{pid}"
+    status = f"{GEN}/status/{pid}?include_thumbnail=true"
+    original = (await api.get(status)).json()["web_export"]
+    before = await billing.get_balance(1)
+    review = Mock(side_effect=ContentHoldError())
+    monkeypatch.setattr(release_policy, "_context", review)
+
+    response = await api.post(path + "/edit", json=dict(rollback.BODY, save_copy=raw))
+    assert response.status_code == 200
+    run = response.json()["run_id"]
+    review.assert_called_once()
+    for _ in range(2):
+        result = (await api.get(status)).json()
+        assert result["status"] == "failed" and result["web_export"]["status"] == "blocked"
+        assert not result.get("thumbnail") and "STANDARD_ONLY" in result["error_message"]
+        assert result["run_id"] == run and result["playable"] == original
+    detail = (await api.get(path + "/runs/" + run)).json()
+    assert "STANDARD_ONLY" in detail["error_message"]
+    await rollback.playable(api, pid, original["job_id"])
+    assert await billing.get_balance(1) == before
+    assert len(requests) == 2  # Initial plan, then exactly one explicit edit.

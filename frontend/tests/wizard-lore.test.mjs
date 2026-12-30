@@ -194,3 +194,21 @@ test('standalone Lore Library uses the same creation endpoint and refreshes the 
   assert.match(text(page), /Islands #713/);
   assert.equal(page.findByType('input').props.value, '');
 });
+
+test('a held wizard returns to the intact description without another start', async t => {
+  const { page, click, fill, calls, submit } = await render(t, Wizard,
+    Response.json({ detail: { policy: 'STANDARD_ONLY', decision: 'deny', reason_code: 'ADULT_MODE',
+      message: 'PRIVATE_MARKER' } }, { status: 403 }));
+  await click('Next');
+  fill('textarea', draft);
+  await click('Next');
+  await click('Next');
+  fill('input', 'Beacon');
+  await act(async () => { await Promise.all([submit(), submit()]); });
+  assert.doesNotMatch(text(page), /PRIVATE_MARKER/);
+  assert.match(text(page.findByProps({ role: 'alert' })), /не списан/);
+  await click('Уточнить описание');
+  assert.equal(page.findByType('textarea').props.value, draft);
+  assert.equal(useWizardStore.getState().projectName, 'Beacon');
+  assert.equal(calls.length, 1);
+});
