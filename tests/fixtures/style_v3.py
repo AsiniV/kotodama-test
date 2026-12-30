@@ -90,3 +90,44 @@ def rooms() -> GameIRV3:
             },
         }
     )
+
+
+def material_rooms(profile="ink") -> GameIRV3:
+    """H53. Same box, positions, camera and two lights. GLBs first, then shared primitive meshes."""
+    data = rooms().model_dump()
+    data["entities"] = [e for e in data["entities"] if not e["components"]["asset_id"]]
+    # Move the switch, entry and player together, keeping the health label off the test patches.
+    data["spawn_transform"]["position"]["z"] = 2.45
+    for entity in data["entities"]:
+        if entity["components"]["body"] != "actor":
+            entity["transform"]["position"]["z"] += 2.45
+    data["asset_recipes"] = []
+    data["material_profile"] = profile
+    for zone in ("cafe", "dungeon"):
+        for x, kind in zip((-2.35, 0, 2.35), ("wood", "metal", "stone"), strict=True):
+            owner = f"{zone}_{kind}"
+            transform = {"position": {"x": x, "y": 0, "z": 0}}
+            components = {"body": "static"}
+            size = {"x": 1.65, "y": 1.5, "z": 1.65}
+            if zone == "cafe":
+                components["asset_id"] = owner
+                data["asset_recipes"].append({
+                    "schema_version": 1, "asset_id": owner, "owner_id": owner, "slot": "background",
+                    "shape": "box", "details": [], "dimensions_m": size, "collision": "box", "seed": 71,
+                    "pivot": {"x": 0, "y": -0.75, "z": 0}, "rotation_degrees": {"x": 0, "y": 0, "z": 0},
+                    "palette": ["#8099BD"], "materials": [{"kind": kind, "color_index": 0}],
+                })
+            else:
+                transform["scale"] = size
+            data["entities"].append({
+                "zone_id": zone, "entity_id": owner, "transform": transform, "components": components,
+            })
+    return GameIRV3.model_validate(data)
+
+
+def natural(**options):
+    return {
+        "name": "natural",
+        "props": {f"dungeon_{kind}": kind for kind in ("wood", "metal", "stone")},
+        **options,
+    }

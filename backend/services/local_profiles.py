@@ -241,7 +241,7 @@ def identify(plan: GamePlan3D) -> Terms | None:
     else:
         return None
     try:
-        return terms if expand(terms) == plan else None
+        return terms if expand(terms) == plan.gameplay() else None
     except ValueError:
         return None
 

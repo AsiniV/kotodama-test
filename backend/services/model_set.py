@@ -63,6 +63,7 @@ def expand(spec: ModelSet3D) -> GamePlan3D:
             actions.append({"action": "grant_token", "entity_id": owner, "token_id": owner})
     return GamePlan3D.model_validate({
         "start_zone_id": spec.room, "zones": [spec.room], "entities": entities,
+        "material_profile": spec.material_profile,
         "asset_recipes": recipes, "actions": actions, "transitions": [],
     })
 

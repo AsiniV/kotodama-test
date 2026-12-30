@@ -23,7 +23,7 @@ from backend.schemas.agent_schemas import (
 )
 from backend.services.blender_dispatch import blender_version, render_box
 from backend.services.blender_protocol import MAX_SECONDS
-from backend.services.godot_v3 import module_api, module_manifest, music, rig, sfx
+from backend.services.godot_v3 import materials, module_api, module_manifest, music, rig, sfx
 from backend.services.godot_v3.geometry import Model, models_for, normalize
 from backend.services.godot_v3.model_cache import ModelCache, cache_directory, read_bundle, read_file, write_bundle
 from backend.services.ir_validator import validate_game_ir
@@ -897,8 +897,10 @@ def _build_candidate(
         "GameModeManager": "game_mode_manager.gd",
     }
     bases = []
+    if ir.material_profile != "ink":
+        bases.extend(("natural_3d.gd", "natural.gdshader"))
     if ir.flight:
-        bases = [scripts["Walk"], scripts["GameModeManager"]]
+        bases.extend((scripts["Walk"], scripts["GameModeManager"]))
         scripts.update(Walk="flight_3d.gd", GameModeManager="flight_mode_3d.gd")
     cues = sfx.bindings(ir)
     if cues:
@@ -1005,6 +1007,7 @@ def _build_candidate(
         if "ModeMusic" in scripts:
             music.render(project)
         (project / "data").mkdir()
+        materials.stage(project, ir)
         for extension in extensions:
             extension.stage(project)
         if ir.asset_recipes:

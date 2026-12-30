@@ -222,6 +222,11 @@ def validate_game_ir(
             for e in model.entities
             if e.components.body != "trigger" and e.entity_id not in trigger_ids and e.entity_id not in entries
         }
+        if model.material_profile != "ink":
+            for key in model.material_profile.props:
+                prop = owners.get(key)
+                if prop is None or prop.components.body not in (None, "static") or prop.components.asset_id:
+                    err("material.invalid_owner", f"material_profile.props.{key}", "Expected a static prop without GLB")
         asset_ids = collect_ids(model.asset_recipes, "asset_recipes", "asset_id")
         # The built-in character has no entity record on the wire. Its ID is reserved by the builder.
         player_asset = False

@@ -115,4 +115,4 @@ def cafe_terms(plan: GamePlan3D) -> CafeLoop3D | None:
     )
     expected = expand_cafe(terms)
     expected.player_clips = plan.player_clips
-    return terms if plan == expected else None
+    return terms if plan.gameplay() == expected else None

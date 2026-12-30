@@ -51,3 +51,36 @@ def composition(rgb, zone, zoom):
         "parcel_floor": round(contrast[0], 2),
         "ribbon_floor": round(contrast[1], 2),
     }
+
+
+def material_patches(rgb, mode):
+    """Interior 40 px squares on three top faces in the fixed 1280 × 720 comparison room."""
+    assert rgb.shape == (720, 1280, 3)
+    # H04 projects ±2.35 m at ~60 px/m. The overhead camera rotates by 22° and pitches down 50°.
+    centers = [(500, 360), (640, 360), (780, 360)] if mode == "rts" else [(510, 320), (640, 360), (770, 400)]
+    return np.array([rgb[y - 20:y + 20, x - 20:x + 20] for x, y in centers], dtype=float)
+
+
+def check_surfaces(patches, name):
+    """Check identity and texture separately. A swapped or flat fill must fail even with three colors."""
+    mean = patches.mean(axis=(1, 2))
+    texture = patches.std(axis=(1, 2)).mean(axis=1)
+    if name == "ink":
+        assert np.allclose(patches, mean[0], atol=1), "ink should quantize all three source colors alike"
+    else:
+        wood, metal, stone = mean
+        assert wood[0] - wood[2] > 60 and metal[2] - metal[0] > 45 and np.ptp(stone) < 35, "material identity"
+        assert min(texture) > 5, "flat material"
+    return {"rgb": mean.round(2).tolist(), "texture_std": texture.round(2).tolist()}
+
+
+def parameter_deltas(reference, variant, name):
+    """Mean absolute channel changes per face, comparing the same camera and light."""
+    delta = np.abs(variant - reference).mean(axis=(1, 2, 3))
+    if name == "surface":
+        assert variant[0].std(axis=(0, 1)).mean() < 1, "wood noise was not disabled"
+    if name == "detail":
+        assert delta[2] < 1, "unchanged stone moved"
+        delta = delta[:2]
+    assert min(delta) > 2, (name, delta)
+    return delta.round(2).tolist()

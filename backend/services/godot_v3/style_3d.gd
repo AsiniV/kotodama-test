@@ -1,5 +1,5 @@
 extends RefCounted
-## One palette in sRGB. Only the key light changes with the active camera and action set.
+## Ink is the default palette and the fallback for every unprofiled role.
 const PALETTE := {
 	"Floor": Color("303e56"), "Courtyard": Color("303e56"), "Yard": Color("254c51"),
 	"Ink": Color("182639"), "Wall": Color("596885"), "Glass": Color("82bdcf14"), "Steel": Color("425678"),
@@ -15,6 +15,9 @@ const EFFECT := "res://scripts/modules/ink.gdshader"
 const DETAIL := 0.10
 static var _paints := {}
 static var _shader: Shader
+static var _natural: RefCounted
+const PROFILE := "res://data/materials_3d.json"
+const NATURAL := "res://scripts/modules/natural_3d.gd"
 
 
 static func _effect() -> Shader:
@@ -32,10 +35,25 @@ static func _effect() -> Shader:
 	return null
 
 
-static func paint(key: String) -> Material:
-	if _paints.is_empty():
-		_shader = _effect()
-		print("Style3D: ", "ink" if _shader != null else "basic")
+static func _setup() -> void:
+	if _shader != null or not _paints.is_empty():
+		return
+	_shader = _effect()
+	print("Style3D: ", "ink" if _shader != null else "basic")
+	if _shader != null and FileAccess.file_exists(PROFILE) and ResourceLoader.exists(NATURAL):
+		_natural = load(NATURAL).new(JSON.parse_string(FileAccess.get_file_as_string(PROFILE)))
+
+
+static func paint(key: String, entity: String = "") -> Material:
+	_setup()
+	if _natural != null:
+		var surface: Material = _natural.prop(key, entity)
+		if surface != null:
+			return surface
+	return _ink(key)
+
+
+static func _ink(key: String) -> Material:
 	if _paints.has(key):
 		return _paints[key]
 	var color: Color = PALETTE[key]
@@ -60,7 +78,12 @@ static func paint(key: String) -> Material:
 	return _paints[key]
 
 
-static func model_paint(color: Color) -> Material:
+static func model_paint(color: Color, entity: String, index: int) -> Material:
+	_setup()
+	if _natural != null:
+		var surface: Material = _natural.model(entity, index)
+		if surface != null:
+			return surface
 	# Quantize the validated GLB albedo once per part, without touching its cached resource.
 	var closest := ""
 	var distance := INF
@@ -71,13 +94,13 @@ static func model_paint(color: Color) -> Material:
 		if d < distance:
 			distance = d
 			closest = key
-	return paint(closest)
+	return _ink(closest)
 
 
 static func _detail(parent: MeshInstance3D, at: Vector3, size: Vector3, key: String) -> void:
 	var box := BoxMesh.new()
 	box.size = size
-	box.material = paint(key)
+	box.material = paint(key, parent.get_parent().get_meta("entity_id", ""))
 	var mark := MeshInstance3D.new()
 	mark.mesh = box
 	mark.position = at
@@ -86,7 +109,9 @@ static func _detail(parent: MeshInstance3D, at: Vector3, size: Vector3, key: Str
 
 static func _dress(visual: MeshInstance3D) -> void:
 	var key: String = visual.mesh.get_meta("paint")
-	visual.mesh.material = paint(key)
+	# Identical primitive meshes can belong to differently painted props.
+	var entity: String = visual.get_parent().get_meta("entity_id", "")
+	visual.material_override = paint(key, entity)
 	# Chunky landmarks survive a top view: twin horns, a crew peak and a gold brim.
 	if visual.mesh is CapsuleMesh:
 		for side in [-1, 1]:

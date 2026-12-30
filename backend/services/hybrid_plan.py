@@ -211,7 +211,7 @@ def hybrid_terms(plan: GamePlan3D) -> HybridLoop3D | None:
                 {**{q.quest_id: q.phrase for q in goal.quests}, "wallet": goal.final.phrase}
             ),
         )
-        return c if plan == expand_hybrid(c) else None
+        return c if plan.gameplay() == expand_hybrid(c) else None
     except ValueError:
         return None
 

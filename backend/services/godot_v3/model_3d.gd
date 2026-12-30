@@ -19,7 +19,9 @@ func _ready() -> void:
 	# Validate the imported originals first. Never edit a shared GLB mesh or its materials.
 	for part: MeshInstance3D in model.get_children():
 		var original := part.get_active_material(0) as StandardMaterial3D
-		part.material_override = Style.model_paint(original.albedo_color)
+		part.material_override = Style.model_paint(
+			original.albedo_color, get_parent().get_meta("entity_id"), parts[part.name][2]
+		)
 	add_child(model)
 
 
