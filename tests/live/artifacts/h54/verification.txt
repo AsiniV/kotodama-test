@@ -1,0 +1,80 @@
+H54 initial checkout, 2026-12-30
+## h53-ir3-materials...origin/h53-ir3-materials
+b3e636b5836905ce70d7f610b554307e2bac4e92
+h54-ir3-triplanar
+Fedora release 45 (Forty Five)
+Model name:                              AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+Installed RAM (GiB) 128
+CPU policy performance
+7.3.8-300.fc45.x86_64
+Playwright 1.66.1
+46118a5db03e46cd8dbeb89f84e4c859f97725dea784f6d9670590910c6f5ef0  tests/fixtures/web_budget_v3.json
+528f03c116d8a271d424b236f76ab5ecaad8d4ca8fed4b7c527d2359e243716d  tests/generation/ir3_web_budget_live.js
+74b01a99e65667e7b153bbd9be9545c226fba0ac7b91577d69b7a496d365616e  backend/services/godot_v3/rock.gdshader
+50f82e893b43d22081ef22b596fcd3a17b5df4699e1319ddbca1f6bbb97f7646  backend/services/godot_v3/rock_3d.gd
+
+Selected lines from the full local run
+IR3_WEB_GPU=8060S DRI_PRIME=pci-0000_c9_00_0 /usr/bin/time -v make test-ir3-style-live
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+docker.blender_worker Blender 4.5.18 LTS ready on /run/kotodama-blender/blender.sock
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+{'version': 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'gpu': 'ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)', 'pixels': [1280, 720]}
+Style3D: rock simple
+simple {'sha256': '50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f', 'tile_correlation': {'35': [-0.0848, -0.1529, -0.1562], '0': [-0.0985, -0.1074, -0.224], '50': [-0.1892, -0.302, -0.2684]}, 'seam_rgb_step': {'35': [8.47, 2.32, 3.32], '50': [39.9, 47.32, 47.82]}, 'warmup_ms': {'median': 16.665, 'p95': 16.67, 'max': 16.67}, 'runs_ms': [{'median': 16.665, 'p95': 16.67, 'max': 16.67}, {'median': 16.665, 'p95': 16.67, 'max': 16.67}, {'median': 16.665, 'p95': 16.67, 'max': 16.67}], 'frame_ms': {'median': 16.665, 'p95': 16.67, 'max': 16.67}}
+Style3D: rock triplanar
+triplanar {'sha256': 'e0a6678dd42e31f4b590cd981d18525e056b256c4d76c546ada94962d4331c00', 'tile_correlation': {'35': [0.9958, 0.9954, 0.9958], '0': [0.9962, 0.9959, 0.9959], '50': [0.9951, 0.9958, 0.9954]}, 'seam_rgb_step': {'35': [7.68, 7.0, 8.72], '50': [12.97, 7.48, 2.75]}, 'warmup_ms': {'median': 16.665, 'p95': 16.67, 'max': 16.67}, 'runs_ms': [{'median': 16.665, 'p95': 16.67, 'max': 16.67}, {'median': 16.665, 'p95': 16.67, 'max': 16.67}, {'median': 16.665, 'p95': 16.67, 'max': 16.67}], 'frame_ms': {'median': 16.665, 'p95': 16.67, 'max': 16.67}}
+Style3D: rock simple
+Style3D: rock triplanar
+double {'sha256': '6f85dd0efceaa8c9a40483e5f25cf15f81e318d8c52ccc8a1bfe43ff0254a816', 'tile_correlation': {'35': [0.996, 0.9961, 0.9959], '0': [0.9961, 0.9963, 0.996], '50': [0.9913, 0.9922, 0.9913]}, 'seam_rgb_step': {'35': [24.05, 9.4, 18.0], '50': [22.73, 15.98, 8.4]}}
+Style3D: rock simple
+missing {'sha256': '50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f', 'tile_correlation': {'35': [-0.0848, -0.1529, -0.1562], '0': [-0.0985, -0.1074, -0.224], '50': [-0.1892, -0.302, -0.2684]}, 'seam_rgb_step': {'35': [8.47, 2.32, 3.32], '50': [39.9, 47.32, 47.82]}}
+4 passed, 38 warnings in 244.18s (0:04:04)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 4:05.73
+Maximum resident set size (kbytes): 501996
+Exit status: 0
+
+Hashes of generated 2D trees including relative paths and file content
+BASE
+untagged 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v1 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v2 39bd9ceb2c45f4a7224264a424105b95fad9dd7b886e89cf0d2b6e3b10880d6e
+H54
+untagged 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v1 2583b6b6b18f2bb621460922da1a7c00bb65c01431db9a05acf191e8fd0f2aff
+v2 39bd9ceb2c45f4a7224264a424105b95fad9dd7b886e89cf0d2b6e3b10880d6e
+
+unshare -Urn make test-ir3-style test-ir3-web-budget test-ir3-acceptance
+53 passed, 3 warnings in 2.83s
+16 passed, 9 warnings in 0.66s
+58 passed, 30 warnings in 3.25s
+
+MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+node --test tests/ir3_pointer_lock.test.cjs
+# pass 8
+# fail 0
+11/11 agents produced validated outputs.
+cd frontend && node --test tests/admin-client.test.mjs
+# pass 4
+# fail 0
+cd frontend && node --test tests/one-prompt-ui.test.mjs
+# pass 8
+# fail 0
+cd frontend && node --test tests/wizard-lore.test.mjs
+# pass 7
+# fail 0
+cd frontend && node --test tests/auto-web-export.test.mjs
+# pass 11
+# fail 0
+cd frontend && node --test tests/stage-eta.test.mjs
+# pass 1
+# fail 0
+cd frontend && node --test tests/run-history.test.mjs
+# pass 2
+# fail 0
+cd frontend && node --test tests/game-client.test.mjs tests/billing-ui.test.mjs
+# pass 9
+# fail 0
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2424 passed, 1 skipped, 1207 warnings in 135.99s (0:02:15)
+Offline verification complete.

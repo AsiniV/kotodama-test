@@ -877,14 +877,27 @@ class Surface3D(_IR3Model):
     scale: float = Field(default=1, ge=0.25, le=4)
 
 
+class RockSurface3D(_IR3Model):
+    """Static boulders share the stone palette and scale (tile repeats per world metre)."""
+
+    kind: Literal["rock"]
+    quality: Literal["simple", "triplanar"] = "simple"
+
+
 class NaturalMaterials3D(_IR3Model):
     name: Literal["natural"]
     seed: int = Field(default=53, ge=0, le=65535)
     bake: bool = False
-    props: dict[WorldId, Literal["wood", "metal", "stone"]] = Field(default_factory=dict, max_length=MAX_IR3_ENTITIES)
+    props: dict[WorldId, Literal["wood", "metal", "stone"] | RockSurface3D] = Field(
+        default_factory=dict, max_length=MAX_IR3_ENTITIES,
+    )
     wood: Surface3D = Surface3D(palette=["#632807", "#EFA252"], roughness=0.64, metallic=0, noise=0.93)
     metal: Surface3D = Surface3D(palette=["#165E9B", "#DDFAFF"], roughness=0.32, metallic=0.82, noise=0.90)
     stone: Surface3D = Surface3D(palette=["#403A40", "#C9BFB0"], roughness=0.94, metallic=0, noise=0.90)
+
+    @property
+    def rocks(self) -> dict[str, RockSurface3D]:
+        return {key: value for key, value in self.props.items() if isinstance(value, RockSurface3D)}
 
 
 MaterialProfile3D = Literal["ink"] | NaturalMaterials3D

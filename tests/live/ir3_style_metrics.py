@@ -84,3 +84,60 @@ def parameter_deltas(reference, variant, name):
         delta = delta[:2]
     assert min(delta) > 2, (name, delta)
     return delta.round(2).tolist()
+
+
+def rock_metrics(rgb, tile, density):
+    """Compare equal world patches with the source tile, independently of mesh UVs and GPU state."""
+    assert rgb.shape == (720, 1280, 3) and tile.shape == (128, 128, 3)
+    # H04 frames 14 x 11 x 3 m at 22° yaw and 50° pitch. H21 then looks straight down.
+    yaw, pitch = np.deg2rad([22, 50])
+    span = (14 * np.sin(yaw) + 11 * np.cos(yaw)) * np.sin(pitch) + 3 * np.cos(pitch)
+    ppm = 720 / (1.15 * span * 0.8**2)
+    grain = tile.mean(axis=2) ** 2.2  # approximate linear light for the three source_color reads
+    rgb = rgb.astype(float)
+
+    def sample(u, v):
+        return grain[np.floor(v * density * 128).astype(int) % 128, np.floor(u * density * 128).astype(int) % 128]
+
+    correlations, seams = {}, {}
+    for z, degrees in ((-3, 35), (0, 0), (3, 50)):
+        c, s = np.cos(np.deg2rad(degrees)), np.sin(np.deg2rad(degrees))
+        scores, steps = [], []
+        for x, size in ((-4, 1.4), (0, 2.0), (4, 2.4)):
+            u, v = 640 + x * ppm, 360 + z * ppm
+            rows, cols = np.mgrid[round(v) - 12:round(v) + 12, round(u) - 12:round(u) + 12]
+            dx, dz = (cols + 0.5 - u) / ppm, (rows + 0.5 - v) / ppm
+            # Integer centres have the same phase. Tilt is around X in the back row and Z in front.
+            dy = -s / c * (dz if z < 0 else dx)
+            side = sample(dx, dy) if z < 0 else sample(dz, dy)
+            expected = (c**4 * sample(dx, dz) + s**4 * side) ** (1 / 2.2)
+            observed = rgb[rows, cols].mean(axis=2)
+            assert observed.std() > 5, "flat rock"
+            scores.append(round(float(np.corrcoef(expected.ravel(), observed.ravel())[0, 1]), 4))
+            if degrees:
+                # The two charts meet halfway around the 0.25 m bevel. Project that line
+                # through the non-uniform transform, then compare the two straddling pixels.
+                edge = 0.25 + 0.25 / np.sqrt(2)
+                along = 0.9 if z < 0 else 1.0
+                shift = ppm * size * (edge * along * c + (0.5 - edge) * 0.65 * s)
+                if z < 0:
+                    i = round(v - shift)
+                    strip = rgb[i - 1:i + 1, round(u) - 10:round(u) + 10]
+                else:
+                    i = round(u - shift)
+                    strip = rgb[round(v) - 10:round(v) + 10, i - 1:i + 1].swapaxes(0, 1)
+                steps.append(round(float(np.abs(strip[1] - strip[0]).mean()), 2))
+        correlations[str(degrees)] = scores
+        if steps:
+            seams[str(degrees)] = steps
+    return {"tile_correlation": correlations, "seam_rgb_step": seams}
+
+
+def check_rocks(views):
+    for case in ("triplanar", "double"):
+        assert min(map(min, views[case]["tile_correlation"].values())) > 0.98, "world projection"
+    # X/Z and Z/Y charts disagree along the left edge. The back edge wraps onto matching UVs.
+    simple, blended = (views[key]["seam_rgb_step"] for key in ("simple", "triplanar"))
+    assert max(blended["50"]) < min(simple["50"]), "visible UV seam"
+    assert np.mean(list(blended.values())) < np.mean(list(simple.values())), "mean seam step"
+    assert views["missing"]["seam_rgb_step"] == simple, "unavailable effect changed fallback"

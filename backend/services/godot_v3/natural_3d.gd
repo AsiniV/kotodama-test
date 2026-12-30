@@ -20,6 +20,12 @@ func _init(profile: Dictionary) -> void:
 		tile = load(TILE) as Texture2D
 	props = profile.props
 	models = profile.models
+	for entity: String in props:
+		if props[entity] is Dictionary:
+			var quality: String = props[entity].quality
+			if not paints.has(quality):
+				paints[quality] = load("res://scripts/modules/rock_3d.gd").paint(profile.stone, quality)
+			props[entity] = quality
 	for kind: String in KINDS:
 		var spec: Dictionary = profile[kind]
 		var surface := ShaderMaterial.new()

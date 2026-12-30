@@ -100,8 +100,8 @@ help:
 	@echo "  test-ir3-clip-control-live  Capture gameplay with BLENDER_DIR and GODOT_WORKER_SOCKET (Xvfb)"
 	@echo "  test-ir3-rig                Check v3 character bindings and rotation clips offline"
 	@echo "  test-ir3-rig-live           Play all four clips with BLENDER_DIR, GODOT_WORKER_SOCKET and Chromium"
-	@echo "  test-ir3-style              Verify ink and natural materials, baking and composition offline"
-	@echo "  test-ir3-style-live         Check H33 player and H53 WebGL frames with BLENDER_DIR, GODOT_WORKER_SOCKET, KOTODAMA_PROMPT_UI_URL and IR3_WEB_GPU=8060S"
+	@echo "  test-ir3-style              Verify ink, natural materials and triplanar rock density and seams offline"
+	@echo "  test-ir3-style-live         Check H33 player, H53 surfaces and H54 rock seams and p95 with BLENDER_DIR, GODOT_WORKER_SOCKET, KOTODAMA_PROMPT_UI_URL and IR3_WEB_GPU=8060S"
 	@echo "  test-ir3-model-cache          Check GLB sharing, cache isolation, races and invalidation offline"
 	@echo "  test-ir3-model-cache-live     Measure 20 chairs with BLENDER_DIR and GODOT_WORKER_SOCKET"
 	@echo "  test-ir3-model-pipeline       Check prompt, GLBs, pickup identity and automatic Web export offline"
@@ -445,7 +445,7 @@ test-ir3-rig-live:
 test-ir3-style test-ir3-style-live: export IR3_SFX_PROVIDER := cpu
 
 test-ir3-style:
-	python -m pytest tests/test_ir3_style.py tests/test_ir3_materials.py -q -p no:libtmux
+	python -m pytest tests/test_ir3_style.py tests/test_ir3_materials.py tests/test_ir3_triplanar.py -q -p no:libtmux
 
 test-ir3-style-live:
 	python -m pytest tests/generation/ir3_style_live.py tests/generation/ir3_materials_live.py -q -s -rs -p no:libtmux

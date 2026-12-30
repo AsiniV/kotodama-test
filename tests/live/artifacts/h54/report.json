@@ -1,0 +1,646 @@
+{
+  "started": "2026-12-30T19:07:00+05:00",
+  "os": "Fedora release 45 (Forty Five)",
+  "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+  "chromium": "161.0.8219.4",
+  "limits": {
+    "frame_p95_ms": 33.3,
+    "zip_bytes": 10485760
+  },
+  "cases": {
+    "simple": {
+      "godot": "4.3.stable.official.77dcf97d8",
+      "profile": {
+        "name": "natural",
+        "seed": 53,
+        "bake": false,
+        "props": {
+          "rock_0_-3": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_0_0": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_0_3": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_1_-3": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_1_0": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_1_3": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_2_-3": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_2_0": {
+            "kind": "rock",
+            "quality": "simple"
+          },
+          "rock_2_3": {
+            "kind": "rock",
+            "quality": "simple"
+          }
+        },
+        "wood": {
+          "palette": [
+            "#632807",
+            "#EFA252"
+          ],
+          "roughness": 0.64,
+          "metallic": 0.0,
+          "noise": 0.93,
+          "scale": 1
+        },
+        "metal": {
+          "palette": [
+            "#165E9B",
+            "#DDFAFF"
+          ],
+          "roughness": 0.32,
+          "metallic": 0.82,
+          "noise": 0.9,
+          "scale": 1
+        },
+        "stone": {
+          "palette": [
+            "#403A40",
+            "#C9BFB0"
+          ],
+          "roughness": 0.94,
+          "metallic": 0.0,
+          "noise": 0.9,
+          "scale": 1
+        }
+      },
+      "zip_bytes": 8338112,
+      "zip_sha256": "be852631e1875635c22a77c6d7f655b7c80dbfe4d348b88fb2243d744685f690",
+      "pck_bytes": 148384,
+      "pck_sha256": "b51b0126a2cb4dbf629ff66637c9dbae6306efec10e73c258b490a169ce7113b",
+      "models": {},
+      "resources": {
+        "materials_3d.json": 864,
+        "rock.png": 20736,
+        "ink.gdshader": 1345,
+        "natural.gdshader": 2421,
+        "natural_3d.gd": 2135,
+        "rock_3d.gd": 3720,
+        "style_3d.gd": 6146
+      },
+      "tile_sha256": "0019fed0b86e6198cd1773d6162eb83040186cf72a5900657cb69eeeceafc452",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+        "pixels": [
+          1280,
+          720
+        ]
+      },
+      "log": [
+        "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+        "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+        "Style3D: ink",
+        "Style3D: rock simple",
+        "Style3D: natural procedural"
+      ],
+      "views": {
+        "rts": {
+          "sha256": "50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f",
+          "tile_correlation": {
+            "35": [
+              -0.0848,
+              -0.1529,
+              -0.1562
+            ],
+            "0": [
+              -0.0985,
+              -0.1074,
+              -0.224
+            ],
+            "50": [
+              -0.1892,
+              -0.302,
+              -0.2684
+            ]
+          },
+          "seam_rgb_step": {
+            "35": [
+              8.47,
+              2.32,
+              3.32
+            ],
+            "50": [
+              39.9,
+              47.32,
+              47.82
+            ]
+          },
+          "warmup_ms": {
+            "median": 16.665,
+            "p95": 16.67,
+            "max": 16.67
+          },
+          "runs_ms": [
+            {
+              "median": 16.665,
+              "p95": 16.67,
+              "max": 16.67
+            },
+            {
+              "median": 16.665,
+              "p95": 16.67,
+              "max": 16.67
+            },
+            {
+              "median": 16.665,
+              "p95": 16.67,
+              "max": 16.67
+            }
+          ],
+          "frame_ms": {
+            "median": 16.665,
+            "p95": 16.67,
+            "max": 16.67
+          }
+        }
+      }
+    },
+    "triplanar": {
+      "godot": "4.3.stable.official.77dcf97d8",
+      "profile": {
+        "name": "natural",
+        "seed": 53,
+        "bake": false,
+        "props": {
+          "rock_0_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_0_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_0_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          }
+        },
+        "wood": {
+          "palette": [
+            "#632807",
+            "#EFA252"
+          ],
+          "roughness": 0.64,
+          "metallic": 0.0,
+          "noise": 0.93,
+          "scale": 1
+        },
+        "metal": {
+          "palette": [
+            "#165E9B",
+            "#DDFAFF"
+          ],
+          "roughness": 0.32,
+          "metallic": 0.82,
+          "noise": 0.9,
+          "scale": 1
+        },
+        "stone": {
+          "palette": [
+            "#403A40",
+            "#C9BFB0"
+          ],
+          "roughness": 0.94,
+          "metallic": 0.0,
+          "noise": 0.9,
+          "scale": 1
+        }
+      },
+      "zip_bytes": 8338494,
+      "zip_sha256": "fd97a9a6c6a463614be9a5f96d3b998a332b90d7829e4787410374e376bcbed6",
+      "pck_bytes": 149536,
+      "pck_sha256": "6409299d8508ead00a6e7d7262b1d2929897b8fd9ad553ff467d597322c914fb",
+      "models": {},
+      "resources": {
+        "materials_3d.json": 891,
+        "rock.png": 20736,
+        "ink.gdshader": 1345,
+        "natural.gdshader": 2421,
+        "natural_3d.gd": 2135,
+        "rock.gdshader": 1012,
+        "rock_3d.gd": 3720,
+        "style_3d.gd": 6146
+      },
+      "tile_sha256": "0019fed0b86e6198cd1773d6162eb83040186cf72a5900657cb69eeeceafc452",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+        "pixels": [
+          1280,
+          720
+        ]
+      },
+      "log": [
+        "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+        "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+        "Style3D: ink",
+        "Style3D: rock triplanar",
+        "Style3D: natural procedural"
+      ],
+      "views": {
+        "rts": {
+          "sha256": "e0a6678dd42e31f4b590cd981d18525e056b256c4d76c546ada94962d4331c00",
+          "tile_correlation": {
+            "35": [
+              0.9958,
+              0.9954,
+              0.9958
+            ],
+            "0": [
+              0.9962,
+              0.9959,
+              0.9959
+            ],
+            "50": [
+              0.9951,
+              0.9958,
+              0.9954
+            ]
+          },
+          "seam_rgb_step": {
+            "35": [
+              7.68,
+              7.0,
+              8.72
+            ],
+            "50": [
+              12.97,
+              7.48,
+              2.75
+            ]
+          },
+          "warmup_ms": {
+            "median": 16.665,
+            "p95": 16.67,
+            "max": 16.67
+          },
+          "runs_ms": [
+            {
+              "median": 16.665,
+              "p95": 16.67,
+              "max": 16.67
+            },
+            {
+              "median": 16.665,
+              "p95": 16.67,
+              "max": 16.67
+            },
+            {
+              "median": 16.665,
+              "p95": 16.67,
+              "max": 16.67
+            }
+          ],
+          "frame_ms": {
+            "median": 16.665,
+            "p95": 16.67,
+            "max": 16.67
+          }
+        }
+      },
+      "simple_restart": {
+        "renderer": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+          "pixels": [
+            1280,
+            720
+          ]
+        },
+        "log": [
+          "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+          "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+          "Style3D: ink",
+          "Style3D: rock simple",
+          "Style3D: natural procedural"
+        ],
+        "views": {}
+      }
+    },
+    "double": {
+      "godot": "4.3.stable.official.77dcf97d8",
+      "profile": {
+        "name": "natural",
+        "seed": 53,
+        "bake": false,
+        "props": {
+          "rock_0_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_0_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_0_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          }
+        },
+        "wood": {
+          "palette": [
+            "#632807",
+            "#EFA252"
+          ],
+          "roughness": 0.64,
+          "metallic": 0.0,
+          "noise": 0.93,
+          "scale": 1
+        },
+        "metal": {
+          "palette": [
+            "#165E9B",
+            "#DDFAFF"
+          ],
+          "roughness": 0.32,
+          "metallic": 0.82,
+          "noise": 0.9,
+          "scale": 1
+        },
+        "stone": {
+          "palette": [
+            "#403A40",
+            "#C9BFB0"
+          ],
+          "roughness": 0.94,
+          "metallic": 0.0,
+          "noise": 0.9,
+          "scale": 2
+        }
+      },
+      "zip_bytes": 8338481,
+      "zip_sha256": "0706b3198a3b5b9dc991de3a7b58986df1157f20fb1f6fc7e3d4428c0b800c6b",
+      "pck_bytes": 149520,
+      "pck_sha256": "de24ffea3cccb099f8daa1ca951adea903ee1c6dc255891957380b656bc8d97b",
+      "models": {},
+      "resources": {
+        "materials_3d.json": 891,
+        "rock.png": 20736,
+        "ink.gdshader": 1345,
+        "natural.gdshader": 2421,
+        "natural_3d.gd": 2135,
+        "rock.gdshader": 1012,
+        "rock_3d.gd": 3720,
+        "style_3d.gd": 6146
+      },
+      "tile_sha256": "0019fed0b86e6198cd1773d6162eb83040186cf72a5900657cb69eeeceafc452",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+        "pixels": [
+          1280,
+          720
+        ]
+      },
+      "log": [
+        "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+        "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+        "Style3D: ink",
+        "Style3D: rock triplanar",
+        "Style3D: natural procedural"
+      ],
+      "views": {
+        "rts": {
+          "sha256": "6f85dd0efceaa8c9a40483e5f25cf15f81e318d8c52ccc8a1bfe43ff0254a816",
+          "tile_correlation": {
+            "35": [
+              0.996,
+              0.9961,
+              0.9959
+            ],
+            "0": [
+              0.9961,
+              0.9963,
+              0.996
+            ],
+            "50": [
+              0.9913,
+              0.9922,
+              0.9913
+            ]
+          },
+          "seam_rgb_step": {
+            "35": [
+              24.05,
+              9.4,
+              18.0
+            ],
+            "50": [
+              22.73,
+              15.98,
+              8.4
+            ]
+          }
+        }
+      }
+    },
+    "missing": {
+      "godot": "4.3.stable.official.77dcf97d8",
+      "profile": {
+        "name": "natural",
+        "seed": 53,
+        "bake": false,
+        "props": {
+          "rock_0_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_0_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_0_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_1_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_-3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_0": {
+            "kind": "rock",
+            "quality": "triplanar"
+          },
+          "rock_2_3": {
+            "kind": "rock",
+            "quality": "triplanar"
+          }
+        },
+        "wood": {
+          "palette": [
+            "#632807",
+            "#EFA252"
+          ],
+          "roughness": 0.64,
+          "metallic": 0.0,
+          "noise": 0.93,
+          "scale": 1
+        },
+        "metal": {
+          "palette": [
+            "#165E9B",
+            "#DDFAFF"
+          ],
+          "roughness": 0.32,
+          "metallic": 0.82,
+          "noise": 0.9,
+          "scale": 1
+        },
+        "stone": {
+          "palette": [
+            "#403A40",
+            "#C9BFB0"
+          ],
+          "roughness": 0.94,
+          "metallic": 0.0,
+          "noise": 0.9,
+          "scale": 1
+        }
+      },
+      "zip_bytes": 8338141,
+      "zip_sha256": "22446e44329e1117bd2675ee82632f0dcadc1405519bdd488973d9d7d267820e",
+      "pck_bytes": 148448,
+      "pck_sha256": "1131596f1d7b96d240a0256359e7db27e841f989bfbf8a6a61efa647ff6dd77d",
+      "models": {},
+      "resources": {
+        "materials_3d.json": 891,
+        "rock.png": 20736,
+        "ink.gdshader": 1345,
+        "natural.gdshader": 2421,
+        "natural_3d.gd": 2135,
+        "rock_3d.gd": 3720,
+        "style_3d.gd": 6146
+      },
+      "tile_sha256": "0019fed0b86e6198cd1773d6162eb83040186cf72a5900657cb69eeeceafc452",
+      "renderer": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+        "pixels": [
+          1280,
+          720
+        ]
+      },
+      "log": [
+        "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+        "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+        "Style3D: ink",
+        "Style3D: rock simple",
+        "Style3D: natural procedural"
+      ],
+      "views": {
+        "rts": {
+          "sha256": "50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f",
+          "tile_correlation": {
+            "35": [
+              -0.0848,
+              -0.1529,
+              -0.1562
+            ],
+            "0": [
+              -0.0985,
+              -0.1074,
+              -0.224
+            ],
+            "50": [
+              -0.1892,
+              -0.302,
+              -0.2684
+            ]
+          },
+          "seam_rgb_step": {
+            "35": [
+              8.47,
+              2.32,
+              3.32
+            ],
+            "50": [
+              39.9,
+              47.32,
+              47.82
+            ]
+          }
+        }
+      }
+    }
+  }
+}
