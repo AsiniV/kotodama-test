@@ -22,6 +22,7 @@ from backend.schemas.agent_schemas import (
     AnimationClip, ArchitecturePlan, ArtDirectorInput, AssetPrompt, AssetPromptsOutput,
     GeneratedAsset, PlayerAnimation,
 )
+from backend.services import generated_policy
 from backend.services.animation_assets import check_atlas
 from backend.services.minio_service import get_minio_service
 
@@ -131,6 +132,19 @@ class ArtPipelineService:
         self.art_director = get_art_director_agent()
         self.minio = get_minio_service()
 
+    async def plan_project_assets(
+        self, architecture_plan: ArchitecturePlan, lore_context: str | None = None, art_style: str = "pixel-art",
+    ) -> list[AssetPrompt]:
+        """Resolve the requested slots without opening a renderer or writing media."""
+        valid, errors = self.validate_asset_slots(architecture_plan.asset_slots_needed)
+        if not valid:
+            raise ValueError(", ".join(errors))
+        output = await self.art_director.execute(ArtDirectorInput(
+            architecture_plan=architecture_plan, lore_context=lore_context, art_style=art_style,
+        ))
+        generated_policy.check(output)
+        return output.prompts
+
     async def generate_project_assets(
         self,
         architecture_plan: ArchitecturePlan,
@@ -138,6 +152,7 @@ class ArtPipelineService:
         art_style: str = "pixel-art",
         project_id: Optional[str] = None,
         workspace_path: Path | None = None,
+        prompts: list[AssetPrompt] | None = None,
     ) -> AssetPromptsOutput:
         slots = architecture_plan.asset_slots_needed
         valid, errors = self.validate_asset_slots(slots)
@@ -147,16 +162,16 @@ class ArtPipelineService:
         if not workspace_id or Path(workspace_id).name != workspace_id or workspace_id == "..":
             raise ValueError("Invalid project ID")
 
-        output = await self.art_director.execute(ArtDirectorInput(
-            architecture_plan=architecture_plan, lore_context=lore_context, art_style=art_style,
-        ))
+        if prompts is None:
+            prompts = await self.plan_project_assets(architecture_plan, lore_context, art_style)
+        generated_policy.check(architecture_plan, prompts, final=True)
+        output = AssetPromptsOutput(prompts=prompts, assets=[])
         prompt_slots = [prompt.slot for prompt in output.prompts]
         valid, errors = self.validate_asset_slots(prompt_slots)
         if not valid or set(prompt_slots).difference(slots):
             raise ValueError(", ".join(errors) or "Art Director returned an unrequested slot")
 
         # Only a successfully rendered PNG may appear in the generated asset list.
-        output.assets = []
         assets_dir = (workspace_path / paths.GODOT_PROJECT_DIR_NAME / "assets"
                       if workspace_path else paths.project_assets_path(workspace_id))
         async with httpx.AsyncClient(base_url=str(get_settings().comfyui_url), timeout=_JOB_TIMEOUT) as client:

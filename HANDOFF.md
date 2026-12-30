@@ -176,8 +176,9 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 ```text
 [x] S01 — Обязательный запрет 18+ на сервере (DONE)
 [x] S02 — Смысл запроса и контекст сцены (DONE)
-[ ] S03 — Next candidate after owner acceptance of S02 (NEXT)
-[ ] S04–S08 — Pending in order before service opening
+[x] S03 — Проверка сгенерированного сюжета и IR (DONE)
+[ ] S04 — Next candidate after owner acceptance of S03 (NEXT)
+[ ] S05–S08 — Pending in order before service opening
 [ ] S09–S10 — Pending in order
 ```
 
@@ -5525,3 +5526,93 @@ missed. Input checks cannot certify generated dialogue, assets or completed
 games. No change was made to downstream generation transports or the handling
 of already stored private games. S03 is the next candidate after the owner's
 decision on S02. External release remains blocked through acceptance of S08.
+
+## S03 — Проверка сгенерированного сюжета и IR (2026-12-30)
+
+### What landed
+
+Started from clean `origin/main` at `24e3ca8132ebb6bd89ebc76871abb3c5a8911198`
+on `codex/s03-kotodama`. Merge #149 contains S02. At BASE, a benign
+start with a synthetic category marker in an alternate translation of a
+flag-gated choice reached `completed` with scripted providers.
+
+The [local output check](backend/services/generated_policy.py) shares the
+STANDARD_ONLY predicates with S01 and S02. It checks decoded replies before
+schema repair or field filtering, typed outputs, graph updates, merged locales,
+resumed checkpoints and build inputs. A hold stops repair and optional fallback.
+Status invites clarification or review. Agent progress and validation logs omit
+draft titles, rejected values and provider diagnostics. There is no account
+override, external classifier or change to the agent, IR, save or engine contracts.
+
+The checker follows choices per locale with fallback to default strings, including
+the effects of actions, named conditions, quest stages and actor state. It revisits
+a node when the context changes. A flag can transmit risk to a dependent choice
+but cannot establish adult status or consent. Ordinary combat attributes carry
+neither meaning. Explicit category signals in unused fields are checked too.
+
+In 2D the art director plans paths before coding. Rendering waits until the
+localized story passes. The assembler binds successful assets and the graph
+checks the result again before writing translations, generating audio, building,
+playtesting and committing. A rejected retry cannot publish its draft. The
+existing failure settlement releases its reservation without a debit. The 3D
+preview, admission, module chain, candidate and targeted repair paths check
+generated data without reading player saves. No existing game is removed.
+
+### Files touched
+
+- `backend/services/{generated_policy,scene_policy,llm_client,orchestration,art_pipeline}.py`
+- `backend/api/generation.py`, `backend/services/{godot_integrator,ir3_planner}.py`
+  and `backend/services/godot_v3/{__init__,module_edit,targeted_repair}.py`
+- `backend/agents/base.py` and `backend/agents/{architect,designer,dialogue_writer,level_generator,quest_designer}/__init__.py`
+- [Offline cases](tests/generation/test_generated_policy.py),
+  [private PostgreSQL cases](tests/generation/generated_policy_live.py),
+  [selected evidence](tests/generation/artifacts/s03/verification.txt), `Makefile` and this queue and log
+
+### Verification commands
+
+`unshare -Urn make test-orchestration test-generation-integration` passed 35
+and 60 checks. The existing integration target includes 42 S03 cases.
+`unshare -Urn make test-prompt-start` passed 181. The S03 and targeted 3D
+repair files together passed 57. Sorted OpenAPI JSON matched BASE. Ruff
+passed on the new files and mypy on both scene and output policy services.
+
+`unshare -Ucn make test-scene-policy-live` passed 9 checks on disposable
+PostgreSQL 16.2 with pgvector. The four S03 cases used ASGI, LangGraph,
+PostgreSQL checkpoint savers, workspace Git, the job worker and real reservation
+and ledger operations. They covered a held translation, an accepted battle
+and adult romance, a held edit after a low-score retry and cancellation during
+translation with a competing worker, lease expiry and recovery. Inference,
+media providers, playtest scores and export CLI were scripted in these cases.
+The live PostgreSQL checkpoint round trip passed separately.
+
+`unshare -Urn make test-generation-integration-live` passed all 9 existing
+scenarios on an intermediate S03 tree with an isolated Godot 4.3 worker,
+Xvfb and software rendering. They cover normal builds, translation repair,
+retry after import diagnostics, dialogues, quests and switches. These cases
+used scripted generation providers. Held drafts never needed engine execution.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS='-rs --tb=short' unshare -Urn make verify-offline`
+exited 0 with 2,584 Python tests passed, one skipped, 1,239 warnings,
+11/11 mocked agent contracts, 42 frontend tests and eight pointer checks.
+The only skip was `tests/test_orchestration_persistence.py:529` without
+`KOTODAMA_TEST_POSTGRES_DSN`. It passed on private PostgreSQL as noted above.
+An intermediate run exited 2 after redaction changed a localization fallback
+message. Restoring the original label without provider text fixed it.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An early Python run held a routine edit with S02's `CLASSIFIER_UNAVAILABLE`.
+The reservation recovery tests passed on rerun. The cause remains unconfirmed.
+BASE and S03 both warn about the duplicate preview GET/HEAD operation ID.
+A later Web export failure for an already accepted 2D build retains the original
+debit and allows a free export retry (`tests/generation/test_auto_web_export.py`).
+That existing settlement contract is separate from a hold during generation.
+
+### Remaining work
+
+Local language and state rules are bounded. Indirect wording, unfamiliar
+languages and arbitrary code behavior can escape interpretation, and ambiguous
+cases can be held. The check does not inspect rendered media or certify
+completed games. No live model, GPU, external payment, mail or production
+service was used. S04 is the next candidate after owner acceptance of S03.
+External release remains blocked through acceptance of S08.

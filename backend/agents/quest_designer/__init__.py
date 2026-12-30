@@ -116,15 +116,13 @@ None means pending. An empty list means no such IDs."""
 
             if not validation_result.passed:
                 error_msg = f"Quest validation failed: {'; '.join(validation_result.errors)}"
-                logger.error(error_msg)
                 raise ValueError(error_msg)
 
             if validation_result.warnings:
-                for warning in validation_result.warnings:
-                    logger.warning(f"Quest warning: {warning}")
+                logger.warning("Quest validation warnings: %d", len(validation_result.warnings))
 
         result = await self._call_llm(prompt, QuestGraphList, validate_output=validate)
-        logger.info(f"Generated and validated {len(result.quests)} quests for {gdd.title}")
+        logger.info(f"Generated and validated {len(result.quests)} quests")
         return result
 
     def _build_prompt(self, gdd: GameDesignDocument, arch_plan: ArchitecturePlan | None = None,

@@ -111,7 +111,7 @@ Output MUST be valid JSON matching the GameDesignDocument schema."""
                 result.dialogue_depth = "linear"
             if target.quest_id and result.quest_complexity == "none":
                 result.quest_complexity = "simple"
-        logger.info(f"Generated GDD for project: {result.title}")
+        logger.info("Generated GDD")
         return result
 
     def _build_prompt(self, input_data: DesignerInput) -> str:

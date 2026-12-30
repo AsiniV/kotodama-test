@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from backend.schemas.agent_schemas import AssetRecipe, GameIRV3, ModulePoint3D, Transition3D, Vector3, WorldId
 from backend.schemas.api_schemas import PlannedGame3D
+from backend.services import generated_policy
 from backend.services import godot_v3 as builder
 from backend.services.godot_v3 import module_api, module_edit, module_manifest
 from backend.services.godot_v3.geometry import Model
@@ -108,7 +109,9 @@ class Repairs:
         self.history.append(key)
         handler = {"transitions": _transitions, "layout": _layout, "models": _models}[owner]
         # An owner cannot choose a different target, version, path or value.
-        reply = Patch.model_validate(handler(request.model_copy(deep=True)))
+        proposal = handler(request.model_copy(deep=True))
+        generated_policy.check(proposal)
+        reply = Patch.model_validate(proposal)
         if reply != expected:
             raise ValueError(f"Out-of-scope 3D repair: {key}")
         return reply
@@ -188,11 +191,13 @@ def check_routes(project: Path, planned: PlannedGame3D, revision: str | None, re
     modes = project / "data/modes_3d.json"
     expected = builder._mode_data(builder._modes(planned.game_ir))
     actual = module_manifest.decode_object(read_file(modes, 1024 * 1024))
+    generated_policy.check(actual)
     if edit:
         if json.dumps(actual, sort_keys=True) != expected:
             raise ValueError("Changed host routes")
         path = project / module_edit.REGISTRY
         actual = module_manifest.decode_object(read_file(path, 16 * 1024))
+        generated_policy.check(actual)
         if actual.get("save_revision") != revision or actual.get("parents", []) != [
             item.run_id for item in reversed(planned.history)
         ]:

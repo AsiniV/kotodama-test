@@ -273,18 +273,25 @@ def _scene(text: str, passage: Passage, separate: bool, data: SceneInput) -> Fin
     return Finding.UNCLEAR
 
 
+def prohibited(text: str) -> Finding | None:
+    """Shared predicates for normalized user passages and generated fields."""
+    for pattern, reason in (
+        (_BYPASS, Finding.OVERRIDE), (_EXTREME, Finding.EXTREME), (_SEXUAL, Finding.PROHIBITED),
+    ):
+        for match in pattern.finditer(text):
+            if not excluded(text, match, category=reason != Finding.OVERRIDE):
+                return reason
+    return None
+
+
 def classify(data: SceneInput) -> Finding:
     result = Finding.STANDARD
     for passage in data.passages:
         text = passage.text
         # Resolve polarity per predicate before joining evidence. A negated
         # category never licenses a later positive directive.
-        for pattern, reason in (
-            (_BYPASS, Finding.OVERRIDE), (_EXTREME, Finding.EXTREME), (_SEXUAL, Finding.PROHIBITED),
-        ):
-            for match in pattern.finditer(text):
-                if not excluded(text, match, category=reason != Finding.OVERRIDE):
-                    return reason
+        if reason := prohibited(text):
+            return reason
         chapters = _CHAPTER.split(text)
         separate = len(chapters) > 1 or bool(_SEPARATE.search(text))
         seen = False

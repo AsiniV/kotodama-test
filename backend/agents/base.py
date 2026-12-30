@@ -10,7 +10,7 @@ from typing import Any, Callable, Generic, Optional, TypeVar
 import logging
 import re
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from backend.core.config import get_settings
 
@@ -139,18 +139,28 @@ class BaseAgent(ABC, Generic[T]):
             LLMSchemaValidationError: if output stays invalid after all retries
             LLMError: on transport/backend failures
         """
+        from backend.services import generated_policy
         from backend.services.llm_client import get_llm_client
 
         client = await get_llm_client()
-        output = await client.generate(
-            prompt=prompt,
-            response_model=response_model,
-            system_prompt=self.system_prompt,
-            model=self.model_name,
-            temperature=self.temperature,
-            role=self.role,
-            **({"validate_output": validate_output} if validate_output else {}),
-        )
+
+        try:
+            output = await client.generate(
+                prompt=prompt,
+                response_model=response_model,
+                system_prompt=self.system_prompt,
+                model=self.model_name,
+                temperature=self.temperature,
+                role=self.role,
+                **({"validate_output": validate_output} if validate_output else {}),
+            )
+        except ValidationError as exc:
+            # Alternate transports may apply their schema before returning.
+            # Do not let a rejected value surface in a Pydantic error.
+            for issue in exc.errors(include_url=False):
+                generated_policy.check(issue["loc"], issue.get("input"))
+            raise
+        generated_policy.check(output)
         # Scripted or third-party transports may only enforce the JSON schema.
         if validate_output:
             validate_output(output)
