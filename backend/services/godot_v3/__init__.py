@@ -88,6 +88,7 @@ class _Scene:
         self.rewards = rewards
         self.selection = selection
         self.build = build
+        self.builtin_hero = "BuiltinHero" in scripts
         self.pickups = "Pickup" in scripts
         self.group_order = "GroupOrder" in scripts
         self.music = "ModeMusic" in scripts
@@ -250,7 +251,12 @@ class _Scene:
         )
         if brain:
             self.node("Navigator", "NavigationAgent3D", path, 'script = ExtResource("Brain")')
-        if model:
+        if player and self.builtin_hero:
+            self.geometry(path, "Player", None, feet=True, visible=False)
+            self.resources.append(f'[ext_resource type="AnimationLibrary" path="res://{rig.LIBRARY}" id="Clips"]')
+            self.node("Visual", "Node3D", path, 'script = ExtResource("BuiltinHero")', 'clips = ExtResource("Clips")')
+            self.node("ActionClips", "Node", path, 'script = ExtResource("ClipControl")', "confirmed_only = true")
+        elif model:
             self.model_geometry(path, model, entity.components.visible, player or bool(brain))
         elif body != "entry":
             material = "Static" if body == "rigid" else body.title()
@@ -591,6 +597,8 @@ def _world_seed(
                 "product_id": recipe.product_id,
                 "duration_ms": recipe.duration_ms,
             }
+            if follow := order.follow_up:
+                seed["order"]["follow_up"]["payment"] = {order.payment.resource_id: follow.payment}
             if not order.worker_id:
                 # The validator admits this H17 shorthand only for a single worker.
                 for entity in ir.entities:
@@ -802,6 +810,8 @@ class DamagedModelError(ValueError):
 
 
 def check_required_models(project: Path, ir: GameIRV3) -> None:
+    if ir.player_clips:
+        rig.check_library(project, ir.player_id)
     if not ir.asset_recipes:
         return
     models = models_for(ir)
@@ -931,6 +941,9 @@ def _build_candidate(
             scripts["Build"] = "build_3d.gd"
         if any(m.camera == "rts" and "move" in m.allowed_actions for m in graph.modes):
             scripts["GroupOrder"] = "group_order_3d.gd"
+    if ir.player_clips:
+        bases.extend(("model_3d.gd", "rig_3d.gd"))
+        scripts.update(BuiltinHero="builtin_hero_3d.gd", ClipControl="clip_control_3d.gd")
     if models:
         scripts["Model"] = "model_3d.gd"
         if _rig_owner(ir, models):
@@ -984,7 +997,7 @@ def _build_candidate(
         for zone_id in sorted(targets):
             path = project / "scenes" / f"zone_{zone_id}.tscn"
             path.write_text(_scene(ir, player, graph, scripts, models, extensions, zone_id), encoding="utf-8")
-        if "Rig" in scripts:
+        if "Rig" in scripts or ir.player_clips:
             (project / "models").mkdir()
             (project / rig.LIBRARY).write_bytes(rig.library())
         if cues:

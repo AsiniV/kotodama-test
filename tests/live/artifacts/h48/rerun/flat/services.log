@@ -1,0 +1,49 @@
+2026-12-30T17:48:55+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+{"status":"ok","device":null,"loaded_models":null}
+{"version":"0.49.0","pytorch":"2.14.1+rocm7.2","gpu":"cuda:0 AMD Radeon 8060S Graphics : native"}
+{"status":"ok","service":"ACE-Step API","version":"1.0","models_initialized":true,"llm_initialized":false,"loaded_model":"acestep-v15-turbo","loaded_lm_model":null}
+{"status":"ok","device":"cpu","loaded_models":["small-sfx"]}
+{"status":"healthy","device":null,"loaded_models":null}
+Owner plan diamond, generation balance 20 login remaining > 10h
+openai Qwen3-30B-A3B-Instruct-2507 {"genre":"adventure"}
+dacf1602b6a5c9fec78b218357d3239391ba1d7d8d576f7235547411cef360bd  bell.wav
+3096677153ec9c61156090f51a69e49b911bd8130763d26545fd1d1199ea02dd  player.png
+a095f62323c0fd865473032621539d6476e3724243729a3db9e8505c75f10576  reply.json
+a520f438ed6c164e1f96e6843ebc1e12586aadc79d24ec58a3240a22f22b12a0  theme.ogg
+2026-12-30T17:49:33+05:00
+adv-01 passed  161.3373
+adv-02 passed  168.723
+adv-03 passed  160.0404
+adv-04 passed  154.5545
+adv-05 passed  148.6898
+adv-06 passed  173.7629
+adv-07 passed  153.8101
+adv-08 passed  160.2976
+adv-09 passed  160.3081
+adv-10 passed  148.088
+1 passed, 1 skipped in 1589.68s (0:26:29)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 26:31.11
+	Exit status: 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-30T18:16:04+05:00
+2026-12-30T18:16:04+05:00
+0.00.202.434 I llama_prepare_model_devices: using device Vulkan0 (AMD Radeon 8060S Graphics (RADV STRIX_HALO)) (0000:c9:00.0) - 129278 MiB free
+0.00.276.287 I load_tensors: offloaded 49/49 layers to GPU
+0.01.415.213 I llama_context: flash_attn            = enabled
+0.02.679.181 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 49152, kv_unified = 'false'
+[INFO] AMD arch: gfx1151
+[INFO] ROCm version: (7, 2)
+[INFO] Device: cuda:0 AMD Radeon 8060S Graphics : native
+[INFO] VAE load device: cuda:0, offload device: cpu, dtype: torch.float32
+[INFO] CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cuda:0, dtype: torch.float16
+Local Phase 41 helper hashes
+30c3d1f7b966e717b3fcb614fa2123c155bb69ebef807672f0b02391ca3859a8  browser.py
+2d566f59c731f9c2d45e5286421338ad2d3aff529e2914ad9538765b0144596f  capture_analysis.py
+70eafcbc7b7f7026202175e0762ac900e7c86d3a236aa2aff15e7cab1064c7c5  soundcheck.py
+81adcdb4df0bdf394ef09f8627d23fef188573b56970336e47baaa10eaafefd0  match.py
+f30b5c3dd1fdc47cb98a1972d7aa614a5be072c6b3d6f5e30d1df10664536e44  media.py
+b46a41ef11fa2d26c0c850ed4b8db17c567dd5b2fcdba227fcb321f53c07c0f7  hero.py
+97d2eb4e00db4768fd5424101bfdbc84a82a8021e91e39fcff36c3491f6c7584  probe.py

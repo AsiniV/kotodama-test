@@ -1,6 +1,149 @@
 # H48 · Fedora acceptance and separate 2D regression
 
-**IN PROGRESS.** Both complete H46 collections missed the proposed release gate.
+## Fedora rerun · 2026-12-30 · DONE
+
+| Live collection | Starts | ZIP | Route / goal | Required media | Wins | Chromium with input and audio | Charges | Open reservations |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [H46 A](../../live/artifacts/h48/rerun/a/summary.json) | 10 | 10 | 10 | 10 | 10 | 3/3 | 10 | 0 |
+| [H46 B](../../live/artifacts/h48/rerun/b/summary.json) | 10 | 10 | 10 | 10 | 10 | 3/3 | 10 | 0 |
+| [Phase 41](../../live/artifacts/h48/rerun/flat/summary.json) | 10 | 10 | 10 | 10 | 10 | 3/3 | 10 | 0 |
+
+All three collections used their own manifests and scoring rules. The
+[verification log](../../live/artifacts/h48/rerun/verification.txt) includes
+the planning diagnostics, command summaries and independent audio rechecks.
+The [original failed collection](#original-collection) remains
+available below.
+
+### H46 on the corrected planner
+
+Both series ran consecutively in UTC+05. [A](../../live/artifacts/h48/rerun/a/observations.log)
+ran 17:19:14–17:28:46 and [B](../../live/artifacts/h48/rerun/b/observations.log)
+ran 17:28:46–17:38:15. The read-only audits for [A](../../live/artifacts/h48/rerun/a/audit.json)
+and [B](../../live/artifacts/h48/rerun/b/audit.json) matched every start to a
+single claim, publication, owner download and debit. No lease remained.
+The 20 downloads ranged from 8,310,528 to 9,324,213 bytes. The browser
+cohort comprised 04, 08 and 10. Recorded window matches, worker frames,
+input checkpoints and ZIP hashes are in the [A](../../live/artifacts/h48/rerun/a/rows.jsonl.gz)
+and [B](../../live/artifacts/h48/rerun/b/rows.jsonl.gz) observations.
+
+* In 07 both runs opened the saved game with a workbench at (2, −2.5),
+  four coins and zero leaves. The same cooking operation resumed. The
+  remaining time decreased from 19,583.33 to 19,200 ms. The two journal
+  entries were the construction and the start of cooking. Core logged a
+  duplicate transition to PLAYING during scene recreation.
+* In 08 each independent replay observed 38 distinct walk positions at
+  step 1 and 32 attack positions at step 11. The browser recorded both
+  themes and one matching hit in the attack window. The [A](../../live/artifacts/h48/rerun/a/h10.json.gz)
+  and [B](../../live/artifacts/h48/rerun/b/h10.json.gz) worker proofs also
+  show advancing clips before export.
+* The separate worker control accepted [movement](../../live/artifacts/h48/rerun/control.json.gz)
+  and rejected the [disabled variant](../../live/artifacts/h48/rerun/disabled.json.gz).
+  Both [legacy](../../live/artifacts/h48/rerun/save/bot.log) and
+  [Web persistence](../../live/artifacts/h48/rerun/save/trace.json) probes passed.
+
+Raw H46 output is private under `a/live-dpnmthc1/` and `b/live-uaewojqy/`
+in the rerun directory. To reproduce the compact H10 checks pass
+`--h10 "$run/h10.json.gz"` to the H46 audit command below. It reads
+the exact job input and first worker log, verifies the reconstructed IR
+and replays the route checks before writing a new file.
+
+### H44
+
+All 12 measured runs passed the [original limits](../../fixtures/web_budget_v3.json).
+The [report](../../live/artifacts/h48/rerun/budget/report.json) also includes
+four warmups. The table shows maxima across the three scored runs in each
+group, including the worst per-run frame p95. Times are in milliseconds.
+
+| Scene | Cache | ZIP bytes | Frame p95 | First control | Transition |
+|---|---|---:|---:|---:|---:|
+| Lighthouse | Cold | 9,324,124 | 16.67 | 940.7 | 16.67 |
+| Lighthouse | Warm | 9,324,124 | 16.67 | 923.8 | 16.67 |
+| Dense | Cold | 9,347,431 | 16.67 | 996.9 | 16.67 |
+| Dense | Warm | 9,347,431 | 16.67 | 968.0 | 16.67 |
+
+The [paid start](../../live/artifacts/h48/rerun/budget/ledger.json) incurred
+one debit and left no reservation. The dense fixture used a separate project.
+The [three GLB files](../../live/artifacts/h48/rerun/budget/models.json) matched
+the isolated Blender 4.5.18 LTS worker cache, covering 1 hero, 3 workers and
+18 tables.
+
+### Phase 41 live regression
+
+[Ten fresh 2D games](../../live/artifacts/h48/rerun/flat/results.jsonl)
+ran 17:49:33–18:16:04 UTC+05. All reached the required goal, with stability
+75–100 and zero runtime errors. The scripted profile was skipped in this
+live invocation. [Schema retries](../../live/artifacts/h48/rerun/flat/validation.log)
+included orphan dialogue nodes on 08. The next reply repaired the dialogue
+within the original request. The [audit](../../live/artifacts/h48/rerun/flat/audit.json)
+matched all ten downloads to publications and debits. ZIP sizes ranged
+from 9,733,015 to 10,736,239 bytes. Only the hybrid games use H44 limits.
+The [media inventory](../../live/artifacts/h48/rerun/flat/media.log)
+verified 30 four-frame strips and decoded 20 tracks.
+
+The three Chromium checks used the actual owner ZIPs and private audio
+monitors after [local service checks](../../live/artifacts/h48/rerun/flat/services.log).
+Holding D in [01](../../live/artifacts/h48/rerun/flat/adv-01/chromium.log)
+and [10](../../live/artifacts/h48/rerun/flat/adv-10/chromium.log) produced
+movement and advancing walk frames followed by idle. Both recordings matched
+their own music in 22/22 windows. In [04](../../live/artifacts/h48/rerun/flat/adv-04/chromium.log)
+the music matched 44/44 windows. The [bell check](../../live/artifacts/h48/rerun/flat/adv-04/soundcheck.log)
+measured residual correlation 0.0048 at spawn and 0.9437 near the bell.
+The original [recording](../../live/artifacts/h48/rerun/flat/adv-04/browser.wav)
+retains the full mix. Private files are in `flat/results/live-5h900n8z/`
+and `web44/2026-12-30T17:38:24+05:00/`.
+
+### Reproduction of the failures
+
+The old A/B observations and private logs identify the last validation errors but
+do not record the full declined proposals. We ran planner-only diagnostics on
+`a0fefab` (same backend as `87e0463`) and `b3f6561` under the original local
+Qwen settings. [Last replies](planner_replies.json) pair the historical
+reproduction with the corrected planner. The [offline tests](test_stabilization.py)
+also cover the distinct failure in 07 on BASE. None of these diagnostics
+created an owner project or contributed a scored row.
+
+| Game | Cause and correction |
+|---|---|
+| 01 | An invented pre-funded second wallet made a token trip preview-only. BASE already generated the correct trip. The older response now triggers a repair within the same request. Explicit wallet previews stay separate. |
+| 02 | The model bound the kettle twice while trying to express two orders in a one-order contract. The follow-up starts only after successful ingredient debit. A rejected batch preserves the served ticket. The same transition restores the journal. |
+| 05 | The model used a door to the same zone for a gap in a partition. Three mobile allies now use H22 navigation through physical geometry. The counter attendant stays put. |
+| 06 | The planner omitted the exit and yard. The protected right-hand door and its return now use the funded H47 trip. H46 tests blocked placement, demolition and repeated Delete separately. |
+| 07 | A bench was represented as a static exchange. In the previous preview it refunded its own price. On BASE it failed validation. Construction now uses H24 and cooking uses H14 in the same room. H46 actually discards the scene and autoload before reading the H19 record. |
+| 08 | The H20 hero had only a capsule mesh. The requested built-in visual uses H34 joints and clips. Movement follows actual velocity. H15 confirmed damage starts the animation without a second strike. Imported H35 models keep their contact timing. |
+| 09 | The model assigned a token grant to a hatch trigger. Its condition now checks a live workbench. Cooking requires a prior visit to the other room. The pre-publication route also tries to cook early. |
+
+The three historical HTTP 502s were schema or semantic failures before job
+creation. No transport retry, timeout increase or worker change was necessary.
+The compact vocabularies describe a three-person passage, a removable workshop,
+two one-second orders, a kitchen with a saved timer, and a build-gated trip
+followed by a one-second order. The model supplies IDs and economic terms.
+The planner checks canonical expansion and H10 exercises the supported routes
+before publication. Other profiles still need their own proof. H49–H51
+previews remain unbilled. The H52 optional floor pack is outside this run.
+
+### Collection protocol
+
+The private root was `workspace/h48r-oTzkNyOh/`. [Preflight](../../live/artifacts/h48/rerun/preflight.txt)
+records the device, local weight checks against the previous manifest and
+SHA-256 of every changed backend file in the measured checkout. All collections
+used the same local clone of `b3f6561` plus those changes, without a project
+`.env`. The Phase 41 runner records the clone's base revision. Only the H10
+driver gained observations of formation and advancing clips. The H46 corpus,
+input probe, scorer, browser cohort, 480 s deadline, Phase 41 sources and H44
+limits were unchanged. The commands in [Reproduce](#reproduce) still apply.
+
+An initial attempt was stopped during the independent replay of 02 after an
+offline test exposed an H25 routing regression. It made two starts. The
+worker was stopped before the second observation and the remaining connections
+failed. The planner now preserves requests for workers and relocation.
+The interrupted directory `pilot/` contributes no rows. A and B started from
+scratch on the corrected sources with fresh processes, SQLite databases,
+workspaces, test owners and output directories. Each private network namespace
+had loopback only. No repair via a second POST, edit or manual export was used.
+
+## Original collection
+
+**IN PROGRESS on 2026-12-29.** Both complete H46 collections missed the proposed release gate.
 Each needed ten automatic owner ZIPs, ten independently verified wins,
 complete required media for all ten games and three browser passes. The
 [H46 corpus](../ir3_benchmark/cases.json) and the [Phase 41 adventures](../prompt_benchmark/adventure.json)
@@ -12,7 +155,7 @@ have separate denominators. A later successful project cannot replace a failed a
 | [H46 B](../../live/artifacts/h48/b/summary.json) | 10 | 4 | 4 | 3 | 3 | 3/3 | 4 | 0 |
 | [Phase 41](../../live/artifacts/h48/flat/summary.json) | 10 | 10 | 10 | 10 | 10 | 3/3 | 10 | 0 |
 
-## Phase 41
+### Phase 41
 
 The [fresh results](../../live/artifacts/h48/flat/results.jsonl) cover
 21:12:43–21:39:07 UTC+05. They use the accepted manifest, driver,
@@ -55,7 +198,7 @@ browser frames and 16 kHz mono recordings come from the original protocol.
   was 0.0313 far and 0.8751 near. The worker separately observed
   `interact:bell` followed by `sfx`.
 
-## H46
+### H46
 
 A ran from 20:57:35 to 21:04:51 and B from 21:04:51 to 21:12:05
 on 2026-12-29 UTC+05. Every ID had one HTTP start and the same 480 s
@@ -96,7 +239,7 @@ checkpoints and waveform matches for 04, 08 and 10 on 8060S WebGL 2 at
 All eight downloads fit the ZIP limit. Frame measurements belong to the
 separate H44 scenes.
 
-## H47 · historical evidence only
+### H47 · historical evidence only
 
 Offline replay of [first use](../../live/artifacts/h47/first/summary.json)
 confirmed 2/5 and three HTTP 502s. The [post-fix regression](../../live/artifacts/h47/regression/summary.json)
@@ -104,7 +247,7 @@ scored 5/5 with 3/3 Chromium. The price pair left 11 and 5 coins.
 In both series the flight probe returned 422 with no debit outside the five.
 [Two interrupted regressions](../ir3_novel_inputs/README.md#regression-after-changes)
 remain excluded. No new H47 inference was counted in H48.
-## H44 and persistence
+### H44 and persistence
 
 [Hardware results and all four profiles](../../live/artifacts/h48/budget/report.json)
 use the [original limits](../../fixtures/web_budget_v3.json). For each scene
@@ -134,7 +277,7 @@ including migration, recovery, foreign data and resumed cooking
 (4,133.33 ms paused, 3,866.67 ms resumed). Neither result fills the
 missing H46 07 acceptance slot.
 
-## Candidate and conditions
+### Candidate and conditions
 
 Started on `h47-ir3-novel-inputs`, clean and up to date with its tracking branch.
 The measurements ran from a separate clean local clone of `h48-ir3-acceptance`
@@ -233,7 +376,7 @@ source, frames and PCM. The compact evidence excludes credentials,
 private databases and generated game code.
 
 [Verification commands, prerequisite failures and test tails](../../live/artifacts/h48/verification.txt)
-cover this checkout. The private evidence root on the test machine was
+cover the original checkout. The private evidence root on the test machine was
 `workspace/h48-gdvLEC5w/`. Full H46 downloads, worker output and monitor
 WAVs remain in `a/live-ec0jpwnx/` and `b/live-5pl76b2z/`. Phase 41 used
 `flat/results/live-g4pke3ob/`. The budget packages are in

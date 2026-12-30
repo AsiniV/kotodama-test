@@ -75,6 +75,9 @@ func _income(receipt: Dictionary) -> String:
 	var grant: Dictionary
 	if receipt.action == "served":
 		grant = _world.order.payment
+		var follow: Dictionary = _world.order.get("follow_up", {})
+		if not follow.is_empty() and receipt.operation_id == "order:%s:served" % follow.order_id:
+			grant = follow.payment
 	else:
 		var rule: Dictionary = _world.entities[receipt.source].exchange
 		price = rule.price

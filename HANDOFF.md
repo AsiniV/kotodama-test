@@ -296,7 +296,7 @@ The accepted 2D version and payments keep their separate queue above.
 [x] H45 — Адресный ремонт кандидата (DONE)
 [x] H46 — Десять независимых сценариев гибрида (DONE)
 [x] H47 — Проверка новых формулировок (DONE)
-[ ] H48 — Приёмка на Fedora и регрессия 2D (IN PROGRESS)
+[x] H48 — Приёмка на Fedora и регрессия 2D (DONE)
 [x] H49 — Полёт между островами (DONE)
 [x] H50 — Камера от первого лица (DONE)
 [x] H51 — Снаряд и выстрел (DONE)
@@ -5208,3 +5208,69 @@ passed 6/6 and 2/2.
 H48 remains IN PROGRESS after both H46 series missed the release gate.
 The existing preview disallows alternate HTML and disables cache reuse.
 FastAPI still warns about the duplicate `game_file` operation ID.
+
+## H48 — Исправление отказов H46 и повторная приёмка на Fedora (2026-12-30)
+
+### What landed
+
+Started clean on `h52-ir3-pck` at `b3f6561e2c3671060f01aa3b890a07af66337b5b`,
+matching origin. Worked on `h48-ir3-stabilization`. H48 infrastructure from
+`a0fefab` was already present. Preserved H49–H52, Core, the worker,
+both control corpora, the H46 scorer and H44 limits.
+
+[Reproduced the seven cases](tests/generation/ir3_acceptance/README.md#reproduction-of-the-failures)
+with local Qwen and saved the replies for offline replay. The 502s were
+invalid plans before dispatch. The planner repairs an extra wallet on a
+token trip and supports two successive orders, a group passage, a removable
+workshop with a protected exit, saved cooking and a build-gated trip.
+Typed terms expand into checked v3 plans. H10 checks the routes before
+publication. The built-in hero uses H34 clips driven by movement and
+confirmed H15 damage. Imported models keep their own contact timing.
+
+### Files touched
+
+`backend/schemas/agent_schemas.py`, planner, local profiles, cafe and IR
+validator under `backend/services/`, Godot v3 integration, routes, state,
+feedback and rig under `backend/services/godot_v3/`, Makefile,
+`tests/generation/ir3_acceptance/`, [new evidence](tests/live/artifacts/h48/rerun/)
+and HANDOFF.
+
+### Verification commands
+
+`make test-ir3-benchmark-worker-live` and `make test-ir3-save-live` each
+passed 2/2. Ran `make test-ir3-benchmark-live` twice, then
+`make test-ir3-web-budget-live` and
+`KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live`.
+All runs used loopback and IPC after local weight verification.
+[Offline verification](tests/live/artifacts/h48/rerun/verification.txt)
+passed 58 checks under `unshare -Urn make test-ir3-acceptance`.
+`MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline`
+exited 0 with 2,383 Python tests passed, 11/11 agent contracts, 42 UI
+and eight pointer checks. The offline target clears the live PostgreSQL
+DSN, so its optional check skipped. `git diff --check` passed.
+
+### Live results
+
+**DONE.** On Fedora 45, Ryzen AI Max+ 395 and Radeon 8060S, consecutive
+[H46 A](tests/live/artifacts/h48/rerun/a/summary.json) and
+[H46 B](tests/live/artifacts/h48/rerun/b/summary.json) each passed
+10/10 automatic ZIPs, routes, full media and wins, plus 3/3 Chromium
+with input and recorded sound. Both loaded 07 with the same bench and
+four coins. Cooking continued from 19,583.33 to 19,200 ms. Both observed
+38 distinct walk positions and 32 attack positions in 08.
+[Phase 41](tests/live/artifacts/h48/rerun/flat/summary.json) independently
+passed 10/10 and 3/3. Each series had 10 POSTs, ten generation debits,
+zero leases and zero open reservations. A pilot stopped after two starts
+when the H25 test caught a routing regression. It was excluded in full.
+Both scored series started fresh after the correction.
+
+[H44](tests/live/artifacts/h48/rerun/budget/report.json) passed 12/12
+after four warmups. Worst measured frame p95 was 16.67 ms, first control
+996.9 ms, transition 16.67 ms and ZIP 9,347,431 bytes. One debit for
+the normal generation, none for the dense fixture.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Recreating the 07 scene logs `StateMachine: Invalid transition from PLAYING to PLAYING`
+in both runs. The loaded state, operation journal and active timer passed
+the independent check. Core is unchanged. No new H49–H52 issue observed.

@@ -1095,8 +1095,15 @@ class Recipe3D(_IR3Model):
     duration_ms: int = Field(gt=0, le=2_147_483_647)
 
 
+class FollowUp3D(_IR3Model):
+    """One more batch at the same station, in the same currency."""
+
+    order_id: WorldId
+    payment: int = Field(gt=0, le=2_147_483_647)
+
+
 class Order3D(_IR3Model):
-    """One request per session. The price is in game currency."""
+    """A ticket and optional follow-up. The price is in game currency."""
 
     order_id: WorldId
     recipe_id: WorldId
@@ -1104,6 +1111,8 @@ class Order3D(_IR3Model):
     customer_id: WorldId
     worker_id: WorldId | None = None
     payment: ResourceAmount3D
+    follow_up: FollowUp3D | None = None
+    after_visit: WorldId | None = None
 
 
 class RewardCondition3D(_IR3Model):
@@ -1230,6 +1239,7 @@ class GameIRV3(_IR3Model):
     ledger: Ledger3D | None = None
     build: Build3D | None = None
     player_combat: Combat3D | None = None
+    player_clips: bool = False
     navigation: bool = False
     flight: Flight3D | None = None
 
@@ -1317,6 +1327,7 @@ class GamePlan3D(_IR3Model):
     ledger: Ledger3D | None = None
     player_combat: Combat3D | None = None
     combat_zones: list[WorldId] = Field(default_factory=list, max_length=MAX_IR3_ZONES)
+    player_clips: bool = False
     navigation: bool = False
     flight: Flight3D | None = None
     first_person_zone: WorldId | None = None

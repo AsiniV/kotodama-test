@@ -1,5 +1,6 @@
 extends Node
 ## One H34 player per H05 body. Run after the slide, even when H16 or H17 supplied the intent.
+@export var confirmed_only := false
 @onready var _body := get_parent() as CharacterBody3D
 @onready var _id: String = _body.get_meta("entity_id")
 @onready var _view := _body.get_instance_id()
@@ -23,9 +24,13 @@ func _ready() -> void:
 	# All six H34 tracks have the same five validated key times. Key 2 is the strike.
 	_impact = _player.get_animation(&"attack").track_get_key_time(0, 2)
 	_bus.connect(&"module_order_3d", _order)
-	_bus.connect(&"module_melee_started_3d", _start)
-	_bus.connect(&"module_check_melee_3d", _check_contact)
-	_bus.connect(&"module_cancel_melee_3d", _cancel)
+	if confirmed_only:
+		# H15 has immediate damage. Animate its receipt without reserving or issuing a second strike.
+		_bus.connect(&"module_damaged_3d", _hit)
+	else:
+		_bus.connect(&"module_melee_started_3d", _start)
+		_bus.connect(&"module_check_melee_3d", _check_contact)
+		_bus.connect(&"module_cancel_melee_3d", _cancel)
 	_bus.connect(&"module_mode_changed_3d", _mode_changed)
 	_bus.connect(&"module_defeated_3d", _defeated)
 
@@ -59,11 +64,16 @@ func _face(target: String) -> void:
 			_visual.look_at(_visual.global_position + direction)
 
 
+func _hit(target: String, actor: String, _damage: int, _health: int) -> void:
+	if actor == _id:
+		_start(_view, target)
+
+
 func _start(view: int, target: String) -> void:
 	if view != _view or _swing != Swing.NONE:
 		return
 	_target = target
-	_swing = Swing.WINDUP
+	_swing = Swing.RECOVERY if confirmed_only else Swing.WINDUP
 	_face(_target)
 	_player.play(&"attack")
 	_player.advance(0.0)
@@ -99,7 +109,8 @@ func _finish() -> void:
 	_swing = Swing.NONE
 	_player.play(&"idle")
 	_player.advance(0.0)
-	_bus.emit_signal(&"module_melee_finished_3d", _id, _view)
+	if not confirmed_only:
+		_bus.emit_signal(&"module_melee_finished_3d", _id, _view)
 
 
 func _advance_attack(delta: float) -> void:

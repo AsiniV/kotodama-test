@@ -1,0 +1,64 @@
+Player player speed 120.0 tile position 17.0 3.0
+Plan [('d', 1050)]
+adv-10 2387934fd8e61745f037896d98bd0563815ed589cd3663aafa29f3886b77c7f9
+Chromium 161.0.8219.4
+127.0.0.1 - - [30/Dec/2026 18:16:08] "GET /8fd2c3a5-bc69-4e46-919d-8882776b7189_web.html HTTP/1.1" 200 -
+127.0.0.1 - - [30/Dec/2026 18:16:08] "GET /8fd2c3a5-bc69-4e46-919d-8882776b7189_web.png HTTP/1.1" 200 -
+127.0.0.1 - - [30/Dec/2026 18:16:08] "GET /8fd2c3a5-bc69-4e46-919d-8882776b7189_web.js HTTP/1.1" 200 -
+127.0.0.1 - - [30/Dec/2026 18:16:08] "GET /8fd2c3a5-bc69-4e46-919d-8882776b7189_web.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [30/Dec/2026 18:16:08] "GET /8fd2c3a5-bc69-4e46-919d-8882776b7189_web.pck HTTP/1.1" 200 -
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[SignalBus] Initialized with 9 default channels
+[StateMachine] Initialized in state: MENU
+[SceneManager] Initialized
+[InputManager] Setup 14 default actions
+[InputManager] Initialized with 14 standard actions
+[UIManager] Initialized
+[.WebGL-0x31ec02513e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+127.0.0.1 - - [30/Dec/2026 18:16:08] "GET /8fd2c3a5-bc69-4e46-919d-8882776b7189_web.audio.worklet.js HTTP/1.1" 200 -
+[.WebGL-0x31ec02513e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[.WebGL-0x31ec02513e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[.WebGL-0x31ec02513e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+down d 1.847
+frame during-1 2.062
+frame during-2 2.278
+frame during-3 2.495
+frame during 2.695
+up d 2.899
+_wave_params(nchannels=1, sampwidth=2, framerate=16000, nframes=88000, comptype='NONE', compname='not compressed')
+before 960 540 bounds (448, 238, 560, 540)
+0170a9295023895298147233a5b4c1be7f0a603d265f37208422aa059685ddee adv-10/before.png
+during-1 960 540 bounds (448, 238, 560, 540)
+pixels differing from first 358
+best scene translation (x,y) px (0, 0)
+12cc4ff64c1a26e46b75769a0722f734420804673173d8a5a00aef1fccf80b46 adv-10/during-1.png
+during-2 960 540 bounds (448, 238, 560, 540)
+pixels differing from first 361
+best scene translation (x,y) px (0, 0)
+b3b899ea7eb5382845e4888473410f56ebda2b7e5831da42bfab547eca802181 adv-10/during-2.png
+during-3 960 540 bounds (441, 238, 553, 540)
+pixels differing from first 2013
+best scene translation (x,y) px (-7, 0)
+d0b01bba3c6f0c3b32a297fe88e75aa2b5f4d018950a3fe78f46eeff969b0671 adv-10/during-3.png
+during 960 540 bounds (430, 238, 542, 540)
+pixels differing from first 4803
+best scene translation (x,y) px (-18, 0)
+1a54cf72d85215014b0e1173572ed133177cf2d5483ffd44a375c7a0ca257b8a adv-10/during.png
+after 960 540 bounds (411, 238, 960, 540)
+pixels differing from first 9674
+best scene translation (x,y) px (-37, 0)
+f7d06accf375a8261f819426f8085555cb6828f76442ff1917bfaab82ab3377b adv-10/after.png
+bb27b9db673061197cd3381eeed2a282f87191bd5cb4864f1ff6963479f402aa adv-10/browser.wav
+Post-click capture 5.5 s, RMS dBFS -17.64 peak dBFS -5.05
+bgm_main_theme.ogg non-silent windows 22 NCC >= 0.50 22
+best three (NCC, recording seconds, source seconds) [(0.9992, 4.25, 5.6579), (0.999, 3.25, 4.6579), (0.9987, 2.25, 3.6579)]
+sfx_ui_select.wav non-silent windows 22 NCC >= 0.50 0
+best three (NCC, recording seconds, source seconds) [(0.4474, 3.0, 0.6408), (0.4439, 2.5, 2.0399), (0.3409, 0.5, 0.2094)]
+Browser atlas match, 48 px at 0.5x, minimum RGB RMS over opaque pixels, top left, runner-up
+before [((0.715, (468, 258)), 'idle[1]'), ((42.441, (468, 257)), 'idle[3]')]
+during-1 [((0.671, (480, 258)), 'walk[1]'), ((39.321, (480, 257)), 'walk[0]')]
+during-2 [((10.794, (493, 258)), 'walk[3]'), ((49.284, (493, 257)), 'walk[0]')]
+during-3 [((5.42, (499, 258)), 'walk[1]'), ((39.807, (499, 257)), 'walk[0]')]
+during [((30.061, (500, 258)), 'walk[2]'), ((41.354, (501, 258)), 'idle[2]')]
+after [((25.192, (494, 258)), 'idle[1]'), ((44.809, (494, 257)), 'idle[3]')]

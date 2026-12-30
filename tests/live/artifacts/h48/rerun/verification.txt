@@ -1,0 +1,169 @@
+H48 Fedora 45 · 2026-12-30 · UTC+05
+Base h52-ir3-pck · b3f6561e2c3671060f01aa3b890a07af66337b5b · clean
+Working branch h48-ir3-stabilization · same base and measured backend hashes in preflight.txt
+Local Qwen · planning only · no scoring or generation debits
+a0fefab
+hyb-01 web False
+hyb-02 LLMSchemaValidationError("LLM output failed PlannerReply3D validation after 4 attempt(s): GameIR validation: FAIL\n  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'")
+hyb-05 LLMSchemaValidationError('LLM output failed PlannerReply3D validation after 4 attempt(s): A door must change zones')
+hyb-06 web False
+hyb-07 web False
+hyb-08 web True
+hyb-09 LLMSchemaValidationError('LLM output failed PlannerReply3D validation after 4 attempt(s): Expected exactly one declared owner for grant_token at trapdoor')
+b3f6561
+hyb-01 web True
+hyb-02 LLMSchemaValidationError("LLM output failed PlannerReply3D validation after 4 attempt(s): GameIR validation: FAIL\n  ERROR [order.invalid_owner] ledger.order.station_id: expected unbound static, got 'kettle'")
+hyb-03 web True
+hyb-04 web True
+hyb-05 LLMSchemaValidationError('LLM output failed PlannerReply3D validation after 4 attempt(s): A door must change zones')
+hyb-06 web False
+hyb-07 LLMSchemaValidationError("LLM output failed PlannerReply3D validation after 4 attempt(s): GameIR validation: FAIL\n  ERROR [ledger.unknown_resource] ledger.exchanges[0].grant[0].resource_id: unknown resource 'workbench'")
+hyb-08 web True
+hyb-09 LLMSchemaValidationError('LLM output failed PlannerReply3D validation after 4 attempt(s): Expected exactly one declared owner for grant_token at trapdoor')
+hyb-10 web True
+Initial repair diagnostics before narrowing workshop selection
+hyb-01 web True
+hyb-02 web True
+hyb-03 web True
+hyb-04 web True
+hyb-05 web True
+hyb-06 web True
+hyb-07 web True
+hyb-08 web True
+hyb-09 web True
+hyb-10 web True
+
+Preliminary checks excluded from live scoring
+The first two-order layout in 02 needed walk mode. H10 and H46 worker replays were repeated after the change.
+The first workshop selector captured H25. Stopped the pilot after two starts, narrowed the selector and ran fresh A and B.
+An early offline selection also requested six future evidence files. Repeated after collection.
+
+make test-ir3-benchmark-worker-live
+2026-12-30T17:16:03+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2 passed in 26.70s
+Elapsed (wall clock) time (h:mm:ss or m:ss): 0:28.37
+Exit status: 0
+2026-12-30T17:16:32+05:00
+
+make test-ir3-save-live
+2026-12-30T17:16:03+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2 passed, 8 warnings in 61.92s (0:01:01)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 1:02.49
+Exit status: 0
+2026-12-30T17:17:06+05:00
+
+a · make test-ir3-benchmark-live
+2026-12-30T17:19:14+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+0.02.352.960 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+hyb-01 won  39.432
+hyb-02 won  39.398
+hyb-03 won  43.8
+hyb-04 won  112.461
+hyb-05 won  43.328
+hyb-06 won  29.593
+hyb-07 won  28.798
+hyb-08 won  60.391
+hyb-09 won  42.799
+hyb-10 won  126.546
+1 passed, 62 warnings in 567.23s (0:09:27)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 9:28.84
+Exit status: 0
+2026-12-30T17:28:46+05:00
+
+b · make test-ir3-benchmark-live
+2026-12-30T17:28:46+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+0.02.136.910 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+hyb-01 won  38.253
+hyb-02 won  39.1
+hyb-03 won  43.5
+hyb-04 won  112.366
+hyb-05 won  43.321
+hyb-06 won  29.689
+hyb-07 won  28.297
+hyb-08 won  60.743
+hyb-09 won  43.048
+hyb-10 won  126.211
+1 passed, 62 warnings in 565.19s (0:09:25)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 9:26.63
+Exit status: 0
+2026-12-30T17:38:15+05:00
+
+make test-ir3-web-budget-live
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2026-12-30T17:38:20+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+0.02.138.478 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+1 passed, 11 warnings in 631.43s (0:10:31)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 10:32.87
+Exit status: 0
+2026-12-30T17:48:55+05:00
+
+KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live
+2026-12-30T17:48:55+05:00
+docker.godot_worker 4.3.stable.official.77dcf97d8 ready on /run/kotodama/godot.sock
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+ENETUNREACH
+2026-12-30T17:49:33+05:00
+adv-01 passed  161.3373
+adv-02 passed  168.723
+adv-03 passed  160.0404
+adv-04 passed  154.5545
+adv-05 passed  148.6898
+adv-06 passed  173.7629
+adv-07 passed  153.8101
+adv-08 passed  160.2976
+adv-09 passed  160.3081
+adv-10 passed  148.088
+1 passed, 1 skipped in 1589.68s (0:26:29)
+Elapsed (wall clock) time (h:mm:ss or m:ss): 26:31.11
+Exit status: 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-30T18:16:04+05:00
+2026-12-30T18:16:04+05:00
+
+Read-only audit · batch, starts, downloads, generation charges, reservations
+a 10 10 10 0
+hyb-04 PCM replay matched 973f35daa1d7f2e4a8e89400a8df6164613de40426655b844091c1e9464209e1
+hyb-08 PCM replay matched 98dd42e1d85865c9739339bf1bb578870cdf8088935cca90a01a2782c7d8ec39
+hyb-10 PCM replay matched 07b5b801def654b89e2b79a4b3a0d9320f05d428d85801e6cadb819ddd2aeeb4
+b 10 10 10 0
+hyb-04 PCM replay matched b6ad7cd1284270fea5db682c2df1d0890eea5d284e1ca0fd99b0573b6d2d16a3
+hyb-08 PCM replay matched bb804966bc94d256e80d6dc8aa878468b88d30754f820a7bd8e916b277bc6ea7
+hyb-10 PCM replay matched bcf26a8adcef9190396ad5d108b8b0366a29f913803f5bd02fd9d2b625cdc9ed
+flat 10 10 10 0
+
+unshare -Urn make test-ir3-acceptance
+58 passed, 30 warnings in 3.18s
+MAKEFLAGS='-j4 --output-sync=target' unshare -Urn make verify-offline
+# pass 8
+# fail 0
+11/11 agents produced validated outputs.
+# pass 4
+# fail 0
+# pass 8
+# fail 0
+# pass 7
+# fail 0
+# pass 11
+# fail 0
+# pass 1
+# fail 0
+# pass 2
+# fail 0
+# pass 9
+# fail 0
+2383 passed, 1 skipped, 1207 warnings in 131.80s (0:02:11)
+Offline verification complete.

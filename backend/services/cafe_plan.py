@@ -113,4 +113,6 @@ def cafe_terms(plan: GamePlan3D) -> CafeLoop3D | None:
         loot=second.ingredients[0].resource_id,
         recipe=second.recipe_id,
     )
-    return terms if plan == expand_cafe(terms) else None
+    expected = expand_cafe(terms)
+    expected.player_clips = plan.player_clips
+    return terms if plan == expected else None

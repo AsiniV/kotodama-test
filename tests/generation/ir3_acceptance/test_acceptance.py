@@ -2,15 +2,20 @@
 
 import gzip
 import json
+import re
 import wave
 from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
 
+from backend.schemas.agent_schemas import GamePlan3D
+from backend.services.godot_v3 import round_trip
+from backend.services.godot_v3.route import Trace
+from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from tests.generation import ir3_web_budget as budget
 from tests.generation import test_auto_web_export as web
-from tests.generation.ir3_benchmark import corpus, runner
+from tests.generation.ir3_benchmark import corpus, runner, score, worker
 from tests.generation.ir3_novel_inputs import corpus as novel
 from tests.generation.ir3_novel_inputs import runner as novelty
 from tests.generation.prompt_benchmark import score as adventure
@@ -21,6 +26,8 @@ from . import audit
 
 ART = Path(__file__).parents[2] / "live/artifacts/h48"
 CANDIDATE = "87e0463ac74603721c7e854bc11997e08537d974"
+RERUN = ART / "rerun"
+RERUN_BASE = "b3f6561e2c3671060f01aa3b890a07af66337b5b"
 api = web.api
 
 
@@ -50,9 +57,86 @@ def test_h46_attempts_including_refusals_and_missing_media(batch):
     assert (report["built"], report["passed"], report["media"], report["won"], report["browser"]) == (4, 4, 3, 3, 3)
 
 
+@pytest.mark.parametrize("batch", ["a", "b"])
+def test_h46_release_gate(batch):
+    root = RERUN / batch
+    rows = rows_for("rerun/" + batch)
+    report = runner.summarize("live", rows)
+    assert report == read(root / "summary.json")
+    assert [report[k] for k in ("built", "passed", "media", "won", "browser")] == [10, 10, 10, 10, 3]
+    receipt = read(root / "audit.json")
+    cases = corpus.load_cases()
+    audit.check_attempts(cases, rows, receipt)
+    assert audit.starts(root / "observations.log", cases) == receipt["posts"]
+    assert len(receipt["ledger"]["charges"]) == len(receipt["downloads"]) == 10
+    assert max(f["zip_bytes"] for f in receipt["downloads"].values()) <= budget.PROFILE["limits"]["zip_bytes"]
+
+    # H10 runs before export. The H46 scorer above uses a separate copy of the release.
+    proofs = json.loads(gzip.decompress((root / "h10.json.gz").read_bytes()))
+    for row in rows:
+        proof = proofs[row.id]
+        plan = GamePlan3D.model_validate(proof["plan"])
+        trace = Trace.model_validate_json(json.dumps(proof["trace"]))
+        assert proof["project_id"] == row.project_id and is_web_plan(plan)
+        assert assemble_game_ir_v3(plan)
+        round_trip.verify(plan, trace)
+        if row.id == "hyb-08":
+            assert plan.player_clips
+            trace.samples[11].advanced.clear()
+            with pytest.raises(ValueError, match="playback"):
+                round_trip.verify(plan, trace)
+    assert rows[6].worker.views[-1].loaded == "loaded"
+    assert rows[6].worker.trace.samples[-1].inventory == {"coins": 4, "leaves": 0}
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("hyb-02", "service state"),
+        ("hyb-05", "formation arrival"),
+        ("hyb-07", "service state"),
+        ("hyb-09", "physical contact"),
+    ],
+)
+def test_incomplete_prepublication_proof(case, error):
+    proof = json.loads(gzip.decompress((RERUN / "a/h10.json.gz").read_bytes()))[case]
+    plan = GamePlan3D.model_validate(proof["plan"])
+    trace = Trace.model_validate_json(json.dumps(proof["trace"]))
+    if case == "hyb-02":  # a failed second order must leave the wallet intact
+        trace.samples[8].inventory["coins"] -= 1
+    elif case == "hyb-05":
+        trace.samples[-1].formation.bodies.clear()
+    elif case == "hyb-07":
+        trace.samples[-1].operations.pop()
+    elif case == "hyb-09":
+        trace.samples[4].areas.remove("hatch")
+    with pytest.raises(ValueError, match=error):
+        round_trip.verify(plan, trace)
+
+
+def test_worker_controls():
+    case = corpus.load_cases()[0]
+    for name in ("control", "disabled"):
+        observation = worker.Observation.model_validate_json(gzip.decompress((RERUN / f"{name}.json.gz").read_bytes()))
+        pid = observation.views[0].world
+        if name == "disabled":
+            with pytest.raises(ValueError, match="movement"):
+                score.verify(case, observation, pid)
+        else:
+            score.verify(case, observation, pid)
+            assert score.media(case, observation)
+
+
 def test_distinct_series_and_releases():
-    assert read(ART / "a/hashes.json") == read(ART / "b/hashes.json")
-    receipts = [read(ART / batch / "audit.json") for batch in ("a", "b", "flat")]
+    receipts = []
+    for root in (ART, RERUN):
+        assert read(root / "a/hashes.json") == read(root / "b/hashes.json")
+        receipts.extend(read(root / batch / "audit.json") for batch in ("a", "b", "flat"))
+    # H10 also records formation and clip playback. H46 prompts, probe and scoring are unchanged.
+    before, after = (read(root / "a/hashes.json") for root in (ART, RERUN))
+    before.pop("route.gd")
+    after.pop("route.gd")
+    assert before == after
     jobs = [job for receipt in receipts for job in receipt["ledger"]["jobs"]]
     for key in ("run_id", "job_id"):
         assert len({job[key] for job in jobs}) == len(jobs)
@@ -60,24 +144,28 @@ def test_distinct_series_and_releases():
     assert len(set(hashes)) == len(hashes)
 
 
-def test_phase41_uses_its_own_scorer_and_candidate():
-    folder = ART / "flat"
+@pytest.mark.parametrize(("archive", "revision"), [(ART, CANDIDATE), (RERUN, RERUN_BASE)])
+def test_phase41_uses_its_own_scorer_and_candidate(archive, revision):
+    folder = archive / "flat"
     records = [json.loads(line) for line in (folder / "results.jsonl").read_bytes().splitlines()]
     rows = [adventure.Row.model_validate(record) for record in records]
     cases = adventure.load_cases()
     assert adventure.summarize("live", rows) == read(folder / "summary.json")
     for case, row, saved in zip(cases, rows, records, strict=True):
-        assert row.versions["runner_git"] == CANDIDATE
+        assert row.versions["runner_git"] == revision
         assert row.versions["corpus"] == SOURCES[adventure.MANIFEST]
         assert row.versions["driver"] == SOURCES[DRIVER]
         assert adventure.assess(case, row) == saved
         assert saved["passed"] and saved["goal_passed"] and saved["missing_slots"] == []
-    audit.check_attempts(cases, rows, read(folder / "audit.json"))
+    receipt = read(folder / "audit.json")
+    audit.check_attempts(cases, rows, receipt)
+    assert audit.starts(folder / "observations.log", cases) == receipt["posts"]
 
 
 @pytest.mark.parametrize("sample", ["adv-01", "adv-04", "adv-10"])
-def test_phase41_browser_recordings(sample):
-    root = ART / "flat"
+@pytest.mark.parametrize("archive", [ART, RERUN])
+def test_phase41_browser_recordings(sample, archive):
+    root = archive / "flat"
     rows = [adventure.Row.model_validate_json(line) for line in (root / "results.jsonl").read_bytes().splitlines()]
     row, = (r for r in rows if r.id == sample)
     folder = root / sample
@@ -88,9 +176,15 @@ def test_phase41_browser_recordings(sample):
         strike = budget.sha((folder / "sfx_action_0.wav").read_bytes())
         assert strike in (folder / "soundcheck.log").read_text()
         assert strike in (root / "media.log").read_text()
+        far, near = (float(value) for value in re.findall(
+            r"max residual NCC .*: ([.0-9]+)", (folder / "soundcheck.log").read_text()
+        ))
+        assert far < 0.5 <= near
     else:
         assert "down d " in log and "up d " in log
-        assert "bgm_main_theme.ogg non-silent windows" in log
+        assert "walk[" in log and "idle[" in log
+    total, matched = re.search(r"bgm_main_theme.ogg non-silent windows (\d+) NCC >= 0.50 (\d+)", log).groups()
+    assert int(total) > 0 and matched == total
     for name in ("before.png", "during.png", "after.png", "browser.wav"):
         path = folder / name
         assert f"{budget.sha(path.read_bytes())} {sample}/{name}" in log
@@ -99,8 +193,9 @@ def test_phase41_browser_recordings(sample):
         assert wav.getnframes() > 0 and any(wav.readframes(wav.getnframes()))
 
 
-def test_budgets_and_reload_on_both_packages():
-    root = ART / "budget"
+@pytest.mark.parametrize("archive", [ART, RERUN])
+def test_budgets_and_reload_on_both_packages(archive):
+    root = archive / "budget"
     report = read(root / "report.json")
     assert report["profile"] == budget.PROFILE
     for name in budget.SCENES:
@@ -113,8 +208,9 @@ def test_budgets_and_reload_on_both_packages():
             assert not result["failures"]
 
 
-def test_stress_fixture_is_separate_from_the_paid_start():
-    root = ART / "budget"
+@pytest.mark.parametrize("archive", [ART, RERUN])
+def test_stress_fixture_is_separate_from_the_paid_start(archive):
+    root = archive / "budget"
     ledger = read(root / "ledger.json")
     scenes = read(root / "report.json")["scenes"]
     base, dense = (scenes[name]["package"] for name in budget.SCENES)
@@ -129,9 +225,10 @@ def test_stress_fixture_is_separate_from_the_paid_start():
     assert len({b["cache_key"] for b in models["bundles"]}) == 3
 
 
-def test_separate_save_probe():
-    ir3_save.check_trace(read(ART / "save/trace.json"))
-    line, = (s for s in (ART / "save/bot.log").read_text().splitlines() if s.startswith("H19 "))
+@pytest.mark.parametrize("archive", [ART, RERUN])
+def test_separate_save_probe(archive):
+    ir3_save.check_trace(read(archive / "save/trace.json"))
+    line, = (s for s in (archive / "save/bot.log").read_text().splitlines() if s.startswith("H19 "))
     legacy = json.loads(line[4:])
     assert legacy["loaded"] and legacy["unchanged"] and legacy["valid"] and legacy["version"] == 2
 

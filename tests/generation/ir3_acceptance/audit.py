@@ -1,5 +1,6 @@
 """Read-only checks on a private H46 or Phase 41 run. Never archive DBs, credentials or provider logs."""
 
+import gzip
 import json
 import re
 import sqlite3
@@ -7,8 +8,12 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID
 
+from backend.schemas.api_schemas import PlannedGame3D
 from backend.services.billing_service import operation_key
+from backend.services.godot_v3 import round_trip
+from backend.services.godot_v3.route import REPORT, Trace
 from backend.services.godot_v3.targeted_repair import digest
+from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from tests.generation import ir3_web_budget as budget
 from tests.generation.ir3_benchmark import corpus, runner
 from tests.generation.ir3_benchmark.score import require
@@ -160,6 +165,30 @@ def audit(root, workspace, database, log, *, hybrid):
     return receipt
 
 
+def prepublication(workspace: Path, database: Path, receipt: dict) -> bytes:
+    """Archive only validated plan data and the first worker proof of each successful H46 job."""
+    proofs = {}
+    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        for case, job in zip(corpus.load_cases(), receipt["ledger"]["jobs"], strict=True):
+            pid = UUID(job["project_id"])
+            record, = db.execute("SELECT wizard FROM generation_jobs WHERE project_id = ?", (pid.hex,))
+            game = PlannedGame3D.model_validate_json(record[0])
+            require(game.text_description == case.text and is_web_plan(game.plan), "unexpected job plan")
+            require(assemble_game_ir_v3(game.plan) == game.game_ir, "changed IR")
+            log = workspace / str(pid) / "playtests/run-1/bot.log"
+            trace, = (
+                Trace.model_validate_json(line.removeprefix(REPORT))
+                for line in log.read_text().splitlines() if line.startswith(REPORT)
+            )
+            round_trip.verify(game.plan, trace)
+            proofs[case.id] = {
+                "project_id": str(pid),
+                "plan": game.plan.model_dump(exclude_defaults=True),
+                "trace": trace.model_dump(exclude_defaults=True),
+            }
+    return gzip.compress(json.dumps(proofs, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0)
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -167,5 +196,13 @@ if __name__ == "__main__":
     parser.add_argument("corpus", choices=("h46", "phase41"))
     for name in ("root", "workspace", "database", "log"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--h10", type=Path, help="write the verified H10 plans and traces of a complete H46 run")
     args = parser.parse_args()
-    print(json.dumps(audit(args.root, args.workspace, args.database, args.log, hybrid=args.corpus == "h46"), indent=2))
+    if args.h10 and args.corpus != "h46":
+        parser.error("--h10 requires h46")
+    receipt = audit(args.root, args.workspace, args.database, args.log, hybrid=args.corpus == "h46")
+    if args.h10:
+        data = prepublication(args.workspace, args.database, receipt)
+        with args.h10.open("xb") as output:
+            output.write(data)
+    print(json.dumps(receipt, indent=2))

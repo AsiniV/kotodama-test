@@ -15,6 +15,7 @@ class Tour:
     currency: str
     balance: int
     price: int
+    right_exit: bool = False
 
     def inputs(self) -> RoutePlan:
         route = [
@@ -25,7 +26,7 @@ class Tour:
         # The first two empty-room slots are at x = -3 and +3. At 22 degrees
         # yaw and 3 m/s, each trip needs about 22 vertical and 56 horizontal ticks.
         for index in range(len(self.legs)):
-            for right in (index == 1, False):
+            for right in (self.right_exit or index == 1, False):
                 route.extend(
                     [
                         Step(action="move_down" if right else "move_up", ticks=22),
@@ -110,4 +111,5 @@ def tour(plan: GamePlan3D) -> Tour | None:
     if any((home, w) not in doors or (w, home) not in doors for w in wings):
         return None
     legs = sorted((doors[home, w], w, doors[w, home]) for w in wings)
-    return Tour(home, legs, currency, wallet.items[0].quantity, build.price.quantity)
+    return Tour(home, legs, currency, wallet.items[0].quantity, build.price.quantity,
+                len(legs) == 1 and plan.counter_side == "right")
