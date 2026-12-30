@@ -7,7 +7,7 @@ function floorSession(engine, pins) {
     async function launch(options) {
         try {
             const response = await fetch("floor-" + pins.sha + ".pck", {
-                mode: "same-origin", redirect: "error", signal: AbortSignal.timeout(10000)
+                mode: "same-origin", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000)
             });
             if (response.status !== 200 || response.headers.has("Content-Encoding") ||
                 response.headers.get("Content-Length") !== String(pins.size)) {

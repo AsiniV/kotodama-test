@@ -46,6 +46,8 @@ async def mobile(ownership_db, bearer_for, monkeypatch, tmp_path):
 
     from tests.conftest import fixture_review
     fixture_review(project)
+    from backend.services import delivery
+    delivery.admit(pid, 1, None, project)
     launch = AsyncMock()
     monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
     get_fastlane_service.cache_clear()

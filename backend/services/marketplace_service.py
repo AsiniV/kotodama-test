@@ -7,13 +7,14 @@ Implements strict AST-based security analysis to prevent malicious code.
 
 import ast
 import hashlib
+import re
 from pathlib import Path
 from typing import Literal
 from datetime import datetime
 from pydantic import BaseModel, Field
 
 from backend.core import paths
-from backend.services import generated_policy, media_inventory
+from backend.services import generated_policy, media_inventory, release_policy
 from backend.services.generated_policy import ContentHoldError
 
 
@@ -316,6 +317,7 @@ class MarketplaceService:
         self.scanner = GDScriptSecurityScanner()
         self.modules: dict[str, MarketplaceModule] = {}
         self._media: dict[str, str] = {}
+        self._versions: dict[str, tuple[str, str, str, str]] = {}
     
     async def submit_module(
         self,
@@ -329,6 +331,11 @@ class MarketplaceService:
         Returns:
             Tuple of (success, message)
         """
+        if (not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", metadata.module_id)
+                or metadata.author_id != author_id or metadata.is_published
+                or metadata.module_id in self.modules or (self.storage_path / metadata.module_id).exists()
+                or self.storage_path.resolve() != self.storage_path or module_path.resolve() != module_path):
+            return False, "Module unavailable"
         # Validate module structure
         if not module_path.exists():
             return False, "Module path does not exist"
@@ -339,6 +346,7 @@ class MarketplaceService:
         try:
             generated_policy.check(metadata, final=True)
             fingerprint = media_inventory.check(module_path, upload=True)
+            version = self._version(metadata, module_path)
         except ContentHoldError as exc:
             return False, str(exc)
 
@@ -375,7 +383,10 @@ class MarketplaceService:
         
         # Save to storage
         module_storage_path = self.storage_path / metadata.module_id
-        module_storage_path.mkdir(parents=True, exist_ok=True)
+        try:
+            module_storage_path.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            return False, "Module unavailable"
         
         # Copy module files
         import shutil
@@ -388,6 +399,8 @@ class MarketplaceService:
         
         try:
             media_inventory.check(module_storage_path, upload=True, expected=fingerprint)
+            if version != self._version(metadata, module_storage_path):
+                raise ContentHoldError()
         except ContentHoldError as exc:
             return False, str(exc)
 
@@ -397,6 +410,7 @@ class MarketplaceService:
         
         self.modules[metadata.module_id] = module_entry
         self._media[metadata.module_id] = fingerprint
+        self._versions[metadata.module_id] = version
         
         return True, f"Module '{metadata.name}' submitted successfully"
     
@@ -442,9 +456,22 @@ class MarketplaceService:
                     object_name=object_name,
                 )
     
+    @staticmethod
+    def _version(metadata: ModuleMetadata, directory: Path) -> tuple[str, str, str, str]:
+        snapshot = release_policy.snapshot(directory)
+        release_policy.check_revocation(snapshot)
+        return metadata.author_id, metadata.version, snapshot, release_policy.version()
+
     def get_module(self, module_id: str) -> MarketplaceModule | None:
-        """Get module by ID."""
-        return self.modules.get(module_id)
+        """Public metadata never exposes unpublished or unproven revisions."""
+        module = self.modules.get(module_id)
+        if not module or not module.metadata.is_published:
+            return None
+        try:
+            self._check_media(module_id)
+        except ContentHoldError:
+            return None
+        return module
     
     def search_modules(
         self,
@@ -457,8 +484,9 @@ class MarketplaceService:
         """Search marketplace modules."""
         results = []
         
-        for module in self.modules.values():
-            if not module.metadata.is_published:
+        for module_id in self.modules:
+            module = self.get_module(module_id)
+            if not module:
                 continue
             
             # Filter by query
@@ -494,7 +522,9 @@ class MarketplaceService:
         return results
     
     def _check_media(self, module_id: str) -> None:
-        if module_id not in self._media:
+        if (module_id not in self._media or module_id not in self._versions
+                or self._versions[module_id] != self._version(self.modules[module_id].metadata,
+                                                             self.storage_path / module_id)):
             raise ContentHoldError()
         generated_policy.check(self.modules[module_id].metadata, final=True)
         media_inventory.check(self.storage_path / module_id, upload=True, expected=self._media[module_id])

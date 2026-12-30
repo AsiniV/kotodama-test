@@ -179,8 +179,9 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 [x] S03 — Проверка сгенерированного сюжета и IR (DONE)
 [x] S04 — Проверка ассетов и аудио (DONE)
 [x] S05 — Проверка готовой игры до выдачи (DONE)
-[ ] S06 — Next candidate after owner acceptance of S05 (NEXT)
-[ ] S07–S08 — Pending in order before service opening
+[x] S06 — Приватная выдача без исключений (DONE)
+[ ] S07 — Next candidate after owner acceptance of S06 (NEXT)
+[ ] S08 — Pending before service opening
 [ ] S09–S10 — Pending in order
 ```
 
@@ -5839,3 +5840,134 @@ signing, store uploads, MinIO, payments, mail and
 production were not exercised. No material went to an external classifier.
 S06 is the next candidate only after owner acceptance. External release
 remains blocked through acceptance of S08.
+
+## S06 — Приватная выдача без исключений (2026-12-31)
+
+### What landed
+
+BASE `d85c5369b65fc2f972d0b612e78ea1f93fb68ff4` includes the S05 merge
+in #152. A probe on BASE reused one game's ticket on a second project of
+the same owner, recovered a stale URL from admin status and found no cache
+directive on Web ZIP. [Selected results](tests/generation/artifacts/s06/verification.txt)
+record the comparison and the isolated runs.
+
+A private signed grant binds the project, SQL owner and run to the S05
+source digest, policy, optional cover and a fresh revision. Settlement writes
+the binding under the existing lease. The committed SQL state selects the
+current run or an explicitly pinned rollback. Delivery checks the grant,
+the current signed evidence and the exact files. It rechecks owner, run,
+account activity and grant after preparing private responses. A permanent
+withdrawal by source digest also closes identical copies across runs.
+No game, save or export is deleted by quarantine or withdrawal.
+
+Playback cookies expire at the earlier of the bearer expiry and 900 seconds.
+They bind one owner, project, job, grant revision and export proof. Every
+GET and HEAD rechecks access. The save adapter can exchange a current
+ticket for an approved pinned release without inheriting the save nonce.
+A previously issued broad cookie cannot be used. The preview proxy has
+no export volume, static alias or response cache. Private responses use
+`private, no-store`, including redirects and denials.
+
+Status and history project known metrics and filter stale diagnostic links.
+Non-owner administrators retain operational status without private files.
+Preview, covers, download actions, Web ZIP, source, APK, metadata, exports,
+mobile handoff and opt-in floor pages require the applicable grant.
+Entitlements still apply. Web ZIP is built from checked bytes. Module
+staging is owner-scoped under `test_modules/<user-id>/<module-id>`.
+Only explicitly published, unchanged, checked revisions expose catalog
+metadata. The existing marketplace download is a counter, with no archive.
+MinIO build keys are unique and private. Raw object signing is disabled
+for every bucket. Compose publishes neither MinIO port.
+
+### Files touched
+
+- `backend/services/{delivery,delivery_review,release_policy,export_service,minio_service,marketplace_service}.py`
+  and `backend/services/godot_v3/floor_pack.{py,js}`
+- `backend/api/{ownership,preview,generation,export,marketplace}.py`,
+  `backend/core/config.py`, `backend/main.py`, `docker-compose.yml` and `docker/nginx/preview.conf`
+- [Offline controls](tests/generation/test_delivery.py),
+  [PostgreSQL and restore](tests/generation/delivery_live.py),
+  [Web and proxy](tests/generation/release_live.py),
+  [MinIO](tests/generation/storage_live.py) and the evidence file above
+- Ownership, status, preview and Fastlane tests plus release, floor,
+  style, budget, save, first-person, projectile and SFX fixtures under
+  `tests/`, `tests/generation/` and `tests/live/`. Also `Makefile` and this log.
+
+### Verification commands
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' unshare -Urn make verify-offline`
+returned 0 with no external network, Godot, GPU, models or real payments.
+Full pytest reported 2,641 passed with one skip at
+`tests/test_orchestration_persistence.py:529`. Make clears the live DSN.
+That checkpoint round trip passed separately on private PostgreSQL.
+All 11 agent checks and all eight Node groups passed. The existing
+`test-generation-integration` includes nine S06 cases. Earlier iterations
+caught missing fixture grants and a metric and repair diagnostic regression.
+A run during concurrent live work returned 403 on one safe prompt. All 48
+standard-only tests passed separately and the complete rerun passed.
+No policy, threshold or control result was changed.
+
+`unshare -Ucn make test-scene-policy-live test-durable-generation-live`
+passed 21 and 26 cases on isolated PostgreSQL 16.2 with pgvector. These
+included a real dump and restore, cancellation, contention, retry, an
+ownership change during ZIP preparation, rollback and late delivery.
+The PostgreSQL cases used scripted rendering and providers.
+
+`make test-release-live` passed three cases on private loopback. A real
+Godot 4.3 worker exported a safe game. Chromium 161 played it through
+FastAPI, restored the save and completed the reward exchange. Missing
+evidence required a closed recheck and a new cookie. Restoring evidence
+after withdrawal did not reopen delivery. nginx 1.30.5 forwarded requests
+for a small fixture to FastAPI and returned 404 on stale GET and HEAD.
+MinIO denied anonymous reads, retained the withdrawn object and rejected
+an expired test signature. `make test-ir3-pck-live` passed separately
+with a local fixture server. Ruff passed on the new modules and cases.
+Mypy passed on both new services with `--follow-imports=silent`.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The combined preview GET/HEAD route still produces a duplicate OpenAPI
+operation ID warning. Strict mypy on the existing ownership and preview
+routes still reports legacy ORM column typing and untyped helpers
+(20 diagnostics in this check, 21 at BASE). Google Play upload and
+marketplace download remain simulations.
+
+### Remaining work
+
+Keep `DELIVERY_STATE_ROOT` private, shared by every API process and on
+independent persistent storage. Compose supplies the `delivery_state`
+volume. Native development defaults to `WORKSPACE_ROOT/.delivery-state`.
+Exclude it from game restores. Back it up separately and reconcile all
+withdrawals before reopening after disaster recovery. A simultaneous
+rollback of the denial ledger, keys and server code is outside this guard.
+Keep ingress closed during such recovery. Never roll back to a reader
+that ignores the ledger. Missing grants fail closed.
+
+For old versions, run `python -m backend.services.delivery_review recheck PROJECT`
+on the private worker network, adding `--run RUN` for current or pinned jobs.
+Only use `--ir` and `--plan` for trusted local archives when the old 2D
+record needs them. The tool holds the version during the check. Unsupported,
+incomplete or interrupted reviews need operator review and retry. A source
+approval cannot certify an unproven historical binary. Re-export from the
+approved source. Unassigned games stay private pending owner recovery.
+Use `python -m backend.services.delivery_review revoke SNAPSHOT_SHA256`
+for permanent withdrawal. The digest covers identical source trees,
+including other owners' identical copies. The commands have no public
+endpoint. No customer inventory was accessed or migrated.
+
+Previously independent object URLs can outlive an application withdrawal.
+The remaining time is the positive part of signing time plus signed lifetime
+minus current time. MinIO SDK signatures allow up to 604,800 seconds.
+The former helper's nominal 3,600 seconds cannot establish actual issuance.
+A five-second test signature still worked on loopback just after withdrawal
+and failed after expiry. Audit existing ingress, anonymous policies and
+signing credentials before opening. Block direct access and invalidate
+old credentials or wait for confirmed expiry. Purge old proxy and CDN
+caches. In-flight responses, previously cached bytes, installed games
+and downloaded copies cannot be recalled remotely.
+
+The Studio shell and plan were fixtures. No full Compose deployment,
+external classifier, live model, physical GPU, real mobile signing,
+store upload, payment, mail or production access was used. S07 is the
+next candidate after owner acceptance. External release remains blocked
+through acceptance of S08.

@@ -182,9 +182,12 @@ async def test_store_upload_uses_checked_bytes(golden_game, offline_renderer, tm
         return True, "simulated"
 
     monkeypatch.setattr(service, "_send_ipa", simulate)
-    assert not (await service.upload_to_app_store(file, "sample"))[0]
+    from backend.services import delivery
     digest = await policy.review(project, ir)
+    delivery.admit("sample", 1, None, project)
+    grant = delivery.require("sample", 1, None)
+    assert not (await service.upload_to_app_store(file, "sample", grant))[0]
     policy.bind_export(file, file, project, project, "ios", engine="fastlane", expected=digest)
-    assert (await service.upload_to_app_store(file, "sample"))[0]
-    assert not (await service.upload_to_app_store(file, "sample"))[0]
+    assert (await service.upload_to_app_store(file, "sample", grant))[0]
+    assert not (await service.upload_to_app_store(file, "sample", grant))[0]
     assert len(copied) == 1 and not copied[0].exists()

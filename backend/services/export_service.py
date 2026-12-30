@@ -26,7 +26,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from backend.core import paths
-from backend.services import godot_dispatch, media_inventory, release_policy
+from backend.services import delivery, godot_dispatch, media_inventory, release_policy
 from backend.services.progress_service import get_progress_service
 from backend.services.stage_eta import RunTiming
 from backend.services.web_build import (
@@ -50,6 +50,7 @@ class ExportPreset(BaseModel):
 
 class ExportConfig(BaseModel):
     """Configuration for a single export job."""
+    grant: delivery.Grant | None = Field(default=None, exclude=True)
     project_path: Path
     output_path: Path
     preset_name: str
@@ -206,8 +207,11 @@ class GodotExportService:
         staging.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory() as source, TemporaryDirectory(dir=staging) as temporary:
             project = Path(source) / "project"
+            if config.grant:
+                config.grant.check()
             await asyncio.to_thread(godot_dispatch.copy_project, config.project_path.absolute(), project)
-            approval = await asyncio.to_thread(release_policy.require_source, project)
+            approval = await asyncio.to_thread(release_policy.require_source, project,
+                                               config.grant.snapshot if config.grant else None)
             preset = project / "export_presets.cfg"
             add_preset = web and not preset.exists()
             if add_preset:  # Workspaces generated before phase 18.
@@ -244,6 +248,8 @@ class GodotExportService:
                 release_policy.bind_export, entry, output, project, config.project_path, config.platform,
                 engine=result["version"], expected=approval["snapshot"],
             )
+            if config.grant:
+                config.grant.check()
             output.parent.parent.mkdir(parents=True, exist_ok=True)
             if not output.parent.exists():
                 build.rename(output.parent)
@@ -446,6 +452,7 @@ class FastlaneExportService:
         output_path: Path,
         fastfile: str,
         settings: dict[str, str],
+        grant: delivery.Grant,
         workspace: str | None = None,
     ) -> tuple[bool, str]:
         ext = "apk" if platform == "android" else "ipa"
@@ -456,6 +463,7 @@ class FastlaneExportService:
                     or output.is_relative_to(source) or output.suffix != f".{ext}"):
                 raise ValueError(f"Invalid {ext.upper()} export path")
 
+            grant.check()
             # A private sibling of the Git workspace, outside the served exports tree.
             # Keeping it on the workspace volume lets us publish by atomic rename.
             with TemporaryDirectory(prefix=".fastlane-", dir=paths.workspace_root()) as temporary:
@@ -468,7 +476,8 @@ class FastlaneExportService:
                     await asyncio.gather(copy, return_exceptions=True)
                     raise
 
-                approval = await asyncio.to_thread(release_policy.require_source, project)
+                grant.check()
+                approval = await asyncio.to_thread(release_policy.require_source, project, grant.snapshot)
                 lane = project / "fastlane" / "Fastfile"
                 lane.parent.mkdir(exist_ok=True)
                 lane.unlink(missing_ok=True)
@@ -505,6 +514,7 @@ class FastlaneExportService:
                     release_policy.bind_export, artifact, output, source, source, platform,
                     engine="fastlane", expected=approval["snapshot"],
                 )
+                grant.check()
                 artifact.replace(output)
                 return True, f"{ext.upper()} built successfully"
         except Exception as exc:
@@ -514,6 +524,7 @@ class FastlaneExportService:
         self,
         project_path: Path,
         output_path: Path,
+        grant: delivery.Grant,
         version_code: int,
         version_name: str,
     ) -> tuple[bool, str]:
@@ -555,12 +566,13 @@ end
             "KOTODAMA_KEYSTORE_PASSWORD": self.keystore_password,
             "KOTODAMA_KEY_ALIAS": self.key_alias,
             "KOTODAMA_KEY_PASSWORD": self.key_password,
-        })
+        }, grant)
 
     async def build_ios_ipa(
         self,
         project_path: Path,
         output_path: Path,
+        grant: delivery.Grant,
         scheme: str,
         workspace: str | None = None,
     ) -> tuple[bool, str]:
@@ -610,16 +622,19 @@ end
         return await self._build_mobile("ios", project_path, output_path, fastfile_content, {
             "KOTODAMA_IOS_SCHEME": scheme,
             "KOTODAMA_APPLE_ID": self.apple_id,
-        }, workspace)
+        }, grant, workspace)
 
     async def upload_to_play_store(
         self,
         apk_path: Path,
         package_name: str,
+        grant: delivery.Grant,
         track: Literal["internal", "alpha", "beta", "production"] = "internal",
     ) -> tuple[bool, str]:
         """Upload APK to Google Play Store."""
-        if not await asyncio.to_thread(release_policy.approved, apk_path):
+        try:
+            await asyncio.to_thread(grant.files, apk_path, "android")
+        except release_policy.ContentHoldError:
             return False, str(release_policy.ContentHoldError())
         # Implementation would use Google Play Developer API
         # For now, return placeholder
@@ -629,6 +644,7 @@ end
         self,
         ipa_path: Path,
         bundle_id: str,
+        grant: delivery.Grant,
     ) -> tuple[bool, str]:
         """Upload IPA to Apple App Store."""
         if not self.apple_id:
@@ -636,12 +652,16 @@ end
         
         # Never pass a mutable project path to the uploader.
         try:
-            files = await asyncio.to_thread(release_policy.verified_files, ipa_path, take=ipa_path.name)
+            files = await asyncio.to_thread(grant.files, ipa_path, "ios", take=ipa_path.name)
         except release_policy.ContentHoldError as exc:
             return False, str(exc)
         with TemporaryDirectory() as folder:
             checked = Path(folder) / ipa_path.name
             await asyncio.to_thread(checked.write_bytes, files[ipa_path.name])
+            try:
+                grant.check()
+            except release_policy.ContentHoldError as exc:
+                return False, str(exc)
             return await self._send_ipa(checked)
 
     async def _send_ipa(self, ipa_path: Path) -> tuple[bool, str]:

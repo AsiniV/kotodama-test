@@ -238,6 +238,8 @@ async def preview(project, pid, bearer_for, monkeypatch):
     """Real worker export, owner preview and a private, gesture-gated Chromium output."""
     pw = pytest.importorskip("playwright.async_api", reason="Install Playwright and Chromium")
     html = paths.project_exports(pid, 1) / str(uuid4()) / "index.html"
+    from backend.services import delivery
+    delivery.admit(pid, 1, None, project)
     result = await GodotExportService().export_project(
         ExportConfig(project_path=project, output_path=html, platform="web", preset_name="Web")
     )

@@ -1,4 +1,4 @@
-"""S05. Real isolated renderer, owner playback and combat. Only the plan and Studio shell are fixtures."""
+"""S05/S06 release battle with fixture plan and Studio shell, plus nginx with a safe test bundle."""
 import asyncio
 import os
 import shutil
@@ -98,3 +98,82 @@ async def test_release_battle(ownership_db, bearer_for, prepare_generation, monk
             assert (await api.head(url)).status_code == 200
         assert (await api.post(preview)).status_code == 200
         print("Restored byte-identical release after four independent holds")
+
+        # S06. Exercise a closed recheck on an old, still-proven Web export whose
+        # source report is lost. No old cookie can inherit the replacement grant.
+        from backend.services import delivery, delivery_review
+
+        async with httpx.AsyncClient(base_url=origin, trust_env=False, timeout=60) as viewer:
+            old = (await viewer.post(preview, headers=bearer_for(1))).json()["preview_url"]
+            assert (await viewer.get(old)).status_code == 200
+            for other in (2, 3):
+                assert (await viewer.get(old, headers=bearer_for(other))).status_code == 404
+                assert (await viewer.get(download, headers=bearer_for(other))).status_code == 404
+            (policy._private() / report["snapshot"]).unlink()
+            assert (await viewer.get(old)).status_code == 404
+            await delivery_review.recheck(pid, pid)
+            assert (await viewer.get(old)).status_code == 404
+            assert (await viewer.post(preview, headers=bearer_for(1))).status_code == 200
+            assert (await viewer.get(old)).status_code == 200
+            prior = (policy._private() / report["snapshot"]).read_bytes()
+            delivery.revoke(report["snapshot"])
+            (policy._private() / report["snapshot"]).write_bytes(prior)
+            assert (await viewer.head(old)).status_code == (await viewer.get(old)).status_code == 404
+            assert (await api.post(preview)).status_code == (await api.get(download)).status_code == 501
+            assert pck.exists() and source.is_dir()
+            print("Closed recheck replaced the ticket. Restored evidence could not undo withdrawal.")
+
+
+@pytest.mark.skipif(not shutil.which("nginx"), reason="Requires a local nginx binary")
+async def test_proxy_withdrawal(ownership_db, bearer_for, monkeypatch, tmp_path):
+    """Real nginx with the checked-in server block. Only listen and upstream addresses change."""
+    import socket
+    from uuid import uuid4
+
+    from backend.core import paths
+    from backend.models.schemas import Project
+    from backend.services import delivery
+    from tests.test_preview_serving import publish
+
+    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path / "workspace")
+    pid = str(uuid4())
+    async with ownership_db.begin() as db:
+        db.add(Project(id=pid, name="Forest", user_id=1))
+    entry = publish(paths.project_exports(pid, 1))
+    async with server(monkeypatch) as origin, httpx.AsyncClient(trust_env=False) as api:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            listen = f"127.0.0.1:{sock.getsockname()[1]}"
+        server_block = (paths.REPO_ROOT / "docker/nginx/preview.conf").read_text()
+        server_block = server_block.replace("listen 8084", f"listen {listen}").replace("http://backend:8000", origin)
+        config = tmp_path / "nginx.conf"
+        config.write_text(
+            "daemon off; master_process off; pid nginx.pid; error_log stderr; events {} "
+            "http { access_log off; client_body_temp_path body; proxy_temp_path proxy; "
+            "fastcgi_temp_path fastcgi; uwsgi_temp_path uwsgi; scgi_temp_path scgi; " + server_block + "}"
+        )
+        proxy = await asyncio.create_subprocess_exec(shutil.which("nginx"), "-p", str(tmp_path),
+                                                     "-c", str(config), "-e", "stderr")
+        try:
+            async with asyncio.timeout(10):
+                while True:
+                    assert proxy.returncode is None
+                    try:
+                        assert (await api.get(f"http://{listen}/exports/{pid}")).status_code == 404
+                        break
+                    except httpx.ConnectError:
+                        await asyncio.sleep(.05)
+            ticket = await api.post(f"{origin}/api/v1/generation/{pid}/preview", headers=bearer_for(1))
+            asset = ticket.json()["preview_url"].replace(origin, f"http://{listen}").replace(".html", ".pck")
+            response = await api.get(asset)
+            assert response.content == entry.with_suffix(".pck").read_bytes()
+            assert "no-store" in response.headers["cache-control"]
+            delivery.revoke(delivery.require(pid, 1, None).snapshot)
+            for verb in ("GET", "HEAD"):
+                response = await api.request(verb, asset, headers={"Range": "bytes=0-8", "If-None-Match": "*"})
+                assert response.status_code == 404 and "no-store" in response.headers["cache-control"]
+            print("nginx direct exports 404, owner PCK 200, stale GET and HEAD 404 with no-store")
+        finally:
+            if proxy.returncode is None:
+                proxy.terminate()
+            await proxy.wait()

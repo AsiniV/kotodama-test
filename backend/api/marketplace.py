@@ -8,9 +8,11 @@ Endpoints for module marketplace operations:
 - Publish module
 """
 
+import re
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
-from pathlib import Path
 from typing import Optional
 
 from backend.api.content import require_standard
@@ -55,16 +57,18 @@ class SearchModulesResponse(BaseModel):
 @router.post("/submit", response_model=SubmitModuleResponse)
 async def submit_module(
     request: SubmitModuleRequest,
+    user: CurrentUser,
     user_id: str = Query(..., description="Author ID"),
     service: MarketplaceService = Depends(get_marketplace_service),
 ):
     """Submit a module to the marketplace."""
     await require_standard(request.model_dump())
-    # In production, module_path would come from file upload
-    # For now, we simulate with a test module path under the workspace root
-    module_path = paths.workspace_root() / "test_modules" / request.module_id
+    if user_id != str(user.id) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", request.module_id):
+        raise HTTPException(404, "Module not found")
+    # Only private, owner-scoped staging is eligible. Old unassigned folders stay private.
+    module_path = paths.workspace_root() / "test_modules" / str(user.id) / request.module_id
     
-    if not module_path.exists():
+    if module_path.resolve() != module_path or not module_path.is_dir():
         raise HTTPException(status_code=400, detail="Module path does not exist")
     
     metadata = ModuleMetadata(
@@ -144,24 +148,30 @@ async def get_module(
     return {
         "metadata": module.metadata.model_dump(),
         "files": module.files,
-        "assets": [a.model_dump() for a in module.assets],
+        "assets": [a.model_dump() | {"asset_path": Path(a.asset_path).name} for a in module.assets],
         "security_scan": {
             "passed": module.security_scan.passed,
             "violations_count": len(module.security_scan.violations),
-            "warnings": module.security_scan.warnings,
+            "warnings": ["Scan warning" for _ in module.security_scan.warnings],
         },
-        "plagiarism_checks": [p.model_dump() for p in module.plagiarism_checks],
+        "plagiarism_checks": [
+            p.model_dump() | {"asset_path": Path(p.asset_path).name, "matching_assets": []}
+            for p in module.plagiarism_checks
+        ],
     }
 
 
 @router.post("/{module_id}/publish")
 async def publish_module(
     module_id: str,
+    user: CurrentUser,
     user_id: str = Query(..., description="Author ID"),
     service: MarketplaceService = Depends(get_marketplace_service),
 ):
     """Publish a module to the marketplace."""
-    success, message = await service.publish_module(module_id, user_id)
+    if user_id != str(user.id):
+        raise HTTPException(404, "Module not found")
+    success, message = await service.publish_module(module_id, str(user.id))
     
     if not success:
         raise HTTPException(status_code=400, detail=message)

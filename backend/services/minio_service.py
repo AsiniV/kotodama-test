@@ -6,12 +6,12 @@ import io
 import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from datetime import datetime
+from uuid import uuid4
 from typing import Optional
 from minio import Minio
 from minio.error import S3Error
 from backend.core.config import get_settings
-from backend.services import media_policy
+from backend.services import delivery, media_policy
 from backend.services.generated_policy import ContentHoldError
 
 settings = get_settings()
@@ -156,7 +156,9 @@ class MinIOService:
         self._review_asset(destination_path, object_name, self._MIME.get(suffix, ""))
         return destination_path
 
-    async def upload_build(self, file_path: Path, project_id: str, build_type: str = "web") -> str:
+    async def upload_build(
+        self, file_path: Path, project_id: str, build_type: str = "web", *, grant: delivery.Grant | None = None,
+    ) -> str:
         """
         Upload a game build to MinIO.
         
@@ -168,19 +170,23 @@ class MinIOService:
         Returns:
             URL/path to the uploaded build
         """
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        object_name = f"builds/{project_id}/{build_type}_{timestamp}.zip"
-        
         from zipfile import ZipFile
 
-        from backend.services import release_policy
+        from backend.core import paths
 
-        files = release_policy.verified_files(file_path, everything=True)
+        if (not grant or grant.project != project_id
+                or not file_path.is_relative_to(paths.project_exports(project_id, grant.owner))):
+            raise ContentHoldError()
+        platform = {"apk": "android", "ipa": "ios"}.get(build_type, build_type)
+        files = grant.files(file_path, platform, everything=True)
+        # Never overwrite an object still addressable by a legacy signature.
+        object_name = f"private/{grant.owner}/{project_id}/{grant.snapshot}/{uuid4()}.zip"
         archive = io.BytesIO()
         with ZipFile(archive, "w") as bundle:
             for name, data in files.items():
                 bundle.writestr(name, data)
         archive.seek(0)
+        grant.check()
         try:
             self.client.put_object(
                 bucket_name=self.builds_bucket,
@@ -198,33 +204,9 @@ class MinIOService:
             raise
     
     async def get_presigned_url(self, object_name: str, bucket: Optional[str] = None, expires: int = 3600) -> str:
-        """
-        Generate a presigned URL for temporary access to an object.
-        
-        Args:
-            object_name: Object name in bucket
-            bucket: Bucket name (defaults to assets bucket)
-            expires: URL expiration time in seconds
-            
-        Returns:
-            Presigned URL string
-        """
-        bucket_name = bucket or self.assets_bucket
-        if bucket_name == self.builds_bucket:
-            # A mutable object URL could outlive both the review and the policy.
-            raise ContentHoldError()
-        
-        try:
-            url = self.client.presigned_get_object(
-                bucket_name=bucket_name,
-                object_name=object_name,
-                expires=datetime.timedelta(seconds=expires)
-            )
-            return url
-        except S3Error as e:
-            logger.error(f"Failed to generate presigned URL: {e}")
-            raise
-    
+        """No direct object capability can recheck ownership, policy and withdrawal on GET."""
+        raise ContentHoldError()
+
     async def list_assets(self, prefix: str = "assets/") -> list[str]:
         """
         List all assets with a given prefix.
