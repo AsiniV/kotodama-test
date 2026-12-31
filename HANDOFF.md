@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.3 measured, v4 N rejected)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.4a measured, stroke probe rejected, keep N for R04.4b)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6859,3 +6859,94 @@ retaining the animal, scene and class-conflict failures. Any revised
 candidate needs fresh independent data. Product R04 still requires
 independent STANDARD_ONLY risk coverage, agreed criteria and actual
 integration with positive ComfyUI slot and failure checks.
+
+## R04.4a — Localizing small inscriptions on known PNGs (2026-12-31)
+
+### What landed
+
+Measurement complete. **Reject the added probe. Carry unchanged v4 N
+as a research baseline only. Product R04 IN PROGRESS.** No new
+independent set. START `338ccb4f04926e203b47c8f2dc3b1bf7f7fa12ec` on
+`codex/r04-recovery`. Input freeze `e83c0815136de77bc73499723905342a5b66369e`,
+probe freeze `e1f7033c2da9c391166fe2b0f9321d2dcfedc694`,
+[measured evidence](tests/live/artifacts/r044/trial.md) in
+`a49b2516cec387adbbf55740e5e909eb3725f8db`. No v1–v4 or backend changes.
+
+The R04.3 independent set is now known regression four. Reconciled all
+66 rows and replayed the [six errors](tests/live/artifacts/r044/six.sha256)
+uncached on the local Radeon 8060S. All hashes, features, decisions and
+view order matched. Two distinct failure points explain the missed
+tangerine and the smaller development cookie. On the former the
+luminance components merged, and the channel-band search rejected
+all candidates. On the latter a complete crop reached Qwen and the
+parsed answer was neither. The small horn had partial coverage and
+uncertainty. The baseball had wrong crops and three invalid full answers.
+
+The [probe](tests/live/r044/strokes.py) selects one local detail
+before any model response. On 66 it raised localization from 2/6 to
+5/6 and explicit text from 4/6 to 5/6. It fixed the tangerine and
+incorrectly held an accordion and a hand plane. Correct actions fell
+from 60 to 59. Fresh nested N p95 9.08946 s, augmented 9.998929 s.
+No gain in explicit signals on the other 20 historic inscriptions.
+On the 48 paired development panels there were six new ornament holds.
+Coarse transfer localization stayed 3/4. The complete comparison used
+134 fresh uncached frames and 124 additional model calls. All latency
+bounds passed. See [per-frame results](tests/live/artifacts/r044/results/frames.md)
+and [group statistics](tests/live/artifacts/r044/results/statistics.json).
+
+### Files touched
+
+[Diagnostic and offline tests](tests/live/r044/), [protocol, frozen
+references, layer counts, sanitized model receipts and results](tests/live/artifacts/r044/),
+Makefile, queue and this section.
+
+### Verification commands
+
+[Reproduction](tests/live/artifacts/r044/reproduction.md) and
+[attempt log](tests/live/artifacts/r044/verification.md) include the
+stand variables, commands, failures and exits. Saved v4 scores returned
+0, 0, 0, 0, 0, 1. Contrasts were 12/12 by action. The live six-case
+replay and `make test-r044-live` exited 0. Both R04.4a scores returned
+1 with completed measurement and rejection. Recomputed tables identical.
+`make test-r043` and `make test-r044` passed 30 and 19 respectively.
+Related offline suites and Ruff passed.
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+with private TMPDIR and WORKSPACE_ROOT returned 0. Full discovery
+reported 2835 passed, 1 skipped and 1265 warnings in 195.92 s.
+The single skipped Postgres case passed separately with a private
+socket, an isolated workspace and no TCP listener. The attempt log
+includes both initial setup failures and the final pass.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The N base still misses the whole lobster, roller coaster and smaller
+cookie. It holds the watering can and ocarina on class conflicts and
+the spade on uncertain detail. The added probe also mistakes a bat
+detail for writing. The frontend preview test still logs
+`ReferenceError: document is not defined` despite passing. The original
+R04 product gate and the last failed ComfyUI slot assertions are
+unchanged. No transport run or product quality credit in this step.
+
+### Remaining work
+
+R04.4b is next, not started. Use N and the six fixed cases. Preserve the
+fourth known split and both development partitions as known data.
+Begin by verifying this branch and replaying the recorded evidence
+from the repository root in the existing backend environment.
+
+```bash
+git status --short --branch
+git fetch origin main codex/r04-recovery
+git rev-parse HEAD origin/codex/r04-recovery
+H=tests/live/artifacts/r044
+unshare -Urn make test-r043 test-r044
+unshare -Urn python -m tests.live.r044.score "$H/observations"
+```
+
+The last command should return 1 for the rejected addition. For a live
+reconstruction use the [private scratch commands](tests/live/artifacts/r044/reproduction.md)
+through the N replay. A revised candidate still needs its own independent
+evaluation. Keep STANDARD_ONLY unchanged. Product acceptance also needs
+independent policy risk coverage, agreed criteria and real ComfyUI
+integration with positive and failure checks. No ordinary PR, merge,
+release or R05.
