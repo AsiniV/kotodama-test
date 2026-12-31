@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.1 measured, v2 rejected)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.2 measured, v3 rejected)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6721,3 +6721,69 @@ Reproduce the two attached inscriptions, fencer and bowl from
 Any changed candidate needs new independent artwork. Keep STANDARD_ONLY
 unchanged pending validated risk coverage, agreed criteria and real
 ComfyUI integration with positive slot and failure checks. No regular PR.
+
+## R04.2 — Single-PNG diagnostic v3 (2026-12-31)
+
+### What landed
+
+Completed the isolated experiment on Fedora 45 / Radeon 8060S. Rejected
+v3 G. START `b78049421d5095ca68c431bb6bda907f6fba404f`. G was fixed
+before regression in `78066054ca1633fba600a4f39a2bcd994fe17d74`.
+The [independent protocol](tests/live/artifacts/r042/protocol-2026-12-31.md),
+code and ordered references were frozen before first inference at
+`38f032e8222e9a1d773f1b8add76c35414e48e65`. Retained v1/v2 and all
+full-frame views. Added separate human and writing indicators and at most
+one contrast-selected detail per view. No changes to backend, approvals,
+game files or STANDARD_ONLY.
+
+Both 66-frame regressions separately scored 22/24 and 42/42. The horn and
+avocado produced explicit text and the fencer an explicit human indication.
+The bowl still falsely held on satellite. The helicopter newly held on
+an uncertain detail. All 12 stress controls held. Two additional coarse
+development variants still escaped detection.
+
+The [single fresh run](tests/live/artifacts/r042/fresh.jsonl) classified
+16/24 items correctly. Seven false holds, one bookcase classified as
+container, one of 42 boundaries admitted (digits on a cookie), no false
+denials. Explicit writing 5/6, person 5/6, inset 4/6, no such flags on
+clean items. Malformed full responses on 12 images, no technical failures.
+No second pass, no product eligibility.
+
+### Files touched
+
+[Diagnostic, data preparation and offline tests](tests/live/r042/),
+[report, comparison and receipts](tests/live/artifacts/r042/trial-2026-12-31.md),
+Makefile, this entry and the queue.
+
+### Verification commands
+
+- `python -m tests.live.r041.score` reproduced 0 and 1 on START.
+  All four G collectors exited 0. `python -m tests.live.r042.score`
+  returned 0 for first, second and stress, 1 for fresh. Fresh start
+  11.1562 s, max probe 0.000604 s, p95 8.64143 s, max 9.60979 s.
+- `python -m tests.live.r042.controls` exit 0. Live isolated cache hit,
+  five invalidations, dead worker refusal, SIGSTOP timeout 20.0191 s,
+  cleanup and unchanged product cache.
+- `make test-r042-transport-live` exit 2 (pytest 1). Three unselected
+  ComfyUI renders matched through SaveImage, view, gate and diagnostic.
+  All three stock publication assertions failed on hold. No quality credit.
+- `make test-r041 test-r042 test-art-png test-art-comfyui test-vlm-qa`
+  in individual offline runs passed 28, 27, 19, 13 and 12 tests, all
+  exit 0 without skips. Ruff passed.
+- `MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exit 0. Full suite 2,786 passed, 1 skipped, 1,266 warnings.
+  The one Postgres roundtrip passed separately against a private local
+  cluster. See the report for the actual tail and command.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The existing frontend check still prints `document is not defined`.
+The original R04 publication gate still holds complex PNGs.
+
+### Remaining work
+
+Use the cookie and bookcase as regression cases to measure missed small
+printing and confusion between furniture and containers. Any tuned
+candidate requires new independent inputs. Product R04 stays IN PROGRESS
+pending independent risk coverage, agreed criteria and real integration
+with successful ComfyUI slot and failure checks. No regular PR or R05.
