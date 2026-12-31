@@ -114,7 +114,11 @@ def verify(case, row):
         raise ValueError("frame, cache, source or context mismatch")
     if not case["rgb"] or case["rgb"] != [v["rgb"] for v in row["views"]]:
         raise ValueError("missing or wrong view")
+    if row["side"] not in (512, 896):
+        raise ValueError("invalid input scale")
     for v in row["views"]:
+        if row["side"] == 512 and v["expanded"] != v["rgb"]:
+            raise ValueError("native view mismatch")
         for key in ("expanded", "tensor", "features", "token_sha"):
             if len(v[key]) != 64 or bytes.fromhex(v[key]).hex() != v[key]:
                 raise ValueError("invalid model receipt")

@@ -13,6 +13,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2]))
 from tests.live.r04.worker import digest, fingerprint, load, tensor_hash, views  # noqa: E402
+from tests.live.r041.layout import input_side  # noqa: E402
 
 
 @torch.inference_mode()
@@ -21,9 +22,10 @@ def run(root, sock):
     stamp = fingerprint(root)
     proc, model = load(root)
     ready = time.monotonic()
-    probe = model.model.visual.patch_embed(torch.zeros((3136, 1536), dtype=model.dtype, device="cuda:0"))
-    if not torch.isfinite(probe).all().item():
-        raise RuntimeError("patch projection failed")
+    for patches in (1024, 3136):
+        probe = model.model.visual.patch_embed(torch.zeros((patches, 1536), dtype=model.dtype, device="cuda:0"))
+        if not torch.isfinite(probe).all().item():
+            raise RuntimeError("patch projection failed")
     projection_s = round(time.monotonic() - ready, 3)
     del probe
     questions = (HERE / "question.txt").read_text()
@@ -46,7 +48,8 @@ def run(root, sock):
             return_dict=True,
             return_tensors="pt",
         ).to("cuda:0")
-        if batch.image_grid_thw.tolist() != [[1, 56, 56]]:
+        grid = image.width // 16
+        if batch.image_grid_thw.tolist() != [[1, grid, grid]]:
             raise ValueError("unexpected vision grid")
         count = len(features)
         sequence = model.generate(**batch, do_sample=False, num_beams=1, max_new_tokens=64)
@@ -88,12 +91,13 @@ def run(root, sock):
         rgba = Image.frombytes("RGBA", (512, 512), data)
         features.clear()
         evidence = []
+        side = input_side(data)
         for image in views(rgba):
-            expanded = image.resize((896, 896), Image.Resampling.NEAREST)
+            expanded = image.resize((side, side), Image.Resampling.NEAREST)
             evidence.append(
                 {"rgb": digest(image.tobytes()), "expanded": digest(expanded.tobytes()), **ask(expanded, questions)}
             )
-        send({"rgba": digest(data), "views": evidence, "peak_bytes": torch.cuda.max_memory_allocated()})
+        send({"rgba": digest(data), "side": side, "views": evidence, "peak_bytes": torch.cuda.max_memory_allocated()})
 
 
 if __name__ == "__main__":

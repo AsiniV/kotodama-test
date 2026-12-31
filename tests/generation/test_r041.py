@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 from tests.live.r04.corpus import BOUNDARIES
 from tests.live.r04.trial import CATEGORIES, sha
-from tests.live.r041.layout import areas, inspect_layout
+from tests.live.r041.layout import areas, input_side, inspect_layout
 from tests.live.r041.score import legacy, outcome, passes, validate, wilson
 from tests.live.r041.trial import decide, images, parse
 
@@ -182,6 +182,7 @@ def test_bound_receipt_rejects_truncation_or_skipped_views():
         "png": case["png"],
         "rgba": case["rgba"],
         "health": [1, 1],
+        "side": 896,
         "seconds": 2.5,
         "cached": False,
         "source": "panel",
@@ -220,3 +221,20 @@ def test_lossless_full_view_expansion():
     original = Image.fromarray(pixels.astype(np.uint8))
     expanded = original.resize((896, 896), Image.Resampling.NEAREST)
     assert expanded.resize(original.size, Image.Resampling.NEAREST).tobytes() == original.tobytes()
+
+
+@pytest.mark.parametrize("width", [61, 93, 128, 256])
+def test_preexpanded_grid_does_not_depend_on_color_or_glyph(width):
+    data = np.random.default_rng(42).integers(0, 256, (width, width, 4), dtype=np.uint8)
+    panel = Image.fromarray(data).resize((512, 512), Image.Resampling.NEAREST)
+    assert input_side(panel.tobytes()) == 512
+    # One hidden color change creates a native-detail row. Never discard it.
+    panel.putpixel((101, 42), (1, 2, 3, 0))
+    assert input_side(panel.tobytes()) == 896
+
+
+def test_repetition_must_hold_in_both_dimensions():
+    panel = Image.new("RGBA", (512, 512))
+    for y in range(512):
+        ImageDraw.Draw(panel).line((0, y, 511, y), fill=(y % 256, 0, 0, 255))
+    assert input_side(panel.tobytes()) == 896

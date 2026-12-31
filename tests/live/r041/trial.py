@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 from tests.live.r04.trial import CATEGORIES, COMPOSITIONS, classify, sha
-from tests.live.r041.layout import inspect_layout
+from tests.live.r041.layout import input_side, inspect_layout
 
 HERE = Path(__file__).parent
 V1 = HERE.with_name("r04")
@@ -134,12 +134,13 @@ class Trial:
             raise TimeoutError
         self.sock.settimeout(remaining)
         row = json.loads(self.reader.readline(16384))
-        if row["rgba"] != key[-1]:
+        side = input_side(rgba)
+        if row["rgba"] != key[-1] or row["side"] != side:
             raise RuntimeError("frame mismatch")
         for image, view in zip(images(rgba), row["views"], strict=True):
             if sha(image.tobytes()) != view["rgb"]:
                 raise RuntimeError("view mismatch")
-            expanded = image.resize((896, 896), Image.Resampling.NEAREST)
+            expanded = image.resize((side, side), Image.Resampling.NEAREST)
             if (
                 sha(expanded.tobytes()) != view["expanded"]
                 or expanded.resize(image.size, Image.Resampling.NEAREST).tobytes() != image.tobytes()

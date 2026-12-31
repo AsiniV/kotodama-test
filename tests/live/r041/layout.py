@@ -56,3 +56,17 @@ def inspect_layout(image):
     if len(sizes) > 2 and sizes[2] >= 64:
         reasons.append("cluster")
     return reasons
+
+
+def input_side(rgba):
+    """Do not magnify a raster that already repeats every source row and column.
+
+    Detect exact replication, including nonuniform pixel sizes and hidden colors.
+    This selects only the encoder scale. Never reduce or exclude a view.
+    """
+    pixels = np.frombuffer(rgba, dtype=np.uint8).reshape((512, 512, 4))
+    for raster in (pixels, pixels.transpose(1, 0, 2)):
+        changes = np.flatnonzero(np.any(raster[:-1] != raster[1:], axis=(1, 2))) + 1
+        if not len(changes) or np.any(np.diff(changes, prepend=0, append=512) < 2):
+            return 896
+    return 512
