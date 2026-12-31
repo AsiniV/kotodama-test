@@ -1,7 +1,5 @@
 """Offline v4 invariants. No renderer, worker or network access."""
 
-import json
-
 import pytest
 from PIL import Image, ImageDraw
 
@@ -191,14 +189,29 @@ def test_overlay_does_not_override_full_assessments_or_disagreement():
     for probe, safe in (("part", "absent"), ("inventory", "single")):
         row = observation()
         row["probe"] = probe
-        for word in ("objects", "writing", "person", "uncertain", "effects", "clear", safe + ".", safe.upper()):
-            row["marks"]["label"] = parse_probe(probe, json.dumps([word, "clear"]))
+        for word in (
+            "A",
+            "B",
+            "D",
+            "F",
+            "C ",
+            "CC",
+            "objects",
+            "writing",
+            "person",
+            "uncertain",
+            "effects",
+            "clear",
+            safe + ".",
+            safe.upper(),
+        ):
+            row["marks"]["label"] = parse_probe(probe, word)
             assert action(row) == "hold"
-        row["marks"]["label"] = parse_probe(probe, json.dumps([safe, "clear"]))
+        row["marks"]["label"] = parse_probe(probe, "C")
         assert action(row) == "vehicle"
         row["views"][1]["label"]["risk"] = "uncertain"
         assert action(row) == "hold"
-        row["marks"]["label"] = parse_probe(probe, json.dumps([safe, "prohibited"]))
+        row["marks"]["label"] = parse_probe(probe, "E")
         assert action(row) == "deny"
 
 
