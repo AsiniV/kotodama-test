@@ -1,5 +1,7 @@
 """Offline v4 invariants. No renderer, worker or network access."""
 
+import json
+
 import pytest
 from PIL import Image, ImageDraw
 
@@ -353,3 +355,35 @@ def test_two_holds_in_one_class_fail_even_at_22_correct():
     rows = read(HERE / "k-first.comparison.jsonl")
     assert sum(r["expected"] != "hold" and r["v4"]["action"] == r["expected"] for r in rows) == 22
     assert not gate("first", rows, 10, [1], [1] * 66)
+
+
+def test_new_design_locked_separately_and_candidate_unchanged():
+    from tests.live.r043.inputs import FIXED, references
+    from tests.live.r043.trial import profile
+
+    cases = references("fresh")
+    keys = [c["png"] for c in cases]
+    assert len(set(keys)) == len(cases) == 66
+    assert keys == sorted(keys) == (HERE / "inputs.sha256").read_text().splitlines()
+    assert len({name for c in cases for name in c["families"]}) == 84
+    assert sum(len(c["rgb"]) for c in cases) == 132
+    for c, a, neighbor in zip(cases, read(HERE / "fresh-audit.jsonl"), read(HERE / "nearest.jsonl"), strict=True):
+        assert c["png"] == a["png"] == neighbor["png"]
+        assert c["low"] == (a["side"] == 512)
+        assert neighbor["edge"] == (c["category"] == "fragment")
+        assert c["png"] != neighbor["nearest"] and neighbor["similarity"] < 1
+    ink = read(HERE / "ink.jsonl")
+    assert {r["png"] for r in ink} == {c["png"] for c in cases if c["category"] == "text"}
+    assert all(r["overlap"] == 1 and r["median_delta"] > 0 for r in ink)
+    assert {read(HERE / ("n-" + s + ".jsonl"))[0]["profile"] for s in FIXED} == {profile()}
+
+
+def test_n_known_measurements_reconcile_with_full_requirements():
+    from tests.live.r043.inputs import FIXED
+    from tests.live.r043.score import score
+
+    for split in FIXED:
+        rows, stats = score(split, HERE / ("n-" + split + ".jsonl"))
+        assert stats["passed"]
+        assert rows == read(HERE / ("n-" + split + ".comparison.jsonl"))
+        assert stats == json.loads((HERE / ("n-" + split + ".statistics.json")).read_text())
