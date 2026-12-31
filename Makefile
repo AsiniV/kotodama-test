@@ -749,7 +749,7 @@ test-art-comfyui:
 	python -m pytest tests/test_art_comfyui.py -q -p no:libtmux
 
 test-r043:
-	python -m pytest tests/live/r043/test_diagnostic.py -q -p no:libtmux
+	python -m pytest tests/live/r043/test_r043_diagnostic.py -q -p no:libtmux
 
 test-r043-transport-live:
 	python -m pytest tests/live/r043/transport.py -q -s -rs -p no:libtmux
