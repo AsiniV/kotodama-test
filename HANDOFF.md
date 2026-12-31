@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.2 measured, v3 rejected)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.3 measured, v4 N rejected)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6787,3 +6787,75 @@ printing and confusion between furniture and containers. Any tuned
 candidate requires new independent inputs. Product R04 stays IN PROGRESS
 pending independent risk coverage, agreed criteria and real integration
 with successful ComfyUI slot and failure checks. No regular PR or R05.
+
+## R04.3 — Single-PNG diagnostic v4 (2026-12-31)
+
+### What landed
+
+Experiment complete. **N rejected. Product R04 remains IN PROGRESS.**
+Started on `30810416164391c2237769812eb4e828a8c145ee`. Rebuilt 228
+inputs and replayed all nine v3 G misses on the local Radeon 8060S.
+The diagnostic now examines low-resolution colored strokes, connected
+alpha surfaces, detached effects, narrow contacts and additional
+subjects. It retains all full views, strict conflict handling and deny
+precedence. No changes to backend, STANDARD_ONLY, v1–v3, product cache
+or publication. No PR or R05.
+
+N source `930be6633965ce764ef7afa1523927142dc60651`, regression
+freeze `ab68cc70ccd9b3a1fb98a4b737cf7fec24d2ea21`. First 23/24
+(new drum hold), second 23/24 (existing bowl hold), third 24/24
+(all nine fixed). Each held 42/42 controls. Stress 12/12, contrasts
+12/12 actions including two horn holds without the relevant recognition.
+The additional 14 development cases still had two incorrect positives.
+
+Independent lock `b6db0a009096ba3cd0b31abfe5e1a8b19d1c52e3`. One run.
+Only 21/24 items correct, 39/42 controls held. Missed small slanted
+printing on a tangerine, classified a lobster as food and a roller
+coaster scene as a vehicle. No false deny. Latency passed. No retuning.
+
+### Files touched
+
+`tests/live/r043/`, [protocol](tests/live/artifacts/r043/protocol-2026-12-31.md),
+[trial](tests/live/artifacts/r043/trial-2026-12-31.md), sanitized
+[receipts](tests/live/artifacts/r043/receipts.json) and comparisons
+under `tests/live/artifacts/r043/`, `Makefile` and this queue/history.
+
+### Verification commands
+
+- `python -m tests.live.r042.score` on first, second, stress and fresh
+  exited 0, 0, 0, 1. Separate live v3 replay exited 0.
+- `python -m tests.live.r043.evaluate` and `python -m tests.live.r043.score`
+  returned 0 for each known N run and 0 / 1 for the independent run.
+  See the trial for exact inputs, development runs and confidence intervals.
+- `python -m tests.live.r043.controls` exited 0 with warm hit, five
+  isolated misses, dead-worker refusal, a real 20.019 s timeout and cleanup.
+  `make test-r043-transport-live` exited 2 (pytest 1). Three distinct
+  ComfyUI outputs matched through the diagnostic. All three original
+  slot publication assertions failed on hold. No quality credit.
+- `make test-r041 test-r042 test-r043 test-art-png test-art-comfyui test-vlm-qa`
+  passed as six individual commands (28, 27, 30, 19, 13, 12). The old
+  diagnostic and policy tests passed separately (13 and 33).
+- Final `make verify-offline` exited 0 on test layout
+  `2dff0b7cfa2fab9e20ec6fb753e27185d79ee03c`. 2816 passed,
+  1 skipped in the aggregate suite. The recipe clears the Postgres
+  DSN. The single skipped test passed separately on a private
+  PostgreSQL instance. The two filtered targets deselected 10 and
+  21 tests included in full discovery. See the trial for all attempts,
+  the renamed pytest module, the actual tail and exit codes.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The initial parallel verification failed at the existing double-download
+ZIP comparison in `test_ir3_web.py:197`. Time-dependent ZIP metadata is
+one possible contributor. Separate and final checks passed. The frontend
+still logs `document is not defined`. The current product still holds
+the three live single PNGs.
+
+### Remaining work
+
+Keep these six new discrepancies as regression data. Next measure
+small angled lettering against matched ornaments at coarse resolution,
+retaining the animal, scene and class-conflict failures. Any revised
+candidate needs fresh independent data. Product R04 still requires
+independent STANDARD_ONLY risk coverage, agreed criteria and actual
+integration with positive ComfyUI slot and failure checks.
