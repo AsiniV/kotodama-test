@@ -13,6 +13,7 @@
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
         test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-release-live test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-scene-policy-live test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
 
+.PHONY: test-art-png test-art-png-live
 .PHONY: test-kotodama-s08-live
 .PHONY: test-ir3-pck test-ir3-pck-live
 .PHONY: test-ir3-projectile test-ir3-projectile-live
@@ -194,6 +195,8 @@ help:
 	@echo "  test-admin-ui        Check admin panel access, pagination and account actions offline"
 	@echo "  test-audio-backends  Check music and SFX files with mocked inference and FFmpeg"
 	@echo "  test-art-comfyui      Check the ComfyUI workflow and generated slot PNGs offline"
+	@echo "  test-art-png          Check single PNG holds and approval reuse offline"
+	@echo "  test-art-png-live     Trace two item PNGs on loopback ComfyUI (8060S, SDXL Base 1.0, 20 steps)"
 	@echo "  test-animation-assets      Check player atlases, local paths and PNG fallback offline"
 	@echo "  test-animation-assets-live Render all three player clips with COMFYUI_URL and the configured checkpoint"
 	@echo "  test-player-animation      Check player frames, state bindings and static fallback offline"
@@ -735,6 +738,12 @@ test-audio-backends:
 test-art-comfyui:
 	python -m pytest tests/test_art_comfyui.py -q -p no:libtmux
 
+test-art-png:
+	python -m pytest tests/generation/test_single_png.py -q -p no:libtmux
+
+test-art-png-live:
+	python -m pytest tests/generation/single_png_live.py -q -s -rs -p no:libtmux
+
 test-animation-assets:
 	python -m pytest tests/generation/test_animation_assets.py -q -p no:libtmux
 
@@ -827,7 +836,7 @@ test-hybrid-baseline:
 test-prompt-benchmark-live:
 	python -m pytest tests/generation/prompt_benchmark/live.py -q -s -rs -p no:libtmux
 
-verify-offline: test-ir3-pck test-ir3-projectile test-ir3-first-person test-ir3-flight test-ir3-acceptance test-ir3-novel-inputs test-ir3-benchmark test-ir3-targeted-repair test-ir3-web-budget test-ir3-feedback test-ir3-module-chain test-ir3-module-rollback test-ir3-module-edit test-ir3-module-manifest test-ir3-module-api test-ir3-music test-ir3-sfx test-ir3-clip-control test-ir3-rig test-ir3-style test-ir3-model-cache test-ir3-model-pipeline test-ir3-blender-worker test-ir3-asset-recipe test-ir3-hybrid-loop test-ir3-progression test-ir3-rebuild test-ir3-build test-ir3-squad-combat test-ir3-group-order test-ir3-selection test-ir3-cafe-loop test-ir3-save test-ir3-rewards test-ir3-brain test-ir3-navigation test-ir3-melee test-ir3-order test-ir3-ledger test-ir3-web test-ir3-route test-ir3-zone-change test-ir3-mode test-ir3-state test-ir3-interact test-ir3-walk test-prompt-benchmark test-hybrid-baseline test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-wizard-lore test-auto-web-export test-vlm-qa test-worker-sandbox test-worker-dispatch test-stage-eta test-durable-generation test-reservation-recovery test-run-history test-fastlane-workdir
+verify-offline: test-art-png test-ir3-pck test-ir3-projectile test-ir3-first-person test-ir3-flight test-ir3-acceptance test-ir3-novel-inputs test-ir3-benchmark test-ir3-targeted-repair test-ir3-web-budget test-ir3-feedback test-ir3-module-chain test-ir3-module-rollback test-ir3-module-edit test-ir3-module-manifest test-ir3-module-api test-ir3-music test-ir3-sfx test-ir3-clip-control test-ir3-rig test-ir3-style test-ir3-model-cache test-ir3-model-pipeline test-ir3-blender-worker test-ir3-asset-recipe test-ir3-hybrid-loop test-ir3-progression test-ir3-rebuild test-ir3-build test-ir3-squad-combat test-ir3-group-order test-ir3-selection test-ir3-cafe-loop test-ir3-save test-ir3-rewards test-ir3-brain test-ir3-navigation test-ir3-melee test-ir3-order test-ir3-ledger test-ir3-web test-ir3-route test-ir3-zone-change test-ir3-mode test-ir3-state test-ir3-interact test-ir3-walk test-prompt-benchmark test-hybrid-baseline test-plans-ledger test-repo-hygiene test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-golden-offline test-web-export-config test-preview-serving test-web-ui test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-player-animation test-prompt-start test-one-prompt-ui test-wizard-lore test-auto-web-export test-vlm-qa test-worker-sandbox test-worker-dispatch test-stage-eta test-durable-generation test-reservation-recovery test-run-history test-fastlane-workdir
 	@echo "Offline verification complete."
 
 # -----------------------------------------------------------------------------
