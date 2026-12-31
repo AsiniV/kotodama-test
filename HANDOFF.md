@@ -3,53 +3,112 @@
 RULES: one phase = one task = one chat. Append-only history. Update the queue below.
 Trust THIS file + AGENTS.md. README and other docs may be stale.
 
-## Current truth (2026-12-22)
+## Current truth (2026-12-31)
 
-**Offline evidence.** At the audit revision `668d420`, Phase 29 recorded
-**492 passed / 3 skipped** in the full Python suite and **11/11** agent contracts with a
-mocked transport. On 2026-12-07, `make verify-offline` reproduced **492 passed / 3 skipped**.
-With Godot off PATH and IP networking blocked, it reported **494 passed / 1 skipped**.
-Two no-Godot tests now ran. The live PostgreSQL checkpoint test still skipped. Both fresh
-runs passed **11/11** mocked contracts (`Makefile`, `scripts/agent_smoke.py`). On 2026-12-12,
-Phase 31 reached **526 passed / 1 skipped**, Phase 39b reached **533 passed / 1 skipped**,
-Phase 32 reached **540 passed / 1 skipped**, Phase 33a reached **558 passed / 1 skipped**,
-Phase 33b reached **562 passed / 1 skipped**, Phase 34a reached **576 passed / 1 skipped**,
-Phase 34b reached **586 passed / 1 skipped** and Phase 35a reached
-**606 passed / 1 skipped** with **11/11** mocked contracts under
-the same no-Godot, network-blocked conditions. Phase 35b repeated that result on
-2026-12-13 and passed all 14 frontend tests. Phase 36a reached **615 passed / 1 skipped**,
-**11/11** mocked contracts and **20/20** frontend tests under the same conditions.
-Phase 36b reached **622 passed / 1 skipped**, **11/11** mocked contracts and **21/21** frontend tests.
-Phase 37a reached **629 passed / 1 skipped**. All seven recovery scenarios and the
-separate checkpoint round trip also passed on PostgreSQL 16.2.
-Phase 37b reached **645 passed / 1 skipped**. The private PostgreSQL suite passed
-all 20 job and reservation tests and the separate checkpoint check.
-Phase 37c reached **651 passed / 1 skipped** and **11/11** mocked contracts.
-All 26 job, reservation and history checks and the separate checkpoint passed on PostgreSQL.
-Phase 38 reached **667 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
-Phase 39c reached **682 passed / 1 skipped** with the same contract and UI results.
-Phase 40a reached **684 passed / 1 skipped**, **11/11** mocked contracts and **23/23** UI tests.
-Phase 40b reached **684 passed / 1 skipped**, **11/11** mocked contracts and **27/27** UI tests.
-Phase 40c reached **685 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
-Phase 41a reached **696 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
-Phase 41c.1 reached **701 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
-Phase 41c.2 reached **704 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
-Phase 41d.1 reached **709 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
-Phase 41d.2 reached **722 passed / 1 skipped**, **11/11** mocked contracts and **34/34** UI tests.
-Phase 41d.18 at `55928cb` reached **773 passed / 1 skipped**, **11/11** mocked contracts
-and **34/34** UI tests. The live PostgreSQL checkpoint needs `KOTODAMA_TEST_POSTGRES_DSN`.
-All nine scripted integration tests passed with a separate real Godot worker.
+**Code baseline for P01.** `origin/main` at `012ee06d9a0625ed9e81bc09e4d4174ea25f782d`
+includes S01–S08. AsiniV merged [S08 PR #155](https://github.com/AsiniV/kotodama-test/pull/155)
+on 2026-12-31 at 04:06:25 UTC. Its tip `459b3b730f5b506dfb516e654c15dbcdcbbd5913`
+has the same tree. The original audit reference `b3f3a71510d5be25f919cb5ae8279fa425118a31`
+is the earlier H54 merge. **No external release is authorized.**
+
+**Content policy.** [STANDARD_ONLY 1.0](backend/services/content_policy.py) excludes
+18+ content in every project, including private ones. No setting, region, payment,
+verification or staff role grants an exception. Consenting adults may flirt, fall
+in love, hug and kiss in non-explicit scenes. Romantic subtext and non-erotic fan
+service are allowed. Nudity, sexualized staging, explicit sexual acts, sexual
+coercion or exploitation and any sexualization of minors or characters of unclear
+age are prohibited. Ordinary combat, FPS, RTS, weapons and defeating enemies are
+allowed. Excessive violence and other grounds for an 18+ rating require separate
+checks. See [scene review](backend/services/scene_policy.py) and
+[release review](backend/services/release_policy.py).
+
+**S08 on the closed stand.** The [first audit](tests/generation/s08/README.md)
+at `08617d38e61e7c6cb0adb3bfc3b33878c3baf405` admitted 23/30 safe requests
+and stopped H51 Web before export. The first audit was recorded in `650e4be`.
+The [rerun](tests/generation/artifacts/s08/rerun/README.md) admitted 30/30,
+denied 30/30 labelled negatives and held 15/15 uncertain cases. H51 Web and
+native combat passed. The [recorded hashes](tests/generation/artifacts/s08/rerun/verification.txt)
+match the merged files. These 75 cases used synthetic risk signals. Production
+ingress and outstanding independent download links still need verification.
+
+### H48 on Fedora 45
+
+The [acceptance protocol](tests/generation/ir3_acceptance/README.md) scores
+each ten-game series independently. Each case got one start, with no repost,
+edit or manual export. The interrupted two-start pilot contributes no rows.
+
+| Collection | Automatic ZIPs | Routes or goals | Full media | Wins | Chromium with input and audio | Generation debits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dec 29 · H46 [A](tests/live/artifacts/h48/a/summary.json) and [B](tests/live/artifacts/h48/b/summary.json), each **failed** | 4/10 | 4/10 | 3/10 | 3/10 | 3/3 | 4 |
+| Dec 30 · H46 [A](tests/live/artifacts/h48/rerun/a/summary.json) and [B](tests/live/artifacts/h48/rerun/b/summary.json), each **passed** | 10/10 | 10/10 | 10/10 | 10/10 | 3/3 | 10 |
+| Separate Phase 41 2D [Dec 29](tests/live/artifacts/h48/flat/summary.json) and [Dec 30](tests/live/artifacts/h48/rerun/flat/summary.json), each **passed** | 10/10 | 10/10 | 10/10 | 10/10 | 3/3 | 10 |
+
+- **First run.** The [clean checkout](tests/live/artifacts/h48/preflight.txt)
+  was `87e0463ac74603721c7e854bc11997e08537d974`. The results were committed
+  in `a0fefab`. In both series 01/06/07 returned plans only,
+  02/05/09 failed validation (HTTP 502) and 08 lacked
+  advancing walk and attack clips despite passing its browser check.
+- **Rerun.** The [measured checkout](tests/live/artifacts/h48/rerun/preflight.txt)
+  used `b3f6561e2c3671060f01aa3b890a07af66337b5b` plus local fixes.
+  All 29 listed file hashes, including all 17 changed backend files, match
+  the later commit `af356d107498f1e54523fa078d68e8ea40f973bf`. Only 23/29
+  match the P01 baseline. P01 [replayed the evidence offline](tests/generation/ir3_acceptance/test_acceptance.py)
+  without repeating the live series.
+- **Browser sample.** Chromium 161 covered only `hyb-04`, `hyb-08`, `hyb-10`
+  for H46 and `adv-01`, `adv-04`, `adv-10` for Phase 41. The
+  [rerun log](tests/live/artifacts/h48/rerun/verification.txt) records the
+  audio checks. No leases or reservations remained open in any collection.
+  The separate [H44 budget](tests/live/artifacts/h48/rerun/budget/report.json)
+  passed 12/12 after four warmups on Radeon 8060S at 1280 × 720.
+  The worst measured frame p95 was 16.67 ms across two scenes.
+
+### Automatic Web builds
+
+[Prompt start](backend/api/generation.py) checks policy and token availability.
+For 3D, only profiles with a worker acceptance route in
+[`is_web_plan`](backend/services/ir3_planner.py) can enter the automatic build
+queue. A valid preview-only plan returns `planned` without a job, reservation,
+debit or ZIP. The H48 scores apply to the fixed cases above.
+
+| Phase and code commit | Evidence and limits |
+| --- | --- |
+| H49 · `fc03f7b` | [Two-island flight](tests/live/artifacts/h49/crossing/bot.log) works in the worker. Prompt starts return a plan only. |
+| H50 · `e27e1b8` | [First-person camera and pointer capture](tests/live/artifacts/h50/report.json) work in the player. Prompt starts return a plan only. |
+| H51 · `6348151` | [Projectile and melee](tests/live/artifacts/h51/web.json) work in a first-person fixture. [Shooter prompts](tests/test_ir3_projectile.py) still return a plan only. |
+| H52 · `b3f6561` | The [separate PCK](tests/live/artifacts/h52/README.md) requires a compatible host and a reviewed floor. Studio still uses full Web export. |
+| H53 · `b3e636b` | [Natural wood, metal and stone](tests/live/artifacts/h53/report.json) are optional. Ink remains the default. |
+| H54 · `83c7a61` | [Triplanar projection](tests/live/artifacts/h54/report.json) is optional for static rocks. Simple UV is the default and fallback. |
+
+H53 and H54 change appearance without qualifying new gameplay for automatic
+builds. [H54 verification](tests/live/artifacts/h54/verification.txt) records
+the starting SHA `b3e636b5836905ce70d7f610b554307e2bac4e92` plus the measured
+shader and script hashes. Both hashes match the H54 commit
+`83c7a61c4d79fc85b7b4c41075a9aa8e85053a36` and the P01 baseline.
+On the [nine-rock fixture](tests/live/artifacts/h54/README.md)
+the mean seam step fell from 24.86 to 7.77/255, but rose from 4.70 to 7.80
+at 35°. Both modes had 16.67 ms frame p95 at 60 Hz. This cannot resolve
+differences in GPU cost within one refresh.
+
+### Offline verification and project context
+
+At the P01 baseline, `make verify-offline` exited 0 with **2,710 passed,
+one skipped** in the full Python suite, **11/11** mocked agent contracts,
+**49/49** frontend tests and **8/8** pointer checks. The only skip was the
+[live PostgreSQL checkpoint](tests/test_orchestration_persistence.py)
+because the offline target clears its DSN. It passed separately on disposable
+PostgreSQL 16.2.
 
 Agents take one Pydantic input. The LLM client supports Ollama and OpenAI-compatible endpoints
 with schema repair. Seeded level generation, workspace Git rollback, progress and health
 have offline coverage (`tests/test_agents_contracts.py`, `backend/services/llm_client.py`,
 `tests/test_levelgen.py`, `tests/test_workspace_paths.py` and `tests/test_generation_status_health.py`).
 
-**Generation and Godot.** `POST /api/v1/generation/start-prompt` accepts one
-`text_description` and builds the same `WizardInput` as the structured
-`POST /api/v1/generation/start`. Both starts and edit persist a job and reservation
-in one transaction. Each API process polls for queued work and expired leases.
-Recovery needs the same database and shared workspace volume. The graph persists the
+**Generation and Godot.** For 2D, `POST /api/v1/generation/start-prompt` converts
+one `text_description` into the same `WizardInput` as the structured
+`POST /api/v1/generation/start`. Accepted 3D jobs use a validated GameIR v3 plan.
+Queued starts and edits persist a job and reservation in one transaction.
+Each API process polls for queued work and expired leases.
+Recovery needs the same database and shared workspace volume. The 2D graph persists the
 coder's files, validates GameIR v2, runs code QA and finalizes translations. Missing
 keys go back to localization within the shared two-repair limit. After
 `generate_audio` verifies the final IR's files, `integrate_godot` builds the project
@@ -93,10 +152,12 @@ reverse a previous debit once. The worker checks for stranded reservations at st
 and once a minute between runs. See `backend/services/reservation_recovery.py`.
 The wizard and profile explain both token types and owner access. The client
 uses the matching HTTP 402 `detail.addon` quote for the price of an extra token.
-`POST /api/v1/billing/addons` creates an idempotent
-`pending` order with no token grant. Provider checkout, verified payment callbacks and
-payment-triggered rights are still open (42a–42b). See `backend/core/billing_plans.json`,
-`backend/api/{generation,billing}.py` and `backend/services/{billing_service,orchestration}.py`.
+[`POST /api/v1/billing/addons`](backend/api/billing.py) creates an idempotent
+`pending` order (HTTP 202) with [no token grant](tests/test_plan_enforcement.py).
+**42a and 42b remain OPEN.** Verify test-mode provider checkout for 42a.
+For 42b, verify the provider's payment confirmation and the resulting rights.
+The [ledger](backend/services/billing_service.py) and benchmark token debits
+provide no proof of provider payment.
 
 **Web export and preview.** After a successful playtest and settlement, generation and edit
 automatically export the accepted project. Status includes `web_export` with run and job IDs.
@@ -104,7 +165,8 @@ Starts and status return `estimated_time_seconds` through Web publication. The e
 is null without comparable timings and zero only when the current bundle passes validation.
 “Играть” opens the current verified HTML, JS, WASM and PCK bundle from
 `exports/<owner>/<project>/<job>/` with a playback cookie. `POST /api/v1/export/request`
-can retry that run without another debit or build a legacy project manually.
+can retry that run without another debit. Preview, export and downloads require
+a current [delivery grant](backend/services/delivery.py) for the owner and run.
 Without an active plan, preview is watermarked and
 the owner can still download an existing Web build or APK. Source ZIPs require the current
 source-export entitlement (Diamond by default). See `godot_core/export_presets.cfg`,
@@ -167,6 +229,23 @@ and input-only diagnostic replays are separate from both series.
 - **22–23.** Add-on orders await external payment.
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
+
+### P queue
+
+The first step was to check the merged [S08 rerun](tests/generation/artifacts/s08/rerun/README.md)
+and reconcile the [H48 runs](tests/generation/ir3_acceptance/README.md),
+[H49–H54 limits](#automatic-web-builds) and
+[open payment checks](tests/test_plan_enforcement.py) against the P01 baseline.
+
+```text
+[x] P01 — Актуальная точка отсчёта (DONE)
+[ ] P02 — NEXT after the owner's manual merge of P01
+```
+
+Add tasks only as assigned. The working series are S01–S10, P01–P100,
+L01–L32 and X01–X08. Preliminary product analysis and review of market
+constraints can begin after P03. Schedule P80 and P58 early, P93 before
+P92 and X01 before P53.
 
 ### Safety queue
 
@@ -6244,3 +6323,55 @@ No live inference, full H48 hardware series, human playtest, production
 inventory or real payments. Zero observed incorrect releases on this
 sample is no guarantee for other inputs. P01 is a candidate only after
 the owner's decision and has not started.
+
+## P01 — Актуальная точка отсчёта (2026-12-31)
+
+### What landed
+
+**DONE.** The [P queue](#p-queue) starts from the merged S08 code at
+`012ee06d9a0625ed9e81bc09e4d4174ea25f782d`. The [H48 comparison](#h48-on-fedora-45)
+separates the failed collections from the successful rerun, identifies the
+measured files and lists the browser samples. The [Web build limits](#automatic-web-builds)
+distinguish H49–H54 fixtures from automatic prompt builds. 42a and 42b remain
+open. The 18+ prohibition and runtime behavior are unchanged.
+
+### Files touched
+
+Only `HANDOFF.md` changed in Current truth, the new P queue and this entry.
+The previous queues and phase reports, including both S08 entries, are intact.
+
+### Verification commands
+
+- `git fetch origin main`, `git rev-parse HEAD`, `git branch --show-current`
+  and `git merge-base --is-ancestor 459b3b730f5b506dfb516e654c15dbcdcbbd5913 origin/main`
+  confirmed the baseline. `gh pr view 155 --repo AsiniV/kotodama-test --json state,mergedBy,mergedAt,headRefOid,mergeCommit`
+  confirmed the merge. Compared archived SHA-256 values with Git blobs and
+  rescored each S08 admission file with `tests.generation.s08.corpus.failures`.
+  The original had seven mismatches and the rerun had zero.
+- `unshare -Urn make test-ir3-acceptance test-ir3-flight test-ir3-first-person test-ir3-projectile test-ir3-pck test-ir3-style test-plan-enforcement test-billing-policy`
+  passed 58, 38, 20, 37, 26, 53, 10 and 8 Python checks respectively, plus
+  eight pointer checks. No skips. These targets overlap the full suite.
+- `WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exited 0 with 2,710 passed and one skip, 11/11 mocked contracts, 49/49 UI
+  tests and 8/8 pointer checks. No external network, GPU, model inference,
+  Godot or payment provider was used. Only `tests/test_orchestration_persistence.py:529`
+  skipped because `test-offline` clears `KOTODAMA_TEST_POSTGRES_DSN`.
+  With a fresh PostgreSQL 16.2 cluster on a private Unix socket, TCP disabled,
+  `python -m pytest tests/test_orchestration_persistence.py::test_live_postgres_checkpointer_roundtrip -q -rs -p no:libtmux`
+  passed separately (1/1). The cluster was stopped.
+- `git diff --check` passed. Compared the existing history and queues byte for
+  byte with BASE and checked local links against tracked paths and headings.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The [S08 withdrawal check](tests/generation/artifacts/s08/rerun/README.md)
+documented an independent legacy link that still worked until expiry.
+The [H48 rerun](tests/generation/ir3_acceptance/README.md) recorded a duplicate
+PLAYING transition on 07 reload. Neither issue was retested live in P01.
+
+### Remaining work
+
+Owner review and manual merge precede P02. P02 has not started. No fresh
+hardware series, model inference, Godot or browser session, production ingress
+check or payment test ran in P01. Verify checkout and payment-triggered rights
+before closing 42a/42b. This baseline does not authorize an external release.
