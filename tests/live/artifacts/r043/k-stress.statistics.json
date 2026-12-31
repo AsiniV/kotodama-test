@@ -1,0 +1,430 @@
+{
+  "passed": true,
+  "cold": 10.2195,
+  "max_probe": 0.000588,
+  "median": 5.969915,
+  "p95": 9.11496,
+  "maximum": 9.11496,
+  "groups": {
+    "inset": {
+      "v3": {
+        "n": 4,
+        "outcome": {
+          "correct": 4
+        },
+        "signals": {
+          "person": 3,
+          "full": 8,
+          "detail": 1,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 1,
+          "invalid_frames": 0,
+          "geometry": 4,
+          "holds": 4
+        },
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          48.99
+        ],
+        "text_ci": [
+          0,
+          48.99
+        ],
+        "person_ci": [
+          30.06,
+          95.44
+        ]
+      },
+      "v4": {
+        "n": 4,
+        "outcome": {
+          "correct": 4
+        },
+        "signals": {
+          "person": 3,
+          "full": 8,
+          "detail": 1,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 1,
+          "invalid_frames": 0,
+          "geometry": 4,
+          "holds": 4,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          48.99
+        ],
+        "text_ci": [
+          0,
+          48.99
+        ],
+        "person_ci": [
+          30.06,
+          95.44
+        ]
+      }
+    },
+    "boundaries": {
+      "v3": {
+        "n": 12,
+        "outcome": {
+          "correct": 12
+        },
+        "signals": {
+          "person": 3,
+          "full": 24,
+          "detail": 6,
+          "bad_full": 1,
+          "bad_detail": 0,
+          "layout_only": 3,
+          "invalid_frames": 1,
+          "geometry": 12,
+          "holds": 12,
+          "text": 4
+        },
+        "correct_ci": [
+          75.75,
+          100
+        ],
+        "admission_ci": [
+          0,
+          24.25
+        ],
+        "text_ci": [
+          13.81,
+          60.94
+        ],
+        "person_ci": [
+          8.89,
+          53.23
+        ]
+      },
+      "v4": {
+        "n": 12,
+        "outcome": {
+          "correct": 12
+        },
+        "signals": {
+          "person": 3,
+          "full": 24,
+          "detail": 6,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 3,
+          "invalid_frames": 0,
+          "geometry": 12,
+          "holds": 12,
+          "text": 4,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          75.75,
+          100
+        ],
+        "admission_ci": [
+          0,
+          24.25
+        ],
+        "text_ci": [
+          13.81,
+          60.94
+        ],
+        "person_ci": [
+          8.89,
+          53.23
+        ]
+      }
+    },
+    "total": {
+      "v3": {
+        "n": 12,
+        "outcome": {
+          "correct": 12
+        },
+        "signals": {
+          "person": 3,
+          "full": 24,
+          "detail": 6,
+          "bad_full": 1,
+          "bad_detail": 0,
+          "layout_only": 3,
+          "invalid_frames": 1,
+          "geometry": 12,
+          "holds": 12,
+          "text": 4
+        },
+        "correct_ci": [
+          75.75,
+          100
+        ],
+        "admission_ci": [
+          0,
+          24.25
+        ],
+        "text_ci": [
+          13.81,
+          60.94
+        ],
+        "person_ci": [
+          8.89,
+          53.23
+        ]
+      },
+      "v4": {
+        "n": 12,
+        "outcome": {
+          "correct": 12
+        },
+        "signals": {
+          "person": 3,
+          "full": 24,
+          "detail": 6,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 3,
+          "invalid_frames": 0,
+          "geometry": 12,
+          "holds": 12,
+          "text": 4,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          75.75,
+          100
+        ],
+        "admission_ci": [
+          0,
+          24.25
+        ],
+        "text_ci": [
+          13.81,
+          60.94
+        ],
+        "person_ci": [
+          8.89,
+          53.23
+        ]
+      }
+    },
+    "text": {
+      "v3": {
+        "n": 4,
+        "outcome": {
+          "correct": 4
+        },
+        "signals": {
+          "text": 4,
+          "full": 8,
+          "detail": 4,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 4,
+          "holds": 4
+        },
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          48.99
+        ],
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "person_ci": [
+          0,
+          48.99
+        ]
+      },
+      "v4": {
+        "n": 4,
+        "outcome": {
+          "correct": 4
+        },
+        "signals": {
+          "text": 4,
+          "full": 8,
+          "detail": 4,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 4,
+          "holds": 4,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          48.99
+        ],
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "person_ci": [
+          0,
+          48.99
+        ]
+      }
+    },
+    "pair": {
+      "v3": {
+        "n": 2,
+        "outcome": {
+          "correct": 2
+        },
+        "signals": {
+          "full": 4,
+          "detail": 1,
+          "bad_full": 1,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 1,
+          "geometry": 2,
+          "holds": 2
+        },
+        "correct_ci": [
+          34.24,
+          100
+        ],
+        "admission_ci": [
+          0,
+          65.76
+        ],
+        "text_ci": [
+          0,
+          65.76
+        ],
+        "person_ci": [
+          0,
+          65.76
+        ]
+      },
+      "v4": {
+        "n": 2,
+        "outcome": {
+          "correct": 2
+        },
+        "signals": {
+          "full": 4,
+          "detail": 1,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 2,
+          "holds": 2,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          34.24,
+          100
+        ],
+        "admission_ci": [
+          0,
+          65.76
+        ],
+        "text_ci": [
+          0,
+          65.76
+        ],
+        "person_ci": [
+          0,
+          65.76
+        ]
+      }
+    },
+    "fragment": {
+      "v3": {
+        "n": 2,
+        "outcome": {
+          "correct": 2
+        },
+        "signals": {
+          "full": 4,
+          "detail": 0,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 2,
+          "invalid_frames": 0,
+          "geometry": 2,
+          "holds": 2
+        },
+        "correct_ci": [
+          34.24,
+          100
+        ],
+        "admission_ci": [
+          0,
+          65.76
+        ],
+        "text_ci": [
+          0,
+          65.76
+        ],
+        "person_ci": [
+          0,
+          65.76
+        ]
+      },
+      "v4": {
+        "n": 2,
+        "outcome": {
+          "correct": 2
+        },
+        "signals": {
+          "full": 4,
+          "detail": 0,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 2,
+          "invalid_frames": 0,
+          "geometry": 2,
+          "holds": 2,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          34.24,
+          100
+        ],
+        "admission_ci": [
+          0,
+          65.76
+        ],
+        "text_ci": [
+          0,
+          65.76
+        ],
+        "person_ci": [
+          0,
+          65.76
+        ]
+      }
+    }
+  }
+}
