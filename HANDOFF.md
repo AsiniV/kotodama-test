@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, Qwen3-VL trial failed)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.1 measured, v2 rejected)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6661,3 +6661,63 @@ Keep R04 open. The proposal has no owner approval. Sensitivity to prohibited
 content was not measured. Require independent evidence for the policy risks
 and a fresh holdout before reconsidering integration. No ordinary PR, release
 or R05 start.
+
+## R04.1 — Independent single-PNG diagnostic v2 (2026-12-31)
+
+### What landed
+
+Experiment completed. **Candidate rejected. Product R04 IN PROGRESS.**
+Continued `832933273d3a04b03a8f47ce33f7b46dd78b0379` on
+`codex/r04-recovery`. Kept v1 intact. The v2 diagnostic measures every
+distinct full view, selects input resolution from exact RGBA repetition
+and holds on inconsistent or malformed answers and suspicious geometry.
+G failed regression. H (`211d69675724520bf8961d04c4731c2b091aaceb`)
+corrected 14/15 old errors and kept 50/51 previously correct decisions.
+The violin remained held. The composite seating glyph became a new hold.
+The [protocol and 66 fresh inputs](tests/live/artifacts/r041/protocol-2026-12-31.md)
+were frozen at `60377603fa2dade13fa4fac9d50ac84724066702` before inference.
+The one independent pass classified 23/24 items correctly. It admitted
+three of 42 safe out-of-scope images (two inscriptions and a fencer).
+No false denials. One bowl was incorrectly held. Eight panels had at
+least one invalid response. A conservative hold does not establish
+recognition. No backend changes, grants, uploads, release or R05 work.
+
+### Files touched
+
+[Diagnostic and evaluator](tests/live/r041/), [CPU tests](tests/generation/test_r041.py),
+Makefile, [report](tests/live/artifacts/r041/trial-2026-12-31.md),
+[regression exceptions](tests/live/artifacts/r041/exceptions.md),
+[one-shot receipts](tests/live/artifacts/r041/independent.jsonl), development
+and process receipts in the same directory, this entry and the queue.
+
+### Verification commands
+
+- `python -m tests.live.r04.score` reproduced the old exit 1. Both H
+  collectors exited 0. `python -m tests.live.r041.score` exited 0 for
+  regression and 1 for the independent set. Cold start 10.749 s,
+  max probe 0.000900 s, uncached p95 7.669 s and maximum 7.783 s on 8060S.
+- `python -m tests.live.r041.controls` exited 0. Real cache and invalidation
+  probes, missing process and SIGSTOP after encoder output with a 20.012 s
+  timeout. Product cache unchanged. All 12 additional stress cases held.
+- `make test-r041-transport-live` exited 2 (pytest 1). Three fresh ComfyUI
+  PNGs matched from SaveImage through the stock gate and diagnostic input.
+  All three product slots held. No quality credit without independent labels.
+- `python -m pytest -q tests/generation/test_r04_diagnostic.py` and
+  `make test-art-png test-art-comfyui test-vlm-qa test-r041` passed
+  13, 19, 13, 12 and 28 offline checks. The first 13 overlap. Ruff passed.
+- `MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exited 0 with 2,759 passed, 1 skipped and 1,265 warnings. The only skip,
+  the Postgres roundtrip, passed separately on a private temporary cluster.
+
+### Adjacent bugs noticed (NOT fixed)
+
+The existing web UI test output still contains `document is not defined`.
+The original R04 product gate still holds the complex renders.
+
+### Remaining work
+
+Reproduce the two attached inscriptions, fencer and bowl from
+[the frozen observations](tests/live/artifacts/r041/independent.jsonl).
+Any changed candidate needs new independent artwork. Keep STANDARD_ONLY
+unchanged pending validated risk coverage, agreed criteria and real
+ComfyUI integration with positive slot and failure checks. No regular PR.
