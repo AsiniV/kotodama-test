@@ -239,7 +239,7 @@ and reconcile the [H48 runs](tests/generation/ir3_acceptance/README.md),
 
 ```text
 [x] P01 — Актуальная точка отсчёта (DONE)
-[ ] P02 — NEXT after the owner's manual merge of P01
+[ ] P02 — Повтор H48 на текущем коде (IN PROGRESS)
 ```
 
 Add tasks only as assigned. The working series are S01–S10, P01–P100,
@@ -6375,3 +6375,73 @@ Owner review and manual merge precede P02. P02 has not started. No fresh
 hardware series, model inference, Godot or browser session, production ingress
 check or payment test ran in P01. Verify checkout and payment-triggered rights
 before closing 42a/42b. This baseline does not authorize an external release.
+
+## P02 — Повтор H48 на текущем коде (2026-12-31)
+
+### What landed
+
+**IN PROGRESS. Acceptance failed.** The [closed-stand rerun](tests/live/artifacts/p02/README.md)
+measured clean `e161294555d98c4d51292ae1a5d645ab5d9cafa2` after the P01
+merge. Each collection used a separate DB, test owner, workspace and
+processes. Every frozen case had one start. The product, STANDARD_ONLY,
+corpora, observers, thresholds and earlier evidence are unchanged.
+
+| Series | ZIP | Route / goal | Full media | Wins | Chromium | Debits | Open reserves / leases | Median / max seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H46 A | 10/10 | 9/10 | 9/10 | 8/10 | 2/3 | 10 | 0 / 0 | 54.499 / 139.312 |
+| H46 B | 10/10 | 9/10 | 9/10 | 9/10 | 3/3 | 10 | 0 / 0 | 54.309 / 138.552 |
+| Phase 41 | 0/10 | 0/10 | 0/10 | 0/10 | 0/3 · no ZIP | 0 | 0 / 0 | 25.58845 / 41.8944 |
+
+The first reproducible failure was `hyb-01`. Both plans put the booth on
+the right. The requested left approach reached the gate and E left the
+wallet empty at step 2. Both owner builds were charged once. In A only,
+`hyb-08` missed the coin audio threshold (0.5222 against 0.55).
+
+Phase 41 timings include all failures. Nine jobs reached art rendering
+during localization and stopped on STANDARD_ONLY. The nine idle strips
+also failed independent media review. `adv-07` returned HTTP 502 on
+preference validation before job creation. The three required browser
+checks on 01, 04 and 10 had no owner ZIP. No 2D win or playback was verified.
+
+### Files touched
+
+The P queue and this entry, the [protocol](tests/live/artifacts/p02/README.md),
+[30 attempts](tests/live/artifacts/p02/attempts.csv) and
+[observations](tests/live/artifacts/p02/observations.json). Raw games,
+credentials, recordings and databases stayed private.
+
+### Verification commands
+
+- `git fetch origin main` and `gh pr view 156 --repo AsiniV/kotodama-test --json state,mergeCommit,headRefOid`
+  confirmed P01 merged. Checked the H54 and P01 ancestry and the measured SHA.
+- `make test-ir3-benchmark-worker-live` passed 2/2 including disabled input.
+  `make test-ir3-benchmark-live` collected ten rows twice, both exit 0.
+  `KOTODAMA_BENCHMARK_PROFILE=live make test-prompt-benchmark-live`
+  collected ten rows, exit 0. Only its scripted alternative skipped.
+  A separate preflight stopped before any game start. A fresh setup reproduced
+  the music hold and separately held the SFX probe. Neither was counted.
+- `python -m tests.generation.ir3_acceptance.audit` verified all three
+  receipts. The [commands and evidence](tests/live/artifacts/p02/README.md#reproduction-on-the-closed-stand)
+  include H10 checks on all 20 publications and six independent PCM rechecks.
+- `unshare -Urn make test-ir3-acceptance` passed 58 checks without skips.
+- `WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exited 0 with 2,710 passed, 1 skipped and 1,266 warnings in the full
+  Python suite, plus 11/11 mocked agent contracts, 49/49 UI tests and
+  8/8 pointer checks. Only `tests/test_orchestration_persistence.py:529`
+  skipped because the offline target clears `KOTODAMA_TEST_POSTGRES_DSN`.
+  The same test passed separately (1/1) with
+  `python -m pytest tests/test_orchestration_persistence.py::test_live_postgres_checkpointer_roundtrip -q -rs -p no:libtmux`
+  on disposable PostgreSQL 16.2 over a private Unix socket, TCP disabled.
+  The cluster and live services were stopped.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Both `hyb-07` reloads logged the existing duplicate PLAYING transition.
+The saved order, inventory and running timer passed in each case.
+
+### Remaining work
+
+Keep P02 open. Address layout fidelity, the missed browser cue, Phase 41
+media review and preference validation in separately authorized work.
+Preserve the 18+ prohibition. Repeat all three series on a clean candidate
+before acceptance. No release, PR for completed work or P03 start.

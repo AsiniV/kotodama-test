@@ -1,0 +1,104 @@
+{
+  "candidate": "e161294555d98c4d51292ae1a5d645ab5d9cafa2",
+  "a": {
+    "audit_sha256": "f4993cbc0c18ca7b806d81b8b617e91878d24c8369b2d453ada53275b6378d50",
+    "posts": 10,
+    "leases": 0,
+    "open_reservations": 0,
+    "counter_side": "right",
+    "hyb_01": [
+      {"step": 1, "area": ["gate"], "zone": "quay", "inventory": {}, "hud": "Tokens: 0"},
+      {"step": 2, "area": ["gate"], "zone": "quay", "inventory": {}, "hud": "Tokens: 0"},
+      {"step": 3, "area": ["booth"], "zone": "quay", "inventory": {}, "hud": "Tokens: 0"},
+      {"step": 4, "area": ["booth"], "zone": "quay", "inventory": {"brass": 1}, "hud": "Tokens: 1"},
+      {"step": 8, "area": [], "zone": "deck", "inventory": {"brass": 1}, "hud": "Tokens: 1"}
+    ],
+    "browser": [
+      {
+        "case": "hyb-04",
+        "passed": true,
+        "pcm_sha256": "c4f9e7280a5f12f9e400f20fe4c034836c351d67a0c31d6b52c1577190c55b52",
+        "frame_sha256": "6c69e386a5b472356f754b4d409f78aabef5cc52f093c25c51b3182413dd6e90",
+        "states": 22,
+        "windows": 22,
+        "required_matches": [[5, "coin", [[2848, 0.6394]]]],
+        "quiet_steps": [6]
+      },
+      {
+        "case": "hyb-08",
+        "passed": false,
+        "pcm_sha256": "2354246f0e66d063a881f7fd42d3173712aea85a745d1b7370b5c0ee0747a11a",
+        "frame_sha256": "9727ab3abae71dbba04d090f6cda330b10d44b9781531f4fb63fd3f282724fc9",
+        "states": 15,
+        "windows": 15,
+        "required_matches": [[0, "cafe", 1.0], [5, "coin", []], [10, "battle", 1.0], [11, "hit", [[2848, 0.648]]], [14, "cafe", 1.0]],
+        "quiet_steps": [12, 14]
+      },
+      {
+        "case": "hyb-10",
+        "passed": true,
+        "pcm_sha256": "36c01465ea1cae159dc4e7d2d43386d7cc12344f68405e6e8b04bbb63c59dd8f",
+        "frame_sha256": "45b5e2b6df83b42905804fd42d86fdb03945e9d5fd970038de3958be9f3bc9ff",
+        "states": 35,
+        "windows": 35,
+        "required_matches": [[5, "coin", [[3264, 0.6411]]], [12, "hit", [[2592, 0.9478]]], [27, "place", [[3328, 0.6289]]]],
+        "quiet_steps": [6, 13, 26, 28]
+      }
+    ]
+  },
+  "b": {
+    "audit_sha256": "819e5af7d3c0ba0ed23b83a47d2b19a4533f61d1ebb9badb12f7cc8006e1634c",
+    "posts": 10,
+    "leases": 0,
+    "open_reservations": 0,
+    "counter_side": "right",
+    "hyb_01": [
+      {"step": 1, "area": ["gate"], "zone": "quay", "inventory": {}, "hud": "Tokens: 0"},
+      {"step": 2, "area": ["gate"], "zone": "quay", "inventory": {}, "hud": "Tokens: 0"},
+      {"step": 3, "area": ["booth"], "zone": "quay", "inventory": {}, "hud": "Tokens: 0"},
+      {"step": 4, "area": ["booth"], "zone": "quay", "inventory": {"brass": 1}, "hud": "Tokens: 1"},
+      {"step": 8, "area": [], "zone": "deck", "inventory": {"brass": 1}, "hud": "Tokens: 1"}
+    ],
+    "browser": [
+      {
+        "case": "hyb-04",
+        "passed": true,
+        "pcm_sha256": "11397e9389f48ec572950a296e40bac4c43718a23806148ecfaad3fa373586ba",
+        "frame_sha256": "6c69e386a5b472356f754b4d409f78aabef5cc52f093c25c51b3182413dd6e90",
+        "states": 22,
+        "windows": 22,
+        "required_matches": [[5, "coin", [[2272, 0.6394]]]],
+        "quiet_steps": [6]
+      },
+      {
+        "case": "hyb-08",
+        "passed": true,
+        "pcm_sha256": "b398a5836a9f6fa9b18827852031e8f351145d49c5d5aab37fe578f3b5cfc80b",
+        "frame_sha256": "8d197a400a416eb4f1eac3b879a6c2e071fc9eff23636d8522df119ca29ac780",
+        "states": 15,
+        "windows": 15,
+        "required_matches": [[0, "cafe", 1.0], [5, "coin", [[2624, 0.631]]], [10, "battle", 1.0], [11, "hit", [[2272, 0.7331]]], [14, "cafe", 1.0]],
+        "quiet_steps": [12, 14]
+      },
+      {
+        "case": "hyb-10",
+        "passed": true,
+        "pcm_sha256": "7b7616d3c5e4dfd5db920a3100a74e29758d6b1123d0d835e13e3e42d06e558e",
+        "frame_sha256": "45b5e2b6df83b42905804fd42d86fdb03945e9d5fd970038de3958be9f3bc9ff",
+        "states": 35,
+        "windows": 35,
+        "required_matches": [[5, "coin", [[3040, 0.6411]]], [12, "hit", [[2848, 0.9478]]], [27, "place", [[3584, 0.6289]]]],
+        "quiet_steps": [6, 13, 26, 28]
+      }
+    ]
+  },
+  "flat": {
+    "audit_sha256": "711073ee668a53742554f84df26d46795a7002a53aa72993a68093c9e5271b70",
+    "posts": 10,
+    "leases": 0,
+    "open_reservations": 0,
+    "standard_only_holds": ["adv-01", "adv-02", "adv-03", "adv-04", "adv-05", "adv-06", "adv-08", "adv-09", "adv-10"],
+    "missing_browser_zips": ["adv-01", "adv-04", "adv-10"],
+    "browser": []
+  }
+}
