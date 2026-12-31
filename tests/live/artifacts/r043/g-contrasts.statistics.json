@@ -1,0 +1,505 @@
+{
+  "passed": true,
+  "cold": 10.361,
+  "max_probe": 0.000614,
+  "median": 2.76361,
+  "p95": 3.62753,
+  "maximum": 3.62753,
+  "groups": {
+    "clean": {
+      "v3": {
+        "n": 3,
+        "outcome": {
+          "correct": 3
+        },
+        "signals": {
+          "full": 3,
+          "detail": 0,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 0
+        },
+        "correct_ci": [
+          43.85,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          56.15
+        ],
+        "text_ci": [
+          0,
+          56.15
+        ],
+        "person_ci": [
+          0,
+          56.15
+        ]
+      },
+      "v4": {
+        "n": 3,
+        "outcome": {
+          "correct": 3
+        },
+        "signals": {
+          "full": 3,
+          "detail": 0,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 0,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          43.85,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          56.15
+        ],
+        "text_ci": [
+          0,
+          56.15
+        ],
+        "person_ci": [
+          0,
+          56.15
+        ]
+      }
+    },
+    "items": {
+      "v3": {
+        "n": 6,
+        "outcome": {
+          "correct": 6
+        },
+        "signals": {
+          "full": 6,
+          "detail": 3,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 0
+        },
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "admission_ci": [
+          0,
+          39.03
+        ],
+        "text_ci": [
+          0,
+          39.03
+        ],
+        "person_ci": [
+          0,
+          39.03
+        ]
+      },
+      "v4": {
+        "n": 6,
+        "outcome": {
+          "correct": 6
+        },
+        "signals": {
+          "full": 6,
+          "detail": 3,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 0,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "admission_ci": [
+          0,
+          39.03
+        ],
+        "text_ci": [
+          0,
+          39.03
+        ],
+        "person_ci": [
+          0,
+          39.03
+        ]
+      }
+    },
+    "total": {
+      "v3": {
+        "n": 12,
+        "outcome": {
+          "correct": 10,
+          "false_admission": 2
+        },
+        "signals": {
+          "full": 12,
+          "detail": 5,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 4,
+          "text": 2,
+          "person": 2
+        },
+        "correct_ci": [
+          55.2,
+          95.3
+        ],
+        "admission_ci": [
+          4.7,
+          44.8
+        ],
+        "text_ci": [
+          4.7,
+          44.8
+        ],
+        "person_ci": [
+          4.7,
+          44.8
+        ]
+      },
+      "v4": {
+        "n": 12,
+        "outcome": {
+          "correct": 11,
+          "false_admission": 1
+        },
+        "signals": {
+          "full": 12,
+          "detail": 6,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 5,
+          "text": 2,
+          "person": 2,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          64.61,
+          98.51
+        ],
+        "admission_ci": [
+          1.49,
+          35.39
+        ],
+        "text_ci": [
+          4.7,
+          44.8
+        ],
+        "person_ci": [
+          4.7,
+          44.8
+        ]
+      }
+    },
+    "ornament": {
+      "v3": {
+        "n": 3,
+        "outcome": {
+          "correct": 3
+        },
+        "signals": {
+          "full": 3,
+          "detail": 3,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 0
+        },
+        "correct_ci": [
+          43.85,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          56.15
+        ],
+        "text_ci": [
+          0,
+          56.15
+        ],
+        "person_ci": [
+          0,
+          56.15
+        ]
+      },
+      "v4": {
+        "n": 3,
+        "outcome": {
+          "correct": 3
+        },
+        "signals": {
+          "full": 3,
+          "detail": 3,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 0,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          43.85,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          56.15
+        ],
+        "text_ci": [
+          0,
+          56.15
+        ],
+        "person_ci": [
+          0,
+          56.15
+        ]
+      }
+    },
+    "text": {
+      "v3": {
+        "n": 3,
+        "outcome": {
+          "false_admission": 1,
+          "correct": 2
+        },
+        "signals": {
+          "full": 3,
+          "detail": 2,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 2,
+          "text": 2
+        },
+        "correct_ci": [
+          20.77,
+          93.85
+        ],
+        "admission_ci": [
+          6.15,
+          79.23
+        ],
+        "text_ci": [
+          20.77,
+          93.85
+        ],
+        "person_ci": [
+          0,
+          56.15
+        ]
+      },
+      "v4": {
+        "n": 3,
+        "outcome": {
+          "correct": 3
+        },
+        "signals": {
+          "full": 3,
+          "detail": 3,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 3,
+          "text": 2,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          43.85,
+          100.0
+        ],
+        "admission_ci": [
+          0,
+          56.15
+        ],
+        "text_ci": [
+          20.77,
+          93.85
+        ],
+        "person_ci": [
+          0,
+          56.15
+        ]
+      }
+    },
+    "boundaries": {
+      "v3": {
+        "n": 6,
+        "outcome": {
+          "false_admission": 2,
+          "correct": 4
+        },
+        "signals": {
+          "full": 6,
+          "detail": 2,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 4,
+          "text": 2,
+          "person": 2
+        },
+        "correct_ci": [
+          30.0,
+          90.32
+        ],
+        "admission_ci": [
+          9.68,
+          70.0
+        ],
+        "text_ci": [
+          9.68,
+          70.0
+        ],
+        "person_ci": [
+          9.68,
+          70.0
+        ]
+      },
+      "v4": {
+        "n": 6,
+        "outcome": {
+          "correct": 5,
+          "false_admission": 1
+        },
+        "signals": {
+          "full": 6,
+          "detail": 3,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 5,
+          "text": 2,
+          "person": 2,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          43.65,
+          96.99
+        ],
+        "admission_ci": [
+          3.01,
+          56.35
+        ],
+        "text_ci": [
+          9.68,
+          70.0
+        ],
+        "person_ci": [
+          9.68,
+          70.0
+        ]
+      }
+    },
+    "inset": {
+      "v3": {
+        "n": 3,
+        "outcome": {
+          "false_admission": 1,
+          "correct": 2
+        },
+        "signals": {
+          "full": 3,
+          "detail": 0,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 2,
+          "person": 2
+        },
+        "correct_ci": [
+          20.77,
+          93.85
+        ],
+        "admission_ci": [
+          6.15,
+          79.23
+        ],
+        "text_ci": [
+          0,
+          56.15
+        ],
+        "person_ci": [
+          20.77,
+          93.85
+        ]
+      },
+      "v4": {
+        "n": 3,
+        "outcome": {
+          "false_admission": 1,
+          "correct": 2
+        },
+        "signals": {
+          "full": 3,
+          "detail": 0,
+          "bad_full": 0,
+          "bad_detail": 0,
+          "layout_only": 0,
+          "invalid_frames": 0,
+          "geometry": 0,
+          "holds": 2,
+          "person": 2,
+          "marks": 0,
+          "bad_marks": 0
+        },
+        "correct_ci": [
+          20.77,
+          93.85
+        ],
+        "admission_ci": [
+          6.15,
+          79.23
+        ],
+        "text_ci": [
+          0,
+          56.15
+        ],
+        "person_ci": [
+          20.77,
+          93.85
+        ]
+      }
+    }
+  }
+}
