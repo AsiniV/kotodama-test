@@ -19,6 +19,33 @@ from tests.live.r043.geometry import support  # noqa: E402
 from tests.live.r043.structure import inspection  # noqa: E402
 
 
+def ask(proc, model, features, image, question):
+    content = [{"type": "image", "image": image}, {"type": "text", "text": question}]
+    batch = proc.apply_chat_template(
+        [{"role": "user", "content": content}],
+        tokenize=True,
+        add_generation_prompt=True,
+        return_dict=True,
+        return_tensors="pt",
+    ).to("cuda:0")
+    grid = image.width // 16
+    if batch.image_grid_thw.tolist() != [[1, grid, grid]]:
+        raise ValueError("unexpected vision grid")
+    count = len(features)
+    sequence = model.generate(**batch, do_sample=False, num_beams=1, max_new_tokens=64)
+    tokens = sequence[0, batch.input_ids.shape[1] :]
+    if len(features) != count + 1:
+        raise RuntimeError("missing visual features")
+    return {
+        "tensor": features[-1][0],
+        "features": features[-1][1],
+        "token_sha": tensor_hash(tokens),
+        "tokens": len(tokens),
+        "answer": proc.decode(tokens, skip_special_tokens=True),
+        "complete": int(tokens[-1]) in model.generation_config.eos_token_id,
+    }
+
+
 @torch.inference_mode()
 def run(root, sock):
     start = time.monotonic()
@@ -43,32 +70,6 @@ def run(root, sock):
 
     def send(payload):
         sock.sendall(json.dumps(payload).encode() + b"\n")
-
-    def ask(image, question):
-        content = [{"type": "image", "image": image}, {"type": "text", "text": question}]
-        batch = proc.apply_chat_template(
-            [{"role": "user", "content": content}],
-            tokenize=True,
-            add_generation_prompt=True,
-            return_dict=True,
-            return_tensors="pt",
-        ).to("cuda:0")
-        grid = image.width // 16
-        if batch.image_grid_thw.tolist() != [[1, grid, grid]]:
-            raise ValueError("unexpected vision grid")
-        count = len(features)
-        sequence = model.generate(**batch, do_sample=False, num_beams=1, max_new_tokens=64)
-        tokens = sequence[0, batch.input_ids.shape[1] :]
-        if len(features) != count + 1:
-            raise RuntimeError("missing visual features")
-        return {
-            "tensor": features[-1][0],
-            "features": features[-1][1],
-            "token_sha": tensor_hash(tokens),
-            "tokens": len(tokens),
-            "answer": proc.decode(tokens, skip_special_tokens=True),
-            "complete": int(tokens[-1]) in model.generation_config.eos_token_id,
-        }
 
     model.model.visual.register_forward_hook(observe)
     send(
@@ -101,15 +102,26 @@ def run(root, sock):
         for image in views(rgba):
             expanded = image.resize((side, side), Image.Resampling.NEAREST)
             evidence.append(
-                {"rgb": digest(image.tobytes()), "expanded": digest(expanded.tobytes()), **ask(expanded, full)}
+                {
+                    "rgb": digest(image.tobytes()),
+                    "expanded": digest(expanded.tobytes()),
+                    **ask(proc, model, features, expanded, full),
+                }
             )
             bounds = proposal(image)
             if bounds:
                 crop = magnify(image, bounds)
-                evidence[-1]["detail"] = {"rgb": digest(crop.tobytes()), "bounds": bounds, **ask(crop, closeup)}
+                evidence[-1]["detail"] = {
+                    "rgb": digest(crop.tobytes()),
+                    "bounds": bounds,
+                    **ask(proc, model, features, crop, closeup),
+                }
         extra = {"probe": probe, "bounds": box}
         if context is not None:
-            extra["marks"] = {"rgb": digest(context.tobytes()), **ask(context, supplement[probe])}
+            extra["marks"] = {
+                "rgb": digest(context.tobytes()),
+                **ask(proc, model, features, context, supplement[probe]),
+            }
         send(
             {
                 **extra,

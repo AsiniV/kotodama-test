@@ -318,3 +318,38 @@ def test_secondary_family_leak_and_pixel_copy():
     cases[0]["png"] = known[0]["png"]
     with pytest.raises(ValueError, match="overlap"):
         separate(cases)
+
+
+COMPONENTS = ("l", "m", "n")
+
+
+def test_component_trials_preserve_input_order_and_visual_hashes():
+    from tests.live.r042.score import evidence
+    from tests.live.r043.geometry import vocabulary
+    from tests.live.r043.inputs import FIXED
+    from tests.live.r043.trial import sha
+
+    expected = []
+    for split in FIXED:
+        cases = prior(split)[0]
+        audit = read(HERE / (split + "-audit.jsonl"))
+        measured = read(HERE / ("k-" + split + ".jsonl"))[1:]
+        for case, check, k in zip(cases, audit, measured, strict=True):
+            if check["probe"] == "inventory":
+                expected.append((case["rgba"], check["marks"], k["marks"]["tensor"], k["marks"]["features"]))
+    assert len(expected) == 139
+    for name in COMPONENTS:
+        path = HERE / ("probe-" + name + ".jsonl")
+        startup, *receipts = read(path)
+        prompt = path.with_suffix(".txt").read_bytes().split(b"---\n")[-1]
+        assert startup["component"] == "inventory" and startup["question"] == sha(prompt)
+        for key, row in zip(expected, receipts, strict=True):
+            evidence(row)
+            assert key == (row["rgba"], row["rgb"], row["tensor"], row["features"])
+            assert "result" not in row and row["label"] in vocabulary("inventory") | {None}
+
+
+def test_two_holds_in_one_class_fail_even_at_22_correct():
+    rows = read(HERE / "k-first.comparison.jsonl")
+    assert sum(r["expected"] != "hold" and r["v4"]["action"] == r["expected"] for r in rows) == 22
+    assert not gate("first", rows, 10, [1], [1] * 66)
