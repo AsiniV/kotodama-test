@@ -245,8 +245,8 @@ after R20 is S01. Earlier S results below retain their historical status.
 
 ```text
 [x] R01 — Сверка Git и точка отсчёта (DONE)
-[ ] R02 — 3D (NEXT)
-[ ] R03 — 3D
+[x] R02 — Blender и путь GLB без ComfyUI (DONE)
+[ ] R03 — 3D (NEXT)
 [ ] R04 — 2D graphics
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
@@ -6449,3 +6449,44 @@ Phase 41 renders PNGs through ComfyUI during localization.
 
 R02 is next after owner review and manual merge. S01 on the new map follows
 R20 only. No new live series ran in R01. Product acceptance remains open.
+
+## R02 — Blender и путь GLB без ComfyUI (2026-12-31)
+
+### What landed
+
+**DONE for the H31 workshop only.** BASE and tested code
+`7b8ee6e83e8f47e30c70aebf8269ab129940c703` include merged R01 (#158).
+No GLB regression was found. Local Qwen3, isolated Blender 4.5.18 LTS
+and Godot 4.3 reproduced all six H31 GLB hashes. Only the table changed
+between 1.8 m and 3.2 m. The hammer and gift reacted once and survived
+reload in Chromium. A separate run with the real art service recorded
+zero 2D calls and zero connections to ComfyUI.
+
+### Files touched
+
+HANDOFF, the [R02 report](tests/live/artifacts/r02/README.md) and
+[model hashes](tests/live/artifacts/r02/models.csv). No runtime or test changes.
+
+### Verification commands
+
+- `make test-ir3-blender-worker-live` passed, including child failure and retry.
+  `make test-ir3-model-pipeline-live` first failed at the second ZIP comparison,
+  then passed unchanged with a fresh cache. Replaying the same IR gave
+  3/0 and 1/0 Blender exports on first/repeated builds. A corrupt copy
+  failed validation and a matching new digest still produced a policy hold.
+- `MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exhausted tmpfs inodes (exit 2). With private disk-backed TMPDIR and
+  WORKSPACE_ROOT it exited 0 with 2,710 passed, 1 skipped and 1,265 warnings.
+  The only skip, PostgreSQL persistence with its DSN cleared, passed separately
+  on disposable PostgreSQL 16.2. Mocked contracts 11/11, UI 49/49, pointer 8/8.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Repacking the same Web download can change ZIP timestamps. Two HTTP 200
+responses had eight identical members and differed only at 16 timestamp bytes.
+The initial failed pair was not retained for a byte comparison.
+
+### Remaining work
+
+Keep ZIP reproducibility separate. R03 awaits owner review and manual merge.
+This result covers only the two H31 cases. Wider product acceptance remains open.
