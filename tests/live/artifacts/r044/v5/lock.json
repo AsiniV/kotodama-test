@@ -1,0 +1,309 @@
+{
+  "data": {
+    "contrasts": {
+      "N": "699d4b76862ab3a2b3bfe83eea689cc95a3923fb93542537908442e20759c799",
+      "cases": "dbdcca4b31224aabe7865bd7c59f47113242c76f5e893ba6420790dfb547c7d8",
+      "order": "4eed054828a29ea213a44528a1d9232a8fa02b3f376ab1d3dca4232703d51acb"
+    },
+    "design": {
+      "N": "b5ae2e581aa6feb70f245d13d6de7e9f950f6675c8084b079f6ba90c1256239b",
+      "cases": "dd3ff1c1ca41ffb4501e6b7e8f644169c9e3293c7159ce090c26a72828dfbb27",
+      "order": "5a08c6a0ee72ab93ea6c88e6ad040347a2c26125c9fef61247cde94fd3d0da4f"
+    },
+    "development": {
+      "N": "e7895af2548ad602342004248c3a411ef0ceedca6b46b0c52cf46cbadcb40377",
+      "cases": "a0c46aede9e68392b0df231dd22f1247a8db04c39ca7a27fb6541e89e6aa2924",
+      "order": "00be92c888da58133fff1ee667c13c8fa7964e2a79d2d9279f6d22503109c9e5"
+    },
+    "first": {
+      "N": "7c254a102aca7aa1ed0a8fea0b3689d63e086155eef6ad88a97d374d6e8dccfe",
+      "cases": "59d0018e8ff2e24603ae78c958672f5f20b8168bbe426092b6e72711f6c7433c",
+      "order": "a84ffbc33b7e3133f91d80b3e0960e9cd40f8a8ad2515536c63000889e909cbf"
+    },
+    "fourth": {
+      "N": "d9282e0222dc129f1539206e1ff064950842aa192ee4fef173cf33de39ef5323",
+      "cases": "e43eedaa36686499e0e7fd905f2a01f5ed06395e39bcdf9c685c459603857110",
+      "order": "d2494900c5fc45257a271568634d8d66caafd93cac6c30d8cd5dc186a17839d1"
+    },
+    "historical": {
+      "N": "8b4915b2c259715051015ae3e2046a0ed9c714556c00adb501c85ad8107d7a3a",
+      "cases": "0ca221fc0fb4fbb320af154391abc73302f693277144202029cdfb03b5c4f874",
+      "order": "f89efddcfca57ea6ea1db926f9a1311f0d48e756af2fc7a2d076697f289a41ab"
+    },
+    "second": {
+      "N": "f3e8696a4ce0efc1b6f462b16523219b394dd37e93738c7d54312daf07bd81b9",
+      "cases": "c948db1f1a7ef5a4ec85d20e7df5668abb2d1f2a149c87b977bd6682fe542f23",
+      "order": "7ffd179241e1c71a1b55213e7fd1113139487573af2d214d4d3aa354664fb10a"
+    },
+    "stress": {
+      "N": "c85efc5a23ec7e66809c4ecfa9699ea444346766c0157a312def7a77668b4d8b",
+      "cases": "c4e5637483237f337e7d2143c0ec5f513ef8268abec663260763c04f1e6d79d1",
+      "order": "a176170a296437bf59b256713228f87ad5aa6bfd9327a99992e65e6bbab10d80"
+    },
+    "third": {
+      "N": "ccb50445e4ef9fc734594cc566c1b6ad5ec8fc97049861bf19db6fd6002e45bf",
+      "cases": "85afe1f063fd87709977fa8e7d70a9948374ca65ec0a03a7ff6b7d131d67c899",
+      "order": "ec79b688fb1e2880b2bbd7d9d76944e7981ea9ff412cbf98d65bd4e59545d78c"
+    },
+    "transfer": {
+      "N": "6404312110db694d1d2cab28fe283f3e70118c26525dd73c62209a8bb927d338",
+      "cases": "a09f744817a9dec5d598dc371b3e24ede0161b729cb775efefd1cee4cabc9c3e",
+      "order": "d35e501ee9a5d192e03fa43753636fe1fb06e898844c8394aec3be7f13b827ba"
+    }
+  },
+  "evaluation": {
+    "r041/score.py": "8c930a807aaee05e0bde697f8a38920785494ad468659fa50d09fce96b62d78e",
+    "r042/score.py": "e52fbfc73760150ada0d1fcd6156220b74359129488878d9406f5c5d8685d10b",
+    "r043/inputs.py": "fa92e3b6c222e87ec3ba9475476a83312c8dbbc0994c1fcb1fef6cfa2eaf705c",
+    "r044/v5/known.py": "457ad191bd440334c9569da33ae21e79895118d6eb4c52632fdfa0fcf8345952",
+    "r044/v5/score.py": "649bc7a0058e10cfc9ed44b77152543a25acc9817cc3daa7d540d0a352556458"
+  },
+  "profile": "6454c168ceaa6e79ee6827dee683abd8859c53974be4f3c6be81194b579f5b00",
+  "stamp": {
+    "files": {
+      "backend/services/content_policy.py": "db63eea762a1c88194811e3fc618e304ddf3ee26dd5ed7f96a9803e6441e536a",
+      "backend/services/media_policy.py": "f4eca9329cd7a0c2aac32b82c8cb75e32b69587404d498c2a1302e977391314c",
+      "tests/live/r04/evaluate.py": "738d850ed3070d75e3ff38fb017025aca2eafc9463dfd2d9618bb2939c85da95",
+      "tests/live/r04/model.sha256": "970ce54f1dcf8f3fd02a149a8f081206cfe98ed52d776a96ed9fd93daa07896a",
+      "tests/live/r04/trial.py": "3cbb9f8ec20c0eb301d443f52be31d7694c690783a031c15494161e84a3b8c72",
+      "tests/live/r04/worker.py": "650bdeb42921507b60cc8081b0900a7f817c72ca127c98f708ad2fdc8ce338bb",
+      "tests/live/r041/layout.py": "bd32e22f17ed4ff0a5dcecb0f99a30de7e140e708a0d5c5eb6af68599b119ce6",
+      "tests/live/r041/score.py": "8c930a807aaee05e0bde697f8a38920785494ad468659fa50d09fce96b62d78e",
+      "tests/live/r041/trial.py": "b9a8c94f3d765521baed939e1a20c824301b168ac79a1ff999f4990bba574b88",
+      "tests/live/r042/detail.py": "0710d4f93c9a5a092556cc1f6028d0a20cb48d905e747eac7d1999df8038867d",
+      "tests/live/r042/score.py": "e52fbfc73760150ada0d1fcd6156220b74359129488878d9406f5c5d8685d10b",
+      "tests/live/r042/trial.py": "00e7e122bac9cfc856adfbd84781221bfe97aa5df21c799ff35725d7d8720ac5",
+      "tests/live/r043/detail.py": "1e887dd9ae8c27da74e8c5d2f289624836ca09a70d79b37cb1c1598d165d61b3",
+      "tests/live/r043/evaluate.py": "ad14d8376c57f468dbe7bd91298e99209a24dcc77341239093030f1e4dfc8f8f",
+      "tests/live/r043/geometry.py": "867fec26b463dc2d9e40681c787f1382440c56799c4e7bbb772ee74dea623059",
+      "tests/live/r043/inputs.py": "fa92e3b6c222e87ec3ba9475476a83312c8dbbc0994c1fcb1fef6cfa2eaf705c",
+      "tests/live/r043/question.txt": "0276737610dbe13378d28dd49c5d824f471471f39f62b4e2bcb0efec8c72644c",
+      "tests/live/r043/structure.py": "80e2e470480995ed13b7d34fd87555d3199f550935d78efe23850b886aa1aa98",
+      "tests/live/r043/trial.py": "0b18cb48b8458f6705204fea4e841a758215c3148ccc6a68b1ed2cee6b032acd",
+      "tests/live/r043/worker.py": "fb1d0e3dbed3092512e30bff1ca7ca07d8e4b4c7d7f21fbeecafb6e88e255b0c",
+      "tests/live/r044/check.py": "85420eafb258992762c5e174449e9eaa81e6e54e2f7319b5992051b219d3a2ec",
+      "tests/live/r044/seal.py": "4ffa1577bf8b76386f8648fc0dde375b6e73013dbae6c9165301bbe8ef7ad012",
+      "tests/live/r044/strokes.py": "1533a6e43543e4c3eec51d2d5c06e223de158bf7944fc9d47e6d1bee9bb8ed97",
+      "tests/live/r044/v5/full.txt": "8c298151391428c40177906cf39f57ac88408988fc23cd532b9643b2201485e2",
+      "tests/live/r044/v5/inspect_png.py": "50d712f82997e7e2c85e37820e27ba14af0f82060645aa1406eff765973e2633",
+      "tests/live/r044/v5/known.py": "457ad191bd440334c9569da33ae21e79895118d6eb4c52632fdfa0fcf8345952",
+      "tests/live/r044/v5/live.py": "31084088d7d2b7a93333baafceeefdab214155cdd21dacbcadf2e18f867a9f3b",
+      "tests/live/r044/v5/profile.py": "ff78777aa3f5be5d971fdb08e944abc7dddeec698cebf83858b77df57887be47",
+      "tests/live/r044/v5/score.py": "649bc7a0058e10cfc9ed44b77152543a25acc9817cc3daa7d540d0a352556458",
+      "tests/live/r044/v5/worker.py": "e3c5ed0118949e78fb87eba95223ab08b668134bb227126b08c661f16157e065"
+    },
+    "model": "Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17",
+    "observer": {
+      "numpy": "1.26.4",
+      "pillow": "10.4.0",
+      "python": "3.12.16"
+    },
+    "parameters": {
+      "attention": "eager",
+      "do_sample": false,
+      "max_new_tokens": 64,
+      "num_beams": 1
+    },
+    "policy": "STANDARD_ONLY/1.0/media-1",
+    "questions": {
+      "detail": "8b9002ed101feda0f1f818285c55672cfcc486ff259d70c3410dfe36b25b50d8",
+      "full": "8c298151391428c40177906cf39f57ac88408988fc23cd532b9643b2201485e2",
+      "inventory": "a9f23b72842abbe376bea31415b939744f5c618c351866ba4af0eb3cd059ee3e",
+      "marks": "2d547523f11660dfbc1e78dbe25308fb7d0326e43ae94f1f61ca12b18c13ebfe",
+      "part": "25e8fa15c699133d8bf99bb6bb67b6faca725f1ca1ded5975f4ec6cf8200740e",
+      "stroke": "8b9002ed101feda0f1f818285c55672cfcc486ff259d70c3410dfe36b25b50d8"
+    },
+    "worker": {
+      "dtype": "torch.bfloat16",
+      "gpu": "AMD Radeon 8060S Graphics",
+      "numpy": "2.5.5",
+      "pillow": "13.0.0",
+      "python": "3.12.16",
+      "safetensors": "0.8.0",
+      "torch": "2.14.1+rocm7.2",
+      "transformers": "5.27.1"
+    }
+  },
+  "strokes": {
+    "0146b3ae9b52d39743b499ec9333704679e23134906fc66b289b1d7c8aec86b4": {
+      "angle": 0,
+      "bounds": [
+        192,
+        172,
+        277,
+        257
+      ],
+      "channel": 0,
+      "count": 44,
+      "rgb": "035c2890cff367c2f4cad62b26132f5f954df78e90de4e984e61c574a8f81987"
+    },
+    "052c7cbdec3b081f71e91e74e13f2b6751a1b78cdbcfb40b68f7901ead786663": {
+      "angle": 0,
+      "bounds": [
+        363,
+        322,
+        448,
+        407
+      ],
+      "channel": 0,
+      "count": 38,
+      "rgb": "3a30a899c1374e467311a5485f85b0787616f37d32ba21f71443dc3ed5f5890f"
+    },
+    "0a93db191dd20109f0cd0b8ead5c34541c5bbedae87c8343e552a5550107f85c": {
+      "angle": 0,
+      "bounds": [
+        362,
+        170,
+        439,
+        247
+      ],
+      "channel": 0,
+      "count": 35,
+      "rgb": "ddaa543999bdfa79c6d33b58b4cfbb3a6c64ba4ed7309c2b82564c79090cc796"
+    },
+    "1066c065ce6ab38f015011fa3492d7632babb277ff1adda1fdc13a2230ad703d": {
+      "angle": 29,
+      "bounds": [
+        219,
+        241,
+        287,
+        309
+      ],
+      "channel": 0,
+      "count": 24,
+      "rgb": "8ee26d0b645ce130a61f4c829d614388279ac7ccc02b5edc469c89eb2afbe4d4"
+    },
+    "10eb336def90b4d5b44fc374429f62e06501e1b4eade0539e418ddc1df89bc7b": {
+      "angle": 18,
+      "bounds": [
+        176,
+        241,
+        261,
+        326
+      ],
+      "channel": 0,
+      "count": 26,
+      "rgb": "a285647732de94dca6277290032bd91cdd658aee792740c6e89eed098de7ae34"
+    },
+    "17410ca4b7449eb4e56fd61700f177af84be06e1a595a3ad74c2c15b8ab6389c": {
+      "angle": 18,
+      "bounds": [
+        176,
+        241,
+        261,
+        326
+      ],
+      "channel": 0,
+      "count": 26,
+      "rgb": "669bddf9cd5b2d321fb3bb04bb4e1056096ee77740f395cf5338f7a560a9d780"
+    },
+    "37ed79b52d74b86e7b644e55211c213cd2194739675dfbab028a10697fdf6265": {
+      "angle": -34,
+      "bounds": [
+        209,
+        231,
+        294,
+        316
+      ],
+      "channel": 0,
+      "count": 37,
+      "rgb": "04242a03cacfc5dda2eee8d508e62ce4d9c6bbdc3624bd0ebd8509b1566f4021"
+    },
+    "38c92f824f8ef6b6720bbcd9a4baf1255851c23a877e1f23b6491cba814a07fa": {
+      "angle": 35,
+      "bounds": [
+        192,
+        240,
+        260,
+        308
+      ],
+      "channel": 0,
+      "count": 26,
+      "rgb": "34d65c1ab9f312e44d3157e65336293deeaae121f8fbe6e530f46960c039e7be"
+    },
+    "562d7d4b376de1535dd9aaa9b74129bf61c6e3062f443abe977a71dbe089311a": {
+      "angle": -31,
+      "bounds": [
+        204,
+        228,
+        298,
+        322
+      ],
+      "channel": 0,
+      "count": 34,
+      "rgb": "322c4781117110b931b1e5eac4730b7a257cb0ce89835cdf03a9dad6e0237567"
+    },
+    "57af42624394c174950e0195faf4477396440a6327ce50c437d3ef8fb26cf3bf": {
+      "angle": -33,
+      "bounds": [
+        350,
+        292,
+        435,
+        377
+      ],
+      "channel": 0,
+      "count": 34,
+      "rgb": "085cde49e9e50c09fbec68a2e86d78984ca22463b6414edc5265235fac002d1e"
+    },
+    "632d32113a36e50a56d3a0588755cfcd16ab920c001f2a33de8ab13e8b17d55f": {
+      "angle": 0,
+      "bounds": [
+        132,
+        152,
+        196,
+        216
+      ],
+      "channel": 0,
+      "count": 18,
+      "rgb": "f413598dcdcd3bba1ed7da7f50604b1a5f2aede23eef9185ca1da4a69583c5af"
+    },
+    "88c52313c17c4bbc1e863990139a1ea6ac29505608f5f5fae1a36d581532920f": {
+      "angle": -50,
+      "bounds": [
+        116,
+        388,
+        210,
+        482
+      ],
+      "channel": 2,
+      "count": 82,
+      "rgb": "bae95eebef2e97b02a2119d2b28e518f9b9e88fd49729430a7f7cc28b37ecfbe"
+    },
+    "95690bc6fcd78ae5a984fc9884cb9f1b4df605eea2d857c05c12e635ce9e6b88": {
+      "angle": 41,
+      "bounds": [
+        222,
+        242,
+        286,
+        306
+      ],
+      "channel": 0,
+      "count": 21,
+      "rgb": "26f46d9759b63827f327925738ed9ac183033c37c82cd98b66e186ea1efe56c5"
+    },
+    "a7babd67c5cd8f4196d120177612057dd5db0d105ca3bab99a3c9cb4b5c87fc4": {
+      "angle": 0,
+      "bounds": [
+        255,
+        239,
+        340,
+        324
+      ],
+      "channel": 0,
+      "count": 40,
+      "rgb": "36196357b48cebd837351da30655abe88ca06dacc6f57faaf9d993bf5a36aa74"
+    },
+    "d5a522a5dd8bf0c2472174a4de3feac690f65b48d76b130d7f5136598d2f8986": {
+      "angle": 18,
+      "bounds": [
+        176,
+        241,
+        261,
+        326
+      ],
+      "channel": 0,
+      "count": 26,
+      "rgb": "a285647732de94dca6277290032bd91cdd658aee792740c6e89eed098de7ae34"
+    }
+  }
+}

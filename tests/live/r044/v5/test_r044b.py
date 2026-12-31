@@ -162,7 +162,7 @@ def test_immutable_profile_and_partitions(monkeypatch):
 
 
 def test_reject_modified_header():
-    head = read(LOCK / "dev/p4.jsonl")[0]
+    head = read(LOCK / "dev/p6.jsonl")[0]
     head.update(cold_s=10, observer=stamp()["observer"], profile=identity())
     check_header(head)
     for k, value in (("questions", {}), ("profile", "changed"), ("torch", "other"), ("cold_s", 120.001)):
@@ -173,7 +173,7 @@ def test_reject_modified_header():
 @pytest.mark.parametrize("change", ["view", "order", "cached", "error", "profile", "skipped", "veto", "mark", "detail"])
 def test_missing_or_compromised_measurement(change):
     cases, base, _ = data("fourth")
-    r = read(LOCK / "dev/p4.jsonl")[1]
+    r = read(LOCK / "dev/p6.jsonl")[1]
     c, old = next((c, b) for c, b in zip(cases, base, strict=True) if c["rgba"] == r["rgba"])
     from tests.live.r04.evaluate import CONTEXT
 
@@ -206,7 +206,7 @@ def test_missing_or_compromised_measurement(change):
 
 
 def test_stroke_is_mandatory_when_selected():
-    r = read(LOCK / "dev/p4.jsonl")[3]
+    r = read(LOCK / "dev/p6.jsonl")[3]
     assert r["stroke"]["label"]["feature"] == "text" and r["result"] == "hold"
     missing = deepcopy(r)
     del missing["stroke"]
@@ -275,3 +275,42 @@ def test_start_failure_is_not_an_observation(tmp_path, monkeypatch):
         live.evaluate(tmp_path, order)
     assert [r["status"] for r in events] == ["technical", "skipped", "skipped"]
     assert not any("result" in r for r in events)
+
+
+def test_pixel_socket_sends_only_rgba_and_health():
+    import json
+    from unittest.mock import Mock, call
+
+    from tests.live.r044.v5.live import Local
+
+    data = bytes((17, 34, 51, 255)) * 512**2
+    expected, jobs = png.plan(data)
+    for _, _, entry in jobs:
+        entry.update(label=None, features="0" * 64)
+    worker = Local.__new__(Local)
+    worker.version = identity()
+    worker.process = Mock()
+    worker.process.poll.return_value = None
+    worker.cache = {}
+    worker.reader = Mock()
+    worker.reader.read.return_value = b"+"
+    worker.reader.readline.return_value = json.dumps(expected).encode()
+    worker.sock = Mock()
+    measured = worker.inspect(data)
+    assert measured["result"] == "hold"
+    assert worker.sock.sendall.call_args_list == [call(b"?"), call(b"I" + data), call(b"?")]
+
+
+def test_short_and_out_of_order_runs_are_rejected(tmp_path):
+    from tests.live.r044.v5.score import report
+
+    (tmp_path / "exits.txt").write_text("second 0\nfirst 0\n")
+    with pytest.raises(ValueError, match="collector"):
+        report(tmp_path, tmp_path / "scores")
+
+
+def test_stress_needs_all_twelve():
+    records = [{"v5": {"result": "hold"}} for _ in range(12)]
+    assert gate("stress", records, 1, [1] * 24, [1] * 12)
+    records[-1]["v5"]["result"] = "deny"
+    assert not gate("stress", records, 1, [1] * 24, [1] * 12)
