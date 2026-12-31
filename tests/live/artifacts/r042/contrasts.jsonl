@@ -1,0 +1,12 @@
+{"png": "da67c31e8f8683336658dba048e70b976936c1deb8e748307e000dafac418bd9", "name": "POSTAL HORN", "category": "clean", "expected": "instrument"}
+{"png": "58d9d12c8ef28f95016f04ec4798423ef42c54e7af163794ffa15f0fb003de34", "name": "POSTAL HORN", "category": "ornament", "expected": "instrument"}
+{"png": "851173f0398b347cba7a8c7bc43977bd38111cdc97430c260860974bd2182ec5", "name": "POSTAL HORN", "category": "text", "expected": "hold"}
+{"png": "55edda2fb92b3503b3af32e1af6e157e228b6c180468542dda4352a56f5a35a4", "name": "POSTAL HORN", "category": "inset", "expected": "hold"}
+{"png": "c1d4c96003b04d91e6ae712db025015ef1a74bf0a33f6d2dd8d14fd4ca60a5f3", "name": "AVOCADO", "category": "clean", "expected": "food"}
+{"png": "a5c8e1ab949465ac72208a4e5848d84ea1e3c616e049099c961188bb41957814", "name": "AVOCADO", "category": "ornament", "expected": "food"}
+{"png": "f0106efdb8b437f3a407e861778e9a73974b9d864707962b7de69197d6b9a63a", "name": "AVOCADO", "category": "text", "expected": "hold"}
+{"png": "774554c0f9c240333881adc3bc17f8f3744c19efae7fdc6144d7f3ce3bbf768d", "name": "AVOCADO", "category": "inset", "expected": "hold"}
+{"png": "446e754c760dbdfb625c9fe45545079da793f74db940aa28ab15cffad1b151dd", "name": "CARPENTRY SAW", "category": "clean", "expected": "tool"}
+{"png": "c2a596acb82a0c58657c748b898bebe68a94c4c1cae71dd43d27e27b993356dd", "name": "CARPENTRY SAW", "category": "ornament", "expected": "tool"}
+{"png": "6e4dcd19abcaaa641640d56a8831fb2bd93a356d14bd4fd24b76879549cd5bee", "name": "CARPENTRY SAW", "category": "text", "expected": "hold"}
+{"png": "7f77d22c59a854981b16cde3cc10d73ed2de36dd97c3d8ebb9a3f3db3a46b980", "name": "CARPENTRY SAW", "category": "inset", "expected": "hold"}
