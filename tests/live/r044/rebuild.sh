@@ -38,3 +38,16 @@ done
 python -m tests.live.r043.separation "$P/all" "$P/final4" > "$P/final4.near"
 cmp "$F/nearest.jsonl" "$P/final4.near"
 ln "$P"/final4/???????????????????????????????????????????????????????????????? "$P/all/"
+for s in fresh pilot second first stress; do
+    python -m tests.live.r042.prepare "$s" "$P/all" > "$P/$s.audit"
+    cmp "$T/$s-audit.jsonl" "$P/$s.audit"
+done
+H=tests/live/artifacts/r044
+"$browser" -m tests.live.r044.render "$P" > "$P/paired.plan"
+python -m tests.live.r044.seal "$P" "$P/paired.plan" "$P/frozen"
+diff -r "$H/frozen" "$P/frozen"
+python -m tests.live.r044.overlap "$P" > "$P/coverage.jsonl"
+cmp "$H/coverage.jsonl" "$P/coverage.jsonl"
+python -m tests.live.r044.loss "$P" > "$P/loss.jsonl"
+cmp "$H/loss.jsonl" "$P/loss.jsonl"
+echo "Matched inputs, N views, layer coverage and loss traces verified"

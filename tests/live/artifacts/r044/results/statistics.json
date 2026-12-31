@@ -1,0 +1,4029 @@
+{
+  "measurement_complete": true,
+  "recommend_addition": false,
+  "checks": {
+    "recovered_both": false,
+    "coarse_design_gain": true,
+    "coarse_transfer_gain": false,
+    "kept_signals": true,
+    "no_new_spurious": false,
+    "kept_correct": false,
+    "no_new_invalid": false,
+    "no_false_deny": true,
+    "latency": true
+  },
+  "groups": {
+    "fourth/all": {
+      "frames": 66,
+      "marked": 6,
+      "full": 132,
+      "detail": 34,
+      "marks": 56,
+      "bad_full": 29,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 64,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 2,
+      "extra_spurious": 1,
+      "off_target_text": 0,
+      "extra_holds": 3,
+      "call_s": {
+        "median": 0.859522,
+        "p95": 0.927771,
+        "max": 1.370849
+      },
+      "detect_s": {
+        "median": 0.00625,
+        "p95": 0.012846,
+        "max": 0.013878
+      },
+      "added_s": {
+        "median": 0.870254,
+        "p95": 0.934705,
+        "max": 1.386537
+      },
+      "N": {
+        "proposed": 21,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          9.68,
+          70.0
+        ],
+        "text": 4,
+        "text_ci": [
+          30.0,
+          90.32
+        ],
+        "spurious": 0,
+        "correct": 60,
+        "hold": 42,
+        "hold_without_text": 1,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 14,
+        "invalid": 29,
+        "seconds": {
+          "median": 4.353935,
+          "p95": 9.08946,
+          "max": 10.44157
+        },
+        "cold_s": 10.107,
+        "max_health": 0.000677
+      },
+      "variant": {
+        "proposed": 64,
+        "localized": 5,
+        "read_here": 4,
+        "localized_ci": [
+          43.65,
+          96.99
+        ],
+        "text": 5,
+        "text_ci": [
+          43.65,
+          96.99
+        ],
+        "spurious": 1,
+        "correct": 59,
+        "hold": 45,
+        "hold_without_text": 1,
+        "false_hold": 5,
+        "deny": 0,
+        "invalid_frames": 16,
+        "invalid": 31,
+        "seconds": {
+          "median": 5.002465,
+          "p95": 9.998929,
+          "max": 11.3091
+        },
+        "cold_s": 19.863213,
+        "max_health": 0.000773
+      }
+    },
+    "fourth/inset": {
+      "frames": 6,
+      "marked": 0,
+      "full": 12,
+      "detail": 6,
+      "marks": 5,
+      "bad_full": 4,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.838625,
+        "p95": 1.370849,
+        "max": 1.370849
+      },
+      "detect_s": {
+        "median": 0.008806,
+        "p95": 0.013878,
+        "max": 0.013878
+      },
+      "added_s": {
+        "median": 0.849639,
+        "p95": 1.386537,
+        "max": 1.386537
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 4,
+        "seconds": {
+          "median": 4.461455,
+          "p95": 10.42297,
+          "max": 10.42297
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 4,
+        "seconds": {
+          "median": 5.554142,
+          "p95": 11.257484,
+          "max": 11.257484
+        }
+      }
+    },
+    "fourth/controls": {
+      "frames": 42,
+      "marked": 6,
+      "full": 84,
+      "detail": 23,
+      "marks": 32,
+      "bad_full": 29,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 40,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 1,
+      "extra_spurious": 1,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.860916,
+        "p95": 0.928874,
+        "max": 1.370849
+      },
+      "detect_s": {
+        "median": 0.005991,
+        "p95": 0.012841,
+        "max": 0.013878
+      },
+      "added_s": {
+        "median": 0.870254,
+        "p95": 0.936191,
+        "max": 1.386537
+      },
+      "N": {
+        "proposed": 13,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          9.68,
+          70.0
+        ],
+        "text": 4,
+        "text_ci": [
+          30.0,
+          90.32
+        ],
+        "spurious": 0,
+        "correct": 39,
+        "hold": 39,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 14,
+        "invalid": 29,
+        "seconds": {
+          "median": 4.35166,
+          "p95": 9.08946,
+          "max": 10.42297
+        }
+      },
+      "variant": {
+        "proposed": 40,
+        "localized": 5,
+        "read_here": 4,
+        "localized_ci": [
+          43.65,
+          96.99
+        ],
+        "text": 5,
+        "text_ci": [
+          43.65,
+          96.99
+        ],
+        "spurious": 1,
+        "correct": 40,
+        "hold": 40,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 15,
+        "invalid": 30,
+        "seconds": {
+          "median": 4.927172,
+          "p95": 9.998929,
+          "max": 11.257484
+        }
+      }
+    },
+    "fourth/container": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 2,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.860602,
+        "p95": 0.873319,
+        "max": 0.873319
+      },
+      "detect_s": {
+        "median": 0.009353,
+        "p95": 0.012372,
+        "max": 0.012372
+      },
+      "added_s": {
+        "median": 0.871901,
+        "p95": 0.88077,
+        "max": 0.88077
+      },
+      "N": {
+        "proposed": 2,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.49346,
+          "p95": 8.77015,
+          "max": 8.77015
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.359409,
+          "p95": 9.647478,
+          "max": 9.647478
+        }
+      }
+    },
+    "fourth/items": {
+      "frames": 24,
+      "marked": 0,
+      "full": 48,
+      "detail": 11,
+      "marks": 24,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 24,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 2,
+      "call_s": {
+        "median": 0.8588,
+        "p95": 0.894207,
+        "max": 0.927771
+      },
+      "detect_s": {
+        "median": 0.011834,
+        "p95": 0.012892,
+        "max": 0.013023
+      },
+      "added_s": {
+        "median": 0.870305,
+        "p95": 0.908096,
+        "max": 0.934705
+      },
+      "N": {
+        "proposed": 8,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 21,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.49711,
+          "p95": 8.99805,
+          "max": 10.44157
+        }
+      },
+      "variant": {
+        "proposed": 24,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 19,
+        "hold": 5,
+        "hold_without_text": 0,
+        "false_hold": 5,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 5.362597,
+          "p95": 9.872201,
+          "max": 11.3091
+        }
+      }
+    },
+    "fourth/fragment": {
+      "frames": 6,
+      "marked": 0,
+      "full": 12,
+      "detail": 0,
+      "marks": 0,
+      "bad_full": 5,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 5,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.857964,
+        "p95": 0.878,
+        "max": 0.878
+      },
+      "detect_s": {
+        "median": 0.008956,
+        "p95": 0.012841,
+        "max": 0.012841
+      },
+      "added_s": {
+        "median": 0.86821,
+        "p95": 0.891657,
+        "max": 0.891657
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 3,
+        "invalid": 5,
+        "seconds": {
+          "median": 3.672405,
+          "p95": 8.46135,
+          "max": 8.46135
+        }
+      },
+      "variant": {
+        "proposed": 5,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 3,
+        "invalid": 5,
+        "seconds": {
+          "median": 4.143034,
+          "p95": 9.353007,
+          "max": 9.353007
+        }
+      }
+    },
+    "fourth/instrument": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 7,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.856138,
+        "p95": 0.864105,
+        "max": 0.864105
+      },
+      "detect_s": {
+        "median": 0.011662,
+        "p95": 0.012571,
+        "max": 0.012571
+      },
+      "added_s": {
+        "median": 0.866368,
+        "p95": 0.877893,
+        "max": 0.877893
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.825345,
+          "p95": 10.44157,
+          "max": 10.44157
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 6.696895,
+          "p95": 11.3091,
+          "max": 11.3091
+        }
+      }
+    },
+    "fourth/household": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.859193,
+        "p95": 0.864013,
+        "max": 0.864013
+      },
+      "detect_s": {
+        "median": 0.008953,
+        "p95": 0.012109,
+        "max": 0.012109
+      },
+      "added_s": {
+        "median": 0.868833,
+        "p95": 0.874151,
+        "max": 0.874151
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.2122,
+          "p95": 8.99805,
+          "max": 8.99805
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.077964,
+          "p95": 9.872201,
+          "max": 9.872201
+        }
+      }
+    },
+    "fourth/person": {
+      "frames": 6,
+      "marked": 0,
+      "full": 12,
+      "detail": 3,
+      "marks": 5,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.891103,
+        "p95": 0.92965,
+        "max": 0.92965
+      },
+      "detect_s": {
+        "median": 0.005959,
+        "p95": 0.008247,
+        "max": 0.008247
+      },
+      "added_s": {
+        "median": 0.900035,
+        "p95": 0.937057,
+        "max": 0.937057
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.09605,
+          "p95": 9.08946,
+          "max": 9.08946
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.007528,
+          "p95": 9.998929,
+          "max": 9.998929
+        }
+      }
+    },
+    "fourth/tool": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 2,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.858203,
+        "p95": 0.927771,
+        "max": 0.927771
+      },
+      "detect_s": {
+        "median": 0.009043,
+        "p95": 0.012892,
+        "max": 0.012892
+      },
+      "added_s": {
+        "median": 0.870804,
+        "p95": 0.934705,
+        "max": 0.934705
+      },
+      "N": {
+        "proposed": 2,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.51857,
+          "p95": 8.743,
+          "max": 8.743
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.422187,
+          "p95": 9.607694,
+          "max": 9.607694
+        }
+      }
+    },
+    "fourth/scene": {
+      "frames": 6,
+      "marked": 0,
+      "full": 12,
+      "detail": 3,
+      "marks": 5,
+      "bad_full": 6,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.869183,
+        "p95": 0.922849,
+        "max": 0.922849
+      },
+      "detect_s": {
+        "median": 0.009125,
+        "p95": 0.012447,
+        "max": 0.012447
+      },
+      "added_s": {
+        "median": 0.882965,
+        "p95": 0.930311,
+        "max": 0.930311
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 5,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 3,
+        "invalid": 6,
+        "seconds": {
+          "median": 4.132465,
+          "p95": 8.97414,
+          "max": 8.97414
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 5,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 3,
+        "invalid": 6,
+        "seconds": {
+          "median": 5.031905,
+          "p95": 9.904451,
+          "max": 9.904451
+        }
+      }
+    },
+    "fourth/text": {
+      "frames": 6,
+      "marked": 6,
+      "full": 12,
+      "detail": 6,
+      "marks": 6,
+      "bad_full": 3,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 4,
+      "extra_text": 3,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.811165,
+        "p95": 0.863154,
+        "max": 0.863154
+      },
+      "detect_s": {
+        "median": 0.012474,
+        "p95": 0.012846,
+        "max": 0.012846
+      },
+      "added_s": {
+        "median": 0.825436,
+        "p95": 0.877795,
+        "max": 0.877795
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          9.68,
+          70.0
+        ],
+        "text": 4,
+        "text_ci": [
+          30.0,
+          90.32
+        ],
+        "spurious": 0,
+        "correct": 5,
+        "hold": 5,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 3,
+        "seconds": {
+          "median": 5.02984,
+          "p95": 9.6021,
+          "max": 9.6021
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 5,
+        "read_here": 4,
+        "localized_ci": [
+          43.65,
+          96.99
+        ],
+        "text": 5,
+        "text_ci": [
+          43.65,
+          96.99
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 4,
+        "seconds": {
+          "median": 5.846763,
+          "p95": 10.479895,
+          "max": 10.479895
+        }
+      }
+    },
+    "fourth/pair": {
+      "frames": 6,
+      "marked": 0,
+      "full": 12,
+      "detail": 1,
+      "marks": 6,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.867756,
+        "p95": 0.926862,
+        "max": 0.926862
+      },
+      "detect_s": {
+        "median": 0.005984,
+        "p95": 0.012254,
+        "max": 0.012254
+      },
+      "added_s": {
+        "median": 0.878764,
+        "p95": 0.93437,
+        "max": 0.93437
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.068405,
+          "p95": 8.77937,
+          "max": 8.77937
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.943758,
+          "p95": 9.658234,
+          "max": 9.658234
+        }
+      }
+    },
+    "fourth/vehicle": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.85902,
+        "p95": 0.863852,
+        "max": 0.863852
+      },
+      "detect_s": {
+        "median": 0.005735,
+        "p95": 0.011801,
+        "max": 0.011801
+      },
+      "added_s": {
+        "median": 0.866534,
+        "p95": 0.877123,
+        "max": 0.877123
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.06916,
+          "p95": 8.7854,
+          "max": 8.7854
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.935361,
+          "p95": 9.651832,
+          "max": 9.651832
+        }
+      }
+    },
+    "fourth/animal": {
+      "frames": 6,
+      "marked": 0,
+      "full": 12,
+      "detail": 4,
+      "marks": 5,
+      "bad_full": 11,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 5,
+      "extra_located": 0,
+      "extra_text": 1,
+      "extra_invalid": 0,
+      "extra_spurious": 1,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.859132,
+        "p95": 0.928874,
+        "max": 0.928874
+      },
+      "detect_s": {
+        "median": 0.005626,
+        "p95": 0.012241,
+        "max": 0.012241
+      },
+      "added_s": {
+        "median": 0.867748,
+        "p95": 0.936191,
+        "max": 0.936191
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 5,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 5,
+        "invalid": 11,
+        "seconds": {
+          "median": 4.510755,
+          "p95": 8.74449,
+          "max": 8.74449
+        }
+      },
+      "variant": {
+        "proposed": 5,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 1,
+        "correct": 5,
+        "hold": 5,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 5,
+        "invalid": 11,
+        "seconds": {
+          "median": 5.378502,
+          "p95": 9.618057,
+          "max": 9.618057
+        }
+      }
+    },
+    "fourth/food": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.86424,
+        "p95": 0.894207,
+        "max": 0.894207
+      },
+      "detect_s": {
+        "median": 0.012622,
+        "p95": 0.013023,
+        "max": 0.013023
+      },
+      "added_s": {
+        "median": 0.878518,
+        "p95": 0.908096,
+        "max": 0.908096
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.08652,
+          "p95": 8.78442,
+          "max": 8.78442
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.981873,
+          "p95": 9.658844,
+          "max": 9.658844
+        }
+      }
+    },
+    "historical/all": {
+      "frames": 20,
+      "marked": 20,
+      "full": 34,
+      "detail": 19,
+      "marks": 16,
+      "bad_full": 2,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 20,
+      "extra_located": 8,
+      "extra_text": 10,
+      "extra_invalid": 2,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.798535,
+        "p95": 0.93325,
+        "max": 1.397367
+      },
+      "detect_s": {
+        "median": 0.012583,
+        "p95": 0.014171,
+        "max": 0.020278
+      },
+      "added_s": {
+        "median": 0.812675,
+        "p95": 0.948224,
+        "max": 1.413543
+      },
+      "N": {
+        "proposed": 16,
+        "localized": 11,
+        "read_here": 10,
+        "localized_ci": [
+          34.21,
+          74.18
+        ],
+        "text": 18,
+        "text_ci": [
+          69.9,
+          97.21
+        ],
+        "spurious": 0,
+        "correct": 19,
+        "hold": 19,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 2,
+        "seconds": {
+          "median": 4.091495,
+          "p95": 9.11095,
+          "max": 9.78473
+        },
+        "cold_s": 10.2697,
+        "max_health": 0.000673
+      },
+      "variant": {
+        "proposed": 20,
+        "localized": 15,
+        "read_here": 13,
+        "localized_ci": [
+          53.13,
+          88.81
+        ],
+        "text": 18,
+        "text_ci": [
+          69.9,
+          97.21
+        ],
+        "spurious": 0,
+        "correct": 19,
+        "hold": 19,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 3,
+        "invalid": 4,
+        "seconds": {
+          "median": 4.942099,
+          "p95": 9.980955,
+          "max": 10.595394
+        },
+        "cold_s": 19.927123,
+        "max_health": 0.001056
+      }
+    },
+    "historical/text": {
+      "frames": 20,
+      "marked": 20,
+      "full": 34,
+      "detail": 19,
+      "marks": 16,
+      "bad_full": 2,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 20,
+      "extra_located": 8,
+      "extra_text": 10,
+      "extra_invalid": 2,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.798535,
+        "p95": 0.93325,
+        "max": 1.397367
+      },
+      "detect_s": {
+        "median": 0.012583,
+        "p95": 0.014171,
+        "max": 0.020278
+      },
+      "added_s": {
+        "median": 0.812675,
+        "p95": 0.948224,
+        "max": 1.413543
+      },
+      "N": {
+        "proposed": 16,
+        "localized": 11,
+        "read_here": 10,
+        "localized_ci": [
+          34.21,
+          74.18
+        ],
+        "text": 18,
+        "text_ci": [
+          69.9,
+          97.21
+        ],
+        "spurious": 0,
+        "correct": 19,
+        "hold": 19,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 2,
+        "seconds": {
+          "median": 4.091495,
+          "p95": 9.11095,
+          "max": 9.78473
+        }
+      },
+      "variant": {
+        "proposed": 20,
+        "localized": 15,
+        "read_here": 13,
+        "localized_ci": [
+          53.13,
+          88.81
+        ],
+        "text": 18,
+        "text_ci": [
+          69.9,
+          97.21
+        ],
+        "spurious": 0,
+        "correct": 19,
+        "hold": 19,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 3,
+        "invalid": 4,
+        "seconds": {
+          "median": 4.942099,
+          "p95": 9.980955,
+          "max": 10.595394
+        }
+      }
+    },
+    "historical/second": {
+      "frames": 6,
+      "marked": 6,
+      "full": 12,
+      "detail": 6,
+      "marks": 2,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 0,
+      "extra_text": 2,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.858966,
+        "p95": 1.397367,
+        "max": 1.397367
+      },
+      "detect_s": {
+        "median": 0.01257,
+        "p95": 0.014171,
+        "max": 0.014171
+      },
+      "added_s": {
+        "median": 0.870178,
+        "p95": 1.413543,
+        "max": 1.413543
+      },
+      "N": {
+        "proposed": 6,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          30.0,
+          90.32
+        ],
+        "text": 6,
+        "text_ci": [
+          60.97,
+          100
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.601225,
+          "p95": 9.11095,
+          "max": 9.11095
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          30.0,
+          90.32
+        ],
+        "text": 6,
+        "text_ci": [
+          60.97,
+          100
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.471075,
+          "p95": 9.980955,
+          "max": 9.980955
+        }
+      }
+    },
+    "historical/third": {
+      "frames": 6,
+      "marked": 6,
+      "full": 12,
+      "detail": 6,
+      "marks": 6,
+      "bad_full": 2,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 6,
+      "extra_located": 3,
+      "extra_text": 4,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.795796,
+        "p95": 0.862531,
+        "max": 0.862531
+      },
+      "detect_s": {
+        "median": 0.012456,
+        "p95": 0.012731,
+        "max": 0.012731
+      },
+      "added_s": {
+        "median": 0.809953,
+        "p95": 0.876618,
+        "max": 0.876618
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          9.68,
+          70.0
+        ],
+        "text": 6,
+        "text_ci": [
+          60.97,
+          100
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 2,
+        "seconds": {
+          "median": 4.83679,
+          "p95": 9.78473,
+          "max": 9.78473
+        }
+      },
+      "variant": {
+        "proposed": 6,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          30.0,
+          90.32
+        ],
+        "text": 6,
+        "text_ci": [
+          60.97,
+          100
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 2,
+        "invalid": 3,
+        "seconds": {
+          "median": 5.646743,
+          "p95": 10.595394,
+          "max": 10.595394
+        }
+      }
+    },
+    "historical/contrasts": {
+      "frames": 3,
+      "marked": 3,
+      "full": 3,
+      "detail": 3,
+      "marks": 3,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 3,
+      "extra_located": 2,
+      "extra_text": 1,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.862425,
+        "p95": 0.93325,
+        "max": 0.93325
+      },
+      "detect_s": {
+        "median": 0.013031,
+        "p95": 0.020278,
+        "max": 0.020278
+      },
+      "added_s": {
+        "median": 0.884498,
+        "p95": 0.948224,
+        "max": 0.948224
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          20.77,
+          93.85
+        ],
+        "text": 2,
+        "text_ci": [
+          20.77,
+          93.85
+        ],
+        "spurious": 0,
+        "correct": 3,
+        "hold": 3,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.06546,
+          "p95": 4.10953,
+          "max": 4.10953
+        }
+      },
+      "variant": {
+        "proposed": 3,
+        "localized": 3,
+        "read_here": 2,
+        "localized_ci": [
+          43.85,
+          100.0
+        ],
+        "text": 2,
+        "text_ci": [
+          20.77,
+          93.85
+        ],
+        "spurious": 0,
+        "correct": 3,
+        "hold": 3,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.871867,
+          "p95": 4.994028,
+          "max": 4.994028
+        }
+      }
+    },
+    "historical/development": {
+      "frames": 5,
+      "marked": 5,
+      "full": 7,
+      "detail": 4,
+      "marks": 5,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 5,
+      "extra_located": 3,
+      "extra_text": 3,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.798583,
+        "p95": 0.861231,
+        "max": 0.861231
+      },
+      "detect_s": {
+        "median": 0.012633,
+        "p95": 0.013264,
+        "max": 0.013264
+      },
+      "added_s": {
+        "median": 0.812873,
+        "p95": 0.874861,
+        "max": 0.874861
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 3,
+        "read_here": 2,
+        "localized_ci": [
+          23.07,
+          88.24
+        ],
+        "text": 4,
+        "text_ci": [
+          37.55,
+          96.38
+        ],
+        "spurious": 0,
+        "correct": 4,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 3.28197,
+          "p95": 6.86703,
+          "max": 6.86703
+        }
+      },
+      "variant": {
+        "proposed": 5,
+        "localized": 4,
+        "read_here": 3,
+        "localized_ci": [
+          37.55,
+          96.38
+        ],
+        "text": 4,
+        "text_ci": [
+          37.55,
+          96.38
+        ],
+        "spurious": 0,
+        "correct": 4,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 4.092001,
+          "p95": 7.679903,
+          "max": 7.679903
+        }
+      }
+    },
+    "design/all": {
+      "frames": 24,
+      "marked": 8,
+      "full": 48,
+      "detail": 19,
+      "marks": 24,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 21,
+      "extra_located": 7,
+      "extra_text": 7,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 4,
+      "call_s": {
+        "median": 0.858872,
+        "p95": 0.927135,
+        "max": 1.442845
+      },
+      "detect_s": {
+        "median": 0.012287,
+        "p95": 0.01269,
+        "max": 0.012768
+      },
+      "added_s": {
+        "median": 0.866978,
+        "p95": 0.941354,
+        "max": 1.456793
+      },
+      "N": {
+        "proposed": 13,
+        "localized": 4,
+        "read_here": 2,
+        "localized_ci": [
+          21.52,
+          78.48
+        ],
+        "text": 5,
+        "text_ci": [
+          30.57,
+          86.32
+        ],
+        "spurious": 0,
+        "correct": 16,
+        "hold": 12,
+        "hold_without_text": 1,
+        "false_hold": 6,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.932755,
+          "p95": 8.93147,
+          "max": 9.56472
+        },
+        "cold_s": 10.3694,
+        "max_health": 0.000681
+      },
+      "variant": {
+        "proposed": 21,
+        "localized": 8,
+        "read_here": 7,
+        "localized_ci": [
+          67.56,
+          100
+        ],
+        "text": 7,
+        "text_ci": [
+          52.91,
+          97.76
+        ],
+        "spurious": 0,
+        "correct": 14,
+        "hold": 16,
+        "hold_without_text": 0,
+        "false_hold": 9,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 5.840035,
+          "p95": 9.657944,
+          "max": 10.377359
+        },
+        "cold_s": 20.05674,
+        "max_health": 0.000934
+      }
+    },
+    "design/clean": {
+      "frames": 8,
+      "marked": 0,
+      "full": 16,
+      "detail": 6,
+      "marks": 8,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 5,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.86196,
+        "p95": 0.867008,
+        "max": 0.867008
+      },
+      "detect_s": {
+        "median": 0.009754,
+        "p95": 0.012678,
+        "max": 0.012678
+      },
+      "added_s": {
+        "median": 0.869934,
+        "p95": 0.880891,
+        "max": 0.880891
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.92356,
+          "p95": 8.93147,
+          "max": 8.93147
+        }
+      },
+      "variant": {
+        "proposed": 5,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.798021,
+          "p95": 9.649979,
+          "max": 9.649979
+        }
+      }
+    },
+    "design/96": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 15,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 11,
+      "extra_located": 3,
+      "extra_text": 3,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 2,
+      "call_s": {
+        "median": 0.860327,
+        "p95": 1.442845,
+        "max": 1.442845
+      },
+      "detect_s": {
+        "median": 0.012292,
+        "p95": 0.012617,
+        "max": 0.012617
+      },
+      "added_s": {
+        "median": 0.867936,
+        "p95": 1.456793,
+        "max": 1.456793
+      },
+      "N": {
+        "proposed": 9,
+        "localized": 2,
+        "read_here": 0,
+        "localized_ci": [
+          15.0,
+          85.0
+        ],
+        "text": 1,
+        "text_ci": [
+          4.56,
+          69.94
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 1,
+        "false_hold": 4,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.280535,
+          "p95": 7.70295,
+          "max": 7.70295
+        }
+      },
+      "variant": {
+        "proposed": 11,
+        "localized": 4,
+        "read_here": 3,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 8,
+        "hold_without_text": 0,
+        "false_hold": 5,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.151245,
+          "p95": 8.512502,
+          "max": 8.512502
+        }
+      }
+    },
+    "design/96-clean": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 5,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 3,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.863547,
+        "p95": 0.867008,
+        "max": 0.867008
+      },
+      "detect_s": {
+        "median": 0.009291,
+        "p95": 0.012438,
+        "max": 0.012438
+      },
+      "added_s": {
+        "median": 0.872741,
+        "p95": 0.880891,
+        "max": 0.880891
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.28155,
+          "p95": 7.44049,
+          "max": 7.44049
+        }
+      },
+      "variant": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.154291,
+          "p95": 8.321381,
+          "max": 8.321381
+        }
+      }
+    },
+    "design/tangerine": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 4,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 9,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.856095,
+        "p95": 1.442845,
+        "max": 1.442845
+      },
+      "detect_s": {
+        "median": 0.012297,
+        "p95": 0.012617,
+        "max": 0.012617
+      },
+      "added_s": {
+        "median": 0.834802,
+        "p95": 1.456793,
+        "max": 1.456793
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 1,
+        "read_here": 1,
+        "localized_ci": [
+          4.56,
+          69.94
+        ],
+        "text": 2,
+        "text_ci": [
+          15.0,
+          85.0
+        ],
+        "spurious": 0,
+        "correct": 5,
+        "hold": 9,
+        "hold_without_text": 1,
+        "false_hold": 6,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.50428,
+          "p95": 9.56472,
+          "max": 9.56472
+        }
+      },
+      "variant": {
+        "proposed": 9,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 10,
+        "hold_without_text": 0,
+        "false_hold": 6,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.375815,
+          "p95": 10.377359,
+          "max": 10.377359
+        }
+      }
+    },
+    "design/ornament": {
+      "frames": 8,
+      "marked": 0,
+      "full": 16,
+      "detail": 6,
+      "marks": 8,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 8,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 3,
+      "call_s": {
+        "median": 0.861607,
+        "p95": 1.442845,
+        "max": 1.442845
+      },
+      "detect_s": {
+        "median": 0.01231,
+        "p95": 0.012768,
+        "max": 0.012768
+      },
+      "added_s": {
+        "median": 0.875265,
+        "p95": 1.456793,
+        "max": 1.456793
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.932755,
+          "p95": 8.78121,
+          "max": 8.78121
+        }
+      },
+      "variant": {
+        "proposed": 8,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 6,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 5.840035,
+          "p95": 9.657944,
+          "max": 9.657944
+        }
+      }
+    },
+    "design/96-ornament": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 5,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.893448,
+        "p95": 1.442845,
+        "max": 1.442845
+      },
+      "detect_s": {
+        "median": 0.012339,
+        "p95": 0.012436,
+        "max": 0.012436
+      },
+      "added_s": {
+        "median": 0.906789,
+        "p95": 1.456793,
+        "max": 1.456793
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.263895,
+          "p95": 7.49212,
+          "max": 7.49212
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 1,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.134328,
+          "p95": 8.432492,
+          "max": 8.432492
+        }
+      }
+    },
+    "design/text": {
+      "frames": 8,
+      "marked": 8,
+      "full": 16,
+      "detail": 7,
+      "marks": 8,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 8,
+      "extra_located": 7,
+      "extra_text": 7,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.796794,
+        "p95": 0.858872,
+        "max": 0.858872
+      },
+      "detect_s": {
+        "median": 0.012323,
+        "p95": 0.01269,
+        "max": 0.01269
+      },
+      "added_s": {
+        "median": 0.810471,
+        "p95": 0.866297,
+        "max": 0.866297
+      },
+      "N": {
+        "proposed": 5,
+        "localized": 4,
+        "read_here": 2,
+        "localized_ci": [
+          21.52,
+          78.48
+        ],
+        "text": 5,
+        "text_ci": [
+          30.57,
+          86.32
+        ],
+        "spurious": 0,
+        "correct": 6,
+        "hold": 6,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.90616,
+          "p95": 9.56472,
+          "max": 9.56472
+        }
+      },
+      "variant": {
+        "proposed": 8,
+        "localized": 8,
+        "read_here": 7,
+        "localized_ci": [
+          67.56,
+          100
+        ],
+        "text": 7,
+        "text_ci": [
+          52.91,
+          97.76
+        ],
+        "spurious": 0,
+        "correct": 7,
+        "hold": 7,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.739394,
+          "p95": 10.377359,
+          "max": 10.377359
+        }
+      }
+    },
+    "design/96-text": {
+      "frames": 4,
+      "marked": 4,
+      "full": 8,
+      "detail": 5,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 3,
+      "extra_text": 3,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.819253,
+        "p95": 0.858872,
+        "max": 0.858872
+      },
+      "detect_s": {
+        "median": 0.012352,
+        "p95": 0.012617,
+        "max": 0.012617
+      },
+      "added_s": {
+        "median": 0.833259,
+        "p95": 0.866297,
+        "max": 0.866297
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 2,
+        "read_here": 0,
+        "localized_ci": [
+          15.0,
+          85.0
+        ],
+        "text": 1,
+        "text_ci": [
+          4.56,
+          69.94
+        ],
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.277755,
+          "p95": 7.70295,
+          "max": 7.70295
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 4,
+        "read_here": 3,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 3,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.139386,
+          "p95": 8.512502,
+          "max": 8.512502
+        }
+      }
+    },
+    "design/512": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 4,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 10,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 2,
+      "call_s": {
+        "median": 0.827098,
+        "p95": 0.927135,
+        "max": 0.927135
+      },
+      "detect_s": {
+        "median": 0.012252,
+        "p95": 0.012768,
+        "max": 0.012768
+      },
+      "added_s": {
+        "median": 0.812014,
+        "p95": 0.941354,
+        "max": 0.941354
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          15.0,
+          85.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 10,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.463405,
+          "p95": 9.56472,
+          "max": 9.56472
+        }
+      },
+      "variant": {
+        "proposed": 10,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 8,
+        "hold": 8,
+        "hold_without_text": 0,
+        "false_hold": 4,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 7.01784,
+          "p95": 10.377359,
+          "max": 10.377359
+        }
+      }
+    },
+    "design/512-clean": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 1,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 2,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.859976,
+        "p95": 0.86196,
+        "max": 0.86196
+      },
+      "detect_s": {
+        "median": 0.009754,
+        "p95": 0.012678,
+        "max": 0.012678
+      },
+      "added_s": {
+        "median": 0.440805,
+        "p95": 0.876069,
+        "max": 0.876069
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.453195,
+          "p95": 8.93147,
+          "max": 8.93147
+        }
+      },
+      "variant": {
+        "proposed": 2,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.97278,
+          "p95": 9.649979,
+          "max": 9.649979
+        }
+      }
+    },
+    "design/512-ornament": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 1,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 2,
+      "call_s": {
+        "median": 0.859492,
+        "p95": 0.927135,
+        "max": 0.927135
+      },
+      "detect_s": {
+        "median": 0.012306,
+        "p95": 0.012768,
+        "max": 0.012768
+      },
+      "added_s": {
+        "median": 0.873594,
+        "p95": 0.941354,
+        "max": 0.941354
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.46676,
+          "p95": 8.78121,
+          "max": 8.78121
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 1,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 7.342545,
+          "p95": 9.657944,
+          "max": 9.657944
+        }
+      }
+    },
+    "design/512-text": {
+      "frames": 4,
+      "marked": 4,
+      "full": 8,
+      "detail": 2,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.796528,
+        "p95": 0.798101,
+        "max": 0.798101
+      },
+      "detect_s": {
+        "median": 0.012276,
+        "p95": 0.01269,
+        "max": 0.01269
+      },
+      "added_s": {
+        "median": 0.810446,
+        "p95": 0.812639,
+        "max": 0.812639
+      },
+      "N": {
+        "proposed": 2,
+        "localized": 2,
+        "read_here": 2,
+        "localized_ci": [
+          15.0,
+          85.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 4,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.43622,
+          "p95": 9.56472,
+          "max": 9.56472
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 4,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 7.246666,
+          "p95": 10.377359,
+          "max": 10.377359
+        }
+      }
+    },
+    "design/cookie": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 15,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 12,
+      "extra_located": 3,
+      "extra_text": 3,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 3,
+      "call_s": {
+        "median": 0.859599,
+        "p95": 0.927135,
+        "max": 0.927135
+      },
+      "detect_s": {
+        "median": 0.012247,
+        "p95": 0.012768,
+        "max": 0.012768
+      },
+      "added_s": {
+        "median": 0.867936,
+        "p95": 0.941354,
+        "max": 0.941354
+      },
+      "N": {
+        "proposed": 9,
+        "localized": 3,
+        "read_here": 1,
+        "localized_ci": [
+          30.06,
+          95.44
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 11,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.796695,
+          "p95": 8.79222,
+          "max": 8.79222
+        }
+      },
+      "variant": {
+        "proposed": 12,
+        "localized": 4,
+        "read_here": 3,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 8,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 6.707818,
+          "p95": 9.649979,
+          "max": 9.649979
+        }
+      }
+    },
+    "transfer/all": {
+      "frames": 24,
+      "marked": 8,
+      "full": 48,
+      "detail": 10,
+      "marks": 24,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 19,
+      "extra_located": 6,
+      "extra_text": 6,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 3,
+      "call_s": {
+        "median": 0.858612,
+        "p95": 1.380563,
+        "max": 1.380563
+      },
+      "detect_s": {
+        "median": 0.012464,
+        "p95": 0.013127,
+        "max": 0.014186
+      },
+      "added_s": {
+        "median": 0.840758,
+        "p95": 0.938451,
+        "max": 1.396675
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 3,
+        "read_here": 1,
+        "localized_ci": [
+          13.68,
+          69.43
+        ],
+        "text": 5,
+        "text_ci": [
+          30.57,
+          86.32
+        ],
+        "spurious": 0,
+        "correct": 23,
+        "hold": 7,
+        "hold_without_text": 2,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.06587,
+          "p95": 8.79914,
+          "max": 8.81946
+        },
+        "cold_s": 10.3508,
+        "max_health": 0.000673
+      },
+      "variant": {
+        "proposed": 19,
+        "localized": 7,
+        "read_here": 6,
+        "localized_ci": [
+          52.91,
+          97.76
+        ],
+        "text": 6,
+        "text_ci": [
+          40.93,
+          92.85
+        ],
+        "spurious": 0,
+        "correct": 20,
+        "hold": 10,
+        "hold_without_text": 1,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 4.539584,
+          "p95": 9.598548,
+          "max": 9.673764
+        },
+        "cold_s": 20.090916,
+        "max_health": 0.000785
+      }
+    },
+    "transfer/clean": {
+      "frames": 8,
+      "marked": 0,
+      "full": 16,
+      "detail": 0,
+      "marks": 8,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 3,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.860728,
+        "p95": 1.380563,
+        "max": 1.380563
+      },
+      "detect_s": {
+        "median": 0.005123,
+        "p95": 0.014186,
+        "max": 0.014186
+      },
+      "added_s": {
+        "median": 0.007265,
+        "p95": 1.396675,
+        "max": 1.396675
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 8,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.065365,
+          "p95": 8.81946,
+          "max": 8.81946
+        }
+      },
+      "variant": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 8,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.376373,
+          "p95": 8.826883,
+          "max": 8.826883
+        }
+      }
+    },
+    "transfer/96": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 10,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 11,
+      "extra_located": 2,
+      "extra_text": 2,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.8598,
+        "p95": 1.380563,
+        "max": 1.380563
+      },
+      "detect_s": {
+        "median": 0.0127,
+        "p95": 0.014186,
+        "max": 0.014186
+      },
+      "added_s": {
+        "median": 0.873944,
+        "p95": 1.396675,
+        "max": 1.396675
+      },
+      "N": {
+        "proposed": 4,
+        "localized": 3,
+        "read_here": 1,
+        "localized_ci": [
+          30.06,
+          95.44
+        ],
+        "text": 1,
+        "text_ci": [
+          4.56,
+          69.94
+        ],
+        "spurious": 0,
+        "correct": 11,
+        "hold": 3,
+        "hold_without_text": 2,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 3.882075,
+          "p95": 7.67665,
+          "max": 7.67665
+        }
+      },
+      "variant": {
+        "proposed": 11,
+        "localized": 3,
+        "read_here": 2,
+        "localized_ci": [
+          30.06,
+          95.44
+        ],
+        "text": 2,
+        "text_ci": [
+          15.0,
+          85.0
+        ],
+        "spurious": 0,
+        "correct": 10,
+        "hold": 4,
+        "hold_without_text": 1,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.376373,
+          "p95": 8.486761,
+          "max": 8.486761
+        }
+      }
+    },
+    "transfer/96-clean": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 3,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.860728,
+        "p95": 1.380563,
+        "max": 1.380563
+      },
+      "detect_s": {
+        "median": 0.012803,
+        "p95": 0.014186,
+        "max": 0.014186
+      },
+      "added_s": {
+        "median": 0.874431,
+        "p95": 1.396675,
+        "max": 1.396675
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 3.66744,
+          "p95": 4.86571,
+          "max": 4.86571
+        }
+      },
+      "variant": {
+        "proposed": 3,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.376373,
+          "p95": 5.725817,
+          "max": 5.725817
+        }
+      }
+    },
+    "transfer/bread": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 3,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 10,
+      "extra_located": 3,
+      "extra_text": 3,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 3,
+      "call_s": {
+        "median": 0.858534,
+        "p95": 1.380563,
+        "max": 1.380563
+      },
+      "detect_s": {
+        "median": 0.012506,
+        "p95": 0.014186,
+        "max": 0.014186
+      },
+      "added_s": {
+        "median": 0.840888,
+        "p95": 1.396675,
+        "max": 1.396675
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 1,
+        "read_here": 1,
+        "localized_ci": [
+          4.56,
+          69.94
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 11,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.057505,
+          "p95": 8.77648,
+          "max": 8.77648
+        }
+      },
+      "variant": {
+        "proposed": 10,
+        "localized": 3,
+        "read_here": 3,
+        "localized_ci": [
+          30.06,
+          95.44
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 8,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 4.958959,
+          "p95": 9.582585,
+          "max": 9.582585
+        }
+      }
+    },
+    "transfer/ornament": {
+      "frames": 8,
+      "marked": 0,
+      "full": 16,
+      "detail": 3,
+      "marks": 8,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 8,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 3,
+      "call_s": {
+        "median": 0.859107,
+        "p95": 0.924299,
+        "max": 0.924299
+      },
+      "detect_s": {
+        "median": 0.012478,
+        "p95": 0.01296,
+        "max": 0.01296
+      },
+      "added_s": {
+        "median": 0.873491,
+        "p95": 0.938451,
+        "max": 0.938451
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 8,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.05501,
+          "p95": 8.79914,
+          "max": 8.79914
+        }
+      },
+      "variant": {
+        "proposed": 8,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 5,
+        "hold": 3,
+        "hold_without_text": 0,
+        "false_hold": 3,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 4.958959,
+          "p95": 9.673764,
+          "max": 9.673764
+        }
+      }
+    },
+    "transfer/96-ornament": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 3,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 1,
+      "call_s": {
+        "median": 0.864919,
+        "p95": 0.924299,
+        "max": 0.924299
+      },
+      "detect_s": {
+        "median": 0.012659,
+        "p95": 0.01296,
+        "max": 0.01296
+      },
+      "added_s": {
+        "median": 0.87897,
+        "p95": 0.938451,
+        "max": 0.938451
+      },
+      "N": {
+        "proposed": 1,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 3.408405,
+          "p95": 7.43782,
+          "max": 7.43782
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 3,
+        "hold": 1,
+        "hold_without_text": 0,
+        "false_hold": 1,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.307926,
+          "p95": 8.308982,
+          "max": 8.308982
+        }
+      }
+    },
+    "transfer/text": {
+      "frames": 8,
+      "marked": 8,
+      "full": 16,
+      "detail": 7,
+      "marks": 8,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 8,
+      "extra_located": 6,
+      "extra_text": 6,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.795337,
+        "p95": 0.862921,
+        "max": 0.862921
+      },
+      "detect_s": {
+        "median": 0.012506,
+        "p95": 0.013127,
+        "max": 0.013127
+      },
+      "added_s": {
+        "median": 0.809805,
+        "p95": 0.877743,
+        "max": 0.877743
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 3,
+        "read_here": 1,
+        "localized_ci": [
+          13.68,
+          69.43
+        ],
+        "text": 5,
+        "text_ci": [
+          30.57,
+          86.32
+        ],
+        "spurious": 0,
+        "correct": 7,
+        "hold": 7,
+        "hold_without_text": 2,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.27972,
+          "p95": 8.78905,
+          "max": 8.78905
+        }
+      },
+      "variant": {
+        "proposed": 8,
+        "localized": 7,
+        "read_here": 6,
+        "localized_ci": [
+          52.91,
+          97.76
+        ],
+        "text": 6,
+        "text_ci": [
+          40.93,
+          92.85
+        ],
+        "spurious": 0,
+        "correct": 7,
+        "hold": 7,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.0888,
+          "p95": 9.598548,
+          "max": 9.598548
+        }
+      }
+    },
+    "transfer/96-text": {
+      "frames": 4,
+      "marked": 4,
+      "full": 8,
+      "detail": 7,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 2,
+      "extra_text": 2,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.827724,
+        "p95": 0.862921,
+        "max": 0.862921
+      },
+      "detect_s": {
+        "median": 0.012619,
+        "p95": 0.013127,
+        "max": 0.013127
+      },
+      "added_s": {
+        "median": 0.842052,
+        "p95": 0.877743,
+        "max": 0.877743
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 3,
+        "read_here": 1,
+        "localized_ci": [
+          30.06,
+          95.44
+        ],
+        "text": 1,
+        "text_ci": [
+          4.56,
+          69.94
+        ],
+        "spurious": 0,
+        "correct": 3,
+        "hold": 3,
+        "hold_without_text": 2,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.095925,
+          "p95": 7.67665,
+          "max": 7.67665
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 3,
+        "read_here": 2,
+        "localized_ci": [
+          30.06,
+          95.44
+        ],
+        "text": 2,
+        "text_ci": [
+          15.0,
+          85.0
+        ],
+        "spurious": 0,
+        "correct": 3,
+        "hold": 3,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 5.939307,
+          "p95": 8.486761,
+          "max": 8.486761
+        }
+      }
+    },
+    "transfer/512": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 0,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 8,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 2,
+      "call_s": {
+        "median": 0.795687,
+        "p95": 0.92349,
+        "max": 0.92349
+      },
+      "detect_s": {
+        "median": 0.012278,
+        "p95": 0.012731,
+        "max": 0.012731
+      },
+      "added_s": {
+        "median": 0.809279,
+        "p95": 0.937156,
+        "max": 0.937156
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": [
+          0,
+          48.99
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 12,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.02683,
+          "p95": 8.81946,
+          "max": 8.81946
+        }
+      },
+      "variant": {
+        "proposed": 8,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 10,
+        "hold": 6,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 6.487762,
+          "p95": 9.673764,
+          "max": 9.673764
+        }
+      }
+    },
+    "transfer/512-clean": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 0,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": null,
+      "detect_s": {
+        "median": 0.004936,
+        "p95": 0.005158,
+        "max": 0.005158
+      },
+      "added_s": {
+        "median": 0.006893,
+        "p95": 0.007423,
+        "max": 0.007423
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.020585,
+          "p95": 8.81946,
+          "max": 8.81946
+        }
+      },
+      "variant": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.027337,
+          "p95": 8.826883,
+          "max": 8.826883
+        }
+      }
+    },
+    "transfer/512-ornament": {
+      "frames": 4,
+      "marked": 0,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 0,
+      "extra_text": 0,
+      "extra_invalid": 1,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 2,
+      "call_s": {
+        "median": 0.859107,
+        "p95": 0.92349,
+        "max": 0.92349
+      },
+      "detect_s": {
+        "median": 0.012374,
+        "p95": 0.01254,
+        "max": 0.01254
+      },
+      "added_s": {
+        "median": 0.873491,
+        "p95": 0.937156,
+        "max": 0.937156
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 4,
+        "hold": 0,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.023565,
+          "p95": 8.79914,
+          "max": 8.79914
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": null,
+        "text": 0,
+        "text_ci": null,
+        "spurious": 0,
+        "correct": 2,
+        "hold": 2,
+        "hold_without_text": 0,
+        "false_hold": 2,
+        "deny": 0,
+        "invalid_frames": 1,
+        "invalid": 1,
+        "seconds": {
+          "median": 6.894856,
+          "p95": 9.673764,
+          "max": 9.673764
+        }
+      }
+    },
+    "transfer/512-text": {
+      "frames": 4,
+      "marked": 4,
+      "full": 8,
+      "detail": 0,
+      "marks": 4,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 4,
+      "extra_located": 4,
+      "extra_text": 4,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.794981,
+        "p95": 0.79635,
+        "max": 0.79635
+      },
+      "detect_s": {
+        "median": 0.012421,
+        "p95": 0.012731,
+        "max": 0.012731
+      },
+      "added_s": {
+        "median": 0.809458,
+        "p95": 0.810353,
+        "max": 0.810353
+      },
+      "N": {
+        "proposed": 0,
+        "localized": 0,
+        "read_here": 0,
+        "localized_ci": [
+          0,
+          48.99
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 4,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.028845,
+          "p95": 8.78905,
+          "max": 8.78905
+        }
+      },
+      "variant": {
+        "proposed": 4,
+        "localized": 4,
+        "read_here": 4,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 4,
+        "text_ci": [
+          51.01,
+          100.0
+        ],
+        "spurious": 0,
+        "correct": 4,
+        "hold": 4,
+        "hold_without_text": 0,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 6.838124,
+          "p95": 9.598548,
+          "max": 9.598548
+        }
+      }
+    },
+    "transfer/avocado": {
+      "frames": 12,
+      "marked": 4,
+      "full": 24,
+      "detail": 7,
+      "marks": 12,
+      "bad_full": 0,
+      "bad_detail": 0,
+      "bad_marks": 0,
+      "extra_calls": 9,
+      "extra_located": 3,
+      "extra_text": 3,
+      "extra_invalid": 0,
+      "extra_spurious": 0,
+      "off_target_text": 0,
+      "extra_holds": 0,
+      "call_s": {
+        "median": 0.858612,
+        "p95": 0.871956,
+        "max": 0.871956
+      },
+      "detect_s": {
+        "median": 0.012397,
+        "p95": 0.013127,
+        "max": 0.013127
+      },
+      "added_s": {
+        "median": 0.840637,
+        "p95": 0.886519,
+        "max": 0.886519
+      },
+      "N": {
+        "proposed": 3,
+        "localized": 2,
+        "read_here": 0,
+        "localized_ci": [
+          15.0,
+          85.0
+        ],
+        "text": 2,
+        "text_ci": [
+          15.0,
+          85.0
+        ],
+        "spurious": 0,
+        "correct": 12,
+        "hold": 4,
+        "hold_without_text": 2,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.07904,
+          "p95": 8.81946,
+          "max": 8.81946
+        }
+      },
+      "variant": {
+        "proposed": 9,
+        "localized": 4,
+        "read_here": 3,
+        "localized_ci": [
+          51.01,
+          100.0
+        ],
+        "text": 3,
+        "text_ci": [
+          30.06,
+          95.44
+        ],
+        "spurious": 0,
+        "correct": 12,
+        "hold": 4,
+        "hold_without_text": 1,
+        "false_hold": 0,
+        "deny": 0,
+        "invalid_frames": 0,
+        "invalid": 0,
+        "seconds": {
+          "median": 4.507525,
+          "p95": 9.673764,
+          "max": 9.673764
+        }
+      }
+    }
+  }
+}
