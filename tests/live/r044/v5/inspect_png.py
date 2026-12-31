@@ -32,13 +32,13 @@ DOMAINS = {
 
 
 def questions():
-    _, detail, marks, part, inventory = (N / "question.txt").read_text().split("---\n")
+    _, detail, marks, part, _ = (N / "question.txt").read_text().split("---\n")
     return {
         "full": (HERE / "full.txt").read_text(),
         "detail": detail,
         "marks": marks,
         "part": part,
-        "inventory": inventory,
+        "inventory": (HERE / "inset.txt").read_text(),
         "stroke": detail,
     }
 

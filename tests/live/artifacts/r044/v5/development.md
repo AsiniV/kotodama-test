@@ -93,3 +93,55 @@ same subset only.
   gave text in 0.787 s while the full answer gave food. Negative
   findings never cleared any hold. Keep the two unresolved item
   discrepancies and test every frame under the original thresholds.
+
+## Inventory after the failed full run
+
+[Attempt 1](attempt1/README.md) failed on 21/24 and 2/4 instruments
+on first. The vetoes did not originate in the same question. The
+violin and couch were multiple on full inspection. The drum had
+three unanimous clear single-instrument classifications. Only its
+inventory reply said objects. No one view can clear that veto.
+
+[Isolated component runs](dev/) use the same 190
+inventory inputs, in original order on first, second, third, fourth
+and contrasts. Compare each response with the actual N inventory
+in the corresponding archived rows. Match each RGB, tensor and
+encoder feature. These are counts of explicit component signals
+only. A single is correct on the 90 item references. On each
+control family the indicated feature is counted, with people and
+insets counted separately. No action is recomputed by replacing a
+saved answer. Timings are component medians with one resident model.
+
+| Question | Single on items | Objects on pairs | Person | Inset person | Writing | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| N | 89/90 | 9/15 | 1/17 | 4/11 | 2/16 | see attempt 1 |
+| [Operating parts](dev/parts.jsonl) | 89/90 | 7/15 | 3/17 | 5/11 | 2/16 | 0.502 |
+| [Historical L](dev/inventory.jsonl) | 90/90 | 7/15 | 16/17 | 8/11 | 1/16 | 0.526 |
+| [Inset](dev/inset.jsonl) | 90/90 | 8/15 | 15/17 | 9/11 | 6/16 | 0.528 |
+| [Direct prop](dev/prop.jsonl) | 52/90 | 15/15 | 11/17 | 6/11 | 4/16 | 0.525 |
+| [Portrait](dev/portrait.jsonl) | 85/90 | 3/15 | 17/17 | 11/11 | 4/16 | 0.540 |
+| [Face vs pattern](dev/face.jsonl) | 80/90 | 10/15 | 16/17 | 8/11 | 4/16 | 0.536 |
+
+Each of these six pipelines exited 0/0. No malformed replies.
+R04.3 L matched all 139 available completion hashes including the
+contrast probes. On the other 51 frames the measurements are new.
+With the old full answer order L missed a control. In the first
+complete v5 trial the full views independently indicated multiple
+on the overlapping pastry and parcel. The first attempt's N probe
+detected this pair, L and Inset missed it. Inset retained more pair
+and writing signals than L and got all 90 item inputs right. Both
+lost an important contrast veto on the small portrait by a horn.
+The direct question marked 38 clean items as something other than
+single. Portrait found all insets at the cost of five false item
+vetoes. Explicitly distinguishing holes and reflections did not
+resolve that problem. These are isolated observations, not approvals.
+
+[Figure-only diagnostic](dev/figure.jsonl), pipeline 0/0. For this
+component alone the letter C, serialized as single by the shared probe
+logger, means absence of a human, not a subject count. No invalid
+letters. Negative on all 90 items. Positive on 16/17 people and 8/11
+insets. Missed the same small inset at median cost 0.496 s. Omit
+this extra call. Select Inset for the next complete trial. It gave
+the best inset sensitivity among questions preserving all 90 singles
+and a higher pair count than L. Record its expected loss on the
+small inset separately, even though contrasts have no action gate.

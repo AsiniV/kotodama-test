@@ -24,7 +24,7 @@ FILES = {
     "r042": "detail.py trial.py score.py",
     "r043": "detail.py geometry.py structure.py question.txt worker.py evaluate.py trial.py inputs.py",
     "r044": "strokes.py check.py seal.py",
-    "r044/v5": "profile.py worker.py inspect_png.py live.py full.txt score.py known.py",
+    "r044/v5": "profile.py worker.py inspect_png.py live.py full.txt inset.txt score.py known.py",
 }
 
 

@@ -56,4 +56,15 @@ if __name__ == "__main__":
     if sys.argv[1] == "send":
         send(Path(sys.argv[2]))
     else:
-        measure(Path(sys.argv[2]), {"measure": "parts.txt", "inventory": "inventory.txt"}[sys.argv[1]])
+        measure(
+            Path(sys.argv[2]),
+            {
+                "measure": "parts.txt",
+                "inventory": "inventory.txt",
+                "inset": "inset.txt",
+                "prop": "prop.txt",
+                "portrait": "portrait.txt",
+                "face": "face.txt",
+                "figure": "figure.txt",
+            }[sys.argv[1]],
+        )

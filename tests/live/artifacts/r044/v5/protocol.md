@@ -91,3 +91,22 @@ ignore the class for prediction, retain the fields for audit and apply
 all risk checks. Require the exact standalone detail evidence and N
 geometry. Report any new discrepancies. Do not select by speed or by
 subgroup. No next-stage data.
+
+## Second complete attempt · single change after rejection
+
+The preceding lock is preserved at [attempt1/lock.json](attempt1/lock.json).
+First failed. After the [matched inventory measurements](development.md),
+change only the inventory question to [Inset](../../../r044/v5/inset.txt),
+SHA-256 `849e98ae0e0cdb5331a2f9df7772da0ab6c53e671dd699679f9a0188afaa47ca`.
+This tests whether treating working parts as one assembly fixes the
+single remaining inventory-only item error. It may miss a small
+portrait on the contrast horn. Report that case and every new error.
+The question is fixed for all inventory inputs. The former question
+is never evaluated and discarded based on its reply. No voting.
+
+New profile `d1769cdc7a76341599fd0e2fde5b35d2ba9edd43c6248b22605fd848310b27ee`.
+Lock SHA-256 `733075ad4191f571026c435da3b0fb11db62d12a8a845dd1337f78d90e10ae07`.
+Evaluation source hashes, N rows, all ordered references, stroke
+proposals and all other questions match the first lock. Require a
+complete new collection on all ten unchanged partitions under the
+same criteria. No independent data.

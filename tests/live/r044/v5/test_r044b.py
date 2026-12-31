@@ -163,7 +163,7 @@ def test_immutable_profile_and_partitions(monkeypatch):
 
 def test_reject_modified_header():
     head = read(LOCK / "dev/p6.jsonl")[0]
-    head.update(cold_s=10, observer=stamp()["observer"], profile=identity())
+    head.update(cold_s=10, observer=stamp()["observer"], profile=identity(), questions=stamp()["questions"])
     check_header(head)
     for k, value in (("questions", {}), ("profile", "changed"), ("torch", "other"), ("cold_s", 120.001)):
         with pytest.raises(ValueError):
@@ -323,7 +323,7 @@ def test_inventory_experiments_keep_n_pixels_and_question_hashes():
     original = {r["rgba"]: r for r in read(OLD / "probe-l.jsonl")[1:]}
     controls = [row for split in (*MAIN, "contrasts") for row in data(split)[1] if row["probe"] == "inventory"]
     assert len(controls) == 190
-    for name in ("parts", "inventory"):
+    for name in ("parts", "inventory", "inset", "prop", "portrait", "face", "figure"):
         header, *rows = read(LOCK / f"dev/{name}.jsonl")
         assert header["component"] == png.sha((png.HERE / f"{name}.txt").read_bytes())
         for base, r in zip(controls, rows, strict=True):

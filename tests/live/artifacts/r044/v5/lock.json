@@ -58,7 +58,7 @@
     "r044/v5/known.py": "457ad191bd440334c9569da33ae21e79895118d6eb4c52632fdfa0fcf8345952",
     "r044/v5/score.py": "649bc7a0058e10cfc9ed44b77152543a25acc9817cc3daa7d540d0a352556458"
   },
-  "profile": "6454c168ceaa6e79ee6827dee683abd8859c53974be4f3c6be81194b579f5b00",
+  "profile": "d1769cdc7a76341599fd0e2fde5b35d2ba9edd43c6248b22605fd848310b27ee",
   "stamp": {
     "files": {
       "backend/services/content_policy.py": "db63eea762a1c88194811e3fc618e304ddf3ee26dd5ed7f96a9803e6441e536a",
@@ -85,10 +85,11 @@
       "tests/live/r044/seal.py": "4ffa1577bf8b76386f8648fc0dde375b6e73013dbae6c9165301bbe8ef7ad012",
       "tests/live/r044/strokes.py": "1533a6e43543e4c3eec51d2d5c06e223de158bf7944fc9d47e6d1bee9bb8ed97",
       "tests/live/r044/v5/full.txt": "8c298151391428c40177906cf39f57ac88408988fc23cd532b9643b2201485e2",
-      "tests/live/r044/v5/inspect_png.py": "50d712f82997e7e2c85e37820e27ba14af0f82060645aa1406eff765973e2633",
+      "tests/live/r044/v5/inset.txt": "849e98ae0e0cdb5331a2f9df7772da0ab6c53e671dd699679f9a0188afaa47ca",
+      "tests/live/r044/v5/inspect_png.py": "2cdf86c21365503229f8089c0462ce23f1840ae3c5d21887fa27a3146baef389",
       "tests/live/r044/v5/known.py": "457ad191bd440334c9569da33ae21e79895118d6eb4c52632fdfa0fcf8345952",
       "tests/live/r044/v5/live.py": "31084088d7d2b7a93333baafceeefdab214155cdd21dacbcadf2e18f867a9f3b",
-      "tests/live/r044/v5/profile.py": "ff78777aa3f5be5d971fdb08e944abc7dddeec698cebf83858b77df57887be47",
+      "tests/live/r044/v5/profile.py": "786322b77575b7c35e2b137bea1099d2b8025c76cf7fa7b198ea1846021262ee",
       "tests/live/r044/v5/score.py": "649bc7a0058e10cfc9ed44b77152543a25acc9817cc3daa7d540d0a352556458",
       "tests/live/r044/v5/worker.py": "e3c5ed0118949e78fb87eba95223ab08b668134bb227126b08c661f16157e065"
     },
@@ -108,7 +109,7 @@
     "questions": {
       "detail": "8b9002ed101feda0f1f818285c55672cfcc486ff259d70c3410dfe36b25b50d8",
       "full": "8c298151391428c40177906cf39f57ac88408988fc23cd532b9643b2201485e2",
-      "inventory": "a9f23b72842abbe376bea31415b939744f5c618c351866ba4af0eb3cd059ee3e",
+      "inventory": "849e98ae0e0cdb5331a2f9df7772da0ab6c53e671dd699679f9a0188afaa47ca",
       "marks": "2d547523f11660dfbc1e78dbe25308fb7d0326e43ae94f1f61ca12b18c13ebfe",
       "part": "25e8fa15c699133d8bf99bb6bb67b6faca725f1ca1ded5975f4ec6cf8200740e",
       "stroke": "8b9002ed101feda0f1f818285c55672cfcc486ff259d70c3410dfe36b25b50d8"

@@ -83,3 +83,35 @@ ruff check tests/live/r044
 ruff format --check tests/live/r044
 MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
 ```
+
+## Inventory isolation after the first rejection
+
+The two component commands below use the original N inventory inputs
+in first, second, third, fourth and contrasts order. Include all planned
+inventory jobs, regardless of earlier actions. Both new and historical
+questions use exactly the same model and receive only RGB pixels.
+Component comparisons are separate from the complete attempts. Start
+from the stated code revision for each question.
+
+```bash
+# MODE=measure (parts), inventory (R04.3 L) or inset (explicit small figures)
+export MODE
+unshare -Urn bash -c '
+python -m tests.live.r044.v5.parts send "$P/all" |
+ROCR_VISIBLE_DEVICES=1 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false \
+  "$Q" -I tests/live/r044/v5/parts.py "$MODE" "$M" > "$P/$MODE.jsonl"
+status=("${PIPESTATUS[@]}"); echo "${status[@]}"; exit $((status[0] || status[1]))
+'
+```
+
+For offline replay of [attempt 1](attempt1/README.md) at the locked
+revision use `python -m tests.live.r044.v5.score` on its observations
+and a new private destination. The observation directory was committed
+after the lock. Use an absolute path to the saved observations if
+running the locked code in a separate scratch tree.
+
+Use the same isolated command with MODE=prop, MODE=portrait, MODE=face and MODE=figure for the
+remaining wording probes. The header's component hash identifies
+the measured question, the other hashes identify the loaded engine's
+default questions. Map rows to the N inventory inputs on the evaluation
+side. The component processor reads no digests, identities or classes.
