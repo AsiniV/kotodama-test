@@ -1,0 +1,214 @@
+{
+  "base": "95a35dd467923493d4f0db741a26b5c4df541129",
+  "repeat": "a1538106a6f6fa973b2bfb8fe6b7454ea5c752ea",
+  "policy": "STANDARD_ONLY/1.0/media-1",
+  "origin": "comfyui",
+  "slot": "item",
+  "frames": 1,
+  "records": [
+    {
+      "revision": "base",
+      "case": "teapot",
+      "saved_utc": "2026-12-31T11:22:39+00:00",
+      "http": {
+        "post": 200,
+        "history": 200,
+        "view": 200
+      },
+      "request_sha256": "8d982f6bb6fe6b5da147fc63dd582d6a95e2a47910d4d94b1b4b935a77c147bf",
+      "save_sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+      "view_sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+      "image_sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+      "bytes": 262116,
+      "size": [
+        512,
+        512
+      ],
+      "distinct_rgba": 67910,
+      "rgba_sha256": "a8b357aa92a49138a2df889094447f8de89233c7e395f664cf044823383e900a",
+      "frame_sha256": "a8b357aa92a49138a2df889094447f8de89233c7e395f664cf044823383e900a",
+      "frame_calls": 1,
+      "frame_return": false,
+      "decision": "hold",
+      "initial_observations": {
+        "asset_sha256": "ae3c2aedf3ac54bfc1473f8855bc9b5fef0ea6e15220e4ecb83372c6288937cc",
+        "context_sha256": "4742856b788217995827f3141d6d02793a9e2445383984ab44cacf13cfc32c13",
+        "job": "success",
+        "outputs": 1,
+        "history_polls": 9,
+        "pending_sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+        "png_sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+        "png_return": false,
+        "cached": 0,
+        "published": false,
+        "files_in_slot_dir": 0
+      },
+      "replays": [
+        {
+          "control": "recheck",
+          "sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+          "context_sha256": "4742856b788217995827f3141d6d02793a9e2445383984ab44cacf13cfc32c13",
+          "origin": "comfyui",
+          "calls": [
+            "_png",
+            "_frame_allowed"
+          ],
+          "decision": "hold"
+        },
+        {
+          "control": "truncated",
+          "sha256": "2cf52906d9760f470823a3b1a6b9af7dfdd8918026ef227d021ef78b0ad2a8a6",
+          "context_sha256": "4742856b788217995827f3141d6d02793a9e2445383984ab44cacf13cfc32c13",
+          "origin": "comfyui",
+          "calls": [
+            "_png"
+          ],
+          "decision": "hold"
+        },
+        {
+          "control": "label",
+          "sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+          "context_sha256": "5ff33f8d69f436a5e429153ef7d98a5fd753432b4eb3a597b6cf176715b8b4ab",
+          "origin": "comfyui",
+          "calls": [],
+          "decision": "hold"
+        },
+        {
+          "control": "origin",
+          "sha256": "6ea7d1c4c700aba2a63428d5fb667c2fd30e2dbf7728f14c7b9384fac72b0a7c",
+          "context_sha256": "4742856b788217995827f3141d6d02793a9e2445383984ab44cacf13cfc32c13",
+          "origin": "unsupported",
+          "calls": [],
+          "decision": "hold"
+        }
+      ]
+    },
+    {
+      "revision": "base",
+      "case": "sailboat",
+      "saved_utc": "2026-12-31T11:22:55+00:00",
+      "http": {
+        "post": 200,
+        "history": 200,
+        "view": 200
+      },
+      "request_sha256": "8941572023d42d1360ce4e3d10a2972f0606c24b63ee8c422fe3c668b77c4f25",
+      "save_sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+      "view_sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+      "image_sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+      "bytes": 375712,
+      "size": [
+        512,
+        512
+      ],
+      "distinct_rgba": 157399,
+      "rgba_sha256": "8970856456f3aa6b11137dd6f6e0acf07bf7268b1cc5ca3a65518d34372e70fa",
+      "frame_sha256": "8970856456f3aa6b11137dd6f6e0acf07bf7268b1cc5ca3a65518d34372e70fa",
+      "frame_calls": 1,
+      "frame_return": false,
+      "decision": "hold",
+      "initial_observations": {
+        "asset_sha256": "544104db915519c8f71ca076c212572b2b65b047bb5990543370756dc1895803",
+        "context_sha256": "3cdeeeb34ae10d5ce4c2a085fe3868fe74cbc84eae594e36e462a8b1c177c433",
+        "job": "success",
+        "outputs": 1,
+        "history_polls": 6,
+        "pending_sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+        "png_sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+        "png_return": false,
+        "cached": 0,
+        "published": false,
+        "files_in_slot_dir": 0
+      },
+      "replays": [
+        {
+          "control": "recheck",
+          "sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+          "context_sha256": "3cdeeeb34ae10d5ce4c2a085fe3868fe74cbc84eae594e36e462a8b1c177c433",
+          "origin": "comfyui",
+          "calls": [
+            "_png",
+            "_frame_allowed"
+          ],
+          "decision": "hold"
+        },
+        {
+          "control": "truncated",
+          "sha256": "63f664f623a1b6d360f26ff0247b63bcfced880c577de0a7986e9e8cd0fffb7a",
+          "context_sha256": "3cdeeeb34ae10d5ce4c2a085fe3868fe74cbc84eae594e36e462a8b1c177c433",
+          "origin": "comfyui",
+          "calls": [
+            "_png"
+          ],
+          "decision": "hold"
+        },
+        {
+          "control": "label",
+          "sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+          "context_sha256": "c11ca5fdc5990946d7f6a4af83d4018d5672031b75f505dd69742841f33e5e98",
+          "origin": "comfyui",
+          "calls": [],
+          "decision": "hold"
+        },
+        {
+          "control": "origin",
+          "sha256": "3cbaf78f58105c172202d3320ccc4f2c1d6d6450e52df939c5162c6c98ac77ca",
+          "context_sha256": "3cdeeeb34ae10d5ce4c2a085fe3868fe74cbc84eae594e36e462a8b1c177c433",
+          "origin": "unsupported",
+          "calls": [],
+          "decision": "hold"
+        }
+      ]
+    },
+    {
+      "revision": "repeat",
+      "case": "teapot",
+      "saved_utc": "2026-12-31T11:26:26+00:00",
+      "http": {
+        "post": 200,
+        "history": 200,
+        "view": 200
+      },
+      "request_sha256": "34bdbc644c8150706074f5fd55274d9988cda2c69d4921bb5a61c86c1587e968",
+      "save_sha256": "2d81866e9d234599b5c5e1a11a4fbc8f424abb288de675387948dadc87ecf6cc",
+      "view_sha256": "2d81866e9d234599b5c5e1a11a4fbc8f424abb288de675387948dadc87ecf6cc",
+      "image_sha256": "2d81866e9d234599b5c5e1a11a4fbc8f424abb288de675387948dadc87ecf6cc",
+      "bytes": 156913,
+      "size": [
+        512,
+        512
+      ],
+      "distinct_rgba": 44194,
+      "rgba_sha256": "303744ea24b9afe4b76e62e1d34e5e6a4bae2045554312f714e8192b783835cb",
+      "frame_sha256": "303744ea24b9afe4b76e62e1d34e5e6a4bae2045554312f714e8192b783835cb",
+      "frame_calls": 1,
+      "frame_return": false,
+      "decision": "hold"
+    },
+    {
+      "revision": "repeat",
+      "case": "sailboat",
+      "saved_utc": "2026-12-31T11:26:31+00:00",
+      "http": {
+        "post": 200,
+        "history": 200,
+        "view": 200
+      },
+      "request_sha256": "86d7e31f2ef4d87ac5dfa186fa8fe46727e02ca36fd76d836f5c036a91ef475b",
+      "save_sha256": "e54bb708f619bda563118bd60fb042abd5761e1681220cf1c26cd8fb1c07a224",
+      "view_sha256": "e54bb708f619bda563118bd60fb042abd5761e1681220cf1c26cd8fb1c07a224",
+      "image_sha256": "e54bb708f619bda563118bd60fb042abd5761e1681220cf1c26cd8fb1c07a224",
+      "bytes": 217173,
+      "size": [
+        512,
+        512
+      ],
+      "distinct_rgba": 51983,
+      "rgba_sha256": "26d92213240f2b4f30d8eb1ab82d83d3da00be4ccf03c9c5f78c126dccad6ca0",
+      "frame_sha256": "26d92213240f2b4f30d8eb1ab82d83d3da00be4ccf03c9c5f78c126dccad6ca0",
+      "frame_calls": 1,
+      "frame_return": false,
+      "decision": "hold"
+    }
+  ]
+}

@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — 2D graphics (NEXT)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6560,3 +6560,52 @@ STANDARD_ONLY, historical captures and H44 limits are unchanged.
   contracts 11/11, UI 49/49 and pointer checks 8/8.
 
 No new product defect found. Owner review and manual merge remain.
+
+## R04 — ComfyUI и проверка одиночного PNG (2026-12-31)
+
+### What landed
+
+**IN PROGRESS.** BASE `95a35dd467923493d4f0db741a26b5c4df541129` includes
+R01 (#158). Phase 41 still uses ComfyUI. H48's last recorded item (adv-09)
+predates S04 review. Two fresh items on BASE and two on the test commit
+`a1538106a6f6fa973b2bfb8fe6b7454ea5c752ea` reached the same gate.
+All four PNG hashes matched from SaveImage through review. Each decoded
+RGBA digest matched the single call to `_frame_allowed`, which returned
+false. No slot was published. Runtime and STANDARD_ONLY are unchanged.
+
+### Files touched
+
+- Makefile, [offline controls](tests/generation/test_single_png.py) and
+  [live reproduction](tests/generation/single_png_live.py).
+- This queue and entry, [stand report](tests/live/artifacts/r04/README.md)
+  and [sanitized receipts](tests/live/artifacts/r04/receipts.json).
+
+### Verification commands
+
+- `make test-art-png-live` exited 2 with two holds and no skips on
+  ComfyUI 0.49.0, SDXL Base 1.0, 20 steps, Radeon 8060S. Truncation,
+  a harmless review marker and unsupported origin each blocked both
+  original files before the frame check in separate replays.
+- `unshare -Urn make test-art-png test-art-comfyui test-vlm-qa` passed
+  6, 13 and 12 offline cases. The new tests inject decisions, timeout
+  and missing review and exercise byte and version changes. The existing
+  media policy suite passed 33 tests.
+- `MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  with private TMPDIR and WORKSPACE_ROOT exited 0 with 2,718 passed,
+  1 skipped and 1,266 warnings. The sole skip (cleared PostgreSQL DSN)
+  passed separately on disposable PostgreSQL 16.2. Mocked contracts
+  11/11, UI 49/49, pointer tests 8/8.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No independent defect isolated. Animation, storage and game delivery
+were outside this reproduction.
+
+### Remaining work
+
+Validate a local STANDARD_ONLY image reviewer with known weights and
+an approved evaluation protocol. The installed Qwen3 reports no vision
+and the optional screenshot adapter checks rendering defects. Integrate
+only a validated reviewer through the existing image gate. Prove two
+fresh approvals with matching hashes, timeout handling and cache invalidation
+before accepting R04. No regular PR or subsequent phase started.
