@@ -71,6 +71,14 @@ def run(root, sock):
     start = time.monotonic()
     stamp = fingerprint(root)
     proc, model = load(root)
+    # Initialize the exact 512 px patch projection within the cold-start budget.
+    # MIOpen may compile the 3D convolution on this first use. No labels or submissions.
+    ready = time.monotonic()
+    probe = model.model.visual.patch_embed(torch.zeros((1024, 1536), dtype=model.dtype, device="cuda:0"))
+    if not torch.isfinite(probe).all().item():
+        raise RuntimeError("patch projection failed")
+    projection_s = round(time.monotonic() - ready, 3)
+    del probe
     question = (HERE / "question.txt").read_text()
     features = []
 
@@ -85,6 +93,7 @@ def run(root, sock):
     model.model.visual.register_forward_hook(observe)
     send(
         {
+            "projection_s": projection_s,
             "startup_s": round(time.monotonic() - start, 3),
             "torch": torch.__version__,
             "gpu": torch.cuda.get_device_name(),
