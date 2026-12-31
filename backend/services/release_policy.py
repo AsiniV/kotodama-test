@@ -150,6 +150,10 @@ def _reference(project: Path, ir: GameIR | GameIRV3, edit: module_edit.FloorEdit
 
 def _static(project: Path, ir: GameIR | GameIRV3, plan: Any, edit: module_edit.FloorEdit | None) -> dict[str, Any]:
     generated_policy.check(ir, plan, final=True, plan=plan)
+    if isinstance(ir, GameIRV3):
+        # Match the builder's strict revalidation of nested fields after in-memory
+        # edits (e.g. integral coordinates in float slots). Never normalize files.
+        ir = GameIRV3.model_validate(ir)
     media = media_inventory.check(project)
     files = module_edit.file_hashes(project)
     labels = {}

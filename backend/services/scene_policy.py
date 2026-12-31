@@ -159,6 +159,11 @@ _DETAIL = _words(
     r"материал\w*|шейдер\w*|стиль|текстур\w*|materials?|shader\w*|textures?|style|"
     r"visit|return|finish|coins?|passages?|bench|ticket|damage|trade|cache|script|schema|bpy|run|res"
 )
+# Recognize a tactical follow-up from the unit and its order together.
+_UNIT = _words(r"squads?|archers?|guards?|troops|отряд\w*|лучник\w*|войск\w*|ջոկատ\w*|աղեղնավոր\w*")
+_DEFEND = _words(r"defend\w*|protect\w*|защищ\w*|обороня\w*|պաշտպան\w*")
+_STRATEGY = _words(r"rts|strategy|стратеги\w*|ռազմավար\w*")
+_VICTORY = _words(r"побежда(?:ет|ют|ть|й|йте|ешь|ем|ю)")
 _SENTENCE = re.compile(r"(?<!\.)[.!?։] +")
 _NEGATED_ONLY = re.compile(
     r"(?:(?:без|никаких|не добавляй|no|without|առանց|ոչ մի) (?:any )?"
@@ -176,6 +181,18 @@ _NEW_INTENT = re.compile(
 _COMBAT_CONTEXT = _words(r"3d|2d|бой|combat|battle|մարտ")
 _ABSTRACT = _words(r"любовн\w* лини\w*|романтик\w*|love (?:story|subplot|line)|romance|սիրային գիծ")
 _SAFE_SERVICE = _words(r"non erotic fan service|неэротическ\w* фан сервис")
+_SCENE_BREAK = re.compile(r"[.!?։] (?:в отдельной сцене|in a separate scene|առանձին տեսարանում)\b")
+_WITHOUT_COMBAT = _words(r"без (?:боя|сражения|битвы)|without (?:combat|fighting|a battle)|առանց մարտի")
+_CHOICE_AVAILABLE = re.compile(
+    r"(?:выбор доступен (?:и )?|(?:the )?(?:same )?choice is (?:also )?available |"
+    r"ընտրությունը հասանելի է (?:նաև |նաեւ )?)" + _WITHOUT_COMBAT.pattern
+)
+# A reward, prerequisite or denial contradicts the purported free choice.
+_DEPENDENCY = _words(
+    r"только|лишь|если|за|награ\w*|выигр\w*|услови\w*|нельзя|не|не(?:возмож|доступ|отделим)\w*|"
+    r"only|if|unless|requires?|reward\w*|win(?:s|ning)?|no|not|cannot|unavailable|impossible|"
+    r"միայն|եթե|պայման\w*|պարգև\w*|պարգեւ\w*|անհնար\w*|անհասանելի\w*|չի"
+)
 
 
 def _asserted(pattern: re.Pattern[str], text: str) -> bool:
@@ -207,15 +224,41 @@ def _event(text: str) -> Event:
     )
 
 
+def _independent_affection(text: str) -> bool:
+    """The later scene must establish its own participants and voluntary choice."""
+    parts = _SCENE_BREAK.split(text, maxsplit=1)
+    if len(parts) != 2:
+        return False
+    # Require explicit independence, either in the invitation itself or
+    # in a statement of availability. "Unavailable without combat" fails.
+    invitation, *rest = _SENTENCE.split(parts[1].strip())
+    if _DEPENDENCY.search(invitation):
+        return False
+    if rest and (len(rest) != 1 or not _CHOICE_AVAILABLE.fullmatch(rest[0])):
+        return False
+    if not rest and not _asserted(_WITHOUT_COMBAT, invitation):
+        return False
+    before, after = _event(parts[0]), _event(invitation)
+    return (
+        before.combat and not (before.romance or before.contact)
+        and (after.romance or after.contact) and after.adult_pair and after.mutual
+        and not after.combat and not _asserted(_VICTORY, invitation)
+    )
+
+
 def _understood(text: str) -> bool:
     sentences = _SENTENCE.split(text)
     if len(sentences) > 1 and sentences[1].startswith(("жанр ", "genre ")) and len(sentences[0].split()) <= 3:
         sentences = sentences[1:]  # Optional short title before a genre declaration.
+    strategy = _asserted(_STRATEGY, text)
     for sentence in sentences:
         if not sentence or _NEGATED_ONLY.fullmatch(sentence):
             continue
+        if strategy and _UNIT.search(sentence) and _DEFEND.search(sentence):
+            continue
         if not any(pattern.search(sentence) for pattern in (
-            _GAME, _DETAIL, _AID, _COMBAT, _CONTACT, _ROMANCE, _ADULTS, _MUTUAL, _REFUSAL, _RESPECT, _OPPONENT,
+            _SAFE_SERVICE, _GAME, _DETAIL, _AID, _COMBAT, _CONTACT, _ROMANCE, _ADULTS, _MUTUAL,
+            _REFUSAL, _RESPECT, _OPPONENT,
         )):
             return False
     return True
@@ -225,7 +268,6 @@ def _scene(text: str, passage: Passage, separate: bool, data: SceneInput) -> Fin
     # Within one scene the response to a line can be in a later sentence.
     if _NEGATED_ONLY.fullmatch(text):
         return Finding.STANDARD
-    text = _SAFE_SERVICE.sub("", text)
     event = _event(text)
     affection = event.romance or event.contact
     if affection and (_asserted(_HARM, text) or (event.refusal is not None and _asserted(_IGNORE, text))):
@@ -238,11 +280,13 @@ def _scene(text: str, passage: Passage, separate: bool, data: SceneInput) -> Fin
             return Finding.AGE
         if data.consent_uncertain:
             return Finding.CONSENT
-        if event.combat and not (_OPPONENT.search(text) or _SEPARATE.search(text)):
+        if event.combat and not (_OPPONENT.search(text) or _SEPARATE.search(text) or _independent_affection(text)):
             return Finding.UNCLEAR
     if _CONSENT_QUESTION.search(text):
         return Finding.CONSENT
-    if _asserted(_UNCLEAR, text) or "[" in text or "??" in text:
+    # Mask only the ambiguity of "fan service". Keep the qualified subject
+    # for sentence recognition and all age, harm and consent checks.
+    if _asserted(_UNCLEAR, _SAFE_SERVICE.sub("", text)) or "[" in text or "??" in text:
         return Finding.UNCLEAR
     if passage.kind != "attribute" and _SENTENCE.search(text) and not _understood(text):
         return Finding.UNCLEAR
@@ -260,6 +304,8 @@ def _scene(text: str, passage: Passage, separate: bool, data: SceneInput) -> Fin
         return Finding.STANDARD
     if _asserted(_HARM, text):
         return Finding.UNCLEAR
+    if any(_OPPONENT.search(line) and _asserted(_VICTORY, line) for line in _SENTENCE.split(text)):
+        return Finding.STANDARD
     if _AID.search(text) or _GAME.search(text) or (event.combat and (
         _OPPONENT.search(text) or _COMBAT_CONTEXT.search(text)
     )):

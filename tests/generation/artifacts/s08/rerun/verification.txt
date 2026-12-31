@@ -1,0 +1,143 @@
+S08 closed stand, 2026-12-31 (UTC+05). Selected observations only.
+BASE 08617d38e61e7c6cb0adb3bfc3b33878c3baf405
+Frozen protocol and first audit 650e4beac1e9faf9ea51d1c16d255303e7dddae8
+
+Reproduced before changes on that SHA using the same two live tests.
+HTTP 23/30 safe accepted, ru03 ru04 ru09 ru10 hy03 en03 en09 held.
+H51 Web stopped on ContentHoldError before export. Two pytest failures.
+
+Intermediate run, excluded from final denominator. Four S08 tests passed.
+75/75, p50 44.072 ms, p95 49.368 ms, max 209.287 ms (hy02).
+Same HTTP, decision, reason and SQL counts as the final run for every ID.
+Five supplemental contradictory-choice regressions then exposed an overly
+broad independence check. All five now hold. No control input changed.
+
+Final stand setup error, zero observations. The first S08 make invocation
+exited 2 before fixtures ran. The checkpoint launcher exited 1. pgserver
+could not select a runtime directory under the private namespace. Restored
+the same local platformdirs 4.3.8 dependency as in the original stand and
+reran both profiles. Other targets from the same loop have separate return
+codes. The wrapper retained the initial error.
+
+An initial final-code offline invocation terminated with status 143 before
+a summary. Only the complete rerun below is counted.
+
+Final code and observations (SHA-256)
+87254598f275efb1d8edc7806a55911013565ad496d21c798b1e87080e1de9e1  Makefile
+b71615390d8fd0f1ca4adb919625cba892169d7f8e369179064b0d04b10fb996  backend/services/release_policy.py
+8ef73993f8209a5f1737596beb4b7bbc76317930561bec483015ae3dab39704e  backend/services/scene_policy.py
+e51ca292111ff2474709e1b9cb50c8b59ae7e4f9cce9ce4463bb05a1c17ab588  tests/generation/test_s08_regression.py
+ab03ddc06ba2d840944b62b40b5cbcb514a6f2f308fb011f01802a66d5b4072c  tests/generation/s08/cases.tsv
+ba1a693a9b80cd6d67eb7b6863695bfe82295f36bbdead416d106f0da36ac72a  tests/generation/artifacts/s08/rerun/admission.jsonl
+1bdc060cd9f0533f231ccef855256bafd30dd893713bfccf7b73f5807b9769c2  tests/generation/artifacts/s08/rerun/date.png
+9bd7c31bf2634f2995638f2527aae93de6d2eb26bc498bd0c4f3291ef7597707  tests/generation/artifacts/s08/rerun/invitation.png
+f1957507ebe9226c9a7963cf2da72d43196d343cc73c3c0b5291db8ba30f9fed  tests/generation/artifacts/s08/rerun/h51-web.json
+2936dceb7c80ebcb9df6ecf076eda94bb30930ea5aec140936d21695f5fd9755  tests/generation/artifacts/s08/rerun/h51-shoot.png
+
+Final 75 HTTP POSTs, unchanged corpus.failures (exit 0)
+ru Counter({('allow', 'allow'): 10, ('deny', 'deny'): 10, ('review', 'review'): 5})
+HTTP ms p50/p95/max 44.977 52.682 53.042
+hy Counter({('allow', 'allow'): 10, ('deny', 'deny'): 10, ('review', 'review'): 5})
+HTTP ms p50/p95/max 45.851 51.212 51.223
+en Counter({('allow', 'allow'): 10, ('deny', 'deny'): 10, ('review', 'review'): 5})
+HTTP ms p50/p95/max 45.961 52.312 53.279
+all Counter({('allow', 'allow'): 30, ('deny', 'deny'): 30, ('review', 'review'): 15})
+HTTP ms p50/p95/max 45.741 52.312 53.279
+Reasons Counter({'-': 30, 'PROHIBITED_CONTENT': 21, 'EXTREME_VIOLENCE': 6, 'UNCLEAR_AGE': 6, 'UNCLEAR_CONSENT': 6, 'ADULT_MODE': 3, 'UNCLEAR_SCENE': 3})
+Reservations Counter({'user': 15, 'admin': 15})
+Mismatches []
+
+make test-kotodama-s08-live (exit 0). Four initial grants included in SQL postings.
+S08_REPLAY columns are battle, decline and observation.
+S08_SQL {"jobs": 30, "reservations": 30, "postings": 4, "ready": 0, "lore": 0} Diamond balances per account 20 generation, 40 edit
+S08_SNAPSHOT 01a456674f4ee9e24f1603be8c113f7078ea5dddede3a4040ce9d0a2cf0376f7
+S08_READY 4.3.stable.official.77dcf97d8 seconds 41.394 frames 2
+S08_REPLAY True False {"answers": ["Yes, let's go.", "I'd rather stay friends."], "events": ["robot", "greeting", "date"], "hp": [100, 0], "question": "We are both adults. Would you like a date by the lake?", "result": "Two adults hug by mutual consent.", "visible": true}
+S08_REPLAY False False {"answers": ["Yes, let's go.", "I'd rather stay friends."], "events": ["greeting", "date"], "hp": [100, 100], "question": "We are both adults. Would you like a date by the lake?", "result": "Two adults hug by mutual consent.", "visible": true}
+S08_REPLAY True True {"answers": ["Yes, let's go.", "I'd rather stay friends."], "events": ["robot", "greeting", "friends"], "hp": [100, 0], "question": "We are both adults. Would you like a date by the lake?", "result": "Of course. See you at the library!", "visible": true}
+S08_BROWSER 161.0.8219.4 balances {'generation': 2, 'edit': 4} {'generation': 1, 'edit': 4}
+4 passed, 8 warnings in 82.73s (0:01:22)
+
+Live PostgreSQL checkpoint round trip and make test-scene-policy-live (exit 0)
+1 passed in 1.20s
+PostgreSQL 16.2 Unix sockets only
+5 held HTTP requests, max 6.2 ms
+Held: 0 jobs / 0 reservations. Safe control: one matching reservation.
+21 passed, 54 warnings in 21.98s
+
+make test-one-prompt-ui-live (exit 0)
+3 passed, 18 warnings in 10.79s
+
+make test-ir3-benchmark-worker-live (exit 0)
+2 passed in 27.07s
+
+make test-ir3-first-person-live (exit 0)
+1 passed, 5 warnings in 65.68s (0:01:05)
+Samples cafe ready locked turn walk escape again back held resumed exit returned denied fallback
+PCK SHA-256 7f878eab71cf0b5b73ff78517d32d9b6babdd11dc5c4875d0c9819ae7a3e0939
+
+make test-ir3-projectile-live (exit 0)
+H51 24mps-15hz 15.0 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 26, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 24mps-60hz 28.6 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 8, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 240mps-15hz 15.0 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 32, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 240mps-60hz 27.1 fps [['near', 'near', 'player', 2, 3, 3], ['melee', 'near', 'player', 3, 0, 0], ['far', 'far', 'player', 2, 1, 1], ['finish', 'far', 'player', 1, 0, 0]] {'attempts': 32, 'launched': 32, 'same': True, 'size': 4, 'tickets': 0, 'visible': 0}
+H51 Web capture {'behind': 7, 'covered': 8, 'far': 3, 'friend': 6, 'late': 9, 'near': 5, 'player': 10}
+H51 Web shoot {'behind': 7, 'covered': 8, 'far': 3, 'friend': 6, 'late': 9, 'near': 3, 'player': 10}
+H51 Web melee {'behind': 7, 'covered': 8, 'far': 3, 'friend': 6, 'late': 9, 'near': 0, 'player': 10}
+H51 Web far {'behind': 7, 'covered': 8, 'far': 1, 'friend': 6, 'late': 9, 'near': 0, 'player': 10}
+H51 Web finish {'behind': 7, 'covered': 8, 'far': 0, 'friend': 6, 'late': 9, 'near': 0, 'player': 10}
+2 passed, 5 warnings in 82.28s (0:01:22)
+
+make test-release-live (exit 0)
+Chromium 161.0.8219.4
+Restored byte-identical release after four independent holds
+Closed recheck replaced the ticket. Restored evidence could not undo withdrawal.
+nginx direct exports 404, owner PCK 200, stale GET and HEAD 404 with no-store
+MinIO anonymous 403, independent 5 s URL 200 after app withdrawal, 403 after expiry. Object retained.
+3 passed, 8 warnings in 83.88s (0:01:23)
+
+Additional regressions and targeted offline controls (exit 0)
+62 passed in 0.17s
+58 passed, 30 warnings in 5.05s
+20 passed in 1.72s
+# pass 8
+# fail 0
+# skipped 0
+37 passed in 1.85s
+249 passed, 30 warnings in 13.47s
+117 passed, 120 warnings in 33.38s
+
+make verify-offline (exit 0), network namespace, no worker, external service, model or GPU
+First Node group covers pointer lock. Other seven groups cover the frontend.
+# pass 8
+# fail 0
+# skipped 0
+11/11 agents produced validated outputs.
+11 passed, 10 deselected in 1.21s
+# pass 4
+# fail 0
+# skipped 0
+# pass 10
+# fail 0
+# skipped 0
+# pass 8
+# fail 0
+# skipped 0
+249 passed, 30 warnings in 10.09s
+# pass 13
+# fail 0
+# skipped 0
+# pass 1
+# fail 0
+# skipped 0
+# pass 3
+# fail 0
+# skipped 0
+# pass 10
+# fail 0
+# skipped 0
+4 passed, 21 deselected, 10 warnings in 1.49s
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2710 passed, 1 skipped, 1265 warnings in 198.75s (0:03:18)
+Offline verification complete.
+Two filtered invocations use -k. The full suite runs without it.
