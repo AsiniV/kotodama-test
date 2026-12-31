@@ -246,7 +246,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 ```text
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
-[ ] R03 — 3D (NEXT)
+[ ] R03 — Godot и материал скал H54 (IN PROGRESS)
 [ ] R04 — 2D graphics
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
@@ -6490,3 +6490,42 @@ The initial failed pair was not retained for a byte comparison.
 
 Keep ZIP reproducibility separate. R03 awaits owner review and manual merge.
 This result covers only the two H31 cases. Wider product acceptance remains open.
+
+## R03 — Godot и материал скал H54 (2026-12-31)
+
+### What landed
+
+**IN PROGRESS.** BASE and tested code `9aeaddd9a06c3cd99d7965a94ecce50ae965d3f0`
+include merged R02 (#159). Godot 4.3 and Chromium 161 on Radeon 8060S
+reproduced H54 on all nine rocks. UV and triplanar averaged 24.86 and
+7.77/255 across the seams, with a rise from 4.70 to 7.80 at 35°.
+Minimum correlations were 0.9951 and 0.9913 at one and two repeats/m.
+Both qualities delivered 16.67 ms frame p95. The same triplanar PCK
+also selected UV on explicit restart. No material regression found.
+
+### Files touched
+
+Only HANDOFF and the [R03 report, captures and measurements](tests/live/artifacts/r03/README.md).
+
+### Verification commands
+
+- `unshare -Urn make test-ir3-style test-ir3-web-budget test-ir3-acceptance`
+  passed 53, 16 and 58 checks. Offline style tests replay H54 evidence.
+- `make test-ir3-style-live` was interrupted while packaging `double`.
+  The full repeat exited 2 with 3 passed, 1 failed, no skips. All three
+  intact exports rendered. Recalculation confirmed the original seam,
+  density and budget limits. The missing-shader comparison remains open.
+- `make verify-offline` in a network namespace exited 0 with 2,710 passed,
+  1 skipped and 1,265 warnings. The sole skip passed separately on disposable
+  PostgreSQL 16.2. Mocked contracts 11/11, UI 49/49 and pointer checks 8/8.
+
+### Adjacent bugs noticed (NOT fixed)
+
+H54 removes the shader before export and expects another rendered frame.
+Since S05, source review correctly holds that incomplete candidate before
+Godot dispatch. A separate one-byte tile change also triggered a hold.
+
+### Remaining work
+
+Reconcile the missing-shader control with mandatory source review before
+accepting R03. The URL opt-out cannot establish runtime shader loss.
