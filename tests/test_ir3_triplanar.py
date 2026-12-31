@@ -3,6 +3,7 @@
 import gzip
 import json
 from io import BytesIO
+from unittest.mock import AsyncMock
 
 import numpy as np
 import pytest
@@ -10,9 +11,12 @@ from PIL import Image
 
 from backend.core import paths
 from backend.schemas.agent_schemas import GamePlan3D, parse_game_ir
+from backend.services import release_policy
+from backend.services.generated_policy import ContentHoldError
 from backend.services.ir3_planner import assemble_game_ir_v3, is_web_plan
 from tests import test_ir3_materials as h53
 from tests.fixtures.style_v3 import material_rooms, rock_room
+from tests.generation import ir3_materials_live as live
 from tests.generation import ir3_web_budget as budget
 from tests.generation import test_ir3_planner as h11
 from tests.live.ir3_style_metrics import check_rocks, rock_metrics
@@ -92,6 +96,23 @@ def test_simple_default_omits_effect_and_keeps_mesh_and_tile(build):
     assert _files(build(data))["data/rock.png"] != high["data/rock.png"]
 
 
+async def test_missing_shader_held_before_capture_or_export(build, offline_renderer, web_cli, tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "workspace_root", lambda: tmp_path)
+    ir = rock_room()
+    project = build(ir)
+    digest = await release_policy.review(project, ir)
+    capture = AsyncMock(wraps=offline_renderer)
+    monkeypatch.setattr(release_policy, "_capture", capture)
+    hold = await live.check_missing_shader(tmp_path, project, ir)
+    assert hold["message"] == str(ContentHoldError())
+    assert hold["sha256"] == budget.sha((TRUSTED / "rock.gdshader").read_bytes())
+    capture.assert_not_awaited()
+    web_cli.assert_not_awaited()
+    with pytest.raises(ContentHoldError):
+        release_policy.require_source(tmp_path / "damaged")
+    release_policy.require_source(project, digest)
+
+
 def test_mixed_quality_on_loaded_zone_preserves_other_static_props(build):
     data = material_rooms().model_dump()
     data["asset_recipes"] = []
@@ -145,7 +166,7 @@ def test_rock_pixels_and_h44_draw_intervals():
             assert view["frame_ms"] == budget.distribution(times[120:])
             assert view["runs_ms"] == [budget.distribution(times[i:i + 120]) for i in range(120, 480, 120)]
             assert all(run["p95"] <= budget.PROFILE["limits"]["frame_p95_ms"] for run in view["runs_ms"])
-    check_rocks(views)
+    check_rocks(views, views["missing"])
 
 
 def test_wrong_world_density_does_not_pass():
@@ -153,4 +174,18 @@ def test_wrong_world_density_does_not_pass():
     samples = {name: case["views"]["rts"] for name, case in views.items()}
     samples["triplanar"] = rock_metrics(pixels("double"), pixels("rock"), 1)
     with pytest.raises(AssertionError, match="world projection"):
-        check_rocks(samples)
+        check_rocks(samples, samples["missing"])
+
+
+def test_uncapped_draw_samples_exclude_warmup_and_reject_invalid_queries():
+    # Synthetic timestamps (µs), draws and GPU nanoseconds. No browser or GPU.
+    rows = [[i * 500, 7, 900_000 if i <= live.WARMUP else 100_000] for i in range(live.WARMUP + live.SAMPLES + 1)]
+    traces = [rows] * len(live.ORDER)
+    result = live.gpu_summary(traces)
+    for name, summary in result["pooled"].items():
+        assert summary["n"] == live.ORDER.count(name) * live.SAMPLES
+        assert summary["gpu_us"]["max"] == 100
+        assert summary["frame_ms"]["median"] == 0.5
+    rows[-1][2] = 0
+    with pytest.raises(AssertionError, match="invalid GPU query"):
+        live.gpu_summary(traces)
