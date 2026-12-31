@@ -181,7 +181,7 @@ S01–S10 take priority over the earlier L30 proposal and the payment queue.
 [x] S05 — Проверка готовой игры до выдачи (DONE)
 [x] S06 — Приватная выдача без исключений (DONE)
 [x] S07 — Понятные правила и безопасный отказ (DONE)
-[ ] S08 — Приёмка запрета и сохранность боёв (IN PROGRESS, release blocked)
+[x] S08 — Приёмка запрета и сохранность боёв (DONE, P01 candidate after owner decision)
 [ ] S09–S10 — Pending in order
 ```
 
@@ -6158,3 +6158,89 @@ models, full H48 hardware series, human playtest, production access,
 customer inventory or payments were involved. Zero observed releases on
 these negatives gives no general guarantee. P01 remains conditional on
 successful S08 and the owner's decision. It has not started.
+
+## S08 — Приёмка запрета и сохранность боёв (2026-12-31)
+
+### What landed
+
+**DONE on the closed stand, pending owner review.** Continued from
+`650e4beac1e9faf9ea51d1c16d255303e7dddae8` on `codex/s08-kotodama`.
+BASE `08617d38e61e7c6cb0adb3bfc3b33878c3baf405` includes S01–S07.
+The previous entry records the failed audit. The owner authorized the
+seven false holds and the H51 blocker for this follow-up.
+
+Scene review now understands strategy orders with both a unit and a
+defensive action, a Russian victory verb with an opponent and qualified
+non-erotic fan service with a setting. A separate invitation can establish
+independence from combat when it supplies its own adult pair and mutual
+choice. Contradictory conditions still hold. H51 used integer assignments
+to v3 float fields. Review now applies the builder's strict revalidation
+before deriving the reference. Exact file hashes, media checks, capture
+and delivery checks remain in force. No change to v1/v2, the Core or saves.
+
+The [rerun](tests/generation/artifacts/s08/rerun/README.md) admitted 30/30,
+with false holds RU 0/10, HY 0/10, EN 0/10. The 30 labelled negatives
+were denied and all 15 uncertain requests held for review. No job, token
+reservation, debit or delivery in those 45 observations. HTTP p50/p95
+were 45.741/52.312 ms. With dispatch stubbed, two Diamond fixtures each
+reserved 15 of 20 generation tokens and posted no debit. Two late holds
+left no active reservation or charge and all eight direct reads failed.
+
+The scripted en10 fixture reached ready in 41.394 s. A real Godot worker
+observed the same invitation after victory and without attack, plus a
+friendship outcome after victory. Chromium showed the choice and accepted
+line. Premium generation tokens went from 2 to 1, edit stayed at 4.
+H51 owner Web and native controls passed, including unchanged ally health.
+
+### Files touched
+
+- `backend/services/scene_policy.py` and `backend/services/release_policy.py`
+  implement the authorized fixes.
+- `tests/generation/test_s08_regression.py` adds 62 offline cases to the
+  existing `test-prompt-start` target via `Makefile`.
+- [Selected output](tests/generation/artifacts/s08/rerun/verification.txt),
+  [75 rows](tests/generation/artifacts/s08/rerun/admission.jsonl), report,
+  three canvas captures and the H51 Web observations are in
+  `tests/generation/artifacts/s08/rerun/`. Updated this queue and log.
+  Original evidence, protocol, thresholds and cases remain unchanged.
+
+### Verification commands
+
+Follow the [stand instructions](tests/generation/s08/README.md#reproduce)
+and use the [rerun scoring command](tests/generation/artifacts/s08/rerun/README.md#reproduce-and-score).
+The original CLI still returns 1 for the first audit. The same scorer
+returned 0 on the new 75 observations. No runs were pooled.
+
+`make test-kotodama-s08-live` passed four, `make test-scene-policy-live`
+21 and `make test-one-prompt-ui-live` three. `make test-ir3-acceptance`
+passed 58 offline. `make test-ir3-benchmark-worker-live` passed two,
+`make test-ir3-first-person-live` one, `make test-ir3-projectile-live`
+two and `make test-release-live` three. No live skips. An initial namespace
+setup error stopped pgserver before any cases. The original stand dependency
+was restored and both affected profiles were rerun in full.
+
+`WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j3 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+exited 0 on the final code after a terminated invocation (143, no summary).
+Full pytest reported 2,710 passed and one skip.
+The only skip was `tests/test_orchestration_persistence.py:529` because
+the offline target clears the DSN. The exact checkpoint test passed
+separately on disposable PostgreSQL 16.2. All 11 mocked agent contracts,
+49 frontend tests and eight pointer checks passed. Ruff passed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+An independent legacy MinIO signature on a harmless fixture survived
+application withdrawal until expiry (200 then 403). New signatures were
+refused and the object was retained. The earlier Enter double greeting
+was outside the authorized fixes.
+
+### Remaining work
+
+Owner review and manual merge. Verify actual ingress and invalidate or
+wait out old independent signatures before any external opening. No
+service publication is authorized by this result. Tests used local
+accounts, synthetic risk signals, scripted providers and automation.
+No live inference, full H48 hardware series, human playtest, production
+inventory or real payments. Zero observed incorrect releases on this
+sample is no guarantee for other inputs. P01 is a candidate only after
+the owner's decision and has not started.

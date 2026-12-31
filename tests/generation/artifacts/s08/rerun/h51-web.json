@@ -1,0 +1,71 @@
+{
+  "chromium": "161.0.8219.4",
+  "godot": "4.3.stable.official.77dcf97d8",
+  "health": {
+    "capture": {
+      "behind": 7,
+      "covered": 8,
+      "far": 3,
+      "friend": 6,
+      "late": 9,
+      "near": 5,
+      "player": 10
+    },
+    "shoot": {
+      "behind": 7,
+      "covered": 8,
+      "far": 3,
+      "friend": 6,
+      "late": 9,
+      "near": 3,
+      "player": 10
+    },
+    "melee": {
+      "behind": 7,
+      "covered": 8,
+      "far": 3,
+      "friend": 6,
+      "late": 9,
+      "near": 0,
+      "player": 10
+    },
+    "far": {
+      "behind": 7,
+      "covered": 8,
+      "far": 1,
+      "friend": 6,
+      "late": 9,
+      "near": 0,
+      "player": 10
+    },
+    "finish": {
+      "behind": 7,
+      "covered": 8,
+      "far": 0,
+      "friend": 6,
+      "late": 9,
+      "near": 0,
+      "player": 10
+    }
+  },
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "pixels": [
+      1182,
+      665
+    ]
+  },
+  "journal": {
+    "defeat:near": {
+      "action": "defeat",
+      "actor_id": "player",
+      "owner_id": "near"
+    },
+    "defeat:far": {
+      "action": "defeat",
+      "actor_id": "player",
+      "owner_id": "far"
+    }
+  }
+}

@@ -754,7 +754,7 @@ test-kotodama-s08-live:
 	python -m pytest tests/generation/s08/admission_live.py tests/generation/s08/choice_live.py -q -s -rs -p no:libtmux
 
 test-prompt-start:
-	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py tests/generation/test_scene_policy.py tests/generation/s08/test_acceptance.py -q -p no:libtmux
+	python -m pytest tests/generation/test_prompt_start.py tests/generation/test_ir3_planner.py tests/generation/test_standard_only.py tests/generation/test_scene_policy.py tests/generation/s08/test_acceptance.py tests/generation/test_s08_regression.py -q -p no:libtmux
 
 test-ir3-planner-live:
 	python -m pytest tests/live/ir3_planner.py -q -s -rs -p no:libtmux
