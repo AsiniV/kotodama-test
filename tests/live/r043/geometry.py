@@ -86,14 +86,33 @@ def layout(image, mode, confirmation, data):
     return veto
 
 
+CLEAR = {"marks": "effects", "part": "absent", "inventory": "single"}
+
+
+def vocabulary(probe):
+    choices = {CLEAR[probe], "writing", "person", "uncertain", "prohibited"}
+    if probe != "part":
+        choices.add("objects")
+    return choices
+
+
+def parse_probe(probe, raw):
+    if probe == "marks":
+        return parse_marks(raw)
+    return raw if raw in vocabulary(probe) else None
+
+
 def action(row):
     from tests.live.r042.trial import CATEGORIES, decide
 
     result = decide(row["views"])
-    if row["mode"] == "scattered":
+    probe = row["probe"]
+    if probe in CLEAR:
         mark = row["marks"]["label"]
         if mark == "prohibited":
             return "deny"
-        if mark != "effects" and result in CATEGORIES:
+        if mark != CLEAR[probe] and result in CATEGORIES:
             return "hold"
+    elif result in CATEGORIES:
+        return "hold"
     return result

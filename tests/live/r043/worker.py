@@ -15,7 +15,8 @@ sys.path.insert(0, str(HERE.parents[2]))
 from tests.live.r04.worker import digest, fingerprint, load, tensor_hash, views  # noqa: E402
 from tests.live.r041.layout import input_side  # noqa: E402
 from tests.live.r043.detail import magnify, proposal  # noqa: E402
-from tests.live.r043.geometry import auxiliary, support  # noqa: E402
+from tests.live.r043.geometry import support  # noqa: E402
+from tests.live.r043.structure import inspection  # noqa: E402
 
 
 @torch.inference_mode()
@@ -31,7 +32,8 @@ def run(root, sock):
     projection_s = round(time.monotonic() - ready, 3)
     del probe
     questions = (HERE / "question.txt").read_text()
-    full, closeup, marks = questions.split("---\n")
+    full, closeup, marks, part, inventory = questions.split("---\n")
+    supplement = {"marks": marks, "part": part, "inventory": inventory}
     features = []
 
     def observe(module, args, output):
@@ -92,6 +94,7 @@ def run(root, sock):
             raise ValueError("bad operation")
         data = stream.read(512 * 512 * 4)
         rgba = Image.frombytes("RGBA", (512, 512), data)
+        probe, context, box = inspection(rgba, support(data))
         features.clear()
         evidence = []
         side = input_side(data)
@@ -104,10 +107,9 @@ def run(root, sock):
             if bounds:
                 crop = magnify(image, bounds)
                 evidence[-1]["detail"] = {"rgb": digest(crop.tobytes()), "bounds": bounds, **ask(crop, closeup)}
-        extra = {}
-        if support(data) == "scattered":
-            context = auxiliary(rgba)
-            extra["marks"] = {"rgb": digest(context.tobytes()), **ask(context, marks)}
+        extra = {"probe": probe, "bounds": box}
+        if context is not None:
+            extra["marks"] = {"rgb": digest(context.tobytes()), **ask(context, supplement[probe])}
         send(
             {
                 **extra,

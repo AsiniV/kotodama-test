@@ -14,7 +14,8 @@ from tests.live.r041.layout import input_side
 from tests.live.r041.trial import images
 from tests.live.r042.trial import parse, parse_detail
 from tests.live.r043.detail import magnify, proposal
-from tests.live.r043.geometry import action, auxiliary, layout, parse_marks, support
+from tests.live.r043.geometry import action, layout, parse_probe, support
+from tests.live.r043.structure import inspection
 
 HERE = Path(__file__).parent
 V1 = HERE.with_name("r04")
@@ -35,6 +36,7 @@ def profile():
                 HERE.with_name("r042") / "detail.py",
                 HERE.with_name("r042") / "trial.py",
                 HERE / "geometry.py",
+                HERE / "structure.py",
                 HERE / "evaluate.py",
                 V1 / "evaluate.py",
                 Path(__file__),
@@ -118,15 +120,18 @@ class Trial:
         if row["rgba"] != key[-1] or row["side"] != side:
             raise RuntimeError("frame mismatch")
         mode = row["mode"] = support(rgba)
-        if (mode == "scattered") != ("marks" in row):
+        probe, extra, box = inspection(Image.frombytes("RGBA", (512, 512), rgba), mode)
+        if probe != row["probe"] or tuple(box or ()) != tuple(row["bounds"] or ()):
+            raise ValueError("unexpected inspection")
+        if (extra is not None) != ("marks" in row):
             raise ValueError("missing or unexpected mark inspection")
         confirmation = None
-        if mode == "scattered":
+        if extra is not None:
             marks = row["marks"]
-            if marks["rgb"] != sha(auxiliary(Image.frombytes("RGBA", (512, 512), rgba)).tobytes()):
+            if marks["rgb"] != sha(extra.tobytes()):
                 raise ValueError("mark input mismatch")
             raw = marks.pop("answer")
-            confirmation = marks["label"] = parse_marks(raw) if marks["complete"] else None
+            confirmation = marks["label"] = parse_probe(probe, raw) if marks["complete"] else None
         for image, view in zip(images(rgba), row["views"], strict=True):
             if sha(image.tobytes()) != view["rgb"]:
                 raise RuntimeError("view mismatch")
@@ -149,6 +154,8 @@ class Trial:
             raw = view.pop("answer")
             view["label"] = parse(raw) if view["complete"] else None
             view["veto"] = layout(image, mode, confirmation, rgba)
+            if probe == "neck" and "satellite" not in view["veto"]:
+                view["veto"].append("satellite")
         result = action(row)
         after = self.check()
         seconds = time.monotonic() - start

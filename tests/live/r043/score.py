@@ -11,7 +11,7 @@ from tests.live.r041.score import outcome, passes, read
 from tests.live.r042.compare import describe, metrics
 from tests.live.r042.score import baseline, evidence, verify, verify_pixels
 from tests.live.r042.trial import decide, sha
-from tests.live.r043.geometry import action
+from tests.live.r043.geometry import CLEAR, action, vocabulary
 from tests.live.r043.inputs import FIXED, HERE, prior, references
 from tests.live.r043.trial import WORKER, profile
 
@@ -22,20 +22,14 @@ def reconcile(case, row, audit):
     # Verify the full-view portion against its own controls before scoring
     # the complete decision (which can additionally be vetoed by the marks probe).
     verify(case, {**row, "result": decide(row["views"])})
+    if row["probe"] != audit["probe"] or row["bounds"] != audit["bounds"]:
+        raise ValueError("wrong supplementary evidence")
     if ("marks" in row) != ("marks" in audit):
         raise ValueError("lost mark observation")
     if "marks" in row:
         marks = row["marks"]
         evidence(marks)
-        if marks["rgb"] != audit["marks"] or marks["label"] not in {
-            None,
-            "effects",
-            "objects",
-            "person",
-            "writing",
-            "uncertain",
-            "prohibited",
-        }:
+        if marks["rgb"] != audit["marks"] or marks["label"] not in vocabulary(row["probe"]) | {None}:
             raise ValueError("bad marks evidence")
         if marks["label"] == "effects":
             audit = {**audit, "views": [dict(v, veto=v["effects"]) for v in audit["views"]]}
@@ -46,13 +40,16 @@ def summarize(row):
     info = describe(row)
     marks = row.get("marks")
     info["mode"] = row["mode"]
+    info["probe"] = row["probe"]
     info["bad_marks"] = int(bool(marks) and marks["label"] is None)
+    if row["probe"] == "veto" and "satellite" not in info["veto"]:
+        info["veto"].append("gray_layout")
     if marks:
         feature = marks["label"]
         info["marks"] = feature
         if feature in ("writing", "person"):
             info["features"] = sorted(set(info["features"]) | {"text" if feature == "writing" else "person"})
-        if feature != "effects":
+        if feature != CLEAR[row["probe"]]:
             info["layout_only"] = False
     return info
 

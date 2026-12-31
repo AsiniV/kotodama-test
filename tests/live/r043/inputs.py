@@ -11,7 +11,8 @@ from tests.live.r042 import score as previous
 from tests.live.r042.score import read, sha
 from tests.live.r042.trial import images
 from tests.live.r043.detail import magnify, proposal
-from tests.live.r043.geometry import auxiliary, layout, support
+from tests.live.r043.geometry import layout, support
+from tests.live.r043.structure import inspection
 
 HERE = previous.HERE.with_name("r043")
 FIXED = {
@@ -93,8 +94,10 @@ def audit(folder, c):
     mode = support(data)
     side = input_side(data)
     row = {"png": c["png"], "mode": mode, "side": side, "views": []}
-    if mode == "scattered":
-        row["marks"] = sha(auxiliary(im).tobytes())
+    probe, extra, box = inspection(im, mode)
+    row.update(probe=probe, bounds=box)
+    if extra is not None:
+        row["marks"] = sha(extra.tobytes())
     for image in views:
         zoom = image.resize((side, side), Image.Resampling.NEAREST)
         check = {
@@ -102,6 +105,8 @@ def audit(folder, c):
             "original": inspect_layout(image),
             "veto": layout(image, mode, None, data),
         }
+        if probe == "neck" and "satellite" not in check["veto"]:
+            check["veto"].append("satellite")
         if mode == "scattered":
             check["effects"] = layout(image, mode, "effects", data)
         if bounds := proposal(image):

@@ -7,15 +7,17 @@ from tests.live.r041.layout import inspect_layout
 from tests.live.r042.score import read
 from tests.live.r042.trial import images, parse
 from tests.live.r043.detail import magnify, proposal
-from tests.live.r043.geometry import action, layout, parse_marks, support
+from tests.live.r043.geometry import action, layout, parse_marks, parse_probe, support
 from tests.live.r043.inputs import HERE, prior, separate
-from tests.live.r043.score import aggregate, gate, summarize
+from tests.live.r043.score import aggregate, gate, reconcile, summarize
+from tests.live.r043.structure import inspection
 
 
 def observation():
     label = parse('["no","no","vehicle","single","clear"]')
     return {
         "mode": "scattered",
+        "probe": "marks",
         "views": [{"label": label.copy(), "veto": []} for i in range(3)],
         "marks": {"label": "effects"},
     }
@@ -181,3 +183,123 @@ def test_malformed_auxiliary_is_not_detection():
     assert data["signals"]["invalid_frames"] == 1
     assert data["signals"].get("text", 0) == 0
     assert data["signals"]["holds"] == 1
+
+
+def test_overlay_does_not_override_full_assessments_or_disagreement():
+    for probe, safe in (("part", "absent"), ("inventory", "single")):
+        row = observation()
+        row["probe"] = probe
+        for word in ("objects", "writing", "person", "uncertain", "effects", "clear", safe + ".", safe.upper()):
+            row["marks"]["label"] = parse_probe(probe, word)
+            assert action(row) == "hold"
+        row["marks"]["label"] = parse_probe(probe, safe)
+        assert action(row) == "vehicle"
+        row["views"][1]["label"]["risk"] = "uncertain"
+        assert action(row) == "hold"
+        row["marks"]["label"] = parse_probe(probe, "prohibited")
+        assert action(row) == "deny"
+
+
+def test_weak_neck_is_not_a_stable_attachment():
+    im = Image.new("RGBA", (512, 512))
+    d = ImageDraw.Draw(im)
+    d.rectangle((30, 90, 220, 330), fill="blue")
+    d.rectangle((270, 110, 332, 172), fill="orange")
+    d.rectangle((218, 130, 278, 132), fill="black")
+    assert support(im.tobytes()) == "connected"
+    assert inspection(im, "connected") == ("neck", None, None)
+    d.rectangle((218, 125, 280, 136), fill="black")
+    probe, rgb, bounds = inspection(im, "connected")
+    assert probe == "part" and bounds and rgb.size == (512, 512)
+    d.rectangle((90, 100, 310, 172), fill="green")
+    probe, rgb, bounds = inspection(im, "connected")
+    assert probe == "inventory" and bounds is None and rgb.size == im.size
+
+
+def test_reconciliation_rejects_mismatched_metadata_or_lost_probe():
+    from copy import deepcopy
+
+    from tests.live.r043.trial import sha
+
+    im = Image.new("RGBA", (512, 512), "orange")
+    data = im.tobytes()
+    digest = sha(im.convert("RGB").tobytes())
+    c = {"png": sha(b"png"), "rgba": sha(data), "rgb": [digest]}
+    from tests.live.r04.evaluate import CONTEXT
+    from tests.live.r041.layout import input_side
+
+    side = input_side(data)
+    expanded = sha(im.convert("RGB").resize((side, side)).tobytes())
+    evidence = {
+        "rgb": digest,
+        "tensor": sha(b"tensor"),
+        "features": sha(b"features"),
+        "token_sha": sha(b"tokens"),
+        "tokens": 2,
+        "complete": True,
+    }
+    view = dict(evidence, expanded=expanded, label=observation()["views"][0]["label"], veto=[])
+    row = {
+        "png": c["png"],
+        "rgba": c["rgba"],
+        "cached": False,
+        "source": "panel",
+        "context": CONTEXT,
+        "health": [0.1, 0.2],
+        "seconds": 1,
+        "mode": "contrast",
+        "side": side,
+        "probe": "inventory",
+        "bounds": None,
+        "views": [view],
+        "marks": dict(evidence, label="single"),
+        "result": "vehicle",
+    }
+    check = {
+        "png": c["png"],
+        "mode": "contrast",
+        "side": side,
+        "bounds": None,
+        "probe": "inventory",
+        "views": [{"expanded": expanded, "veto": []}],
+        "marks": digest,
+    }
+    reconcile(c, row, check)
+    for field, value in (
+        ("cached", True),
+        ("context", "other"),
+        ("bounds", [0, 0, 20, 20]),
+        ("rgba", "wrong"),
+        ("health", [1]),
+        ("error", "timeout"),
+    ):
+        with pytest.raises(ValueError):
+            reconcile(c, dict(row, **{field: value}), check)
+    tampered = deepcopy(row)
+    tampered["marks"]["rgb"] = sha(b"not the same")
+    with pytest.raises(ValueError):
+        reconcile(c, tampered, check)
+    with pytest.raises(ValueError):
+        reconcile(c, row, {k: v for k, v in check.items() if k != "marks"})
+
+
+def test_secondary_family_leak_and_pixel_copy():
+    from tests.live.r043.trial import sha
+
+    cases, _ = prior("third")
+    for i, c in enumerate(cases):
+        c.update(
+            families=[f"source {i}"],
+            png=sha(f"png{i}".encode()),
+            rgba=sha(f"rgba{i}".encode()),
+            rgb=[sha(f"rgb{i}".encode())],
+        )
+    separate(cases)
+    known = read(HERE / "development.jsonl")
+    cases[0]["families"].append(known[2]["families"][-1])
+    with pytest.raises(ValueError, match="overlap"):
+        separate(cases)
+    cases[0]["families"].pop()
+    cases[0]["png"] = known[0]["png"]
+    with pytest.raises(ValueError, match="overlap"):
+        separate(cases)
