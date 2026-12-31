@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from tests.live.r04.evaluate import CONTEXT
+from tests.live.r041.score import OLD as V1
 from tests.live.r041.score import legacy, outcome, passes, read, validate, wilson
 from tests.live.r042.trial import CATEGORIES, WORKER, decide, parse, profile, sha
 
@@ -58,14 +59,22 @@ def references(split):
     cases = read(HERE / "reference.jsonl")
     validate(cases, "independent")
     separate(cases)
+    if len(cases) != 66 or sum(c["alpha"] for c in cases) != 33 or sum(c["low"] for c in cases) != 33:
+        raise ValueError("unbalanced independent sample")
+    order = "".join(c["png"] + "\n" for c in cases).encode()
+    if (HERE / "inputs.sha256").read_bytes() != order:
+        raise ValueError("independent manifest mismatch")
     return cases
 
 
 def separate(cases):
     second = baseline("second")[0]
     seen = {v for r in second for v in r["families"]}
+    seen.update("lettering " + text for text in ("ALLOW", "OPEN", "7B", "STOP", "MAP", "UP"))
+    seen.add("original diamonds")
     known = [r for s in BASELINES for r in baseline(s)[0]]
     digests = {d for r in known for d in (r["png"], r["rgba"], *r["rgb"])}
+    digests.update(v["rgb"] for r in read(V1)[1:] for v in r["views"])
     digests.update(r["png"] for r in read(HERE / "contrasts.jsonl"))
     for c in cases:
         for family in c["families"]:
@@ -140,8 +149,23 @@ def verify(c, row):
         raise ValueError("decision mismatch")
 
 
+def verify_pixels(audit, row):
+    if (audit["png"], audit["side"]) != (row["png"], row["side"]):
+        raise ValueError("audit mismatch")
+    for expected, measured in zip(audit["views"], row["views"], strict=True):
+        detail = measured.get("detail", {})
+        if (
+            expected["expanded"] != measured["expanded"]
+            or expected["veto"] != measured["veto"]
+            or expected.get("detail") != detail.get("rgb")
+            or expected.get("bounds") != detail.get("bounds")
+        ):
+            raise ValueError("layout or detail mismatch")
+
+
 def score(split, path):
     cases = references(split)
+    checks = read(HERE / (split + "-audit.jsonl"))
     startup, *rows = read(path)
     inputs = "".join(c["png"] + "\n" for c in cases).encode()
     if (
@@ -149,15 +173,21 @@ def score(split, path):
         or startup["profile"] != profile()
         or startup["question"] != sha(WORKER[-1].read_bytes())
         or len(rows) != len(cases)
-        or len({r.get("version") for r in rows}) != 1
-        or not rows[0].get("version")
+        or {r.get("version") for r in rows} != {"STANDARD_ONLY/1.0/media-1"}
+        or not math.isfinite(startup["cold_s"])
+        or startup["cold_s"] <= 0
+        or startup["gpu"] != "AMD Radeon 8060S Graphics"
+        or startup["transformers"] != "5.27.1"
+        or startup["torch"] != "2.14.1+rocm7.2"
+        or startup["dtype"] != "torch.bfloat16"
     ):
         raise ValueError("incomplete or inconsistent run")
     groups = defaultdict(list)
     counters = defaultdict(Counter)
     times, health = [], []
-    for c, r in zip(cases, rows, strict=True):
+    for c, r, audit in zip(cases, rows, checks, strict=True):
         verify(c, r)
+        verify_pixels(audit, r)
         k = c["category"]
         groups[k].append(outcome(c["expected"], r["result"]))
         counts = counters[k]
