@@ -82,3 +82,82 @@ R04.3 compiler cache. No model or decision result cache was consulted.
   complete measurement streams and checking all original view inputs.
   Ruff check and format check on tests/live/r044, and
   `bash -n tests/live/r044/rebuild.sh` each exited 0.
+
+## Separate unmodified R04.4a live target
+
+After the last v5 observation, `unshare -Urn make test-r044-live`
+exit 0. [All four exits](r044a-replay/exits.txt) 0. All 134 fresh
+paired measurements agreed with the original [observations](../observations/)
+after omitting seconds, health timing, peak bytes, detect_s, ask_s and
+call_s. No prior collection was overwritten. This is the older nested
+experiment, outside the two complete v5 attempts.
+
+`unshare -Urn python -m tests.live.r044.score "$P/observations" "$P/r044a-results"`
+and `unshare -Urn python -m tests.live.r044.score "$D/r044a-replay" "$P/r044a-audit"`
+each returned 1. `diff -r "$P/r044a-results" "$P/r044a-audit"` exit 0.
+[Statistics](r044a-replay/statistics.json) confirm complete measurements,
+latency within bounds and rejection of the old addition. N and augmented
+p95 in seconds were 8.988890 and 9.869903 on fourth, 9.014790 and
+9.877364 on historical, 8.713440 and 9.581912 on design, 8.711030 and
+9.518495 on transfer.
+
+## Full offline runs
+
+Run after GPU measurements with no service changes. Make clears
+KOTODAMA_TEST_POSTGRES_DSN for test-offline. Use the private socket
+check above to exercise that single excluded test.
+
+```bash
+mkdir -m 700 "$P/verify-tmp" "$P/verify-work"
+TMPDIR="$P/verify-tmp" WORKSPACE_ROOT="$P/verify-work" MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+```
+
+**First execution 2.** The system tmpfs had 1,048,576 of 1,048,576
+inodes allocated, with 19 GiB still available by byte count.
+Directory creation failed with errno 28 and SQLite could not open
+new files. The private log SHA-256 is
+`5b576809e32fc18ee781f00096a365ccce45e3570651bfa3e6381a67fcacec87`.
+It contains local paths and is excluded from Git. The four failing
+children each exited 1. Golden offline had 5 errors. Generation
+audio had 1 failed, 9 passed, 6 warnings and 8 errors. Generation
+integration had 1 failed, 26 passed, 24 warnings and 90 errors.
+Full discovery ended with the following lines.
+
+```text
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2 failed, 1665 passed, 1 skipped, 288 warnings, 1212 errors in 192.03s (0:03:12)
+make: *** [Makefile:302: test-offline] Error 1
+```
+
+Moved only this task's scratch archive and completed temporary test
+tree to the home filesystem. Kept the first result and repeated the
+entire suite in new private directories on Btrfs, using identical
+options. No changed assertions or exclusions.
+
+```bash
+A="$(mktemp -d "$HOME/.cache/r044b.XXXXXXXX")"
+mkdir -m 700 "$A/verify-tmp" "$A/verify-work"
+TMPDIR="$A/verify-tmp" WORKSPACE_ROOT="$A/verify-work" MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+```
+
+**Second execution 0.** All targets completed. The two filtered
+checks deselected 10 and 21 tests respectively, included in full
+discovery. The preview group passed 13 tests while logging the existing
+React `ReferenceError: document is not defined`. No skipped Node tests.
+The only full-discovery skip passed separately on the private socket
+as documented above. Actual tail follows.
+
+```text
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2879 passed, 1 skipped, 1266 warnings in 284.00s (0:04:44)
+Offline verification complete.
+```
+
+Final handoff rehearsal on saved responses, without inference.
+`unshare -Urn make test-r043 test-r044 test-r044b` returned 0 with
+30, 19 and 44 passes. `unshare -Urn python -m tests.live.r044.v5.score "$D/observations" "$A/current"`
+and `diff -r "$D/results" "$A/current"` each returned 0.

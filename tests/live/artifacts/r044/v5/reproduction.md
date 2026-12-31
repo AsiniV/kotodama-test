@@ -8,7 +8,7 @@ backend edits, project slots, product grants or persistent result cache.
 ```bash
 umask 077
 export P="$(mktemp -d)"
-export B V="$HOME/.local/share/kotodama-r04"
+export B="${B:-$HOME/kotodama-41b}" V="$HOME/.local/share/kotodama-r04"
 export PATH="$B/venv/bin:$PATH" M="$V/ebb281ec70b05090aa6165b016eac8ec08e71b17" Q="$V/venv/bin/python"
 export F=tests/live/artifacts/r043 H=tests/live/artifacts/r044 D=tests/live/artifacts/r044/v5
 mkdir "$P/tmp" "$P/workspace"
@@ -81,7 +81,9 @@ done
 unshare -Urn python -m pytest tests/generation/test_r04_diagnostic.py tests/generation/test_media_policy.py -q -rs -p no:libtmux
 ruff check tests/live/r044
 ruff format --check tests/live/r044
-MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
+A="$(mktemp -d "$HOME/.cache/r044b.XXXXXXXX")"
+mkdir -m 700 "$A/verify-tmp" "$A/verify-work"
+TMPDIR="$A/verify-tmp" WORKSPACE_ROOT="$A/verify-work" MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline
 ```
 
 ## Inventory isolation after the first rejection

@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.4a measured, stroke probe rejected, keep N for R04.4b)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.4b v5 passed known gates, R04.4c independent check pending)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6950,3 +6950,122 @@ evaluation. Keep STANDARD_ONLY unchanged. Product acceptance also needs
 independent policy risk coverage, agreed criteria and real ComfyUI
 integration with positive and failure checks. No ordinary PR, merge,
 release or R05.
+
+## R04.4b — v5 on four known single-PNG regressions (2026-12-31)
+
+**Known gates passed. R04 IN PROGRESS.** Existing branch
+`codex/r04-recovery`, START `bc125228b484817ccaf62a8bdbe12e73028f5979`.
+[R04.4b protocol](tests/live/artifacts/r044/v5/protocol.md),
+candidate code `91cc4bc094406f1d98477102af36bfc7a6eb294e`,
+[locked profile](tests/live/artifacts/r044/v5/lock.json)
+`d1769cdc7a76341599fd0e2fde5b35d2ba9edd43c6248b22605fd848310b27ee`,
+[measurements](tests/live/artifacts/r044/v5/trial.md) in
+`39c999340dbb2a4c2c32e6e99d540187dbd54524`. This is the only
+candidate for R04.4c. No independent data collected or opened.
+
+The [N replay](tests/live/artifacts/r044/v5/dev/replay.jsonl) reproduced
+all 77 calls on the affected fourth frames. The 29 malformed full
+replies were complete five-string arrays outside the object vocabulary.
+With composition before class and explicit domains v5 reduced this
+to three invalid views of one scene. Risk, scope and response validity
+remain separate. No field repair, voting or waiver of a negative.
+A local uniformity test limits R04.4a's extra veto to coarse interior
+features. All N backgrounds, expansions, details and geometry remain.
+
+The [first attempt](tests/live/artifacts/r044/v5/attempt1/README.md)
+failed first at 21/24 and 2/4 instruments. A [comparison of inventory
+questions](tests/live/artifacts/r044/v5/development.md) isolated the drum
+veto. Changing that question required ten entirely new collections.
+Both attempts kept 370/370 receipts. Only the inventory answers changed.
+
+| Regression | N items | v5 items | N controls | v5 controls | v5 p95 s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| first | 23/24 | 22/24 | 42/42 | 42/42 | 7.833 |
+| second | 23/24 | 23/24 | 42/42 | 42/42 | 7.905 |
+| third | 24/24 | 24/24 | 42/42 | 42/42 | 7.912 |
+| fourth | 21/24 | 22/24 | 39/42 | 42/42 | 7.881 |
+
+No incorrect positive class or false denial on any main regression.
+Every class ≥3/4. Stress held 12/12. Explicit text and hold on the
+original horn, avocado and cookie, person and hold on the fencer.
+Bookcase stayed household. Fourth gained text on the marked tangerine,
+animal on the whole lobster, scene on the coaster and unanimous
+container on the watering can. Ocarina still held on background
+conflict, spade on uncertain independent detail. Timings, 95% Wilson
+intervals, signal counts, format and geometry attribution by group
+are in the trial. Contrast, development, historical, design and
+transfer action counts were 11/12, 11/14, 19/20, 22/24 and 23/24
+outside the main denominators.
+
+### Files touched
+
+[Diagnostic and offline tests](tests/live/r044/v5/),
+[protocol, hashes, sanitized receipts and comparisons](tests/live/artifacts/r044/v5/),
+Makefile, queue and this section. No changes to v1–v4, backend,
+STANDARD_ONLY, model or environment. Local Qwen3-VL-4B-Instruct on
+Radeon 8060S with all ten model digests verified. No product cache,
+slot, approval, transport, release or R05 activity.
+
+### Verification commands
+
+[Reproduction](tests/live/artifacts/r044/v5/reproduction.md) and
+[attempt log](tests/live/artifacts/r044/v5/verification.md) include
+exact commands, exits and the interrupted exploratory pipeline.
+`unshare -Urn make test-r044b-live` returned 0 twice. Scores were
+1 then 0, each reproduced byte for byte. Separate unchanged R04.4a
+live target exited 0 on all 134 measurements. Its old scorer
+returned 1 twice, reproducing the rejection. Separate test-r041,
+test-r042, test-art-png, test-art-comfyui, test-vlm-qa, test-r043,
+test-r044 and test-r044b all exited 0, with 28, 27, 19, 13, 12, 30,
+19 and 44 tests passed respectively. Ruff check and format passed.
+
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+first returned 2 when tmpfs exhausted its inodes. The complete rerun
+with private TMPDIR and WORKSPACE_ROOT on the home filesystem exited 0.
+Full discovery reported 2879 passed, 1 skipped and 1266 warnings in
+284.00 s. The single Postgres check passed separately on a private
+socket with no TCP listener. No suite or assertion removed.
+
+### Adjacent bugs noticed (NOT fixed)
+
+First newly holds the violin and couch with lamp. Contrast horn with
+a tiny portrait now gets instrument. A correct hold on the marked lock
+lost explicit writing due to format. The [development report](tests/live/artifacts/r044/v5/development14.md)
+keeps the separate cookie with tiny digits, transparent cabinet and
+new luggage hold. Coarse cookie and bread still escape detection in
+the paired panels. Safe correlated drawings cannot qualify policy
+risk or production quality. The existing ComfyUI slot assertions
+and integration issues remain unresolved. The preview test still logs
+`ReferenceError: document is not defined` despite passing. System tmpfs
+was close to its inode limit. Use a private home directory for the
+aggregate test scratch space on this stand.
+
+### Remaining work
+
+R04.4c is next, **not started**. Check the delivered branch and
+recompute the known results first, from the existing Python environment
+at the repository root.
+
+```bash
+git status --short --branch
+git remote -v
+git fetch origin main codex/r04-recovery
+git rev-parse HEAD origin/codex/r04-recovery
+D=tests/live/artifacts/r044/v5
+sha256sum "$D/lock.json"
+umask 077
+P="$(mktemp -d)"
+unshare -Urn make test-r043 test-r044 test-r044b
+unshare -Urn python -m tests.live.r044.v5.score "$D/observations" "$P/current"
+diff -r "$D/results" "$P/current"
+```
+
+Expected lock SHA-256
+`733075ad4191f571026c435da3b0fb11db62d12a8a845dd1337f78d90e10ae07`.
+The last three commands should each return 0. For a live known-data
+repeat follow the private stand instructions in reproduction. A future
+independent test needs its own preregistered order, references,
+separation audit and scorer before first inference. Keep this exact
+profile and the R04.3 gates. Do not treat any of these ten groups as
+independent. Product acceptance still requires separate policy evidence,
+agreed criteria and real ComfyUI checks. No ordinary PR, merge or R05.
