@@ -22,13 +22,13 @@ def send(folder):
             sys.stdout.buffer.write(pixels)
 
 
-def measure(root):
+def measure(root, question_file):
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
     from tests.live.r043.evaluate import record
     from tests.live.r044.v5.inspect_png import parse, sha
     from tests.live.r044.v5.worker import Engine, ask, torch
 
-    question = Path(__file__).with_name("parts.txt").read_text()
+    question = Path(__file__).with_name(question_file).read_text()
     with torch.inference_mode():
         engine = Engine(root)
         engine.singleton = True
@@ -53,4 +53,7 @@ def measure(root):
 
 
 if __name__ == "__main__":
-    {"send": send, "measure": measure}[sys.argv[1]](Path(sys.argv[2]))
+    if sys.argv[1] == "send":
+        send(Path(sys.argv[2]))
+    else:
+        measure(Path(sys.argv[2]), {"measure": "parts.txt", "inventory": "inventory.txt"}[sys.argv[1]])

@@ -314,3 +314,41 @@ def test_stress_needs_all_twelve():
     assert gate("stress", records, 1, [1] * 24, [1] * 12)
     records[-1]["v5"]["result"] = "deny"
     assert not gate("stress", records, 1, [1] * 24, [1] * 12)
+
+
+def test_inventory_experiments_keep_n_pixels_and_question_hashes():
+    from tests.live.r044.v5.known import OLD
+    from tests.live.r044.v5.score import check_call
+
+    original = {r["rgba"]: r for r in read(OLD / "probe-l.jsonl")[1:]}
+    controls = [row for split in (*MAIN, "contrasts") for row in data(split)[1] if row["probe"] == "inventory"]
+    assert len(controls) == 190
+    for name in ("parts", "inventory"):
+        header, *rows = read(LOCK / f"dev/{name}.jsonl")
+        assert header["component"] == png.sha((png.HERE / f"{name}.txt").read_bytes())
+        for base, r in zip(controls, rows, strict=True):
+            check_call("inventory", r)
+            assert all(base["marks"][k] == r[k] for k in ("rgb", "tensor", "features"))
+            if name == "inventory" and base["rgba"] in original:
+                assert r["token_sha"] == original[base["rgba"]]["token_sha"]
+
+
+def test_archived_first_attempt_has_exactly_one_failed_split():
+    import json
+
+    from tests.live.r044.v5.score import summary
+
+    archive = LOCK / "attempt1"
+    header = json.loads((archive / "lock.json").read_text())
+    for name, n in SIZES.items():
+        startup, *observations = read(archive / f"observations/{name}.jsonl")
+        records = read(archive / f"results/{name}.jsonl")
+        stats = json.loads((archive / f"results/{name}.json").read_text())
+        assert len(observations) == len(records) == n
+        assert startup["profile"] == header["profile"]
+        assert stats["passed"] == (name != "first")
+        assert stats["groups"] == summary(records)
+        for old, row, rec in zip(data(name)[1], observations, records, strict=True):
+            assert rec["png"] == old["png"] == row["png"]
+            assert describe(old, True) == rec["N"]
+            assert describe(row) == rec["v5"]
