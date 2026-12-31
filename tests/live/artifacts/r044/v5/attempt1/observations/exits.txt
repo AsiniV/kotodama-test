@@ -1,0 +1,10 @@
+first 0
+second 0
+third 0
+fourth 0
+stress 0
+contrasts 0
+development 0
+historical 0
+design 0
+transfer 0

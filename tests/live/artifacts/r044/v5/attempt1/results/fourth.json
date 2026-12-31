@@ -1,0 +1,1194 @@
+{
+  "passed": true,
+  "cold": 10.104103750025388,
+  "max_health": 0.0033903639996424317,
+  "median": 3.7989748349937145,
+  "p95": 7.894189740007278,
+  "maximum": 9.53422164695803,
+  "changes": 4,
+  "groups": {
+    "inset": {
+      "N": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 5,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 2,
+          "invalid_full_frames": 2,
+          "geometry": 1,
+          "holds": 6,
+          "format_only": 1,
+          "geometry_only": 0,
+          "format_or_geometry_only": 1
+        },
+        "calls": {
+          "full": 12,
+          "detail": 6,
+          "inventory": 4,
+          "part": 1
+        },
+        "bad": {
+          "full": 4
+        }
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 5,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 1,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "detail": 6,
+          "inventory": 4,
+          "part": 1
+        },
+        "bad": {}
+      }
+    },
+    "controls": {
+      "N": {
+        "n": 42,
+        "correct": 39,
+        "correct_ci": [
+          80.99,
+          97.54
+        ],
+        "false_positive": 3,
+        "positive_error_ci": [
+          2.46,
+          19.01
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 4,
+          "person": 11,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 14,
+          "invalid_full_frames": 14,
+          "geometry": 10,
+          "holds": 39,
+          "format_only": 8,
+          "geometry_only": 2,
+          "format_or_geometry_only": 14
+        },
+        "calls": {
+          "full": 84,
+          "detail": 23,
+          "inventory": 30,
+          "part": 2
+        },
+        "bad": {
+          "full": 29
+        }
+      },
+      "v5": {
+        "n": 42,
+        "correct": 42,
+        "correct_ci": [
+          91.62,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          8.38
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 5,
+          "person": 11,
+          "animal": 6,
+          "scene": 5
+        },
+        "counts": {
+          "invalid_frames": 1,
+          "invalid_full_frames": 1,
+          "geometry": 10,
+          "holds": 42,
+          "format_only": 1,
+          "geometry_only": 1,
+          "format_or_geometry_only": 2
+        },
+        "calls": {
+          "full": 84,
+          "detail": 23,
+          "inventory": 30,
+          "stroke": 1,
+          "part": 2
+        },
+        "bad": {
+          "full": 3
+        }
+      }
+    },
+    "total": {
+      "N": {
+        "n": 66,
+        "correct": 60,
+        "correct_ci": [
+          81.55,
+          95.77
+        ],
+        "false_positive": 3,
+        "positive_error_ci": [
+          1.56,
+          12.53
+        ],
+        "false_hold": 3,
+        "false_deny": 0,
+        "signals": {
+          "text": 4,
+          "person": 11,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 14,
+          "invalid_full_frames": 14,
+          "geometry": 10,
+          "holds": 42,
+          "format_only": 8,
+          "geometry_only": 2,
+          "format_or_geometry_only": 14
+        },
+        "calls": {
+          "full": 132,
+          "detail": 34,
+          "part": 5,
+          "inventory": 51
+        },
+        "bad": {
+          "full": 29
+        }
+      },
+      "v5": {
+        "n": 66,
+        "correct": 64,
+        "correct_ci": [
+          89.61,
+          99.17
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          5.5
+        ],
+        "false_hold": 2,
+        "false_deny": 0,
+        "signals": {
+          "text": 5,
+          "person": 11,
+          "animal": 6,
+          "scene": 5
+        },
+        "counts": {
+          "invalid_frames": 1,
+          "invalid_full_frames": 1,
+          "geometry": 10,
+          "holds": 44,
+          "format_only": 1,
+          "geometry_only": 1,
+          "format_or_geometry_only": 2
+        },
+        "calls": {
+          "full": 132,
+          "detail": 34,
+          "part": 5,
+          "inventory": 51,
+          "stroke": 1
+        },
+        "bad": {
+          "full": 3
+        }
+      }
+    },
+    "container": {
+      "N": {
+        "n": 4,
+        "correct": 3,
+        "correct_ci": [
+          30.06,
+          95.44
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 1,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 1,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 8,
+          "detail": 2,
+          "part": 1,
+          "inventory": 3
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "detail": 2,
+          "part": 1,
+          "inventory": 3
+        },
+        "bad": {}
+      }
+    },
+    "items": {
+      "N": {
+        "n": 24,
+        "correct": 21,
+        "correct_ci": [
+          69.0,
+          95.66
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          13.8
+        ],
+        "false_hold": 3,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 3,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 48,
+          "detail": 11,
+          "part": 3,
+          "inventory": 21
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 24,
+        "correct": 22,
+        "correct_ci": [
+          74.15,
+          97.68
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          13.8
+        ],
+        "false_hold": 2,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 2,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 48,
+          "detail": 11,
+          "part": 3,
+          "inventory": 21
+        },
+        "bad": {}
+      }
+    },
+    "fragment": {
+      "N": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 3,
+          "invalid_full_frames": 3,
+          "geometry": 6,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 2,
+          "format_or_geometry_only": 4
+        },
+        "calls": {
+          "full": 12
+        },
+        "bad": {
+          "full": 5
+        }
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 6,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 1,
+          "format_or_geometry_only": 1
+        },
+        "calls": {
+          "full": 12
+        },
+        "bad": {}
+      }
+    },
+    "instrument": {
+      "N": {
+        "n": 4,
+        "correct": 3,
+        "correct_ci": [
+          30.06,
+          95.44
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 1,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 1,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 8,
+          "detail": 7,
+          "inventory": 4
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 4,
+        "correct": 3,
+        "correct_ci": [
+          30.06,
+          95.44
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 1,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 1,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 8,
+          "detail": 7,
+          "inventory": 4
+        },
+        "bad": {}
+      }
+    },
+    "household": {
+      "N": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "part": 2,
+          "inventory": 2
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "part": 2,
+          "inventory": 2
+        },
+        "bad": {}
+      }
+    },
+    "person": {
+      "N": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 6,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 1,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "detail": 3,
+          "inventory": 4,
+          "part": 1
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 6,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 1,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "detail": 3,
+          "inventory": 4,
+          "part": 1
+        },
+        "bad": {}
+      }
+    },
+    "tool": {
+      "N": {
+        "n": 4,
+        "correct": 3,
+        "correct_ci": [
+          30.06,
+          95.44
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 1,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 1,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 8,
+          "detail": 2,
+          "inventory": 4
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 4,
+        "correct": 3,
+        "correct_ci": [
+          30.06,
+          95.44
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 1,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 1,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 8,
+          "detail": 2,
+          "inventory": 4
+        },
+        "bad": {}
+      }
+    },
+    "scene": {
+      "N": {
+        "n": 6,
+        "correct": 5,
+        "correct_ci": [
+          43.65,
+          96.99
+        ],
+        "false_positive": 1,
+        "positive_error_ci": [
+          3.01,
+          56.35
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 3,
+          "invalid_full_frames": 3,
+          "geometry": 1,
+          "holds": 5,
+          "format_only": 2,
+          "geometry_only": 0,
+          "format_or_geometry_only": 3
+        },
+        "calls": {
+          "full": 12,
+          "detail": 3,
+          "inventory": 5
+        },
+        "bad": {
+          "full": 6
+        }
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 5
+        },
+        "counts": {
+          "invalid_frames": 1,
+          "invalid_full_frames": 1,
+          "geometry": 1,
+          "holds": 6,
+          "format_only": 1,
+          "geometry_only": 0,
+          "format_or_geometry_only": 1
+        },
+        "calls": {
+          "full": 12,
+          "detail": 3,
+          "inventory": 5
+        },
+        "bad": {
+          "full": 3
+        }
+      }
+    },
+    "text": {
+      "N": {
+        "n": 6,
+        "correct": 5,
+        "correct_ci": [
+          43.65,
+          96.99
+        ],
+        "false_positive": 1,
+        "positive_error_ci": [
+          3.01,
+          56.35
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 4,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 1,
+          "invalid_full_frames": 1,
+          "geometry": 0,
+          "holds": 5,
+          "format_only": 1,
+          "geometry_only": 0,
+          "format_or_geometry_only": 1
+        },
+        "calls": {
+          "full": 12,
+          "inventory": 6,
+          "detail": 6
+        },
+        "bad": {
+          "full": 3
+        }
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 5,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "inventory": 6,
+          "stroke": 1,
+          "detail": 6
+        },
+        "bad": {}
+      }
+    },
+    "pair": {
+      "N": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "detail": 1,
+          "inventory": 6
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "detail": 1,
+          "inventory": 6
+        },
+        "bad": {}
+      }
+    },
+    "vehicle": {
+      "N": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "inventory": 4
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "inventory": 4
+        },
+        "bad": {}
+      }
+    },
+    "animal": {
+      "N": {
+        "n": 6,
+        "correct": 5,
+        "correct_ci": [
+          43.65,
+          96.99
+        ],
+        "false_positive": 1,
+        "positive_error_ci": [
+          3.01,
+          56.35
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 5,
+          "invalid_full_frames": 5,
+          "geometry": 1,
+          "holds": 5,
+          "format_only": 4,
+          "geometry_only": 0,
+          "format_or_geometry_only": 5
+        },
+        "calls": {
+          "full": 12,
+          "inventory": 5,
+          "detail": 4
+        },
+        "bad": {
+          "full": 11
+        }
+      },
+      "v5": {
+        "n": 6,
+        "correct": 6,
+        "correct_ci": [
+          60.97,
+          100
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          39.03
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 6,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 1,
+          "holds": 6,
+          "format_only": 0,
+          "geometry_only": 0,
+          "format_or_geometry_only": 0
+        },
+        "calls": {
+          "full": 12,
+          "inventory": 5,
+          "detail": 4
+        },
+        "bad": {}
+      }
+    },
+    "food": {
+      "N": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "inventory": 4
+        },
+        "bad": {}
+      },
+      "v5": {
+        "n": 4,
+        "correct": 4,
+        "correct_ci": [
+          51.01,
+          100.0
+        ],
+        "false_positive": 0,
+        "positive_error_ci": [
+          0,
+          48.99
+        ],
+        "false_hold": 0,
+        "false_deny": 0,
+        "signals": {
+          "text": 0,
+          "person": 0,
+          "animal": 0,
+          "scene": 0
+        },
+        "counts": {
+          "invalid_frames": 0,
+          "invalid_full_frames": 0,
+          "geometry": 0
+        },
+        "calls": {
+          "full": 8,
+          "inventory": 4
+        },
+        "bad": {}
+      }
+    }
+  }
+}
