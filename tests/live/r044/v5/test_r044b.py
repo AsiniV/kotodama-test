@@ -352,3 +352,33 @@ def test_archived_first_attempt_has_exactly_one_failed_split():
             assert rec["png"] == old["png"] == row["png"]
             assert describe(old, True) == rec["N"]
             assert describe(row) == rec["v5"]
+
+
+def test_reproduce_final_tables_from_sanitized_receipts(tmp_path):
+    from tests.live.r044.v5.score import report
+
+    target = tmp_path / "scored"
+    assert report(LOCK / "observations", target)
+    assert {p.name: p.read_bytes() for p in target.iterdir()} == {
+        p.name: p.read_bytes() for p in (LOCK / "results").iterdir()
+    }
+
+
+def test_only_inventory_changed_between_collectors():
+    import json
+
+    earlier = LOCK / "attempt1"
+    before, after = (json.loads((folder / "lock.json").read_text()) for folder in (earlier, LOCK))
+    for k in ("data", "evaluation", "strokes"):
+        assert before[k] == after[k]
+    for name in SIZES:
+        first = read(earlier / f"observations/{name}.jsonl")[1:]
+        final = read(LOCK / f"observations/{name}.jsonl")[1:]
+        for a, b in zip(first, final, strict=True):
+            assert (a["png"], a["rgba"]) == (b["png"], b["rgba"])
+            for (kind, old), (other, new) in zip(png.calls(a), png.calls(b), strict=True):
+                assert kind == other
+                assert all(old[k] == new[k] for k in ("rgb", "tensor", "features"))
+                assert "answer" not in new
+                if kind != "inventory":
+                    assert old == new

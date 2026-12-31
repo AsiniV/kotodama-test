@@ -115,3 +115,37 @@ remaining wording probes. The header's component hash identifies
 the measured question, the other hashes identify the loaded engine's
 default questions. Map rows to the N inventory inputs on the evaluation
 side. The component processor reads no digests, identities or classes.
+
+## Audit both complete runs without inference
+
+Use the repository root at delivery, the environment above and a
+private empty P. No model or images are needed. Compare the locked
+sources before replay. The post-lock offline tests and reports are
+outside the decision profile. A Git archive of the first lock keeps
+the historical code and its own manifest together without a checkout.
+
+```bash
+candidate=91cc4bc094406f1d98477102af36bfc7a6eb294e
+old=29bc019800771f5dcceab6acd54e58c761aaf402
+git diff --exit-code "$candidate" HEAD -- "$D/lock.json" "$D/protocol.md" "$D/*.sha256" tests/live/r044/v5 ':!tests/live/r044/v5/test_r044b.py'
+sha256sum "$D/lock.json" "$D/attempt1/lock.json"
+unshare -Urn python -m tests.live.r044.v5.score "$D/observations" "$P/current"
+echo "current $?"
+diff -r "$D/results" "$P/current"
+mkdir "$P/archive-source"
+git archive "$old" | tar -xf - -C "$P/archive-source"
+archive="$PWD/$D/attempt1"
+(cd "$P/archive-source" && unshare -Urn python -m tests.live.r044.v5.score "$archive/observations" "$P/earlier")
+echo "first attempt $?"
+diff -r "$archive/results" "$P/earlier"
+```
+
+For the old R04.4a experiment separately, on the rebuilt P with no
+existing observations directory, use the unmodified command below.
+It measures both the prior baseline and the extra stroke question.
+This is outside the v5 counts and needs its own GPU time.
+
+```bash
+unshare -Urn make test-r044-live
+unshare -Urn python -m tests.live.r044.score "$P/observations" "$P/r044a-results"
+```

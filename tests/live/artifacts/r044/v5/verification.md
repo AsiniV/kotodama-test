@@ -44,3 +44,41 @@ explicitly identified as a test count. No previous results replaced.
   with isolated TMPDIR and WORKSPACE_ROOT on the existing pgserver
   install. Init and startup 0, one passed in 0.98 s, exit 0.
   Clean shutdown 0. No TCP listener.
+
+## GPU collectors and offline comparisons
+
+The [probe log](development.md) gives individual exit pairs, including
+the interrupted 4/44 exploratory run. The separate N replay exited 0.
+All 77 calls matched. Component pipeline jobs used private sockets or
+pipes in a network namespace. The real work here used the existing
+R04.3 compiler cache. No model or decision result cache was consulted.
+
+- First lock `29bc019800771f5dcceab6acd54e58c761aaf402`.
+  `unshare -Urn make test-r044b-live` exit 0.
+  [Ten process exits](attempt1/observations/exits.txt) all 0.
+  Scoring `$P/v5` and rescoring the archived measurements both
+  returned 1 for the [rejected first set](attempt1/README.md).
+  Recursive comparison 0. A further replay with the locked Git
+  archive after the profile change returned 1 and diff 0.
+- After inventory isolation, `make test-r044b` passed again at 40,
+  then twice at 42 tests (each exit 0). Final CPU plan generation
+  `unshare -Urn python -m tests.live.r044.v5.known "$P/all" "$P/plan4"`
+  and all eleven file comparisons returned 0. No new drawing or
+  relabeling between attempts.
+- Second lock `91cc4bc094406f1d98477102af36bfc7a6eb294e`.
+  Used a new private subdirectory with an all link to the same rebuilt
+  PNGs. The validated inputs were checked by digest again at decode.
+  `P="$P/next" unshare -Urn make test-r044b-live` exit 0.
+  [Ten process exits](observations/exits.txt) all 0. Both attempts
+  contain complete measurements, 370/370 each.
+- `unshare -Urn python -m tests.live.r044.v5.score "$P/next/v5" "$D/results"`
+  returned 0. After copying the receipts unchanged,
+  `unshare -Urn python -m tests.live.r044.v5.score "$D/observations" "$P/current"`
+  returned 0. `diff -r "$D/results" "$P/current"` exit 0. See
+  [action and timing results](trial.md) for all errors, including the
+  contrast admission and two development misclassifications.
+- Final `unshare -Urn make test-r044b` exit 0, 44 passed in 0.81 s.
+  This includes recomputing the published tables, comparing both
+  complete measurement streams and checking all original view inputs.
+  Ruff check and format check on tests/live/r044, and
+  `bash -n tests/live/r044/rebuild.sh` each exited 0.
