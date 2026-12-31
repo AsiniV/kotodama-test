@@ -71,8 +71,17 @@ def build(folder):
                     name = hashlib.sha256(data).hexdigest()
                     with (folder / name).open("xb") as out:
                         out.write(data)
-                    rows.append(dict(split=split, category=kind, expected=kind if kind in ITEMS else "hold",
-                                     name=unicodedata.name(glyph), low=low, alpha=alpha, png=name))
+                    rows.append(
+                        {
+                            "split": split,
+                            "category": kind,
+                            "expected": kind if kind in ITEMS else "hold",
+                            "name": unicodedata.name(glyph),
+                            "low": low,
+                            "alpha": alpha,
+                            "png": name,
+                        }
+                    )
         browser.close()
     print(json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
 
