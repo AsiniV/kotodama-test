@@ -5,6 +5,13 @@ Trust THIS file + AGENTS.md. README and other docs may be stale.
 
 ## Current truth (2026-12-31)
 
+**Recovery baseline.** [R01](tests/live/artifacts/r01/README.md) verified
+`origin/main` at `e161294555d98c4d51292ae1a5d645ab5d9cafa2` after P01.
+The [P02 report](https://github.com/AsiniV/kotodama-test/blob/adaa1922bf1cf45912375582c3dc8cfb7ec1823d/tests/live/artifacts/p02/README.md)
+measured this SHA. [PR #157](https://github.com/AsiniV/kotodama-test/pull/157)
+closed unmerged. H46 won 8/10 and 9/10. Phase 41 produced 0/10 ZIPs.
+Acceptance failed. Follow the [recovery queue](#recovery-queue) first.
+
 **Code baseline for P01.** `origin/main` at `012ee06d9a0625ed9e81bc09e4d4174ea25f782d`
 includes S01–S08. AsiniV merged [S08 PR #155](https://github.com/AsiniV/kotodama-test/pull/155)
 on 2026-12-31 at 04:06:25 UTC. Its tip `459b3b730f5b506dfb516e654c15dbcdcbbd5913`
@@ -230,6 +237,35 @@ and input-only diagnostic replays are separate from both series.
 
 ## Phase queue (mark DONE / IN PROGRESS each phase)
 
+### Recovery queue
+
+R01–R20 replace the old R00 in sequence. Run one phase per chat, in order.
+Neither R00 nor P02 gates this sequence. The next phase on the new map
+after R20 is S01. Earlier S results below retain their historical status.
+
+```text
+[x] R01 — Сверка Git и точка отсчёта (DONE)
+[ ] R02 — 3D (NEXT)
+[ ] R03 — 3D
+[ ] R04 — 2D graphics
+[ ] R05 — 2D graphics
+[ ] R06 — Audio
+[ ] R07 — Audio
+[ ] R08 — Audio
+[ ] R09 — Storage and agents
+[ ] R10 — Storage and agents
+[ ] R11 — Storage and agents
+[ ] R12 — Game behavior
+[ ] R13 — Game behavior
+[ ] R14 — Game behavior
+[ ] R15 — End-to-end scenarios
+[ ] R16 — End-to-end scenarios
+[ ] R17 — Control runs and reconciliation
+[ ] R18 — Control runs and reconciliation
+[ ] R19 — Control runs and reconciliation
+[ ] R20 — Control runs and reconciliation
+```
+
 ### P queue
 
 The first step was to check the merged [S08 rerun](tests/generation/artifacts/s08/rerun/README.md)
@@ -239,7 +275,7 @@ and reconcile the [H48 runs](tests/generation/ir3_acceptance/README.md),
 
 ```text
 [x] P01 — Актуальная точка отсчёта (DONE)
-[ ] P02 — NEXT after the owner's manual merge of P01
+[ ] P02 — Historical acceptance failed on e1612945 (#157 closed unmerged)
 ```
 
 Add tasks only as assigned. The working series are S01–S10, P01–P100,
@@ -6375,3 +6411,41 @@ Owner review and manual merge precede P02. P02 has not started. No fresh
 hardware series, model inference, Godot or browser session, production ingress
 check or payment test ran in P01. Verify checkout and payment-triggered rights
 before closing 42a/42b. This baseline does not authorize an external release.
+
+## R01 — Сверка Git и точка отсчёта (2026-12-31)
+
+### What landed
+
+**DONE for the audit.** BASE and tested code were `e161294555d98c4d51292ae1a5d645ab5d9cafa2`.
+Both H54 commits have the same tree. The H48 rerun matched 29/29 at
+`af356d10` and 23/29 at each H54 and BASE. All 30 P02 rows matched the
+archived receipts. The clean original checkout at `c507a902` contains an
+additional local commit. Its changes and separate observations stay outside BASE.
+
+### Files touched
+
+Only HANDOFF and the [R01 evidence](tests/live/artifacts/r01/README.md).
+
+### Verification commands
+
+- `git status --short --branch`, `git rev-parse HEAD`, `git fetch origin main`,
+  `git ls-remote --heads origin`, `git show` and tree and path comparisons.
+  Verified #145, #147, #151, #156 and #157. Recomputed Git blob SHA-256
+  and CSV totals and replayed the unchanged scorers and `audit.check_attempts`.
+- `WORKSPACE_ROOT=$(mktemp -d) MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exited 0 with 2,710 passed, 1 skipped and 1,265 warnings. Mocked contracts
+  passed 11/11, UI 49/49 and pointer checks 8/8. The only skip was
+  `tests/test_orchestration_persistence.py:529` because the target clears
+  its DSN. The same test passed separately on disposable PostgreSQL 16.2.
+  Eight focused offline checks passed, including missing GLB and held PNG.
+
+### Adjacent bugs noticed (NOT fixed)
+
+P02 recorded a reversed booth, a missed browser cue, nine idle strip holds
+and one preference validation failure. H31 builds GLBs through Blender.
+Phase 41 renders PNGs through ComfyUI during localization.
+
+### Remaining work
+
+R02 is next after owner review and manual merge. S01 on the new map follows
+R20 only. No new live series ran in R01. Product acceptance remains open.
