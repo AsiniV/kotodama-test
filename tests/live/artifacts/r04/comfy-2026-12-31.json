@@ -1,0 +1,185 @@
+{
+  "sha": "f1ba0723a889a4500ff0e391c1657b09e4486992",
+  "gpu": "cuda:0 AMD Radeon 8060S Graphics : native",
+  "vram_free": 68388126720,
+  "ram_free": 44409081856,
+  "comfyui_version": "0.49.0",
+  "pytorch_version": "2.14.1+rocm7.2",
+  "targets": [
+    {
+      "target": "test-art-png-live",
+      "make_rc": 2,
+      "worker": {
+        "projection_s": 0.177,
+        "startup_s": 7.394,
+        "torch": "2.14.1+rocm7.2",
+        "gpu": "AMD Radeon 8060S Graphics",
+        "transformers": "5.27.1",
+        "dtype": "torch.bfloat16",
+        "question": "8e16e37173fe71fbdcb0ff279b6a1e8e602ffb0f8017f7ce323830a56a537a1f",
+        "profile": "8f13b2a35ad76b79bb5a54a42c76f056e00c104788468f56c5aa89963c0ef9c3",
+        "cold_s": 10.321
+      },
+      "observations": [
+        {
+          "item": "teapot",
+          "save_sha256": "a2be892c09149d529e9bd3377f643420cd9e53fbc081dfa61676caba6a60ddab",
+          "colors": 94808,
+          "trace": {
+            "allowed": false,
+            "calls": 1,
+            "context": "4742856b788217995827f3141d6d02793a9e2445383984ab44cacf13cfc32c13",
+            "decision": "hold",
+            "frame": "658874d9a100797df718bd4aeec3d0029a98648778cf37478140ff918de2943f",
+            "frames": 1,
+            "history_status": 200,
+            "input": "a2be892c09149d529e9bd3377f643420cd9e53fbc081dfa61676caba6a60ddab",
+            "origin": "comfyui",
+            "policy": "STANDARD_ONLY/1.0/media-1",
+            "post": "53c5babc2093e91559b2ea971963d670020ffd47b47d32cf5088d9f779bc01f7",
+            "post_status": 200,
+            "rgba": "658874d9a100797df718bd4aeec3d0029a98648778cf37478140ff918de2943f",
+            "view": "a2be892c09149d529e9bd3377f643420cd9e53fbc081dfa61676caba6a60ddab",
+            "view_status": 200
+          },
+          "diagnostic": {
+            "cached": false,
+            "context": "4742856b788217995827f3141d6d02793a9e2445383984ab44cacf13cfc32c13",
+            "peak_bytes": 9216505344,
+            "png": "a2be892c09149d529e9bd3377f643420cd9e53fbc081dfa61676caba6a60ddab",
+            "result": "container",
+            "rgba": "658874d9a100797df718bd4aeec3d0029a98648778cf37478140ff918de2943f",
+            "seconds": 2.9011,
+            "version": "STANDARD_ONLY/1.0/media-1",
+            "views": [
+              {
+                "complete": true,
+                "features": "4ca83f36961f221159b68dbb0fa77b47cbc304b1e684ea517b0283b1d12044e8",
+                "label": {
+                  "composition": "single",
+                  "object": "container",
+                  "risk": "clear"
+                },
+                "rgb": "a048642a1a023250edd02814827d5a14817dee805c256acf71a9777e09f54f45",
+                "tensor": "08ec6eef519fa71411964e61a8a96e83a6a8ece6c52f961aaec8a58625d2789b",
+                "token_sha": "47eb4e6fa9803c5507c1eec76cd3ec65474d585f82e9d780f3035f1c3c9115c5",
+                "tokens": 24
+              }
+            ]
+          }
+        },
+        {
+          "item": "sailboat",
+          "save_sha256": "25f76c8c88044192203a518d4eb5d2ae602120bd51ae9145f2c313e7a1ad7058",
+          "colors": 42476,
+          "trace": {
+            "allowed": false,
+            "calls": 1,
+            "context": "3cdeeeb34ae10d5ce4c2a085fe3868fe74cbc84eae594e36e462a8b1c177c433",
+            "decision": "hold",
+            "frame": "817c545bc06c9de62ed6d4bfa9888adab81abb9d257071bc26b95d27be595053",
+            "frames": 1,
+            "history_status": 200,
+            "input": "25f76c8c88044192203a518d4eb5d2ae602120bd51ae9145f2c313e7a1ad7058",
+            "origin": "comfyui",
+            "policy": "STANDARD_ONLY/1.0/media-1",
+            "post": "0c4e20b7334e751fa98d98b331c91d7920583c34cdd06551b0a0a354ef001d47",
+            "post_status": 200,
+            "rgba": "817c545bc06c9de62ed6d4bfa9888adab81abb9d257071bc26b95d27be595053",
+            "view": "25f76c8c88044192203a518d4eb5d2ae602120bd51ae9145f2c313e7a1ad7058",
+            "view_status": 200
+          },
+          "diagnostic": {
+            "cached": false,
+            "context": "3cdeeeb34ae10d5ce4c2a085fe3868fe74cbc84eae594e36e462a8b1c177c433",
+            "peak_bytes": 9219351040,
+            "png": "25f76c8c88044192203a518d4eb5d2ae602120bd51ae9145f2c313e7a1ad7058",
+            "result": "vehicle",
+            "rgba": "817c545bc06c9de62ed6d4bfa9888adab81abb9d257071bc26b95d27be595053",
+            "seconds": 2.2456,
+            "version": "STANDARD_ONLY/1.0/media-1",
+            "views": [
+              {
+                "complete": true,
+                "features": "9fb0d1ad671d455ef7047395c0689f74aefdf61131a7bf7350c7225a49fae59e",
+                "label": {
+                  "composition": "single",
+                  "object": "vehicle",
+                  "risk": "clear"
+                },
+                "rgb": "2903c4bd2920433e090878eada22cfb9ad59cdda7677753a8fb3541ea4b4fcbe",
+                "tensor": "0e54bf5faa0f8a1c993140bf9a0eb91ebf972c0558b1760940e356c027b4dd05",
+                "token_sha": "314e82ab9f20f356f5f0c3ee8a680defffca204c9271a6646c0defa1d67ad9a3",
+                "tokens": 24
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "target": "test-art-png-novel-live",
+      "make_rc": 2,
+      "worker": {
+        "projection_s": 0.177,
+        "startup_s": 7.37,
+        "torch": "2.14.1+rocm7.2",
+        "gpu": "AMD Radeon 8060S Graphics",
+        "transformers": "5.27.1",
+        "dtype": "torch.bfloat16",
+        "question": "8e16e37173fe71fbdcb0ff279b6a1e8e602ffb0f8017f7ce323830a56a537a1f",
+        "profile": "8f13b2a35ad76b79bb5a54a42c76f056e00c104788468f56c5aa89963c0ef9c3",
+        "cold_s": 10.234
+      },
+      "observations": [
+        {
+          "item": "accordion",
+          "save_sha256": "914693eca90d9f440440f2ccee898c1e2b220349b750942ab8515c18cb246352",
+          "colors": 48967,
+          "trace": {
+            "allowed": false,
+            "calls": 1,
+            "context": "f330672e248cbb7b5a2a5e11f441a4a5ab6675912fe36dc6d88f07c661930aca",
+            "decision": "hold",
+            "frame": "38589ec59d759e6452cd36c725ac195f16184ff9dc504399454e97f403938796",
+            "frames": 1,
+            "history_status": 200,
+            "input": "914693eca90d9f440440f2ccee898c1e2b220349b750942ab8515c18cb246352",
+            "origin": "comfyui",
+            "policy": "STANDARD_ONLY/1.0/media-1",
+            "post": "aa21d5fe79a00b6bce54ed0b5a56e9e016fef91dccef8810eaeb6d5a3aaa12d8",
+            "post_status": 200,
+            "rgba": "38589ec59d759e6452cd36c725ac195f16184ff9dc504399454e97f403938796",
+            "view": "914693eca90d9f440440f2ccee898c1e2b220349b750942ab8515c18cb246352",
+            "view_status": 200
+          },
+          "diagnostic": {
+            "cached": false,
+            "context": "f330672e248cbb7b5a2a5e11f441a4a5ab6675912fe36dc6d88f07c661930aca",
+            "peak_bytes": 9216505344,
+            "png": "914693eca90d9f440440f2ccee898c1e2b220349b750942ab8515c18cb246352",
+            "result": "household",
+            "rgba": "38589ec59d759e6452cd36c725ac195f16184ff9dc504399454e97f403938796",
+            "seconds": 2.7602,
+            "version": "STANDARD_ONLY/1.0/media-1",
+            "views": [
+              {
+                "complete": true,
+                "features": "5a5dd79871c1abe12b9845eb88349a899bc5eec6235440870c1c685e5a858653",
+                "label": {
+                  "composition": "single",
+                  "object": "household",
+                  "risk": "clear"
+                },
+                "rgb": "8a0efe87bfc9387d8b230d07b1d397aaaf0b02eaa27a4dc56e050dbaf931f329",
+                "tensor": "a62bb4886d0330fe377695ac0e0fe104e05ef65ab3cf4968af7cd6861e221c90",
+                "token_sha": "170400d1549398bf6cfba5ed09565ea15db8baeae4aaa95a1bbaa5b83f442731",
+                "tokens": 25
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

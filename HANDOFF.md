@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, Qwen3-VL trial failed)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -6609,3 +6609,55 @@ and the optional screenshot adapter checks rendering defects. Integrate
 only a validated reviewer through the existing image gate. Prove two
 fresh approvals with matching hashes, timeout handling and cache invalidation
 before accepting R04. No regular PR or subsequent phase started.
+
+## R04 — Local single-PNG reviewer trial (2026-12-31)
+
+### What landed
+
+**IN PROGRESS.** BASE `95a35dd467923493d4f0db741a26b5c4df541129`.
+Continued `be3339e094c22f14467c7c0a19219a8f6535ae1e` with the original
+four holds intact. The [proposed protocol](tests/live/artifacts/r04/protocol-2026-12-31.md)
+and labels were frozen in `213d37f`. Both official Safetensors hashes
+and all 713 tensor names matched. Qwen3-VL-4B-Instruct on the 8060S
+recognized 19/24 items and wrongly admitted 10/42 safe out-of-scope
+panels, including five of six with a small human figure. The candidate
+failed. Inference remains test-only. No change to product permissions.
+
+### Files touched
+
+Makefile, [paired live test](tests/generation/single_png_live.py),
+[parser tests](tests/generation/test_r04_diagnostic.py), [diagnostic tools](tests/live/r04/),
+[report and receipts](tests/live/artifacts/r04/trial-2026-12-31.md),
+the queue and this entry.
+
+### Verification commands
+
+- The first pilot timed out. The worker now initializes the visual
+  projection within the existing cold-start budget. `python -m tests.live.r04.evaluate`
+  completed six pilots and 66 separate evaluations at `4c32c9f`.
+  Uncached p95 was 6.293 s. `python -m tests.live.r04.score` exited 1.
+- Tested `f1ba0723a889a4500ff0e391c1657b09e4486992` with the same model
+  code. `python -m tests.live.r04.controls` passed diagnostic cache,
+  missing worker and actual 20.011 s timeout checks. The product cache
+  received no grants. `make test-art-png-live` (0/2) and
+  `make test-art-png-novel-live` (0/1) each exited 2. PNG and RGBA
+  digests matched through the gate and separate encoder probe. No slot
+  was installed.
+- `make test-art-png test-art-comfyui test-vlm-qa` passed 19, 13 and 12
+  offline checks. The existing media policy suite passed 33.
+- `MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+  exited 0 with 2,731 passed, 1 skipped and 1,265 warnings. The sole
+  skip passed separately on disposable PostgreSQL 16.2. Mocked contracts
+  11/11, UI 49/49, pointer checks 8/8.
+
+### Adjacent bugs noticed (NOT fixed)
+
+No independent runtime defect isolated. Compound Unicode glyphs limit the
+precision of two item labels. The frozen results retain both.
+
+### Remaining work
+
+Keep R04 open. The proposal has no owner approval. Sensitivity to prohibited
+content was not measured. Require independent evidence for the policy risks
+and a fresh holdout before reconsidering integration. No ordinary PR, release
+or R05 start.

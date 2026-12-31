@@ -1,0 +1,37 @@
+{
+  "first_attempt": [
+    {
+      "startup_s": 10.078,
+      "torch": "2.14.1+rocm7.2",
+      "gpu": "AMD Radeon 8060S Graphics",
+      "transformers": "5.27.1",
+      "dtype": "torch.bfloat16",
+      "question": "8e16e37173fe71fbdcb0ff279b6a1e8e602ffb0f8017f7ce323830a56a537a1f",
+      "profile": "bf950a71398ac422b6b2d20ff62910f9e6f14e55df874f809673a6e44f90c617",
+      "cold_s": 12.867
+    },
+    {
+      "png": "5c3bc08f1e1653f382d0a03c6d96c05bfa93ea175eb6c93158bf3cb8c92ef012",
+      "error": "TimeoutError"
+    }
+  ],
+  "initial_limit_seconds": 20,
+  "solid_probe_cumulative_seconds_except_tokens": [
+    {
+      "loaded": 9.788,
+      "prepared": 9.816,
+      "patch_embed": 37.86,
+      "vision end": 38.134,
+      "end": 40.288,
+      "tokens": 24.0
+    },
+    {
+      "loaded": 9.568,
+      "prepared": 9.597,
+      "patch_embed": 10.138,
+      "vision end": 10.348,
+      "end": 12.203,
+      "tokens": 24.0
+    }
+  ]
+}
