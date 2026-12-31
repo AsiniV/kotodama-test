@@ -59,11 +59,33 @@ def grouped(proc, model, features, inputs, question):
         }
 
 
+class PerImageProjection(torch.nn.Module):
+    """Reuse the two N projection shapes even when the decoder works on several views.
+
+    Patch embedding is independent across rows. Every patch goes through the
+    original BF16 module, in order. Never share a result across inputs.
+    """
+
+    def __init__(self, original):
+        super().__init__()
+        self.original = original
+
+    def forward(self, pixels):
+        if len(pixels) in (1024, 3136):
+            return self.original(pixels)
+        size = 3136 if len(pixels) % 3136 == 0 else 1024
+        if len(pixels) % size:
+            raise ValueError("unexpected projection shape")
+        return torch.cat([self.original(chunk) for chunk in pixels.split(size)])
+
+
 class Engine:
     def __init__(self, root):
         self.stamp = fingerprint(root)
         self.root = root
         self.proc, self.model = load(root)
+        visual = self.model.model.visual
+        visual.patch_embed = PerImageProjection(visual.patch_embed).eval()
         start = time.monotonic()
         for patches in (1024, 3136):
             probe = self.model.model.visual.patch_embed(
