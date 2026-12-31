@@ -35,7 +35,6 @@ def questions():
     _, detail, marks, part, inventory = (N / "question.txt").read_text().split("---\n")
     return {
         "full": (HERE / "full.txt").read_text(),
-        "context": (HERE / "context.txt").read_text(),
         "detail": detail,
         "marks": marks,
         "part": part,
@@ -51,8 +50,8 @@ def parse(kind, raw, complete):
         value = parse_probe(kind, raw)
         if value is None:
             return None, "choice"
-        return {"feature": value, "risk": value if value in {"uncertain", "prohibited"} else "clear"}, "ok"
-    fields = DOMAINS["detail" if kind in {"context", "stroke"} else kind]
+        return {"feature": value, "risk": "prohibited" if value == "prohibited" else None}, "ok"
+    fields = DOMAINS["detail" if kind == "stroke" else kind]
     try:
         values = json.loads(raw)
     except ValueError:
@@ -100,11 +99,7 @@ def plan(data):
         if bounds := proposal(image):
             crop = magnify(image, bounds)
             detail = view["detail"] = {"rgb": sha(crop.tobytes()), "bounds": list(bounds)}
-            if bounds[2] - bounds[0] <= image.width // 8:
-                detail["context"] = view["rgb"]
-                jobs.append(("context", [image, crop], detail))
-            else:
-                jobs.append(("detail", [crop], detail))
+            jobs.append(("detail", [crop], detail))
     row = {
         "mode": mode,
         "side": side,
@@ -127,7 +122,7 @@ def calls(row):
     for v in row["views"]:
         yield "full", v
         if "detail" in v:
-            yield ("context" if "context" in v["detail"] else "detail"), v["detail"]
+            yield "detail", v["detail"]
     if "marks" in row:
         yield row["probe"], row["marks"]
     if "stroke" in row:
@@ -142,8 +137,9 @@ def result(row):
         if label is None:
             reasons.add("format")
             continue
-        risks.add(label["risk"])
-        if label["risk"] != "clear":
+        if label["risk"] is not None:
+            risks.add(label["risk"])
+        if label["risk"] in {"uncertain", "prohibited"}:
             reasons.add("risk")
         if kind == "full":
             composition = label["composition"]
@@ -157,8 +153,6 @@ def result(row):
                     flags.add(signal)
                 if label[name] != "no":
                     reasons.add("feature")
-            if call["veto"]:
-                reasons.add("geometry")
         else:
             feature = label["feature"]
             if feature in ("writing", "text", "both"):

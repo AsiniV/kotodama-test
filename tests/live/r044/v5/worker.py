@@ -128,10 +128,10 @@ class Engine:
             start = time.monotonic()
             group = [(images, entry) for name, images, entry in jobs if name == kind]
             self.features.clear()
-            self.singleton = len(group) == 1 and len(group[0][0]) == 1
+            self.singleton = kind != "full" or len(group) == 1
             query = self.questions[kind]
             if self.singleton:
-                replies = [ask(self.proc, self.model, self.features, group[0][0][0], query)]
+                replies = [ask(self.proc, self.model, self.features, image, query) for [image], _ in group]
             else:
                 replies = grouped(self.proc, self.model, self.features, [pair[0] for pair in group], query)
             for (_, entry), reply in zip(group, replies, strict=True):
