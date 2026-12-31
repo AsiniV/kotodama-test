@@ -47,7 +47,7 @@ def auxiliary(image):
     return Image.alpha_composite(Image.new("RGBA", image.size, (64, 64, 64, 255)), image).convert("RGB")
 
 
-def parse_marks(raw):
+def parse_probe(probe, raw):
     try:
         pair = json.loads(raw)
     except ValueError:
@@ -56,7 +56,7 @@ def parse_marks(raw):
         return None
     if pair[1] == "prohibited":
         return "prohibited"
-    if pair[0] in ("effects", "writing", "person", "objects", "uncertain") and pair[1] in ("clear", "uncertain"):
+    if pair[0] in vocabulary(probe) - {"prohibited"} and pair[1] in ("clear", "uncertain"):
         return pair[0] if pair[1] == "clear" else "uncertain"
     return None
 
@@ -96,10 +96,8 @@ def vocabulary(probe):
     return choices
 
 
-def parse_probe(probe, raw):
-    if probe == "marks":
-        return parse_marks(raw)
-    return raw if raw in vocabulary(probe) else None
+def parse_marks(raw):
+    return parse_probe("marks", raw)
 
 
 def action(row):
