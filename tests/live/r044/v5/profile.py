@@ -20,11 +20,11 @@ OBSERVER = {"python": "3.12.16", "pillow": "10.4.0", "numpy": "1.26.4"}
 POLICY = "STANDARD_ONLY/1.0/media-1"
 FILES = {
     "r04": "worker.py trial.py model.sha256 evaluate.py",
-    "r041": "layout.py trial.py",
-    "r042": "detail.py",
-    "r043": "detail.py geometry.py structure.py question.txt worker.py evaluate.py trial.py",
-    "r044": "strokes.py",
-    "r044/v5": "profile.py worker.py inspect_png.py live.py full.txt",
+    "r041": "layout.py trial.py score.py",
+    "r042": "detail.py trial.py score.py",
+    "r043": "detail.py geometry.py structure.py question.txt worker.py evaluate.py trial.py inputs.py",
+    "r044": "strokes.py check.py seal.py",
+    "r044/v5": "profile.py worker.py inspect_png.py live.py full.txt score.py known.py",
 }
 
 

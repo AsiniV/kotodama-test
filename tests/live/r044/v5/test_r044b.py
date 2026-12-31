@@ -162,7 +162,7 @@ def test_immutable_profile_and_partitions(monkeypatch):
 
 
 def test_reject_modified_header():
-    head = read(LOCK / "dev/p3.jsonl")[0]
+    head = read(LOCK / "dev/p4.jsonl")[0]
     head.update(cold_s=10, observer=stamp()["observer"], profile=identity())
     check_header(head)
     for k, value in (("questions", {}), ("profile", "changed"), ("torch", "other"), ("cold_s", 120.001)):
@@ -173,7 +173,7 @@ def test_reject_modified_header():
 @pytest.mark.parametrize("change", ["view", "order", "cached", "error", "profile", "skipped", "veto", "mark", "detail"])
 def test_missing_or_compromised_measurement(change):
     cases, base, _ = data("fourth")
-    r = read(LOCK / "dev/p3.jsonl")[1]
+    r = read(LOCK / "dev/p4.jsonl")[1]
     c, old = next((c, b) for c, b in zip(cases, base, strict=True) if c["rgba"] == r["rgba"])
     from tests.live.r04.evaluate import CONTEXT
 
@@ -206,7 +206,7 @@ def test_missing_or_compromised_measurement(change):
 
 
 def test_stroke_is_mandatory_when_selected():
-    r = read(LOCK / "dev/p3.jsonl")[3]
+    r = read(LOCK / "dev/p4.jsonl")[3]
     assert r["stroke"]["label"]["feature"] == "text" and r["result"] == "hold"
     missing = deepcopy(r)
     del missing["stroke"]
@@ -257,3 +257,21 @@ def test_per_split_thresholds_and_nearest_rank():
     same["v5"]["result"] = same["expected"]
     controls[0]["required"] = "text"
     assert not accepted()
+
+
+def test_start_failure_is_not_an_observation(tmp_path, monkeypatch):
+    from tests.live.r044.v5 import live
+
+    events = []
+    order = tmp_path / "order"
+    order.write_text("a" * 64 + "\n" + "b" * 64 + "\n")
+
+    def unavailable():
+        raise TimeoutError
+
+    monkeypatch.setattr(live, "record", lambda **fields: events.append(fields))
+    monkeypatch.setattr(live, "Local", unavailable)
+    with pytest.raises(TimeoutError):
+        live.evaluate(tmp_path, order)
+    assert [r["status"] for r in events] == ["technical", "skipped", "skipped"]
+    assert not any("result" in r for r in events)

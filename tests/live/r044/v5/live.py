@@ -130,7 +130,14 @@ def evaluate(folder, order):
     keys = order.read_text().splitlines()
     if not keys or len(set(keys)) != len(keys):
         raise ValueError("empty or duplicated inputs")
-    with closing(Local()) as worker:
+    try:
+        process = Local()
+    except Exception as exc:
+        record(status="technical", stage="startup", error=type(exc).__name__)
+        for missing in keys:
+            record(png=missing, status="skipped")
+        raise
+    with closing(process) as worker:
         record(**worker.info, inputs=sha(order.read_bytes()))
         for i, key in enumerate(keys):
             try:
