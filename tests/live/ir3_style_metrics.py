@@ -133,11 +133,11 @@ def rock_metrics(rgb, tile, density):
     return {"tile_correlation": correlations, "seam_rgb_step": seams}
 
 
-def check_rocks(views):
+def check_rocks(views, fallback):
     for case in ("triplanar", "double"):
         assert min(map(min, views[case]["tile_correlation"].values())) > 0.98, "world projection"
     # X/Z and Z/Y charts disagree along the left edge. The back edge wraps onto matching UVs.
     simple, blended = (views[key]["seam_rgb_step"] for key in ("simple", "triplanar"))
     assert max(blended["50"]) < min(simple["50"]), "visible UV seam"
     assert np.mean(list(blended.values())) < np.mean(list(simple.values())), "mean seam step"
-    assert views["missing"]["seam_rgb_step"] == simple, "unavailable effect changed fallback"
+    assert fallback["seam_rgb_step"] == simple, "unavailable effect changed fallback"
