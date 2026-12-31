@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-31T15:43:37+05:00",
+  "started": "2026-12-31T16:12:01+05:00",
   "os": "Fedora release 45 (Forty Five)",
   "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
   "chromium": "161.0.8219.4",
@@ -83,10 +83,10 @@
           "scale": 1
         }
       },
-      "zip_bytes": 8338122,
-      "zip_sha256": "3705917835ce1677527e35b0a5c3eaa99079004e39330caa1ae8d6dc4594167b",
-      "pck_bytes": 148384,
-      "pck_sha256": "8642a1c4d387aebde80b5d434afc0d77e0aba9976add154a108e88f504b8e26d",
+      "zip_bytes": 8338146,
+      "zip_sha256": "9a25b8b3a0141a2cf3b345f477b8b791b95dcb7c02164cffa273bd584926054c",
+      "pck_bytes": 148416,
+      "pck_sha256": "233e612e4d714a362c88a27ecffb4276e2cdbbc672b5e9fa77610f04dfab1035",
       "models": {},
       "resources": {
         "materials_3d.json": 864,
@@ -115,7 +115,7 @@
       ],
       "views": {
         "rts": {
-          "sha256": "43a137be6c360e962ca05852daaf7e01fad5f8ebb3448592ea373fd1b776d8b8",
+          "sha256": "50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f",
           "tile_correlation": {
             "35": [
               -0.0848,
@@ -250,10 +250,10 @@
           "scale": 1
         }
       },
-      "zip_bytes": 8338469,
-      "zip_sha256": "5a7221632827e4c9681deda233da7cbf9209e0b07d11f9a2f6c249f9a449a284",
+      "zip_bytes": 8338484,
+      "zip_sha256": "9c71f887eb7035e2f3f578f60bd43038816951b54cb0d2c1abbbafa2db568da8",
       "pck_bytes": 149520,
-      "pck_sha256": "dd66445a467d747421b4809de099d5bd39863ceda0211b508003ce50b0d45b7f",
+      "pck_sha256": "0834ed0a484d4156221334e2e4093696b35cdb2f55d39fc3f54c12169e152880",
       "models": {},
       "resources": {
         "materials_3d.json": 891,
@@ -264,6 +264,14 @@
         "rock.gdshader": 1012,
         "rock_3d.gd": 3720,
         "style_3d.gd": 6146
+      },
+      "missing": {
+        "removed": "scripts/modules/rock.gdshader",
+        "sha256": "74b01a99e65667e7b153bbd9be9545c226fba0ac7b91577d69b7a496d365616e",
+        "stage": "review",
+        "error": "ContentHoldError",
+        "message": "STANDARD_ONLY. Генерация остановлена. Уточните сцену или запросите пересмотр.",
+        "exported": false
       },
       "tile_sha256": "0019fed0b86e6198cd1773d6162eb83040186cf72a5900657cb69eeeceafc452",
       "renderer": {
@@ -343,6 +351,7 @@
         }
       },
       "simple_restart": {
+        "pck_sha256": "0834ed0a484d4156221334e2e4093696b35cdb2f55d39fc3f54c12169e152880",
         "renderer": {
           "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
           "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
@@ -358,7 +367,96 @@
           "Style3D: rock simple",
           "Style3D: natural procedural"
         ],
-        "views": {}
+        "views": {
+          "rts": {
+            "sha256": "50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f",
+            "tile_correlation": {
+              "35": [
+                -0.0848,
+                -0.1529,
+                -0.1562
+              ],
+              "0": [
+                -0.0985,
+                -0.1074,
+                -0.224
+              ],
+              "50": [
+                -0.1892,
+                -0.302,
+                -0.2684
+              ]
+            },
+            "seam_rgb_step": {
+              "35": [
+                8.47,
+                2.32,
+                3.32
+              ],
+              "50": [
+                39.9,
+                47.32,
+                47.82
+              ]
+            }
+          }
+        }
+      },
+      "runtime_missing": {
+        "pck_sha256": "0834ed0a484d4156221334e2e4093696b35cdb2f55d39fc3f54c12169e152880",
+        "renderer": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "gpu": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL 4.6)",
+          "pixels": [
+            1280,
+            720
+          ]
+        },
+        "log": [
+          "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+          "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+          "Style3D: ink",
+          "Style3D: rock simple",
+          "Style3D: natural procedural"
+        ],
+        "views": {
+          "rts": {
+            "sha256": "50570edc7d70ddca89ad01f6d8302ff5a9e6cf3d59e02a5d4dc734ce1838fe1f",
+            "tile_correlation": {
+              "35": [
+                -0.0848,
+                -0.1529,
+                -0.1562
+              ],
+              "0": [
+                -0.0985,
+                -0.1074,
+                -0.224
+              ],
+              "50": [
+                -0.1892,
+                -0.302,
+                -0.2684
+              ]
+            },
+            "seam_rgb_step": {
+              "35": [
+                8.47,
+                2.32,
+                3.32
+              ],
+              "50": [
+                39.9,
+                47.32,
+                47.82
+              ]
+            }
+          }
+        },
+        "fault": {
+          "resource": "res://scripts/modules/rock.gdshader",
+          "received_sha256": "0834ed0a484d4156221334e2e4093696b35cdb2f55d39fc3f54c12169e152880"
+        }
       }
     },
     "double": {
@@ -436,10 +534,10 @@
           "scale": 2
         }
       },
-      "zip_bytes": 8338483,
-      "zip_sha256": "db552934a1d3daa604eab3a47313443c99a08bb8b7412dbfa553db8aa866a70d",
-      "pck_bytes": 149520,
-      "pck_sha256": "8d8319b32587ebd276bd7e92a82b801c0b7f2dfa6f2a927a80973013ffeb1b11",
+      "zip_bytes": 8338501,
+      "zip_sha256": "f71ddb5f3b64633a886f458f18187ff479fcee2b7dba8bca8f553314962f9d38",
+      "pck_bytes": 149536,
+      "pck_sha256": "9e735325261948a5ff41594cf80babd3b66962189a76edca67b03fc63dab8535",
       "models": {},
       "resources": {
         "materials_3d.json": 891,
@@ -469,7 +567,7 @@
       ],
       "views": {
         "rts": {
-          "sha256": "36c7c766d310dfcea5c92d1b385cbb38a26cd1e70611abb3c2b8d246e1ae8e66",
+          "sha256": "6f85dd0efceaa8c9a40483e5f25cf15f81e318d8c52ccc8a1bfe43ff0254a816",
           "tile_correlation": {
             "35": [
               0.996,
@@ -499,6 +597,150 @@
               8.4
             ]
           }
+        }
+      }
+    }
+  },
+  "uncapped": {
+    "args": [
+      "--disable-frame-rate-limit",
+      "--disable-gpu-vsync"
+    ],
+    "timer": "EXT_disjoint_timer_query_webgl2",
+    "warmup": 120,
+    "samples": 360,
+    "disjoint": false,
+    "runs": [
+      {
+        "quality": "simple",
+        "frame_ms": {
+          "median": 0.445,
+          "p95": 0.505,
+          "max": 0.605
+        },
+        "gpu_us": {
+          "median": 91.293,
+          "p95": 96.663,
+          "max": 129.726
+        }
+      },
+      {
+        "quality": "triplanar",
+        "frame_ms": {
+          "median": 0.48,
+          "p95": 0.585,
+          "max": 0.73
+        },
+        "gpu_us": {
+          "median": 90.111,
+          "p95": 96.503,
+          "max": 122.713
+        }
+      },
+      {
+        "quality": "triplanar",
+        "frame_ms": {
+          "median": 0.485,
+          "p95": 0.65,
+          "max": 4.73
+        },
+        "gpu_us": {
+          "median": 90.211,
+          "p95": 96.543,
+          "max": 409.538
+        }
+      },
+      {
+        "quality": "simple",
+        "frame_ms": {
+          "median": 0.485,
+          "p95": 0.625,
+          "max": 5.02
+        },
+        "gpu_us": {
+          "median": 90.712,
+          "p95": 98.306,
+          "max": 408.696
+        }
+      },
+      {
+        "quality": "triplanar",
+        "frame_ms": {
+          "median": 0.48,
+          "p95": 0.595,
+          "max": 0.715
+        },
+        "gpu_us": {
+          "median": 90.692,
+          "p95": 97.144,
+          "max": 123.314
+        }
+      },
+      {
+        "quality": "simple",
+        "frame_ms": {
+          "median": 0.47,
+          "p95": 0.585,
+          "max": 0.885
+        },
+        "gpu_us": {
+          "median": 90.692,
+          "p95": 94.739,
+          "max": 99.988
+        }
+      },
+      {
+        "quality": "simple",
+        "frame_ms": {
+          "median": 0.477,
+          "p95": 0.695,
+          "max": 1.46
+        },
+        "gpu_us": {
+          "median": 91.253,
+          "p95": 104.318,
+          "max": 119.947
+        }
+      },
+      {
+        "quality": "triplanar",
+        "frame_ms": {
+          "median": 0.49,
+          "p95": 0.64,
+          "max": 0.81
+        },
+        "gpu_us": {
+          "median": 90.511,
+          "p95": 97.224,
+          "max": 123.594
+        }
+      }
+    ],
+    "pooled": {
+      "simple": {
+        "n": 1440,
+        "frame_ms": {
+          "median": 0.47,
+          "p95": 0.61,
+          "max": 5.02
+        },
+        "gpu_us": {
+          "median": 91.053,
+          "p95": 97.545,
+          "max": 408.696
+        }
+      },
+      "triplanar": {
+        "n": 1440,
+        "frame_ms": {
+          "median": 0.485,
+          "p95": 0.625,
+          "max": 4.73
+        },
+        "gpu_us": {
+          "median": 90.331,
+          "p95": 96.783,
+          "max": 409.538
         }
       }
     }
