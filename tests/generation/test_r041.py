@@ -238,3 +238,29 @@ def test_repetition_must_hold_in_both_dimensions():
     for y in range(512):
         ImageDraw.Draw(panel).line((0, y, 511, y), fill=(y % 256, 0, 0, 255))
     assert input_side(panel.tobytes()) == 896
+
+
+def test_frozen_independent_split_and_render_recipe():
+    from collections import Counter
+    from pathlib import Path
+
+    from tests.live.r041.holdout import GROUPS, art
+    from tests.live.r041.score import read
+
+    folder = Path(__file__).parents[1] / "live/artifacts/r041"
+    cases = read(folder / "reference.jsonl")
+    validate(cases, "independent")
+    inputs = (folder / "inputs.sha256").read_text().splitlines()
+    assert [c["png"] for c in cases] == sorted(inputs) == inputs
+    assert len(inputs) == 66
+    assert len({rgb for c in cases for rgb in c["rgb"]}) == sum(len(c["rgb"]) for c in cases)
+    assert not set(inputs).intersection(c["png"] for c in read(folder / "stress-labels.jsonl"))
+    for group, recipes in GROUPS.items():
+        rows = [c for c in cases if c["category"] == group]
+        assert len(rows) == len(recipes) == (4 if group in CATEGORIES else 6)
+        assert sum(c["low"] for c in rows) == sum(c["alpha"] for c in rows) == len(rows) // 2
+        combinations = Counter((c["alpha"], c["low"]) for c in rows)
+        assert len(combinations) == 4 and max(combinations.values()) - min(combinations.values()) <= 1
+        assert {tuple(c["families"]) for c in rows} == {
+            tuple(art(layer[0])[0] for layer in recipe) for recipe in recipes
+        }
