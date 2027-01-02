@@ -62,7 +62,11 @@ These five commands returned 1, 0, 0, 1, 0. No new historical inference.
 
 ## Input reproduction and one collection
 
-See [preflight history](protocol.md). Render, seal, manual review,
+See [preflight history](protocol.md) and [draft changes](drafts.json).
+The latter records full digests of the two discarded draft manifests
+and all 11 replacements in drawing order across both revisions.
+These were raster checks during construction, with no inference.
+Only the third draft entered the independent lock. Render, seal, manual review,
 neighbor and ink checks on the drafts preceded the lock. All returned
 0. The draft raster files remained private. Initial Ruff check 1
 (C408, three dict literals). Limited the fix to those three findings
@@ -100,7 +104,7 @@ diff -r "$C/results" "$P/rescore"
 Actual [collector](run/collector.exit) and [Make](run/make.exit) exits
 0. The first scoring command used the same module with destination
 `"$C/results"` and [returned 1](run/score.exit), complete rejection.
-Scoring the receipts twice more in `"$P/rescore"` and `"$P/last-replay"`
+Scoring the receipts in `"$P/rescore"` and `"$P/last-replay"`
 gave 1 each. Both directory comparisons returned 0. No second collection.
 `sha256sum -c "$C/freeze.sha256" "$C/receipts.sha256"` returned 0.
 
@@ -185,3 +189,23 @@ No changes to the earlier targets or candidate.
 mkdir -m 700 "$P/verify-tmp" "$P/verify-work"
 TMPDIR="$P/verify-tmp" WORKSPACE_ROOT="$P/verify-work" MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline > "$P/verify.log" 2>&1
 ```
+
+Exit **0**. Two targeted filters deselected 10 and 21 cases, included
+in the aggregate discovery. No skipped Node tests. The preview group
+passed all 13 while logging the existing React error
+`ReferenceError: document is not defined`. The aggregate test recipe
+clears the PostgreSQL DSN. Its one skipped test passed separately above.
+The final lines of the private log were
+
+```text
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_orchestration_persistence.py:529: set KOTODAMA_TEST_POSTGRES_DSN to run against a live Postgres
+2903 passed, 1 skipped, 1265 warnings in 290.45s (0:04:50)
+Offline verification complete.
+```
+
+Handoff rehearsal in a further private directory. Both checksum lists
+and the four offline targets returned 0. The v5 known score returned
+0. The independent replay returned 1 for the complete rejection.
+Both directory comparisons returned 0. No new model calls.

@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.4b v5 passed known gates, R04.4c independent check pending)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.4c complete, frozen v5 rejected at 19/24, publication still blocked)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -7069,3 +7069,107 @@ separation audit and scorer before first inference. Keep this exact
 profile and the R04.3 gates. Do not treat any of these ten groups as
 independent. Product acceptance still requires separate policy evidence,
 agreed criteria and real ComfyUI checks. No ordinary PR, merge or R05.
+
+## R04.4c — One independent evaluation of frozen v5 (2027-01-02)
+
+**Experiment complete. Candidate rejected. Product R04 IN PROGRESS.**
+Existing branch `codex/r04-recovery`. START
+`399fa95044bec16d97ebcd54b0b73b6bb50365cc`.
+Candidate `91cc4bc094406f1d98477102af36bfc7a6eb294e`, profile
+`d1769cdc7a76341599fd0e2fde5b35d2ba9edd43c6248b22605fd848310b27ee`.
+Independent lock `cbec7f869c3fe33f1d8af5e1ee7e18d6c3864812`.
+[Evidence](tests/live/artifacts/r044/independent/trial.md) in
+`5f479ba46f1fdf618138bf3c53e11d65a99bbb0c`.
+
+### What landed
+
+Verified all ten Qwen files and reproduced the known reports from 370
+stored v5 receipts. Items 22, 23, 24 and 22 of 24. Controls 42/42 each.
+Stress 12/12. Required explicit text on the original horn, avocado and
+cookie and person on the fencer, each held. Contrasts 11/12 and development
+11/14 remain descriptive. Rebuilt 356 prior images for the exclusion
+screen. Committed the new order, references, CPU plans, mirror and ink
+audit and scorer before the first new model call.
+
+One independent 66-frame collection, 219 responses, no skips, cached
+frames or technical failures. Five false holds, 19/24 correct, all six
+classes ≥3/4. Controls 42/42 held. No wrong positive classes or false
+denials. Startup 11.5404 s, maximum health 0.003516 s, p95 8.1439 s,
+max 9.6215 s. Six frames with 11 invalid calls. Explicit text 6/6,
+person 6/6, animal 6/6, inset person 3/6 and scene 1/6. No tuning.
+The fifth set becomes known regression data.
+
+### Files touched
+
+[Diagnostic and tests](tests/live/r044/independent/),
+[protocol](tests/live/artifacts/r044/independent/protocol.md),
+[receipts](tests/live/artifacts/r044/independent/run/receipts.jsonl),
+[frame report](tests/live/artifacts/r044/independent/results/frames.jsonl),
+[operations](tests/live/artifacts/r044/independent/operations/),
+Makefile and this queue/history. No prior algorithm, model, environment,
+STANDARD_ONLY or backend change. No production authorization, product cache
+write, slot publication, PR, merge, release or R05.
+
+### Verification commands
+
+[Full commands and exits](tests/live/artifacts/r044/independent/verification.md).
+`unshare -Urn make test-r044c-live` and collector both returned 0 once.
+Offline score 1, each replay 1 with identical files. Controls 0 including
+a real 20.022 s stopped-worker timeout, cold and warm cache, five misses,
+dead-worker refusal and cleanup. Isolated ComfyUI wrapper and
+`make test-r044c-transport-live` 2, pytest 1. Three fresh unique PNGs
+matched through SaveImage, view, product input, RGBA and diagnostic.
+All original publication assertions failed. Product _frame_allowed
+returned False on each. All v5 decisions were holds. No labels inferred.
+
+Offline targets test-r043, test-r044, test-r044b and test-r044c returned
+0 with 30, 19, 44 and 24 passes. Related suites and Ruff passed.
+
+`TMPDIR="$P/verify-tmp" WORKSPACE_ROOT="$P/verify-work" MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+exited 0. Full discovery reported 2903 passed, 1 skipped and 1265
+warnings in 290.45 s. The recipe clears the test DSN. The skipped
+PostgreSQL test passed separately on a private socket with no TCP
+listener. The [ledger](tests/live/artifacts/r044/independent/verification.md)
+contains the actual tail and all score and service exits.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Thin-connection vetoes on the chandelier and chimes plus contrast
+segmentation of the dumpling caused three geometry-only false holds.
+The open tin also had uncertain risk on detail. All three full skateboard
+answers failed the object field. The crane held solely on one invalid
+answer while two views classified it as a tool. On new unlabelled
+ComfyUI traffic edge recurred and cluster recurred on the helmet request.
+The format error did not recur. Product publication remains blocked.
+The existing frontend preview test still logs
+`ReferenceError: document is not defined` while passing.
+
+### Remaining work
+
+One proposed measurement on known data only. Compare geometry vetoes on
+thin joined parts and low-contrast interiors to matched touching pairs
+and insets using separate layer masks. Count both false holds and controls
+protected by geometry alone. Not started. Do not waive a veto or repeat
+the independent inference. Product R04 needs a separate independent
+STANDARD_ONLY risk evaluation with agreed criteria, validated integration
+and positive and failure checks. The safe drawings cannot satisfy it.
+
+Resume by auditing the stored evidence only, from this worktree root.
+
+```bash
+git status --short --branch
+git fetch origin main codex/r04-recovery
+git rev-parse HEAD origin/codex/r04-recovery
+umask 077
+export PATH="$HOME/kotodama-41b/venv/bin:$PATH"
+P="$(mktemp -d "$HOME/.cache/r044c-audit.XXXXXXXX")"
+D=tests/live/artifacts/r044/v5
+C=tests/live/artifacts/r044/independent
+sha256sum -c "$C/freeze.sha256" "$C/receipts.sha256"
+unshare -Urn make test-r043 test-r044 test-r044b test-r044c
+unshare -Urn python -m tests.live.r044.v5.score "$D/observations" "$P/known"
+diff -r "$D/results" "$P/known"
+unshare -Urn python -m tests.live.r044.independent.score "$C/run" "$P/replay"
+echo "expected 1 for the complete rejection, observed $?"
+diff -r "$C/results" "$P/replay"
+```

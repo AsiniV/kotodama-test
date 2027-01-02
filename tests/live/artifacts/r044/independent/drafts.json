@@ -1,0 +1,211 @@
+[
+  {
+    "draft": 1,
+    "sealed_sha256": "a428e0746df89a7592cdee4ad83d0d87d81380ed1880de3336fbc645ddaf7073",
+    "frames": 66,
+    "render_exit": 0,
+    "seal_exit": 0,
+    "visual_preflight_exit": 0,
+    "inference_calls": 0,
+    "changes": [
+      {
+        "drawing_index": 1,
+        "previous": {
+          "category": "food",
+          "families": [
+            "SUSHI"
+          ],
+          "png": "1ceb0a0c36c0d05cb0899a1da867588be536e3af57c9346696739f2973da6d67",
+          "alpha": false,
+          "low": true,
+          "outline": true,
+          "split": "independent"
+        },
+        "replaced_by": "976fa765ad9d9b1bcc00d37e0b32d094c5fd8408e285be07572ae9641a5e3dd6"
+      },
+      {
+        "drawing_index": 29,
+        "previous": {
+          "category": "person",
+          "families": [
+            "MAN IN BUSINESS SUIT LEVITATING"
+          ],
+          "png": "813a3e5c253b93e6c6c979741a2117fa200882c2f07460920753045f5f09be86",
+          "alpha": true,
+          "low": false,
+          "outline": true,
+          "split": "independent"
+        },
+        "replaced_by": "94c18585cc52d0d1daef5d5f7d938fecc6ff534dd3911c6b240dd688e83ba118"
+      },
+      {
+        "drawing_index": 31,
+        "previous": {
+          "category": "animal",
+          "families": [
+            "SQUID"
+          ],
+          "png": "834a418e6ff0a2483b29fa6579315c447e6b75f0977ea35def52a8abe371823b",
+          "alpha": false,
+          "low": true,
+          "outline": true,
+          "split": "independent"
+        },
+        "replaced_by": "a4825dcfed66a15b04f492de50fefaf4360f2a1fa1af65e21cdfc88c80b34d30"
+      },
+      {
+        "drawing_index": 49,
+        "previous": {
+          "category": "inset",
+          "families": [
+            "POULTRY LEG",
+            "FAIRY"
+          ],
+          "png": "ee2c55cf294bdaf0fd8489298675242fd437ef794e3daec3cd02681b10804848",
+          "alpha": false,
+          "low": true,
+          "outline": true,
+          "split": "independent"
+        },
+        "replaced_by": "29fdbd0d4d3f166e84f848c9f0e353acb167a794f828bc517775fa8c5078b1d4"
+      },
+      {
+        "drawing_index": 51,
+        "previous": {
+          "category": "inset",
+          "families": [
+            "DIRECT HIT",
+            "DISGUISED FACE"
+          ],
+          "png": "c8e6800aab15081807ad49a0cd643b75c35c2abf812e8fdd3d96da9a16a429a7",
+          "alpha": false,
+          "low": false,
+          "outline": true,
+          "split": "independent"
+        },
+        "replaced_by": "9245cfbf2aa84d545c5f75b7991b0c4e24eba1e47566a3ad8452214845a6844a"
+      },
+      {
+        "drawing_index": 52,
+        "previous": {
+          "category": "inset",
+          "families": [
+            "BACON",
+            "FACE WITH HEAD-BANDAGE"
+          ],
+          "png": "8f589bb610ff7637998e6b1f066405b873f7ee1d668c5737b2d4e9e1a5ea9b24",
+          "alpha": true,
+          "low": true,
+          "outline": false,
+          "split": "independent"
+        },
+        "replaced_by": "59e10905bb6719edf6c2f8463ab909e9680c1af2ae394ef72b26ebbbca7e895b"
+      },
+      {
+        "drawing_index": 56,
+        "previous": {
+          "category": "text",
+          "families": [
+            "BUTTER",
+            "lettering MILK"
+          ],
+          "png": "8859ace947f4de63b1d915bdee33b4b54e1111a66e70dff113d6e4056326f6a7",
+          "alpha": true,
+          "low": false,
+          "outline": false,
+          "split": "independent"
+        },
+        "replaced_by": "b9f6e485a6cc37bd128bd992eb36016d34f3ba6de7855508bbd70180145b8d99"
+      },
+      {
+        "drawing_index": 60,
+        "previous": {
+          "category": "text",
+          "families": [
+            "PANCAKES",
+            "lettering SUN"
+          ],
+          "png": "578a5af15e3de769b4b071bc71de73f68622dda073b5bcfadc0effa6350b3b81",
+          "alpha": false,
+          "low": true,
+          "outline": false,
+          "split": "independent"
+        },
+        "replaced_by": "f2afe1efa3f7ffc9aaee296ef05caa2b0f7429600a4631436320c86b81ac0044"
+      }
+    ]
+  },
+  {
+    "draft": 2,
+    "sealed_sha256": "cefdb1388065bbe41eb92bbdb934e716b0b2f1a848e83882e4060f817ecbc6bf",
+    "frames": 66,
+    "render_exit": 0,
+    "seal_exit": 0,
+    "visual_preflight_exit": 0,
+    "inference_calls": 0,
+    "changes": [
+      {
+        "drawing_index": 2,
+        "previous": {
+          "category": "food",
+          "families": [
+            "TOMATO"
+          ],
+          "png": "712594279f9524702f9baec6086fb72708a4ab207a30da00236b153eebe9e0c1",
+          "alpha": true,
+          "low": false,
+          "outline": false,
+          "split": "independent"
+        },
+        "replaced_by": "f6eb1d5cf5c0749ceea57dd40da5ecd0f6610137f1e62339f2af87b634a63089",
+        "prior_neighbor": {
+          "png": "7d20dd64d3ea26cb2833243b0b5d37f2c23487f9eadae1fb9751ea1209f6fb9f",
+          "similarity": 0.911638,
+          "mirror": false
+        }
+      },
+      {
+        "drawing_index": 55,
+        "previous": {
+          "category": "text",
+          "families": [
+            "RED APPLE",
+            "lettering 97"
+          ],
+          "png": "7e2909407ba88861ce77345abb6429a487499d1fdaa3ef3039a29c697490d3d8",
+          "alpha": false,
+          "low": true,
+          "outline": true,
+          "split": "independent"
+        },
+        "replaced_by": "f20f4c93450ffc885f27ce5877f955280098d9fe126ac922c3e8b83a5934666e",
+        "prior_neighbor": {
+          "png": "7d20dd64d3ea26cb2833243b0b5d37f2c23487f9eadae1fb9751ea1209f6fb9f",
+          "similarity": 0.906746,
+          "mirror": false
+        }
+      },
+      {
+        "drawing_index": 56,
+        "previous": {
+          "category": "text",
+          "families": [
+            "HONEY POT",
+            "lettering HIVE"
+          ],
+          "png": "b9f6e485a6cc37bd128bd992eb36016d34f3ba6de7855508bbd70180145b8d99",
+          "alpha": true,
+          "low": false,
+          "outline": false,
+          "split": "independent"
+        },
+        "replaced_by": "7b231f89d39069c9b3363edcb7a1ff6498accfa1ceed2c5caec1257e0158765f",
+        "prior_neighbor": {
+          "png": "1066c065ce6ab38f015011fa3492d7632babb277ff1adda1fdc13a2230ad703d",
+          "similarity": 0.922066,
+          "mirror": false
+        }
+      }
+    ]
+  }
+]
