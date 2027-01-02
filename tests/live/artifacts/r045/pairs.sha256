@@ -1,0 +1,7 @@
+ed15c841126f4178b3d259a2d3bcc8c53efa28c10365e75ce0529cb9a2ead93a  tests/live/r045/pairs.py
+4dba804e51de44dd4419e1c1883c69eb41e75e45f5caf2a700f95944b1e36883  tests/live/r045/selection.py
+712225406f6d8ff24cbfa38e32a4ea5fdfd2dc031615586aa742b36131ddf585  tests/live/artifacts/r045/protocol.md
+c09835808efd98ef8fc902ba69dde04877ba123b7268f9d91873c047ec2b009d  tests/live/artifacts/r045/pairs/N.sha256
+f1f18922519edccb3612204e2f5818d9dcaaa6f701842e90ef552e9aa29f15d7  tests/live/artifacts/r045/pairs/local.sha256
+cae418db862a59020c9c9c9e7f7424c642fc119bcc7f965d21cb4ea768bd69fa  tests/live/artifacts/r045/pairs/reference.jsonl
+fb9f84fb1cf886133506b787d9fb2cf8f7b7b53375db0ed85b1b444b3f83deab  tests/live/artifacts/r045/pairs/regression.jsonl
