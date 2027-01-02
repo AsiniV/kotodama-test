@@ -247,7 +247,7 @@ after R20 is S01. Earlier S results below retain their historical status.
 [x] R01 — Сверка Git и точка отсчёта (DONE)
 [x] R02 — Blender и путь GLB без ComfyUI (DONE)
 [x] R03 — Godot и материал скал H54 (DONE)
-[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.4c complete, frozen v5 rejected at 19/24, publication still blocked)
+[ ] R04 — ComfyUI и проверка одиночного PNG (IN PROGRESS, R04.5a diagnostic complete, fifth projects to 22/24, eight paired controls missed, publication blocked)
 [ ] R05 — 2D graphics
 [ ] R06 — Audio
 [ ] R07 — Audio
@@ -7173,3 +7173,112 @@ unshare -Urn python -m tests.live.r044.independent.score "$C/run" "$P/replay"
 echo "expected 1 for the complete rejection, observed $?"
 diff -r "$C/results" "$P/replay"
 ```
+
+## R04.5a — Single-object geometry on known PNGs (2027-01-02)
+
+**Diagnostic complete. Local geometry retained for research. R04 IN PROGRESS.**
+Branch `codex/r04-recovery`, START `c25a798d1e94666941b8256c99a7c598a3dae9ba`.
+[Report](tests/live/artifacts/r045/README.md) ·
+[protected examples](tests/live/artifacts/r045/protected.md) ·
+[commands and exit ledger](tests/live/artifacts/r045/verification.md).
+
+### What landed
+
+Replayed the unchanged v5 lock and the fifth rejection. Regenerated the
+old pixels and verified 436 plans including auxiliary repeats. Fifth is
+now regression data only. Matched-pair freeze `fe19f07` before comparisons.
+Local diagnostic `ffd8a0b` adds evidence for arrays of thin attached
+parts and stable closed outlines around highlights. Both require
+another inventory check using the frozen v5 question. Controller and
+worker independently check the plans. Preserved all negative signals,
+format failures, edges and conflicts. The masks belong only to the
+evaluator. No backend, STANDARD_ONLY, model, environment or v5 changes.
+
+Real Radeon 8060S Qwen3-VL-4B-Instruct. 90 uncached N frames, 119
+uncached frames shared between v5 and the extension. All 43 known
+repeats matched their archived v5 evidence. All 20 v5 geometry-only
+controls and the three additional N-only controls retained the veto.
+Chandelier, chimes and dumpling recovered. Tin still has an independent
+uncertain detail. Skateboard still has three invalid object fields.
+Fifth **projects** to 22/24 items and 42/42 controls, combining 14
+live cases with stored observations elsewhere. Its actual one-shot
+independent measurement remains 19/24. Other main and auxiliary totals
+unchanged. No general quality claim, cache write or publication.
+
+On 76 matched drawings, N, v5 and local respectively gave 18, 18 and
+19 correct singles out of 24. All held 44/52 controls. N missed different
+controls. All 52 actions were identical between v5 and local. Five local
+pixel proposals total. Four correct recoveries including one further
+chandelier. Coarse chimes with a malformed detail stayed held after the
+support was reconstructed. No new false admission. Eight unresolved
+control errors preclude treating this as a validated candidate.
+
+### Files touched
+
+[Diagnostic, controls, scorer and tests](tests/live/r045/),
+[private-run digests and evidence](tests/live/artifacts/r045/), Makefile
+and this queue/history. The [pair registry](tests/live/artifacts/r045/pairs/reference.jsonl)
+and [coverage](tests/live/artifacts/r045/audit/plans.jsonl) contain
+digests and measurements only. No raw image, free model text or weights.
+
+### Verification commands
+
+From the repository root with the existing backend environment, in fresh
+scratch directories. See [verification](tests/live/artifacts/r045/verification.md)
+for raster rebuild, live prerequisites, full command ledger and first lint
+failures. Use the following for an offline handoff check.
+
+```bash
+git status --short --branch
+git fetch origin main codex/r04-recovery
+git rev-parse HEAD origin/codex/r04-recovery
+umask 077
+export PATH="$HOME/kotodama-41b/venv/bin:$PATH"
+P=$(mktemp -d)
+D=tests/live/artifacts/r044
+A=tests/live/artifacts/r045
+sha256sum -c "$D/independent/freeze.sha256" "$D/independent/receipts.sha256"
+python -m tests.live.r044.v5.score "$D/v5/observations" "$P/known"
+diff -r "$D/v5/results" "$P/known"
+python -m tests.live.r044.independent.score "$D/independent/run" "$P/fifth"
+echo "expected complete rejection 1, got $?"
+diff -r "$D/independent/results" "$P/fifth"
+sha256sum -c "$A/pairs.sha256" "$A/candidate.sha256" "$A/audit.sha256" "$A/receipts.sha256"
+unshare -Urn make test-r045a
+unshare -Urn python -m tests.live.r045.score "$A/run" "$A/audit" "$P/local"
+diff -r "$A/results" "$P/local"
+```
+
+All checks above returned 0 except the unchanged fifth score 1.
+N collector 0, Make test-r045a-live 0, local collector 0. No skips,
+cache hits or technical errors. Local p95 7.949 s, max 8.903 s.
+Make test-r045a 35, test-art-png 19, test-art-comfyui 13, test-vlm-qa
+12 passed. All exited 0. Prior R04.3, .4a, .4b and .4c offline targets
+also passed. Two live targets stay separate from verify-offline.
+
+`MAKEFLAGS='-j4 --output-sync=target' PYTEST_ADDOPTS=-rs unshare -Urn make verify-offline`
+with private TMPDIR and WORKSPACE_ROOT exited 0. 2938 passed, 1 skipped,
+1266 warnings in 285.16 s. The offline recipe clears the PostgreSQL DSN.
+The skipped live database roundtrip was not run separately this time.
+
+### Adjacent bugs noticed (NOT fixed)
+
+Three touching apples, two interior apples, two small faces and one
+inscription were missed on matched controls under both v5 and local.
+Raw white-composite islands can overlap the entire interior apple,
+yet existing connected-alpha logic absorbs them. N and v5 make
+different inventory mistakes. The frontend preview group again logged
+`ReferenceError: document is not defined` despite passing 13/13.
+The previous product ComfyUI publication assertions remain red. No
+new transport trial in this task.
+
+### Remaining work
+
+Next proposed R04 measurement, not started. On the matched known pairs,
+trace which secondary marks vanish during alpha reconstruction and
+which are already merged into a common RGB component. Require separate
+measurement of genuine contacts, tiny portraits and writing without
+losing the five-set protected examples. The candidate still needs
+independent validation. Product R04 requires approved STANDARD_ONLY
+coverage and integration with positive publication, cache and refusal
+checks. No backend changes, ordinary PR, merge, R05 or external release.
