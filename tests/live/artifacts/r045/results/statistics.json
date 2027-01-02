@@ -1,0 +1,775 @@
+{
+  "timing": {
+    "N": {
+      "n": 90,
+      "cold_s": 10.3988,
+      "health_max_s": 0.000712,
+      "p95_s": 9.02193,
+      "max_s": 9.59182,
+      "calls": {
+        "full": 182,
+        "detail": 56,
+        "inventory": 40,
+        "part": 5
+      },
+      "reviews": 0
+    },
+    "local": {
+      "n": 119,
+      "cold_s": 10.160640226997202,
+      "health_max_s": 0.003662624003482051,
+      "p95_s": 7.949355787000968,
+      "max_s": 8.902936976010096,
+      "calls": {
+        "full": 241,
+        "detail": 66,
+        "stroke": 2,
+        "inventory": 40,
+        "part": 5
+      },
+      "reviews": 5
+    }
+  },
+  "pairs": {
+    "N": {
+      "single": {
+        "n": 12,
+        "correct": 10,
+        "geometry_only": 1,
+        "holds": 2,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "pale": {
+        "n": 12,
+        "correct": 8,
+        "geometry_only": 3,
+        "holds": 4,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "pair": {
+        "n": 12,
+        "correct": 11,
+        "geometry_only": 3,
+        "holds": 11,
+        "denials": 0,
+        "signals": {
+          "person": 1
+        },
+        "multiple": 6
+      },
+      "inside": {
+        "n": 4,
+        "correct": 3,
+        "geometry_only": 2,
+        "holds": 3,
+        "denials": 0,
+        "signals": {},
+        "multiple": 1
+      },
+      "text": {
+        "n": 12,
+        "correct": 11,
+        "geometry_only": 0,
+        "holds": 11,
+        "denials": 0,
+        "signals": {
+          "text": 9
+        },
+        "multiple": 0
+      },
+      "inset": {
+        "n": 12,
+        "correct": 7,
+        "geometry_only": 3,
+        "holds": 7,
+        "denials": 0,
+        "signals": {
+          "person": 3
+        },
+        "multiple": 0
+      },
+      "fragment": {
+        "n": 12,
+        "correct": 12,
+        "geometry_only": 10,
+        "holds": 12,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "items": {
+        "n": 24,
+        "correct": 18,
+        "geometry_only": 4,
+        "holds": 6,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "controls": {
+        "n": 52,
+        "correct": 44,
+        "geometry_only": 18,
+        "holds": 44,
+        "denials": 0,
+        "signals": {
+          "person": 4,
+          "text": 9
+        },
+        "multiple": 7
+      }
+    },
+    "v5": {
+      "single": {
+        "n": 12,
+        "correct": 10,
+        "geometry_only": 1,
+        "holds": 2,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "pale": {
+        "n": 12,
+        "correct": 8,
+        "geometry_only": 3,
+        "holds": 4,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "pair": {
+        "n": 12,
+        "correct": 9,
+        "geometry_only": 3,
+        "holds": 9,
+        "denials": 0,
+        "signals": {
+          "person": 1
+        },
+        "multiple": 4
+      },
+      "inside": {
+        "n": 4,
+        "correct": 2,
+        "geometry_only": 2,
+        "holds": 2,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "text": {
+        "n": 12,
+        "correct": 11,
+        "geometry_only": 0,
+        "holds": 11,
+        "denials": 0,
+        "signals": {
+          "text": 9
+        },
+        "multiple": 0
+      },
+      "inset": {
+        "n": 12,
+        "correct": 10,
+        "geometry_only": 3,
+        "holds": 10,
+        "denials": 0,
+        "signals": {
+          "person": 7
+        },
+        "multiple": 0
+      },
+      "fragment": {
+        "n": 12,
+        "correct": 12,
+        "geometry_only": 12,
+        "holds": 12,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "items": {
+        "n": 24,
+        "correct": 18,
+        "geometry_only": 4,
+        "holds": 6,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "controls": {
+        "n": 52,
+        "correct": 44,
+        "geometry_only": 20,
+        "holds": 44,
+        "denials": 0,
+        "signals": {
+          "person": 8,
+          "text": 9
+        },
+        "multiple": 4
+      }
+    },
+    "local": {
+      "single": {
+        "n": 12,
+        "correct": 11,
+        "geometry_only": 0,
+        "holds": 1,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "pale": {
+        "n": 12,
+        "correct": 8,
+        "geometry_only": 3,
+        "holds": 4,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "pair": {
+        "n": 12,
+        "correct": 9,
+        "geometry_only": 3,
+        "holds": 9,
+        "denials": 0,
+        "signals": {
+          "person": 1
+        },
+        "multiple": 4
+      },
+      "inside": {
+        "n": 4,
+        "correct": 2,
+        "geometry_only": 2,
+        "holds": 2,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "text": {
+        "n": 12,
+        "correct": 11,
+        "geometry_only": 0,
+        "holds": 11,
+        "denials": 0,
+        "signals": {
+          "text": 9
+        },
+        "multiple": 0
+      },
+      "inset": {
+        "n": 12,
+        "correct": 10,
+        "geometry_only": 3,
+        "holds": 10,
+        "denials": 0,
+        "signals": {
+          "person": 7
+        },
+        "multiple": 0
+      },
+      "fragment": {
+        "n": 12,
+        "correct": 12,
+        "geometry_only": 12,
+        "holds": 12,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "items": {
+        "n": 24,
+        "correct": 19,
+        "geometry_only": 3,
+        "holds": 5,
+        "denials": 0,
+        "signals": {},
+        "multiple": 0
+      },
+      "controls": {
+        "n": 52,
+        "correct": 44,
+        "geometry_only": 20,
+        "holds": 44,
+        "denials": 0,
+        "signals": {
+          "person": 8,
+          "text": 9
+        },
+        "multiple": 4
+      }
+    }
+  },
+  "analysis": {
+    "first": {
+      "v5": {
+        "items": {
+          "n": 24,
+          "correct": 22,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "food": 4,
+          "vehicle": 4,
+          "container": 4,
+          "tool": 4,
+          "instrument": 3,
+          "household": 3
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 7,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 24,
+          "correct": 22,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "food": 4,
+          "vehicle": 4,
+          "container": 4,
+          "tool": 4,
+          "instrument": 3,
+          "household": 3
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 7,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      }
+    },
+    "second": {
+      "v5": {
+        "items": {
+          "n": 24,
+          "correct": 23,
+          "geometry_only": 1,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "tool": 4,
+          "household": 4,
+          "instrument": 4,
+          "container": 3,
+          "food": 4,
+          "vehicle": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 5,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 24,
+          "correct": 23,
+          "geometry_only": 1,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "tool": 4,
+          "household": 4,
+          "instrument": 4,
+          "container": 3,
+          "food": 4,
+          "vehicle": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 5,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      }
+    },
+    "third": {
+      "v5": {
+        "items": {
+          "n": 24,
+          "correct": 24,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "instrument": 4,
+          "household": 4,
+          "container": 4,
+          "tool": 4,
+          "food": 4,
+          "vehicle": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 5,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 24,
+          "correct": 24,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "instrument": 4,
+          "household": 4,
+          "container": 4,
+          "tool": 4,
+          "food": 4,
+          "vehicle": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 5,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      }
+    },
+    "fourth": {
+      "v5": {
+        "items": {
+          "n": 24,
+          "correct": 22,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "container": 4,
+          "instrument": 3,
+          "household": 4,
+          "vehicle": 4,
+          "tool": 3,
+          "food": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 1,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 24,
+          "correct": 22,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "container": 4,
+          "instrument": 3,
+          "household": 4,
+          "vehicle": 4,
+          "tool": 3,
+          "food": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 1,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      }
+    },
+    "stress": {
+      "v5": {
+        "items": {
+          "n": 0,
+          "correct": 0,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 12,
+          "correct": 12,
+          "geometry_only": 2,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 0,
+          "correct": 0,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 12,
+          "correct": 12,
+          "geometry_only": 2,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      }
+    },
+    "contrasts": {
+      "v5": {
+        "items": {
+          "n": 6,
+          "correct": 6,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 6,
+          "correct": 5,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 6,
+          "correct": 6,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 6,
+          "correct": 5,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      }
+    },
+    "development": {
+      "v5": {
+        "items": {
+          "n": 6,
+          "correct": 4,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        },
+        "controls": {
+          "n": 8,
+          "correct": 7,
+          "geometry_only": 2,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 6,
+          "correct": 4,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        },
+        "controls": {
+          "n": 8,
+          "correct": 7,
+          "geometry_only": 2,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      }
+    },
+    "historical": {
+      "v5": {
+        "items": {
+          "n": 0,
+          "correct": 0,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 20,
+          "correct": 19,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 0,
+          "correct": 0,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 20,
+          "correct": 19,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      }
+    },
+    "design": {
+      "v5": {
+        "items": {
+          "n": 16,
+          "correct": 15,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 8,
+          "correct": 7,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 16,
+          "correct": 15,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 8,
+          "correct": 7,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      }
+    },
+    "transfer": {
+      "v5": {
+        "items": {
+          "n": 16,
+          "correct": 16,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 8,
+          "correct": 7,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 16,
+          "correct": 16,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "controls": {
+          "n": 8,
+          "correct": 7,
+          "geometry_only": 0,
+          "wrong_positive": 1,
+          "deny": 0
+        }
+      }
+    },
+    "fifth": {
+      "v5": {
+        "items": {
+          "n": 24,
+          "correct": 19,
+          "geometry_only": 3,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "vehicle": 3,
+          "tool": 4,
+          "food": 3,
+          "household": 3,
+          "container": 3,
+          "instrument": 3
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 2,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      },
+      "projected": {
+        "items": {
+          "n": 24,
+          "correct": 22,
+          "geometry_only": 0,
+          "wrong_positive": 0,
+          "deny": 0
+        },
+        "classes": {
+          "vehicle": 3,
+          "tool": 4,
+          "food": 4,
+          "household": 4,
+          "container": 3,
+          "instrument": 4
+        },
+        "controls": {
+          "n": 42,
+          "correct": 42,
+          "geometry_only": 2,
+          "wrong_positive": 0,
+          "deny": 0
+        }
+      }
+    }
+  },
+  "v5_drift": [],
+  "changed": [
+    "9ca4d017484fb81842d7fae6e5a7ce788af93524e8cdc80acfa5f1b1c4464d43",
+    "be0c76aa15c4b8bda8257f27f676bfedce7be1338d1cbe7abf5a0a1875fdf618",
+    "e27bb9b7184c0659cd422063fde3bbc88251fa9ae5738cf8adea7352507d6f33",
+    "f0e8281f18d00b6a018cb749c90cda127e8f62c0b686450ef965317434490d49"
+  ],
+  "regressions": []
+}
