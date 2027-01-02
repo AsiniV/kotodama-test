@@ -13,7 +13,7 @@
         docker-up docker-down docker-up-infra logs ollama-pull minio-create-buckets \
         test-offline smoke-agents test-workspace test-orchestration test-status-health test-ir-validator test-levelgen test-ir-assembler test-repo-hygiene test-agent-models test-level-validator test-auth test-ownership test-module-movement test-module-dialogue test-module-quest test-module-interactable test-module-combat test-integrator-geometry test-player-binding test-integrator-data test-orchestration-ir test-l10n-merge test-l10n-repair test-locale-output test-generation-integration test-generation-audio test-runtime-audio-map test-playtest-offline test-generation-integration-live test-generation-audio-live test-runtime-audio-map-live test-runtime-audio-map-web test-playtest-live test-golden-offline golden-games test-web-export-config test-web-export test-release-live test-preview-serving test-web-ui test-plans-ledger test-plan-enforcement test-billing-policy test-admin-api test-admin-ui test-audio-backends test-art-comfyui test-animation-assets test-animation-assets-live test-player-animation test-player-animation-live test-prompt-start test-scene-policy-live test-vlm-qa test-worker-sandbox test-worker-dispatch test-worker-dispatch-live type-check-frontend verify-offline
 
-.PHONY: test-r044c test-r044c-live
+.PHONY: test-r044c test-r044c-live test-r044c-controls-live test-r044c-transport-live
 .PHONY: test-r044b test-r044b-live
 .PHONY: test-r044 test-r044-live test-r043 test-r043-transport-live
 .PHONY: test-r042 test-r042-transport-live
@@ -202,6 +202,8 @@ help:
 	@echo "  test-art-comfyui      Check the ComfyUI workflow and generated slot PNGs offline"
 	@echo "  test-r044c           Check the independent v5 lock and scorer offline"
 	@echo "  test-r044c-live      One-shot v5 measurement, refuses an existing run (P, M, Q)"
+	@echo "  test-r044c-controls-live   Probe private v5 cache, worker exit and timeout (P, M, Q)"
+	@echo "  test-r044c-transport-live  Trace three fresh private ComfyUI outputs with v5 (P, M, Q)"
 	@echo "  test-r044b           Verify v5 decisions and frozen inputs offline"
 	@echo "  test-r044b-live      Collect known v5 regressions and diagnostics locally (P, M, Q)"
 	@echo "  test-r044            Check known v4 misses and paired stroke evidence offline"
@@ -761,6 +763,16 @@ test-r044c:
 
 test-r044c-live:
 	bash tests/live/r044/independent/once.sh
+
+test-r044c-controls-live:
+	@set -eu; : "$${P:?}" "$${M:?}" "$${Q:?}"; umask 077; set -C; \
+	  code=0; python -m tests.live.r044.independent.controls "$$P/panels" > "$$P/controls.jsonl" || code=$$?; \
+	  echo "$$code" > "$$P/controls.exit"; exit "$$code"
+
+test-r044c-transport-live:
+	@set -eu; : "$${P:?}" "$${M:?}" "$${Q:?}"; umask 077; set -C; \
+	  code=0; python -m pytest tests/live/r044/independent/transport.py -q -s -rs -p no:libtmux || code=$$?; \
+	  echo "$$code" > "$$P/pytest.exit"; exit "$$code"
 
 test-r044b:
 	python -m pytest tests/live/r044/v5/test_r044b.py -q -p no:libtmux

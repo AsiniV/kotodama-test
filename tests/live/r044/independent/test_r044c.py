@@ -79,3 +79,60 @@ def test_wrong_run_and_exit(tmp_path):
     (tmp_path / "collector.exit").write_text("1\n")
     with pytest.raises(ValueError):
         report(tmp_path, tmp_path / "unused")
+
+
+def test_replay_one_collection(tmp_path):
+    from tests.live.r044.independent.audit import OUT
+
+    run = OUT / "run"
+    assert (run / "make.exit").read_text() == "0\n"
+    dest = tmp_path / "replay"
+    passed = report(run, dest)
+    assert (run / "score.exit").read_text() == f"{int(not passed)}\n"
+    for name in ("frames.jsonl", "statistics.json"):
+        assert (dest / name).read_bytes() == (OUT / "results" / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "damage", ["permutation", "short", "duplicate", "startup", "worker", "cache", "skipped", "plan"]
+)
+def test_disqualify_changed_run(damage):
+    from tests.live.r044.independent.audit import OUT
+
+    header, *obs = read(OUT / "run" / "receipts.jsonl")
+    cases, plans = references()
+    if damage == "permutation":
+        obs.reverse()
+    elif damage == "short":
+        obs.pop()
+    elif damage == "duplicate":
+        obs[-1] = obs[0]
+    elif damage == "startup":
+        header["cold_s"] = 120.01
+    elif damage == "worker":
+        header["questions"]["full"] = "changed"
+    elif damage == "cache":
+        obs[-1]["cached"] = True
+    elif damage == "skipped":
+        obs[-1]["status"] = "skipped"
+    else:
+        plans[-1]["views"][0]["expanded"] = "changed"
+    with pytest.raises(ValueError):
+        evaluate(header, obs, cases, plans)
+
+
+def test_separate_operational_receipts():
+    from tests.live.r044.independent.audit import OUT
+    from tests.live.r044.independent.evidence import validate_controls, validate_transport
+
+    ops = OUT / "operations"
+    controls = read(ops / "controls.jsonl")
+    transport = read(ops / "transport.jsonl")
+    validate_controls(controls)
+    validate_transport(transport)
+    controls[3]["cached"] = True
+    with pytest.raises(ValueError):
+        validate_controls(controls)
+    transport[2]["diagnostic"]["save_image"] = "changed"
+    with pytest.raises(ValueError):
+        validate_transport(transport)
